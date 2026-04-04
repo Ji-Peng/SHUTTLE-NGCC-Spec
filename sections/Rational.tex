@@ -1,0 +1,96 @@
+% ==========================================
+% 2. 设计原理 (Design Rationale)
+% ==========================================
+\section{Design Rationale}
+% NGCC Requirement 3.3.2: 数学困难问题、参数选择依据、失败概率分析、其他考虑。
+\label{sec:rationale}
+\subsection{Underlying Hard Problems}
+Explain the mathematical foundations (e.g., Module-LWE, Module-SIS).
+
+\subsection{Parameter Selection Strategy}
+Discuss how parameters were chosen to balance security and compactness.
+
+\subsubsection{Parameter Requirements}
+
+This section specifies the requirements that the scheme parameters must satisfy. 
+In particular, the parameter set shall be chosen so that:
+\begin{enumerate}
+    \item the hardness of the underlying SIS and LWE problems exceeds the target security level $\lambda$;
+    \item the challenge space has size at least $2^\lambda$;
+    \item the relative error introduced by iterative rejection sampling is bounded by $2^{-90}$.
+\end{enumerate}
+These conditions jointly ensure that the instantiated scheme achieves the intended security level.
+
+%是否需要过度
+
+\paragraph{Requirement 1: Hardness of SIS and LWE.}
+For a parameter set to be admissible, the hardness of the underlying SIS and LWE instances shall both provide at least $\lambda$ bits of security. 
+These security levels are estimated using the lattice estimator.
+
+For the SIS instance, we consider the advantage
+\[
+Adv_{q,\lenS,\lenE,\Bv}^{\mathrm{SIS}},
+\]
+which is evaluated on the parameter set
+\[
+\texttt{SISParameters}(n=\lenE\cdot n,\; q=q,\; length\_bound=\Bv,\; m=\lenS\cdot n,\; norm=2,\; tag=None).
+\]
+
+For the LWE instance, we consider the advantage
+\[
+Adv_{q,\lenS,\lenE,\chi_{\s},\chi_{\e}}^{\mathrm{LWE}},
+\]
+which is evaluated on the parameter set
+\[
+\texttt{LWEParameters}(n=\lenS\cdot n,\; q=q,\; Xs=\chi_{\s},\; Xe=\chi_{\e},\; m=\lenE\cdot n,\; tag=None).
+\]
+
+The parameter set shall satisfy
+\[
+\log_2\!\left(\frac{1}{Adv_{q,\lenS,\lenE,\Bv}^{\mathrm{SIS}}}\right)\ge \lambda
+\qquad\text{and}\qquad
+\log_2\!\left(\frac{1}{Adv_{q,\lenS,\lenE,\chi_{\s},\chi_{\e}}^{\mathrm{LWE}}}\right)\ge \lambda.
+\]
+Equivalently, both the estimated SIS security and the estimated LWE security shall be at least $\lambda$ bits. 
+The overall computational security level is determined by the smaller of the two estimates.
+
+\paragraph{Requirement 2: Challenge Space Size.}
+Let $\mathcal{C}$ denote the challenge space. 
+In this scheme, each challenge is represented by a polynomial with coefficients in $\{0,1\}$ and Hamming weight exactly $\tau$. 
+Therefore, the number of possible challenges is
+\[
+|\mathcal{C}|=\binom{n}{\tau}.
+\]
+
+The parameter set shall satisfy
+\[
+\binom{n}{\tau} \ge 2^\lambda.
+\]
+This ensures that the probability of correctly guessing the challenge is at most $2^{-\lambda}$.
+
+\paragraph{Requirement 3: Relative Error of Iterative Rejection Sampling.}
+
+Let $\varepsilon_{\mathrm{rel}}$ denote the relative error associated with iterative rejection sampling. 
+The parameters shall satisfy
+\[
+\varepsilon_{\mathrm{rel}} \le 2^{-90}.
+\]
+
+For the purpose of parameter selection, $\varepsilon_{\mathrm{rel}}$ is upper-bounded by
+\[
+\varepsilon_{\mathrm{rel}}
+\le
+\frac{2\alpha\sqrt{2\pi}\,\rho(\pi\alpha)}
+{\rho_{\alpha}(1)\left(1-\rho_{1}(2\pi\alpha)\right)}.
+\]
+Accordingly, the parameter set shall be chosen so that
+\[
+\frac{2\alpha\sqrt{2\pi}\,\rho(\pi\alpha)}
+{\rho_{\alpha}(1)\left(1-\rho_{1}(2\pi\alpha)\right)}
+\le 2^{-90}.
+\]
+
+
+\subsection{Signature Repetition Analysis}
+\textit{Note: This is critical for your specific submission.}
+Provide a rigorous analysis of the failure probability. Explain how allowing a non-negligible DFR enables smaller public keys and ciphertexts, and how this is mathematically bounded.

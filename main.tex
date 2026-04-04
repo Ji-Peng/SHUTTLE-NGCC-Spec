@@ -1,0 +1,63 @@
+\documentclass[11pt, a4paper]{article}
+
+% --- Packages ---
+\usepackage[utf8]{inputenc}
+\usepackage{geometry}
+\geometry{a4paper, margin=1in}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{hyperref}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{multirow}
+\usepackage{xcolor}
+\usepackage{amsthm}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{xcolor}
+
+% --- Meta Information ---
+\title{\textbf{Algorithm Specification and Supporting Documentation}\\
+\Large [Your Algorithm Name]: A Compact Key Exchange Protocol}
+\author{
+    \textbf{Principal Submitter:} [Name] \\{}
+    [Institution/Company] \\
+    \texttt{[Email Address]} \and
+    \textbf{Co-Submitters:} [Names] \\{}
+    [Institution/Company]
+}
+\date{\today}
+
+\begin{document}
+
+\maketitle
+
+
+\begin{abstract}
+This document provides the complete specification, security analysis, and performance evaluation for [Algorithm Name], submitted to the New Generation Commercial Cryptography (NGCC) algorithm call by ICCS. [Algorithm Name] is a lattice-based Key Exchange (KE) protocol designed to achieve high efficiency and compact transmission sizes by safely managing minor decryption failures (IND-CPAF). It is particularly optimized for real-world protocols like IKEv2 to avoid UDP fragmentation.
+\end{abstract}
+
+\tableofcontents
+\newpage
+
+\input{sections/Introduction}
+\input{sections/Description}
+\input{sections/Rational}
+\input{sections/Security}
+\input{sections/Performance}
+\input{sections/Features}
+
+
+
+% --- References ---
+\newpage
+\bibliographystyle{alpha}
+\bibliography{reference}
+
+\appendix
+\input{sections/IPR}
+\input{sections/KAT}
+\end{document}

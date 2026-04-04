@@ -1,0 +1,459 @@
+% ==========================================
+% 1. 算法描述 (Algorithm Description)
+% ==========================================
+
+
+\section{Algorithm Description}
+\label{sec:discription}
+% NGCC Requirement 3.3.1: 完整描述，包括运算过程、数学公式、图表、参数等。
+
+\subsection{Preliminaries and Notation}
+Define the mathematical spaces, rings, and basic notations used in the algorithm. 
+
+%macro definition of Sybols
+
+\newcommand{\lenS}{l} % s环元素个数
+\newcommand{\lenE}{m} % e环元素个数
+\newcommand{\s}{s_1} % 私钥s在文档中的记号 l * 1
+\newcommand{\e}{s_2} %私钥e在文档中的记号 m * 1
+\newcommand{\sk}{s} % 完整私钥 sk = [1,s,e] m + l + 1 * 1 
+\newcommand{\NormTwo}[1]{\|#1\|_2} %二范数
+\newcommand{\pkA}{\mathbf{A}} % 公钥矩阵A 
+\newcommand{\Agen}{\mathbf{A_{gen}}}  
+\newcommand{\agen}{\mathbf{a_{gen}}}  
+\newcommand{\pkb}{b} %公钥向量b m * 1 
+\newcommand{\seedBytes}{64} %签名中用到的种子长度
+\newcommand{\seedA}{seed_{A}} %用于生成矩阵A的种子
+\newcommand{\seedsk}{seed_{sk}} %用于生成私钥s的种子
+\newcommand{\masterSeed}{K} %用于生成y的种子
+\newcommand{\seedY}{seed_{y}} %用于生成私钥y的种子
+\newcommand{\seedC}{seed_{c}} %用于生成私钥y的种子
+\newcommand{\y}{\mathbf{y}} %掩码y
+\newcommand{\Ry}{\mathbf{r}} %掩码y采样参数
+\newcommand{\z}{\mathbf{z}} %压缩前签名向量z
+\newcommand{\hint}{\mathbf{h}} %hint
+\newcommand{\comY}{\mathbf{w}}
+\newcommand{\ch}{c}
+\newcommand{\Bk}{B_k}
+\newcommand{\Bs}{B_s}
+\newcommand{\Bv}{B_v}
+
+%macro definition of function
+
+\newcommand{\pkEncode}{\mathsf{pkEncode}}
+\newcommand{\skEncode}{\mathsf{skEncode}}
+\newcommand{\pkDecode}{\mathsf{pkDecode}}
+\newcommand{\skDecode}{\mathsf{skDecode}}
+\newcommand{\ExpandSeeds}{\mathsf{ExpandSeeds}}
+\newcommand{\ExpandA}{\mathsf{ExpandA}}
+\newcommand{\ExpandS}{\mathsf{ExpandS}}
+\newcommand{\NTT}{\mathsf{NTT}}
+\newcommand{\NTTT}{\mathsf{NTT^{-1}}}
+\newcommand{\IntegerToBytes}{\mathsf{IntegerToBytes}}
+\newcommand{\SampleY}{\mathsf{SampleY}}
+\newcommand{\SampleC}{\mathsf{SampleC}}
+\newcommand{\SampleR}{\mathsf{SampleR}}
+\newcommand{\Hallenge}{\mathsf{Hallenge}}
+\newcommand{\ApproxTest}{\mathsf{ApproxTest}}
+\newcommand{\MakeHint}{\mathsf{MakeHint}}
+\newcommand{\sigEncode}{\mathsf{sigEncode}}
+\newcommand{\Hash}{\mathsf{H}}
+\newcommand{\CompressY}{\mathsf{CompressY}}
+\newcommand{\StretchS}{\mathsf{StretchS}}
+\newcommand{\HighBitW}{\mathsf{HighBits}}
+\newcommand{\LSB}{\mathsf{LSB}}
+\newcommand{\IRS}{\mathsf{RejectSample}}
+\newcommand{\UseHint}{\mathsf{UseHint}}
+\newcommand{\sigDecode}{\mathsf{sigDecode}}
+\newcommand{\FirstElement}{\mathsf{FirstElement}}
+
+\renewcommand{\arraystretch}{1.15}
+
+\noindent
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.22\textwidth} >{\raggedright\arraybackslash}X@{}}
+$\mathbb{N}$ & the set of nonnegative integers \\
+$\mathbb{Z}$ & the natural of integers \\
+$\NormTwo{\mathbf{x}}$ & the Euclidean norm of vector $\mathbf{x}$ \\
+$\langle \mathbf{x_1}, \mathbf{x_2} \rangle$ & the inner product of vectors $\mathbf{x_1}$ and $\mathbf{x_2}$ \\
+$\Pr[\mathcal{E}]$ & the probability that event $\mathcal{E}$ occurs \\
+$\sk$ & secret key, a vector of $\lenE + \lenS + 1$ ring elements, also denoted by $[1,s,e]$ \\
+$\s$ & the second component of the secret key, a vector of $\lenS$ ring elements \\
+$\e$ & the third component of the secret key, a vector of $\lenE$ ring elements \\
+$\Agen$ & the public matrix of $k \times \lenS$ ring elements generated from $\seedA$ \\
+$\agen$ & the public offset vector of $k$ ring elements generated from $\seedA$ \\
+$\pkb$ & the public vector of $k$ ring elements satisfying
+$\pkb = \agen + \Agen \circ \s + \e \pmod q$ \\
+$\mathbf{j}$ & a public vector in $R_q^k$ such that
+$2(\agen - \pkb) + q\mathbf{j}$ is well-defined over the integers \\
+$\pkA$ & the derived public matrix
+$\pkA = [\,2(\agen-\pkb)+q\mathbf{j} \mid 2\Agen \mid 2\mathbf{I}_{\lenE}\,]$ \\
+$\seedA$ & the seed to generate $\pkA$ \\
+$\seedsk$ & the seed to generate $\sk$ \\
+$\seedC$ & the seed to generate $\ch$ \\
+$\masterSeed$ & master seed to generate $\seedY$\\
+$\seedY$ & the seed to generate $\y$\\
+$\y $ & \\
+$\z $ & \\
+$\hint $ & \\
+$\circ$ &  \\ %矩阵和向量的乘法
+$\mu$ & message digest used for challenge generation \\
+$\mathbf{u}$ & commitment vector computed from the ephemeral vector $\y$ \\
+$\ch$ & challenge polynomial \\
+$\sigma$ & signature \\
+$\SampleY$ & on input $\seedY$, outputs the ephemeral vector $\y$ \\
+$\Hallenge$ & on input a digest, outputs the challenge $c$ \\
+$\ApproxTest$ & rejection test for the response vector \\
+$\MakeHint$ & generate auxiliary hint information for verification \\
+$\sigEncode$ & encode the signature into a byte string \\
+$\Hash$ & cryptographic hash function \\
+
+$\ExpandSeeds()$ & On input a seed and an output length in bytes, outputs a pseudorandom bit string of the specified length. \\
+$\ExpandA()$ & On input the seed to generate $\pkA$, output public matrix A. \\
+$\ExpandS()$ & On input the seed to generate $\sk$, output $\s$ and $\e$. \\
+$\NTT$ & Number theoretic transform \\
+$\NTTT$ &   \\
+$\pkEncode$ &   \\
+$\skEncode$ &  \\
+
+\end{tabularx} 
+ 
+
+
+\subsection{Data Encoding and Serialization}
+Defines the mapping between algebraic objects (polynomials, vectors) and byte arrays.
+\begin{itemize}
+    \item \textbf{ByteEncode:} ...
+    \item \textbf{ByteDecode:} ...
+\end{itemize}
+
+\subsection{Protocol Specification}
+Describe the Key Exchange protocol step-by-step.
+\begin{itemize}
+    \item \textbf{Setup / System Parameters:} Initialization steps.
+    \item \textbf{Message Generation (Initiator):} How the first KE payload is generated.
+    \item \textbf{Shared Secret Derivation (Responder):} How the responder processes the payload.
+\end{itemize}
+
+\subsubsection{Key Generation}
+
+The internal key generation algorithm $\mathsf{KeyGen}$ takes a seed $\xi$ as input and outputs a public key and a secret key, both encoded as byte strings. The seed $\xi$ is expanded as needed to produce a public seed $\seedA$, a secret seed $\seedsk$, and an auxiliary secret seed $\masterSeed$.
+
+Using $\seedA$, the public parameters $\agen$ and $\Agen$ are pseudorandomly generated. Here, $\agen$ is a public vector and $\Agen$ is a public matrix; in implementation, $\Agen$ is typically stored or recomputed in NTT representation for efficiency in subsequent arithmetic. Using $\seedsk$, the secret vectors $\s$ and $\e$ are pseudorandomly sampled from the bimodal distribution specified by our scheme.
+
+The public vector is then computed as
+\[
+\pkb = \agen + \Agen \circ \s + \e \pmod q.
+\]
+Accordingly, the public key consists of an encoding of $(\seedA,\pkb)$, while the secret key consists of an encoding of the secret material needed for signing, including the sampled secret vectors and the auxiliary seed $\masterSeed$.
+
+For verification purposes, the public quantities $(\agen,\Agen,\pkb)$ define the derived matrix
+\[
+\pkA = [\,2(\agen-\pkb)+q\mathbf{j} \mid 2\Agen \mid 2\mathbf{I}_{\lenE}\,],
+\]
+so that the secret vector $[1,\s,\e]^T$ satisfies the homogeneous relation
+\[
+\pkA \circ [1,\s,\e]^T = \mathbf{0}.
+\]
+As usual, generating the public parameters from a seed rather than storing them explicitly reduces the public-key size. Moreover, separating the expanded seeds ensures domain separation between public-parameter generation, secret sampling, and signing-time randomness derivation.
+
+\begin{algorithm}[H]
+\caption{KeyGen($\xi$)}
+\label{alg:xxx-internal}
+\begin{algorithmic}[1]
+\State \textbf{Input:} Seed $\xi\in \mathbb{B}^{\seedBytes}$
+\State \textbf{Output:} Encoded public key $pk$ and encoded secret key $sk$
+
+\State $\kappa \gets 0$
+
+\State\label{key reject}$\kappa \gets \kappa +1$
+
+\State$(\seedA,\seedsk,\masterSeed) \gets \ExpandSeeds(\xi \| \IntegerToBytes(\lenE,1)\| \IntegerToBytes(\kappa), 4 \cdot \seedBytes)$
+\Comment{expand the input seed}
+
+\State $(\agen,\hat{\Agen}) \gets \ExpandA(\seedA)$
+\Comment{generate $\agen$ and $\Agen$ from $\seedA$, with $\Agen$ stored in NTT representation as $\hat{\Agen}$}
+
+\State $(\s,\e) \gets \ExpandS(\seedsk)$
+\Comment{generate $\s$ and $\e$ in coefficient representation}
+
+\State $\pkb \gets \agen + \NTTT(\hat{\Agen} \circ \NTT(\s)) + \e \pmod q$
+\Comment{compute $\pkb = \agen + \Agen \circ \s + \e \pmod q$}
+
+
+\If{$\NormTwo{(1,\s,\e)} \geq \Bk\ \textbf{or}\ \NormTwo{(1,\s,\e)} \le \Bk' $}
+    \State $\mathbf{goto}\ $\ref{key reject}
+\EndIf
+
+\State $pk \gets \pkEncode(\seedA,\pkb)$
+
+\State $sk \gets \skEncode(\seedA,\pkb,\masterSeed,\s,\e)$
+
+\State \Return $(pk,sk)$
+\end{algorithmic}
+\end{algorithm}
+
+\subsubsection{Signing}
+The internal signing algorithm $\mathsf{Sign}$ takes as input an encoded secret key $sk$, a message $M$, and optional randomness $rnd$, and outputs a signature $\sigma$. The secret key is first decoded to recover the public seed $\seedA$, the public vector $\pkb$, the auxiliary secret seed $\masterSeed$, and the secret vectors $\s$ and $\e$. Using $\seedA$, the public parameters are regenerated, and the derived public matrix $\hat{\pkA}$ is reconstructed as needed.
+
+The message is first hashed to obtain the message digest $\mu$. Then, together with the auxiliary secret seed, the optional randomness input, and a counter, $\mu$ is used to derive a seed from which the ephemeral masking vector $\y$ is sampled. From $\y$, the signer computes a public commitment $\comY$, extracts the information required for challenge generation, and derives a challenge seed $\seedC$. The challenge $\ch$ is then sampled from $\seedC$.
+
+Next, the response vector $\z$ is computed from $\y$, the challenge $\ch$, and the secret key material through the internal rejection-sampling procedure. If $\z$ does not satisfy the prescribed signing bound $\Bs$, the process is repeated with fresh pseudorandomness. Once the rejection test is passed, the response is written as $\z=(\z_1,\z_2)$, and auxiliary information $\hint$ is generated from $\z_2$ and $\comY$ to support verification. The final signature consists of an encoding of $(\seedC,\z_1,\hint)$. If the encoding fails, the procedure continues with the next iteration. As in other Fiat--Shamir-with-aborts lattice signatures, the signing procedure is deterministic once the secret key, the message, and the optional randomness input are fixed.
+
+\begin{algorithm}[H]
+\caption{Sign($sk, M, rnd$)}
+\label{alg:sign-internal}
+\begin{algorithmic}[1]
+\State \textbf{Input:} Encoded secret key $sk$, message $M$, optional randomness $rnd$
+\State \textbf{Output:} Signature $\sigma$
+
+\State $(\seedA,\pkb,\masterSeed,\s,\e) \gets \skDecode(sk)$
+\Comment{decode the secret key}
+
+\State $(\agen,\hat{\Agen}) \gets \ExpandA(\seedA)$
+\Comment{regenerate $\agen$ and $\Agen$ from $\seedA$, with $\Agen$ in NTT representation as $\hat{\Agen}$}
+
+\State $\hat{\pkA} \gets [\,\NTT(2(\agen-\pkb)+q\mathbf{j}) \mid 2\hat{\Agen} \mid 2\hat{\mathbf{I}}_{\lenE}\,]$
+\Comment{reconstruct the derived public matrix in NTT representation}
+
+\State $\mu \gets \Hash(M)$
+\Comment{compute the message digest}
+
+\State $\kappa \gets 0$
+\While{\textbf{true}}
+    \State $\seedY \gets \ExpandSeeds(\masterSeed \| rnd \| \mu \| \IntegerToBytes(\kappa,2), \seedBytes)$
+    \State $\kappa \gets \kappa + 1$
+
+    \State $\y \gets \SampleY(\seedY)$
+    \Comment{sample the ephemeral masking vector}
+
+    \State $\comY \gets \NTTT(\hat{\pkA} \circ \NTT(\CompressY(\y)))$
+    \Comment{compute the public commitment}
+
+    \State $\comY_0 \gets \LSB(\comY)$
+    \State $\seedC \gets \Hash( \HighBitW(\comY) \| \comY_0 \| \mu \| \seedA )$
+    \Comment{derive the challenge seed}
+
+    \State $\ch \gets \SampleC(\seedC)$
+    \Comment{sample the challenge}
+
+    \State $\z \gets \CompressY(\IRS(\ch,\y,sk))$
+    \Comment{compute the response vector}
+
+    \If{$\NormTwo{\z} \ge \Bs$}
+        \State \textbf{continue}
+    \EndIf
+
+    \State $(\z_1,\z_2) \gets \z$ \Comment{ }
+    
+    \State $\hint \gets \MakeHint(\z_2,\comY)$
+    \Comment{generate auxiliary information for verification}
+
+    \State $\sigma \gets \sigEncode(\seedC,\z_1,\hint)$
+    \If{$\sigma \neq \bot$}
+        \State \Return $\sigma$
+    \EndIf
+\EndWhile
+\end{algorithmic}
+\end{algorithm}
+
+\subsubsection{Verifying}
+
+The internal verification algorithm $\mathsf{Verify}$ takes as input an encoded public key $pk$, a message $M$, and a signature $\sigma$, and outputs either \textsf{accept} or \textsf{reject}. The public key is first decoded to recover the public seed $\seedA$ and the public vector $\pkb$, while the signature is decoded to recover the challenge seed $\seedC$, the first component $\z_1$ of the compressed response, and the auxiliary information $\hint$.
+
+Using $\seedA$, the public parameters are regenerated as needed. The verifier recomputes the message digest $\mu$, derives the challenge $\ch$ from $\seedC$, and reconstructs the low-bit part $\comY'_0$ of the commitment from $\z_1$ and $\ch$. It then reconstructs the relevant derived public matrix and uses the auxiliary information $\hint$ to recover the high-bit commitment information $\comY_h$ together with the second response component $\z_2$.
+
+Finally, the verifier recomputes the challenge seed from the recovered commitment information and accepts if and only if the recomputed challenge seed matches the one contained in the signature and the reconstructed response vector $(\z_1,\z_2)$ satisfies the verification bound $\Bv$. In general, $\Bv$ may differ from the signing bound $\Bs$ due to the loss incurred by response compression. As in HAETAE-style Fiat--Shamir-with-aborts signatures, the hint is used only to assist the recovery of the commitment information required for re-deriving the challenge.
+
+\begin{algorithm}[H]
+\caption{Verify($pk, M, \sigma$)}
+\label{alg:verify-internal}
+\begin{algorithmic}[1]
+\State \textbf{Input:} Encoded public key $pk$, message $M$, signature $\sigma$
+\State \textbf{Output:} \textsf{accept} or \textsf{reject}
+
+\State $\mu \gets \Hash(M)$
+\Comment{compute the message digest}
+
+\State $(\seedA,\pkb) \gets \pkDecode(pk)$
+\Comment{decode the public key}
+
+\State $(\seedC,\z_1,\hint) \gets \sigDecode(\sigma)$
+\Comment{decode the signature}
+
+\State $\ch \gets \SampleC(\seedC)$
+    \Comment{sample the challenge}
+    
+\State $(\agen,\hat{\Agen}) \gets \ExpandA(\seedA)$
+
+\State $\comY'_0 \gets \LSB( \FirstElement(\z_1) - \ch )$
+\Comment{recover the low-bit part of the commitment}
+
+\State $\hat{\pkA_1} \gets [\,\NTT(2(\agen-\pkb)+q\mathbf{j}) \mid 2\hat{\Agen}] $
+
+
+\State $(\comY_h,\z_2) \gets \UseHint(\hint,\z_1,\comY'_0,\hat{\pkA_1}) $
+%\hint + \HighBitW(\NTTT(\hat{\pkA_1} \circ \NTT(\z_1)) - q\ch \mathbf{j}) 
+
+
+
+\State $\seedC' \gets \Hash( \comY_h \| \comY'_0 \| \mu \| \seedA)$
+\Comment{recompute the challenge seed}
+
+\If{$\seedC = \seedC'\ \mathsf{and}\ \NormTwo{(\z_1,\z_2)} \le \Bv  $}
+    \State \Return \textsf{accept}
+\Else
+    \State \Return \textsf{reject}
+\EndIf
+\end{algorithmic}
+\end{algorithm}
+
+
+
+\subsection{Auxiliary Functions} \label{sec:aux_funcs}
+
+\subsubsection{Conversion Between Data Types}
+
+\subsubsection{Encodings and Decodings}
+
+\subsubsection{Pseudorandom Sampling}
+
+\subsubsection{Splitings}
+
+\subsubsection{Bit Decomposition and Truncation}
+
+\subsubsection{Compression}
+
+\paragraph{Compression of $\y$.}
+
+This subsection describes the compression mechanism used in our scheme. The key point is that the compression step is enabled by the preceding stretching step. In our setting, the secret-key distribution is asymmetric: some components are significantly shorter than the others. During iterative rejection sampling, we therefore apply the auxiliary subroutine $\StretchS$ to selectively stretch these shorter components.
+
+The reason for stretching the short components is that the dominant factor governing the behavior of iterative rejection sampling is the Euclidean norm of the secret key. Since the selected components are initially short, enlarging them has only a minor effect on the overall secret-key norm. Thus, this selective stretching changes the rejection behavior only slightly, while modifying the scale of the corresponding coordinates in a useful way.
+
+This stretching step is what makes later compression possible. After the iterative rejection-sampling procedure terminates, the components of $\y$ corresponding to the stretched secret coordinates admit a more compact representation. The subroutine $\CompressY$ exploits exactly this fact by compressing those selected components. In this way, we obtain a smaller signature size while incurring only a limited norm overhead.
+
+\begin{algorithm}[H]
+\caption{$\StretchS(\cdot)$}
+\label{alg:stretchs}
+\begin{algorithmic}[1]
+\State \textbf{Input:} 
+\State \textbf{Output:} 
+\end{algorithmic}
+\end{algorithm}
+
+\begin{algorithm}[H]
+\caption{$\CompressY(\cdot)$}
+\label{alg:compressy}
+\begin{algorithmic}[1]
+\State \textbf{Input:} 
+\State \textbf{Output:} 
+\end{algorithmic}
+\end{algorithm}
+
+\subsubsection{RejectSampling}
+
+\newcommand{\RejectSample}{\mathsf{RejectSample}}
+\newcommand{\R}{\mathsf{R}}
+\newcommand{\fv}{f_v}
+\newcommand{\gv}{g_v}
+\newcommand{\NSvy}{\tau_r}
+\newcommand{\flag}{flag}
+\newcommand{\U}{\mathcal{U}}
+\newcommand{\poly}{x^j}
+\newcommand{\perpout}{\bot}
+
+\begin{algorithm}[H]
+\caption{\(\R(y,v)\)}
+\label{alg:Ryv}
+\begin{algorithmic}[1]
+\Require Input vector \(y\), shift vector \(v\)
+\Ensure One of \(y-v\), \(y+v\)
+
+\State \(r \gets \U([0,1))\)
+\State $r \gets $
+\State $\flag \gets 1$
+
+\For{$i=0\ \textsf{to}\ \NSvy $ }
+    \State $\flag \gets \flag - []$
+    \Comment{}
+\EndFor
+
+\State \Return \(y + \flag \cdot v\)
+\end{algorithmic}
+\end{algorithm}
+
+\begin{algorithm}[H]
+\caption{\(\RejectSample(y,\ch, )\)}
+\label{alg:RejectSample}
+\begin{algorithmic}[1]
+\Require Input vector \(y\), challenge \(\ch\), secret vector $\sk$
+\Ensure Output \(z\)
+
+\State \(z_0 \gets y\)
+\State \(k \gets 0\)
+
+\For{each monomial \(\poly\) in \(\ch\)}
+    \State \(k \gets k + 1\)
+    \State \(z_k \gets \R(z_{k-1}, s\poly)\)
+\EndFor
+
+\State \Return \(z_k\)
+\end{algorithmic}
+\end{algorithm}
+
+
+\subsubsection{NTT}
+
+\subsubsection{Gaussian Sampler Specification}
+% 在这里简要描述算法（例如：We employ a constant-time CDT sampler...）
+% 并给出核心伪代码。
+
+
+
+\subsection{Parameter Sets}
+% NGCC Requirement 2(1): 必须支持 128/256/512 经典安全强度，对应 80/128/256 量子安全强度。
+Table \ref{tab:params} lists the proposed parameter sets targeting the required security categories.
+
+\begin{table}[h]
+\centering
+\caption{Proposed Parameter Sets and Security Levels}
+\label{tab:params}
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Instance} & \textbf{Classical Security} & \textbf{Quantum Security} & \textbf{Lattice Dim $$ n $$} & \textbf{Modulus $$ q $$} \\
+\midrule
+Algo-Level1 & 128-bit & 80-bit & ... & ... \\
+Algo-Level3 & 256-bit & 128-bit & ... & ... \\
+Algo-Level5 & 512-bit & 256-bit & ... & ... \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Alternative parametrizations with negligible rejection probability}
+\begin{tabular}{lcccc}
+\hline
+Security & 128 & 256 & 512 & Description \\
+\hline
+$n$ & 256 &  &  & Ring dimension \\
+$q$ & 15361 &  &  & Modulus \\
+$\lenS$ & 3 &  &  & Number of polynomial components in $\s$ \\
+$\lenE$ & 2 &  &  & Number of polynomial components in $\e$ \\
+$\eta_{1}$ & 1 &  &  & Centered binomial distribution parameter of $\s $\\
+$\eta_{2}$& 1 &  &  & Centered binomial distribution parameter of $\e $\\
+$\Ry$ & 100 &  &  & paramter of $y$ \\
+$\tau$ & 30  &  &  & Hamming weight of the challenge $\ch$ \\
+$\alpha_h$ & 128 &  &  & Compression parameter for $h$ \\
+$\alpha_1$ &  &  &  & Compression parameter for the first component \\
+$\Bk$ & 26 &  &  & Secret-key rejection bound \\
+$\Bs$ &  4233.70 &  &  & Signature rejection bound \\
+$\Bv$ & 5000 &  &  & Verification bound \\
+Rejection rate &  &  &  & Theoretical rejection rate \\
+pk size & 928 &  &  & Public key size \\
+Sign size & 1317  &  &  & Signature size \\
+Combined & 2245 &  &  & Total size \\
+MLWE & 131.69  &  &  & Estimated MLWE security \\
+MSIS & 130.82 &  &  & Estimated MSIS security \\
+\hline
+\end{tabular}
+\end{table}
