@@ -14,8 +14,8 @@ Define the mathematical spaces, rings, and basic notations used in the algorithm
 
 \newcommand{\lenS}{l} % s环元素个数
 \newcommand{\lenE}{m} % e环元素个数
-\newcommand{\s}{s_1} % 私钥s在文档中的记号 l * 1
-\newcommand{\e}{s_2} %私钥e在文档中的记号 m * 1
+\newcommand{\s}{\mathbf{s}_1} % 私钥s在文档中的记号 l * 1
+\newcommand{\e}{\mathbf{s}_2} %私钥e在文档中的记号 m * 1
 \newcommand{\sk}{s} % 完整私钥 sk = [1,s,e] m + l + 1 * 1 
 \newcommand{\NormTwo}[1]{\|#1\|_2} %二范数
 \newcommand{\pkA}{\mathbf{A}} % 公钥矩阵A 
@@ -40,6 +40,7 @@ Define the mathematical spaces, rings, and basic notations used in the algorithm
 
 %macro definition of function
 
+\newcommand{\SampleDGauss}{\mathsf{SampleDGauss}}
 \newcommand{\pkEncode}{\mathsf{pkEncode}}
 \newcommand{\skEncode}{\mathsf{skEncode}}
 \newcommand{\pkDecode}{\mathsf{pkDecode}}
@@ -66,6 +67,7 @@ Define the mathematical spaces, rings, and basic notations used in the algorithm
 \newcommand{\UseHint}{\mathsf{UseHint}}
 \newcommand{\sigDecode}{\mathsf{sigDecode}}
 \newcommand{\FirstElement}{\mathsf{FirstElement}}
+\newcommand{\SampleCBD}{\mathsf{SampleCBD}}
 
 \renewcommand{\arraystretch}{1.15}
 
@@ -236,7 +238,7 @@ Next, the response vector $\z$ is computed from $\y$, the challenge $\ch$, and t
     \State $\ch \gets \SampleC(\seedC)$
     \Comment{sample the challenge}
 
-    \State $\z \gets \CompressY(\IRS(\ch,\y,sk))$
+    \State $\z \gets \CompressY(\IRS(\ch,\y,\sk))$
     \Comment{compute the response vector}
 
     \If{$\NormTwo{\z} \ge \Bs$}
@@ -285,7 +287,6 @@ Finally, the verifier recomputes the challenge seed from the recovered commitmen
     
 \State $(\agen,\hat{\Agen}) \gets \ExpandA(\seedA)$
 
-\State $\comY'_0 \gets \LSB( \FirstElement(\z_1) - \ch )$
 \Comment{recover the low-bit part of the commitment}
 
 \State $\hat{\pkA_1} \gets [\,\NTT(2(\agen-\pkb)+q\mathbf{j}) \mid 2\hat{\Agen}] $
@@ -317,6 +318,63 @@ Finally, the verifier recomputes the challenge seed from the recovered commitmen
 
 \subsubsection{Pseudorandom Sampling}
 
+
+\paragraph{Expansion of the secret key.}
+The subroutine $\ExpandS$ deterministically derives the secret vectors $\s$ and $\e$ from the seed $\seedsk$. Concretely, every coefficient in $\s$ and $\e$ is sampled independently according to the centered binomial distribution with parameter $\eta$, using pseudorandom bits expanded from $\seedsk$.
+
+\begin{algorithm}[H]
+\caption{$\ExpandS(\seedsk)$}
+\label{alg:expands}
+\begin{algorithmic}[1]
+\State \textbf{Input:} Seed $\seedsk$
+\State \textbf{Output:} $\s$ and $\e$
+
+\State $\mathsf{buf} \gets \ExpandSeeds(\seedsk,\text{enough bytes})$
+\Comment{expand the seed into pseudorandom randomness}
+
+\For{$i = 0$ to $\lenS-1$}
+    \For{$j = 0$ to $n-1$}
+        \State $u^{(i)}_j \gets \SampleCBD(\mathsf{buf},\eta)$
+    \EndFor
+\EndFor
+
+\For{$i = 0$ to $\lenE-1$}
+    \For{$j = 0$ to $n-1$}
+        \State $v^{(i)}_j \gets \SampleCBD(\mathsf{buf},\eta)$
+    \EndFor
+\EndFor
+
+\State $\s \gets (u^{(0)},\dots,u^{(\lenS-1)})$
+\State $\e \gets (v^{(0)},\dots,v^{(\lenE-1)})$
+\State \Return $(\s,\e)$
+\end{algorithmic}
+\end{algorithm}
+
+
+
+\paragraph{$\SampleY$} The internal sampling algorithm $\SampleY$ takes as input a seed $\seedY$ and outputs a vector $\y$. Each coefficient of $\y$ is sampled independently from the discrete Gaussian distribution over $\mathbb{Z}$ with standard deviation $\Ry$. In implementation, the seed $\seedY$ is expanded pseudorandomly to provide the randomness required by the Gaussian sampler.
+
+\begin{algorithm}[H]
+\caption{$\SampleY(\seedY)$}
+\label{alg:sampley}
+\begin{algorithmic}[1]
+\State \textbf{Input:} Seed $\seedY$
+\State \textbf{Output:} $\y \in R^{\lenS+\lenE+1}$
+
+\For{$i = 0$ to $\lenS+\lenE$}
+    \For{$j = 0$ to $n-1$}
+        \State $y_{i,j} \gets \SampleDGauss(\seedY,i,j,\Ry)$
+        \Comment{sample independently from $D_{\mathbb{Z},\Ry}$}
+    \EndFor
+\EndFor
+
+\State \Return $\y = (y_0,\dots,y_{\lenS+\lenE})$
+\end{algorithmic}
+\end{algorithm}
+
+
+
+
 \subsubsection{Splitings}
 
 \subsubsection{Bit Decomposition and Truncation}
@@ -332,23 +390,74 @@ The reason for stretching the short components is that the dominant factor gover
 This stretching step is what makes later compression possible. After the iterative rejection-sampling procedure terminates, the components of $\y$ corresponding to the stretched secret coordinates admit a more compact representation. The subroutine $\CompressY$ exploits exactly this fact by compressing those selected components. In this way, we obtain a smaller signature size while incurring only a limited norm overhead.
 
 \begin{algorithm}[H]
-\caption{$\StretchS(\cdot)$}
+\caption{$\StretchS(\sk)$}
 \label{alg:stretchs}
 \begin{algorithmic}[1]
-\State \textbf{Input:} 
-\State \textbf{Output:} 
+\State \textbf{Input:} $\sk = (1,\s,\e)$
+\State \textbf{Output:} $\sk' = (\alpha_1,\s,\e)$
+\State \Return $\sk' = (\alpha_1,\s,\e)$
 \end{algorithmic}
 \end{algorithm}
 
 \begin{algorithm}[H]
-\caption{$\CompressY(\cdot)$}
+\caption{$\CompressY(\y)$}
 \label{alg:compressy}
 \begin{algorithmic}[1]
-\State \textbf{Input:} 
-\State \textbf{Output:} 
+\State \textbf{Input:} $\y = (\y^{(0)},\y^{(1)},\dots,\y^{(\lenS+\lenE)})$
+\State \textbf{Output:} $\z = (\z^{(0)},\z^{(1)},\dots,\z^{(\lenS+\lenE)})$
+\State $\z \gets \left(\left\lfloor \y^{(0)}/\alpha_1 \right\rceil, \y^{(1)}, \dots, \y^{(\lenS+\lenE)}\right)$
+\State \Return $\z$
 \end{algorithmic}
 \end{algorithm}
 
+
+
+\paragraph{Generation of the hint.}
+The subroutine $\MakeHint$ computes the auxiliary hint included in the compressed signature. Its purpose is to compensate for the information loss caused by omitting the second part $\z_2$ of the response from the signature. The signer first forms
+\[
+\widetilde{\comY}=\comY-2\z_2 \bmod 2q.
+\]
+It then separately computes the compressed high-order parts of $\comY$ and $\widetilde{\comY}$ with respect to the compression parameter $\alpha_h$. The hint is defined as their difference modulo $2q/\alpha_h$. This allows the verifier to later recover the high-order commitment information from the transmitted hint and the recomputed low-order part.
+
+\begin{algorithm}[H]
+\caption{$\MakeHint(\z_2,\comY)$}
+\label{alg:makehint}
+\begin{algorithmic}[1]
+\State \textbf{Input:} $\z_2$, $\comY$
+\State \textbf{Output:} $\hint$
+
+\State $\widetilde{\comY} \gets \comY - 2\z_2 \bmod 2q$
+\State $\comY_h \gets \left\lfloor \comY / \alpha_h \right\rceil$
+\State $\widetilde{\comY}_h \gets \left\lfloor \widetilde{\comY} / \alpha_h \right\rceil$
+\State $\hint \gets \comY_h - \widetilde{\comY}_h \bmod 2(q-1)$
+\State \Return $\hint$
+\end{algorithmic}
+\end{algorithm}
+
+
+\paragraph{Recovery using the hint.}
+The subroutine $\UseHint$ uses the transmitted hint to recover the high-order commitment information needed in verification. Since only the least significant bit is kept separately, the verifier does not reconstruct the original commitment $\comY$ exactly. Instead, it reconstructs a nearby value whose deviation from $\comY$ is short and does not affect challenge regeneration. Concretely, the verifier first recomputes the modified commitment corresponding to the transmitted part $\z_1$, then extracts its high-order part, and combines it with the hint to recover the high-order part of the original commitment. Together with the transmitted least significant bit, this yields an approximate version of the original commitment, from which the omitted response part $\z_2$ can be recovered up to the tolerated short error.
+
+\begin{algorithm}[H]
+\caption{$\UseHint(\hint,\z_1,\comY'_0,\hat{\pkA_1},\ch)$}
+\label{alg:usehint}
+\begin{algorithmic}[1]
+\State \textbf{Input:} $\hint$, $\z_1$, $\comY'_0$, $\hat{\pkA_1}$, $\ch$
+\State \textbf{Output:} $\comY_h$, $\z_2$
+
+\State $\widetilde{\comY} \gets \NTTT(\hat{\pkA_1} \circ \NTT(\z_1)) - q\ch \mathbf{j}$
+\Comment{recompute the modified commitment}
+\State $\widetilde{\comY}_h \gets \left\lfloor \widetilde{\comY} / \alpha_h \right\rceil$
+\Comment{extract its high-order part}
+\State $\comY_h \gets \hint + \widetilde{\comY}_h \bmod 2(q-1)$
+\Comment{recover the high-order part of the original commitment}
+\State $\comY^{\mathrm{app}} \gets \alpha_h \comY_h + \comY'_0$
+\Comment{form an approximate commitment value}
+\State $\z_2 \gets (\comY^{\mathrm{app}} - \widetilde{\comY})/2$
+\Comment{recover the omitted response part up to the tolerated short error}
+\State \Return $(\comY_h,\z_2)$
+\end{algorithmic}
+\end{algorithm}
 \subsubsection{RejectSampling}
 
 \newcommand{\RejectSample}{\mathsf{RejectSample}}
@@ -382,7 +491,7 @@ This stretching step is what makes later compression possible. After the iterati
 \end{algorithm}
 
 \begin{algorithm}[H]
-\caption{\(\RejectSample(y,\ch, )\)}
+\caption{\(\RejectSample(y,\ch, \sk)\)}
 \label{alg:RejectSample}
 \begin{algorithmic}[1]
 \Require Input vector \(y\), challenge \(\ch\), secret vector $\sk$
@@ -393,7 +502,7 @@ This stretching step is what makes later compression possible. After the iterati
 
 \For{each monomial \(\poly\) in \(\ch\)}
     \State \(k \gets k + 1\)
-    \State \(z_k \gets \R(z_{k-1}, s\poly)\)
+    \State \(z_k \gets \R(z_{k-1}, \StretchS(s)\poly)\)
 \EndFor
 
 \State \Return \(z_k\)
