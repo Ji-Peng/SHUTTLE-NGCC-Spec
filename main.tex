@@ -19,6 +19,74 @@
 \usepackage{array}
 \usepackage{xcolor}
 
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\newtheorem{proposition}{Proposition}
+\newtheorem{corollary}{Corollary}
+\newtheorem{definition}{Definition}
+
+
+%macro definition of Sybols
+
+\newcommand{\lenS}{l} % s环元素个数
+\newcommand{\lenE}{m} % e环元素个数
+\newcommand{\s}{\mathbf{s}_1} % 私钥s在文档中的记号 l * 1
+\newcommand{\e}{\mathbf{s}_2} %私钥e在文档中的记号 m * 1
+\newcommand{\sk}{s} % 完整私钥 sk = [1,s,e] m + l + 1 * 1 
+\newcommand{\NormTwo}[1]{\|#1\|_2} %二范数
+\newcommand{\pkA}{\mathbf{A}} % 公钥矩阵A 
+\newcommand{\Agen}{\mathbf{A_{gen}}}  
+\newcommand{\agen}{\mathbf{a_{gen}}}  
+\newcommand{\pkb}{b} %公钥向量b m * 1 
+\newcommand{\seedBytes}{64} %签名中用到的种子长度
+\newcommand{\seedA}{seed_{A}} %用于生成矩阵A的种子
+\newcommand{\seedsk}{seed_{sk}} %用于生成私钥s的种子
+\newcommand{\masterSeed}{K} %用于生成y的种子
+\newcommand{\seedY}{seed_{y}} %用于生成私钥y的种子
+\newcommand{\seedC}{seed_{c}} %用于生成私钥y的种子
+\newcommand{\y}{\mathbf{y}} %掩码y
+\newcommand{\Ry}{\mathbf{r}} %掩码y采样参数
+\newcommand{\z}{\mathbf{z}} %压缩前签名向量z
+\newcommand{\hint}{\mathbf{h}} %hint
+\newcommand{\comY}{\mathbf{w}}
+\newcommand{\ch}{c}
+\newcommand{\Bk}{B_k}
+\newcommand{\Bs}{B_s}
+\newcommand{\Bv}{B_v}
+
+%macro definition of function
+
+\newcommand{\SampleDGauss}{\mathsf{SampleDGauss}}
+\newcommand{\pkEncode}{\mathsf{pkEncode}}
+\newcommand{\skEncode}{\mathsf{skEncode}}
+\newcommand{\pkDecode}{\mathsf{pkDecode}}
+\newcommand{\skDecode}{\mathsf{skDecode}}
+\newcommand{\ExpandSeeds}{\mathsf{ExpandSeeds}}
+\newcommand{\ExpandA}{\mathsf{ExpandA}}
+\newcommand{\ExpandS}{\mathsf{ExpandS}}
+\newcommand{\NTT}{\mathsf{NTT}}
+\newcommand{\NTTT}{\mathsf{NTT^{-1}}}
+\newcommand{\IntegerToBytes}{\mathsf{IntegerToBytes}}
+\newcommand{\SampleY}{\mathsf{SampleY}}
+\newcommand{\SampleC}{\mathsf{SampleC}}
+\newcommand{\SampleR}{\mathsf{SampleR}}
+\newcommand{\Hallenge}{\mathsf{Hallenge}}
+\newcommand{\ApproxTest}{\mathsf{ApproxTest}}
+\newcommand{\MakeHint}{\mathsf{MakeHint}}
+\newcommand{\sigEncode}{\mathsf{sigEncode}}
+\newcommand{\Hash}{\mathsf{H}}
+\newcommand{\CompressY}{\mathsf{CompressY}}
+\newcommand{\StretchS}{\mathsf{StretchS}}
+\newcommand{\HighBitW}{\mathsf{HighBits}}
+\newcommand{\LSB}{\mathsf{LSB}}
+\newcommand{\IRS}{\mathsf{RejectSample}}
+\newcommand{\UseHint}{\mathsf{UseHint}}
+\newcommand{\sigDecode}{\mathsf{sigDecode}}
+\newcommand{\FirstElement}{\mathsf{FirstElement}}
+\newcommand{\SampleCBD}{\mathsf{SampleCBD}}
+
+
+
 % --- Meta Information ---
 \title{\textbf{Algorithm Specification and Supporting Documentation}\\
 \Large [Your Algorithm Name]: A Compact Key Exchange Protocol}
