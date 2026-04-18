@@ -91,6 +91,253 @@ Using the triangle inequality, we obtain
 \]
 Thus the reconstructed response always satisfies the verification bound, and the verification algorithm returns \textsf{accept}.
 \end{proof}
+
+\subsection{error analysis}
+
+\begin{lemma}[A two-term H\"older-type inequality]
+\label{lem:holder-two-term}
+Let $\alpha>1$, and let $a,b,c,d\ge 0$. Then
+\begin{equation}
+\label{eq:holder-two-term}
+\frac{(a+b)^\alpha}{(c+d)^{\alpha-1}}
+\le
+\frac{a^\alpha}{c^{\alpha-1}}+\frac{b^\alpha}{d^{\alpha-1}},
+\end{equation}
+with the convention that a term of the form $x^\alpha/0^{\alpha-1}$ is interpreted as $+\infty$ when $x>0$, and as $0$ when $x=0$.
+\end{lemma}
+
+\begin{proof}
+
+The claim is trivial if $c=0$ or $d=0$, so assume $c,d>0$.
+
+Define
+\[
+u_1 = a\, c^{-\frac{\alpha-1}{\alpha}},
+\qquad
+u_2 = b\, d^{-\frac{\alpha-1}{\alpha}},
+\]
+and
+\[
+v_1 = c^{\frac{\alpha-1}{\alpha}},
+\qquad
+v_2 = d^{\frac{\alpha-1}{\alpha}}.
+\]
+Then
+\[
+u_1v_1=a,
+\qquad
+u_2v_2=b,
+\]
+and hence
+\[
+a+b = u_1v_1+u_2v_2.
+\]
+Applying H\"older's inequality with conjugate exponents
+\[
+p=\alpha,
+\qquad
+q=\frac{\alpha}{\alpha-1},
+\]
+we obtain
+\[
+a+b
+\le
+\left(u_1^\alpha+u_2^\alpha\right)^{1/\alpha}
+\left(v_1^q+v_2^q\right)^{1/q}.
+\]
+Since
+\[
+u_1^\alpha=\frac{a^\alpha}{c^{\alpha-1}},
+\qquad
+u_2^\alpha=\frac{b^\alpha}{d^{\alpha-1}},
+\]
+and
+\[
+v_1^q=c,
+\qquad
+v_2^q=d,
+\]
+this becomes
+\[
+a+b
+\le
+\left(
+\frac{a^\alpha}{c^{\alpha-1}}+\frac{b^\alpha}{d^{\alpha-1}}
+\right)^{1/\alpha}
+(c+d)^{(\alpha-1)/\alpha}.
+\]
+Raising both sides to the power $\alpha$ yields
+\[
+(a+b)^\alpha
+\le
+\left(
+\frac{a^\alpha}{c^{\alpha-1}}+\frac{b^\alpha}{d^{\alpha-1}}
+\right)
+(c+d)^{\alpha-1}.
+\]
+Dividing by $(c+d)^{\alpha-1}$ proves \eqref{eq:holder-two-term}.
+\end{proof}
+
+\begin{theorem}[R\'enyi divergence bound]
+\label{thm:renyi-iterative-bound}
+Suppose the initial variable $\y$ is distributed according to $\rho_y$, and let $\rho_g$ be the target discrete Gaussian distribution. If the $\alpha$-order R\'enyi divergence between $\rho_y$ and $\rho_g$ is $\RenyiDiv_\alpha(\rho_y\|\rho_g)$, then after $\tau$ iterations, the distribution $\rho_z$ of the output variable $z$ satisfies, for every $\alpha>1$,
+\[
+\RenyiDiv_\alpha(\rho_z\|\rho_g)
+\le
+\RenyiDiv_\alpha(\rho_y\|\rho_g)
++
+\tau \cdot \log(1+\RelError).
+\]
+\end{theorem}
+
+\begin{proof}
+We prove the claim by induction on the number of iterations.
+
+Assume that after $j$ iterations, the intermediate variable $z$ has distribution $\rho_z$ satisfying
+\[
+\RenyiDiv_\alpha(\rho_z\|\rho_g)
+\le
+\RenyiDiv_\alpha(\rho_y\|\rho_g)
++
+j\cdot \log(1+\RelError).
+\]
+We show that after one additional iteration, the new variable $z'$ with distribution $\rho_{z'}$ satisfies
+\[
+\RenyiDiv_\alpha(\rho_{z'}\|\rho_g)
+\le
+\RenyiDiv_\alpha(\rho_y\|\rho_g)
++
+(j+1)\cdot \log(1+\RelError).
+\]
+
+By definition of the $\alpha$-order R\'enyi divergence,
+\begin{align}
+\RenyiDiv_\alpha(\rho_{z'}\|\rho_g)
+&=
+\frac{1}{\alpha-1}
+\log\left(
+\sum_x \rho_{z'}(x)^\alpha \rho_g(x)^{1-\alpha}
+\right) \\
+&=
+\frac{1}{\alpha-1}
+\log\left(
+\sum_x \rho_{z'}(x)^\alpha
+\left((\bar f_v\cdot \rho_g)(x+v)+(\bar g_v\cdot \rho_g)(x-v)\right)^{1-\alpha}
+\right)
+\nonumber\\
+&\qquad
++
+\frac{1}{\alpha-1}
+\log\left(
+\frac{
+\rho_g(x)^{1-\alpha}
+}{
+\left((\bar f_v\cdot \rho_g)(x+v)+(\bar g_v\cdot \rho_g)(x-v)\right)^{1-\alpha}
+}
+\right).
+\end{align}
+Using the relative error bound, we obtain
+\begin{align}
+\RenyiDiv_\alpha(\rho_{z'}\|\rho_g)
+&\le
+\frac{1}{\alpha-1}
+\log\left(
+\sum_x \rho_{z'}(x)^\alpha
+\left((\bar f_v\cdot \rho_g)(x+v)+(\bar g_v\cdot \rho_g)(x-v)\right)^{1-\alpha}
+\right)
++
+\log(1+\RelError) \\
+&=
+\frac{1}{\alpha-1}
+\log\left(
+\sum_x
+\frac{
+\rho_{z'}(x)^\alpha
+}{
+\left((\bar f_v\cdot \rho_g)(x+v)+(\bar g_v\cdot \rho_g)(x-v)\right)^{\alpha-1}
+}
+\right)
++
+\log(1+\RelError).
+\end{align}
+
+Next, using the definition of $\rho_{z'}$, we rewrite the numerator as
+\[
+\rho_{z'}(x)
+=
+(\bar f_v\cdot \rho_z)(x+v)+(\bar g_v\cdot \rho_z)(x-v).
+\]
+Hence
+\begin{align}
+\RenyiDiv_\alpha(\rho_{z'}\|\rho_g)
+&\le
+\frac{1}{\alpha-1}
+\log\left(
+\sum_x
+\frac{
+\left((\bar f_v\cdot \rho_z)(x+v)+(\bar g_v\cdot \rho_z)(x-v)\right)^\alpha
+}{
+\left((\bar f_v\cdot \rho_g)(x+v)+(\bar g_v\cdot \rho_g)(x-v)\right)^{\alpha-1}
+}
+\right)
++
+\log(1+\RelError).
+\end{align}
+
+Applying Lemma~\ref{lem:holder-two-term} pointwise, we obtain
+\begin{align}
+&\sum_x
+\frac{
+\left((\bar f_v\cdot \rho_z)(x+v)+(\bar g_v\cdot \rho_z)(x-v)\right)^\alpha
+}{
+\left((\bar f_v\cdot \rho_g)(x+v)+(\bar g_v\cdot \rho_g)(x-v)\right)^{\alpha-1}
+}
+\nonumber\\
+&\le
+\sum_x
+\left(
+\bar f_v(x)\frac{\rho_z(x)^\alpha}{\rho_g(x)^{\alpha-1}}
++
+\bar g_v(x)\frac{\rho_z(x)^\alpha}{\rho_g(x)^{\alpha-1}}
+\right).
+\end{align}
+Since our non-rejection scheme always outputs either $x+v$ or $x-v$, the corresponding probabilities form a partition of unity. In particular, for every $x$, we have
+\[
+\bar f_v(x)+\bar g_v(x)=1.
+\]
+Therefore,
+\[
+\sum_x
+\left(
+\bar f_v(x)\frac{\rho_z(x)^\alpha}{\rho_g(x)^{\alpha-1}}
++
+\bar g_v(x)\frac{\rho_z(x)^\alpha}{\rho_g(x)^{\alpha-1}}
+\right)
+=
+\sum_x \frac{\rho_z(x)^\alpha}{\rho_g(x)^{\alpha-1}}.
+\]
+Therefore,
+\begin{align}
+\RenyiDiv_\alpha(\rho_{z'}\|\rho_g)
+&\le
+\frac{1}{\alpha-1}
+\log\left(
+\sum_x \frac{\rho_z(x)^\alpha}{\rho_g(x)^{\alpha-1}}
+\right)
++
+\log(1+\RelError) \\
+&=
+\RenyiDiv_\alpha(\rho_z\|\rho_g)
++
+\log(1+\RelError) \\
+&\le
+\RenyiDiv_\alpha(\rho_y\|\rho_g)
++
+(j+1)\cdot \log(1+\RelError).
+\end{align}
+This completes the induction.
+\end{proof}
+
 \subsection{Underlying Hard Problems}
 Explain the mathematical foundations (e.g., Module-LWE, Module-SIS).
 
@@ -115,9 +362,8 @@ For a parameter set to be admissible, the hardness of the underlying SIS and LWE
 These security levels are estimated using the lattice estimator.
 
 For the SIS instance, we consider the advantage
-\[
-Adv_{q,\lenS,\lenE,\Bv}^{\mathrm{SIS}},
-\]
+$
+Adv_{q,\lenS,\lenE,\Bv}^{\mathrm{SIS}}$,
 which is evaluated on the parameter set
 \[
 \texttt{SISParameters}(n=\lenE\cdot n,\; q=q,\; length\_bound=\Bv,\; m=\lenS\cdot n,\; norm=2,\; tag=None).
