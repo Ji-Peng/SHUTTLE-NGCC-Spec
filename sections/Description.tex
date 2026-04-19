@@ -175,7 +175,8 @@ Next, the response vector $\z$ is computed from $\y$, the challenge $\ch$, and t
     \Comment{compute the public commitment}
 
     \State $\comY_0 \gets \LSB(\comY)$
-    \State $\seedC \gets \Hash( \HighBitW(\comY) \| \comY_0 \| \mu \| \seedA )$
+    \State $\comY_h \gets \left\lfloor \comY / \alpha_h \right\rceil$
+    \State $\seedC \gets \Hash( \comY_h \| \comY_0 \| \mu \| \seedA )$
     \Comment{derive the challenge seed}
 
     \State $\ch \gets \SampleC(\seedC)$
