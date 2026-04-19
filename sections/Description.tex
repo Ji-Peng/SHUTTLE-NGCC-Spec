@@ -24,7 +24,7 @@ $\Pr[\mathcal{E}]$ & the probability that event $\mathcal{E}$ occurs \\
 $\sk$ & secret key, a vector of $\lenE + \lenS + 1$ ring elements, also denoted by $[1,s,e]$ \\
 $\s$ & the second component of the secret key, a vector of $\lenS$ ring elements \\
 $\e$ & the third component of the secret key, a vector of $\lenE$ ring elements \\
-$\Agen$ & the public matrix of $k \times \lenS$ ring elements generated from $\seedA$ \\
+$\Agen$ & the public matrix of $\lenE \times \lenS$ ring elements generated from $\seedA$ \\
 $\agen$ & the public offset vector of $k$ ring elements generated from $\seedA$ \\
 $\pkb$ & the public vector of $k$ ring elements satisfying
 $\pkb = \agen + \Agen \circ \s + \e \pmod q$ \\
@@ -113,7 +113,7 @@ As usual, generating the public parameters from a seed rather than storing them 
 \State\label{key reject}$\kappa \gets \kappa +1$
 
 \State$(\seedA,\seedsk,\masterSeed) \gets \ExpandSeeds(\xi \| \IntegerToBytes(\lenE,1)\| \IntegerToBytes(\kappa), 4 \cdot \seedBytes)$
-\Comment{expand the input seed}
+\Comment{expand the input seed :$\seedA \in \{0,1\}^{\seedBytes},\seedsk \in \{0,1\}^{2 \cdot \seedBytes}, \masterSeed \in \{0,1\}^{\seedBytes} $ }
 
 \State $(\agen,\hat{\Agen}) \gets \ExpandA(\seedA)$
 \Comment{generate $\agen$ and $\Agen$ from $\seedA$, with $\Agen$ stored in NTT representation as $\hat{\Agen}$}
