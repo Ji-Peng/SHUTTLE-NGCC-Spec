@@ -112,7 +112,7 @@ As usual, generating the public parameters from a seed rather than storing them 
 
 \State\label{key reject}$\kappa \gets \kappa +1$
 
-\State$(\seedA,\seedsk,\masterSeed) \gets \ExpandSeeds(\xi \| \IntegerToBytes(\lenE,1)\| \IntegerToBytes(\kappa), 4 \cdot \seedBytes)$
+\State$(\seedA,\seedsk,\masterSeed) \gets \ExpandSeeds(\xi \| \IntegerToBytes(\lenE,1), 4 \cdot \seedBytes)$
 \Comment{expand the input seed :$\seedA \in \{0,1\}^{\seedBytes},\seedsk \in \{0,1\}^{2 \cdot \seedBytes}, \masterSeed \in \{0,1\}^{\seedBytes} $ }
 
 \State $(\agen,\hat{\Agen}) \gets \ExpandA(\seedA)$
@@ -179,7 +179,7 @@ Next, the response vector $\z$ is computed from $\y$, the challenge $\ch$, and t
     \Comment{derive the challenge seed}
 
     \State $\ch \gets \SampleC(\seedC)$
-    \Comment{sample the challenge}
+    \Comment{sample the challenge with $\tau$ entries set to $+1$ and the rest to $0$}
 
     \State $\z \gets \CompressY(\IRS(\ch,\y,\sk))$
     \Comment{compute the response vector}
@@ -188,7 +188,7 @@ Next, the response vector $\z$ is computed from $\y$, the challenge $\ch$, and t
         \State \textbf{continue}
     \EndIf
 
-    \State $(\z_1,\z_2) \gets \z$ \Comment{ }
+    \State $(\z_1,\z_2) \gets \z$ \Comment{Decompose $\z$ into the first $\lenS + 1$ entries and the subsequent $\lenE$ entries.}
     
     \State $\hint \gets \MakeHint(\z_2,\comY)$
     \Comment{generate auxiliary information for verification}
