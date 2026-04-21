@@ -171,7 +171,7 @@ Next, the response vector $\z$ is computed from $\y$, the challenge $\ch$, and t
     \State $\y \gets \SampleY(\seedY)$
     \Comment{sample the ephemeral masking vector}
 
-    \State $\comY \gets \NTTT(\hat{\pkA} \circ \NTT(\CompressY(\y)))$
+    \State $\comY \gets \NTTT(\hat{\pkA} \circ \NTT(\CompressY(\y))) \bmod 2q$
     \Comment{compute the public commitment}
 
     \State $\comY_0 \gets \LSB(\comY)$
@@ -481,32 +481,34 @@ Algo-Level5 & 512-bit & 256-bit & ... & ... \\
 \end{tabular}
 \end{table}
 
+
+
 \begin{table}[htbp]
 \centering
-\caption{Alternative parametrizations with negligible rejection probability}
+\caption{parametrizations with sparse $\s$}
 \begin{tabular}{lcccc}
 \hline
 Security & 128 & 256 & 512 & Description \\
 \hline
 $n$ & 256 & 512 &  & Ring dimension \\
-$q$ & 13313 & 13313 &  & Modulus \\
+$q$ & 12289 & 15361 &  & Modulus \\
 $\lenS$ & 3 & 3 &  & Number of polynomial components in $\s$ \\
 $\lenE$ & 2 & 2 &  & Number of polynomial components in $\e$ \\
-$\eta_{1}$ & 1 & 1 &  & Centered binomial distribution parameter of $\s $\\
+$\eta_{1}$ & 398 & 181 &  & Ternary sparse distribution parameter of $\s $\\
 $\eta_{2}$& 1 & 1 &  & Centered binomial distribution parameter of $\e $\\
-$\Ry$ &  101 & 149 &  & paramter of $y$ \\
+$\Ry$ &  102 & 120 &  & paramter of $y$ \\
 $\tau$ &  30  & 58 &  & Hamming weight of the challenge $\ch$ \\
-$\alpha_h$ &  128 & 256 &  & Compression parameter for $h$ \\
+$\alpha_h$ &  64 & 512 &  & Compression parameter for $h$ \\
 $\alpha_1$ &  8 & 16 &  & Compression parameter for the first component \\
-$\Bk$ &  25.79 & 36.26  & & Secret-key rejection bound \\
-$\Bs$ &  3893.66  & 9090 &  & Signature rejection bound \\
-$\Bv$ & 4663.0  & 11202 &  & Verification bound \\
-$M$ & $2^{-14}$  & $2^{-194}$ &  & Rejection rate \\
+$\Bk$ &  25.88 & 36.74  & & Secret-key rejection bound \\
+$\Bs$ &  3891.7  & 7526.00 &  & Signature rejection bound \\
+$\Bv$ & 4299  & 11686 &  & Verification bound \\
+$M$ & $2^{-11}$  & less than $2^{-128}$ &  & Rejection rate \\
 pk size & 928  & 1824 &  & Public key size \\
-Sign size &  1560  & 2311 &  & Signature size \\
-Combined & 2088  & 4134 &  & Total size \\
-MLWE &  131  & 299 &  & Estimated MLWE security \\
-MSIS &  131 & 259 &  & Estimated MSIS security \\
+Sign size &  1226  & 2054 &  & Signature size \\
+Combined & 2154  & 3878 &  & Total size \\
+MLWE &  133  & 261 &  & Estimated MLWE security \\
+MSIS &  133 & 261 &  & Estimated MSIS security \\
 \hline
 \end{tabular}
 \end{table}
