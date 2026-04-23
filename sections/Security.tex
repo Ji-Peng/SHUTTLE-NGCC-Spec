@@ -1,0 +1,336 @@
+% ==========================================
+% 3. 安全性声明与分析 (Security Statement and Analysis)
+% ==========================================
+\section{Security Statement and Analysis}
+% NGCC Requirement 3.3.3: 理论安全性、具体安全性、其他安全特性。
+\label{sec:security}
+\subsection{Theoretical Security}
+\subsubsection{CID}
+\begin{figure}[htbp]
+    \centering
+    \small
+    \begin{minipage}{0.9\textwidth}
+        \textbf{CID scheme} \\
+        \rule{\textwidth}{0.8pt} \\
+        \begin{tabular}{l c l}
+            \textbf{P}$(\mathbf{A}, \mathbf{s})$ & & \textbf{V}$(\mathbf{A})$ \\ \cmidrule(r){1-1} \cmidrule(l){3-3}
+            $\mathbf{y} \leftarrow \mathbf{SampleY}$ & & \\
+            $\mathbf{w} = \mathbf{A}\mathbf{y} \pmod{2q} $\\
+            $w_{0} \gets LSB(\mathbf{w})$\\ & $\xrightarrow{\quad \mathbf{w} \quad}$ & $c \leftarrow \mathcal{U}(\mathcal{C})$ \\
+            $\mathbf{z}_0 = \mathbf{y}$ & $\xleftarrow{\quad c \quad}$ & \\
+            \textbf{for} Each non-zero $c_i$ of $c$ & & \\
+            \quad $\mathbf{z}_i = R_{sc_i}(\mathbf{z}_{i-1})$ & & \\
+           
+            $k = \|\mathbf{c}\|_1$ & & \\
+             \quad \textbf{if} $\mathbf{z}_k = \bot$: \textbf{Abort} & & \\
+            $\mathbf{z} = \mathbf{z}_k$\\
+            $(\mathbf{z}_1, \mathbf{z}_2) \leftarrow \mathbf{z}$ & & \\
+    $\mathbf{h} \leftarrow \text{MakeHint}(\mathbf{z}_2, \mathbf{w})$ & & \\
+    
+    $\sigma \leftarrow (\mathbf{z_{1}}, \mathbf{h})$ & $\xrightarrow{\quad \sigma \quad}$ & Reject if Verify$(\sigma, c) = 0$ \\
+            
+        \end{tabular} 
+        \rule{\textwidth}{0.8pt}
+    \end{minipage}
+
+    \vspace{2em}
+
+    \begin{minipage}{0.45\textwidth}
+        \centering
+        \textbf{CID simulator} \\
+        \rule{\textwidth}{0.8pt}
+        \begin{flushleft}
+            \begin{enumerate}
+
+                \item[$1:$] $\mathbf{z} \leftarrow \mathcal{D}_{\mathcal{R}, t, r}^{\ell+m+1}$
+                \item[$2:$] $c \leftarrow \mathcal{U}(\mathcal{C})$
+                \item[$3:$] $\mathbf{w} = \mathbf{A}\mathbf{z} - qc \pmod{2q}$,$w_{0} \gets LSB(\mathbf{w})$\
+                \item[$4:$] $\mathbf{z} = \mathbf{z}_k$, 
+            $(\mathbf{z}_1, \mathbf{z}_2) \leftarrow \mathbf{z}$,$\mathbf{h} \leftarrow \text{MakeHint}(\mathbf{z}_2, \mathbf{w})$
+                \item[$5:$]if$ \| z \|_{2} > B $, \textbf{return} $((\bot, c, (\mathbf{w},w_{0}))$              
+                \item[$6:$] \textbf{return} $((\mathbf{z_{1}},\mathbf{h}), c, (\mathbf{w},w_{0}))$
+
+                
+            \end{enumerate}
+        \end{flushleft}
+        \rule{\textwidth}{0.8pt}
+    \end{minipage}
+    \caption{Canonical identification scheme and simulator corresponding to the unencoded version of our signature scheme.}
+    \label{fig:cid_standard}
+\end{figure}
+
+
+\subsubsection{UF-CMA and sUF-CMA Security}
+
+
+
+\begin{definition}[R\'enyi Honest-Verifier Zero-Knowledge]
+Let $\alpha > 1$, $M \ge 0$, and $T \ge 0$.
+A $\Sigma$-protocol is $(M,T)$-R\'enyi-HVZK of order $\alpha$
+if there exists a simulator $\mathsf{Sim}$ with runtime at most $T$ such that,
+for every instance $x$, if $(w',c',z')$ denotes an honestly generated transcript
+and $(w,c,z)$ denotes the output of $\mathsf{Sim}(x)$, then
+\[
+D_{\alpha}\bigl((w',c',z') \;\big\|\; (w,c,z)\bigr) \le M.
+\]
+This includes aborting transcripts, i.e., those for which $z = \bot$.
+\end{definition}
+\begin{theorem}
+(adpted from)Let ${\mathrm{M}}, \alpha, T_{\mathrm{Sim}} \ge 0$, $B \ge 0$, and let $H$ be a hash function modeled as a random oracle. Assume that
+\[
+\Sigma = \bigl((P_1,P_2),(V_1,V_2)\bigr)
+\]
+is an $(\mathrm{M},T_{\mathrm{Sim}})$-R\'enyi-HVZK of order $\mathbf{a}$ public-coin identification protocol, and that the commitment message of the prover has min-entropy $\alpha$.
+Let $\mathcal{A}$ be any adversary against the UF-CMA security of
+\[
+\mathrm{SIG}_B = \mathsf{FSB}[\Sigma,H]
+\]
+that makes at most $Q_H$ queries to the random oracle $H$ and $Q_S$ classical queries to the signing oracle. Then there exists a quantum adversary $\mathcal{B}$ against the UF-NMA security of $\mathrm{SIG}_B$ such that:
+
+\begin{itemize}
+    \item In the ROM, algorithm $\mathcal{B}$ runs in time
+    \[
+    \mathrm{Time}(\mathcal{A}) + O\!\bigl((T_{\mathrm{Sim}}\cdot B\cdot Q_S + Q_H)\log(B\cdot Q_S + Q_H)\bigr),
+    \]
+    and
+    $
+    \mathrm{Adv}^{\mathrm{CMA}}_{\mathrm{SIG}_B}(\mathcal{A})
+    \le
+    \mathrm{M}^{B\cdot Q_S}\cdot(\mathrm{Adv}^{\mathrm{UF\text{-}NMA}}_{\mathrm{SIG}_B}(\mathcal{B}))^{(a-1)/a}
+    + 2^{-\alpha}\cdot B\cdot Q_S\cdot (B\cdot Q_S + Q_H + 1)
+    $
+
+    \item In the QROM, algorithm $\mathcal{B}$ runs in time
+    \[
+    \mathrm{Time}(\mathcal{A}) + O\!\bigl((T_{\mathrm{Sim}}\cdot B\cdot Q_S + Q_H)\log(B\cdot Q_S)\bigr)
+    \]
+    with QRACM \tang{What is QRACM}, and
+    \[
+    \mathrm{Time}(\mathcal{A}) + O\!\bigl((T_{\mathrm{Sim}}\cdot B\cdot Q_S + Q_H)\cdot(B\cdot Q_S)\bigr)
+    \]
+    without QRACM, and
+    
+    $
+    \mathrm{Adv}^{\mathrm{CMA}}_{\mathrm{SIG}_B}(\mathcal{A})
+    \le
+   \mathrm{M}^{B\cdot Q_S}\cdot(\mathrm{Adv}^{\mathrm{UF\text{-}NMA}}_{\mathrm{SIG}_B}(\mathcal{B}))^{(a-1)/a}
+    + 2^{-\alpha/2}\cdot 3B\cdot Q_S \cdot \sqrt{B\cdot Q_S + Q_H + 1}
+   $
+\end{itemize}
+\end{theorem}
+\begin{proof}
+The proof is similar to the one of Theorem 10[cite]. 
+
+\textbf{Game $G_0$.} The proof is based on a sequence of hybrid games.The first game is the UF-CMA security game.
+
+\textbf{Game $G_2$.}Replace the simulator with our Rényi divergence simulator, based on the relationship between Rényi divergence and product measures,we have \[
+\Pr[1 \Leftarrow G_A^{1}] \le \mathrm{M}^{Q_S} \cdot \Pr[1 \Leftarrow G_A^{2}]^{\frac{a-1}{a}} .
+\]
+
+\textbf{Game $G_3$.} and \textbf{Game $G_4$.} Same as in Theorem 10.
+
+Combining the differences between each game, we obtain the final inequality.
+\end{proof}
+For the reduction proof of strong unforgeability, our analysis differs substantially from that in the reference. In the reference, because the statistical error is symmetric, one can estimate the probability of event~2 in game~1 in order to bound the probability of event~2 in game~2. The setting considered here is different, since R\'enyi divergence is not symmetric. Therefore, we introduce a new notion, called a verifiable simulator. We prove that the simulator of our algorithm satisfies this property, and then carry out the analysis based on it.
+\begin{definition}[$\beta$-Verifiable Simulator]
+Let $\Pi = (P,V)$ be an identification protocol.
+A probabilistic polynomial-time algorithm $\mathsf{Sim}$ is called a
+\emph{$\beta$-verifiable simulator} if, on input a statement~$x$, it outputs a transcript
+$(w,c,z)$ such that
+\[
+\Pr[z = \bot] \le \beta,
+\]
+and for all outputs with $z \neq \bot$, the transcript is accepting for the verifier, i.e.,
+\[
+V(x,w,c,z) = 1.
+\]
+\end{definition}
+
+\begin{definition}[Simulator Commitment Min-Entropy]
+For $\alpha \ge 0$, we say that an identification scheme 
+$\Sigma = ((P_1, P_2),(V_1, V_2))$ with instance generator $\mathsf{Gen}$ 
+has \emph{simulator commitment min-entropy}~$\alpha$ if
+\[
+  H_{\infty}\!\left[w \,\middle|\, (w, \mathsf{st}) \leftarrow \mathsf{Sim}_1(x)\right] 
+  \ge \alpha ,
+\]
+for all $(x, y) \leftarrow \mathsf{Gen}(1^\lambda)$, where 
+$\mathsf{Sim}_1$ denotes the first-message simulator of the honest-verifier 
+zero-knowledge simulator.
+\end{definition}
+
+\begin{theorem}(adpted form [cite])
+Let ${\mathrm{M}}, \alpha, \beta, \gamma, T_{\mathrm{Sim}} \ge 0$, $B \ge 0$, and $H$ a hash function modeled as a random oracle. Assume that $\Sigma = ((P_1, P_2),(V_1, V_2))$ is an $(\mathrm{M}, T_{\mathrm{Sim}})$-R'enyi-HVZK and $(\gamma, \beta)$-correct public-coin identification protocol, and that its zero-knowledge simulator is also $\beta$ -verifiable and has min-entropy $\alpha$, and that the commitment message of the prover has min-entropy $\alpha$. Let $A$ be any arbitrary adversary against sUF-CMA security of $\mathrm{SIG}_B = \mathrm{FSB}[\Sigma, H]$ that issues at most $Q_H$ queries to the random oracle $H$ and $Q_S$ classical queries to the signing oracle. There exist quantum adversaries $B$ and $C$ respectively against UF-NMA security of $\mathrm{SIG}_B$ and the computational unique response property of $\Sigma$ as follows:
+
+\begin{itemize}
+\item In the ROM, both $B$ and $C$ have runtime
+\[
+\mathrm{Time}(A) + O\bigl((T_{\mathrm{Sim}} \cdot B \cdot Q_S + Q_H)\log(B \cdot Q_S + Q_H)\bigr),
+\]
+and
+\[
+\begin{aligned}
+\mathrm{Adv}^{\mathrm{CMA}}_{\mathrm{SIG}_B}(\mathcal{A})
+&\le
+\mathrm{M}^{B \cdot Q_S} \cdot \bigl(\mathrm{Adv}^{\mathrm{UF\text{-}NMA}}_{\mathrm{SIG}_B}(\mathcal{B})\bigr)^{(a-1)/a} \\
+&\quad
++ 2^{-\alpha} \cdot B \cdot Q_S \cdot \bigl(B \cdot Q_S + Q_H + 1\bigr)+Q_S \bigl(\beta^{B} + B \cdot 2^{-\alpha}\bigr).
+\end{aligned}
+\]
+
+\item In the QROM, the runtimes of $B$ and $C$ are
+\[
+\mathrm{Time}(A) + O\bigl((T_{\mathrm{Sim}} \cdot B \cdot Q_S + Q_H)\log(B \cdot Q_S)\bigr)
+\]
+with QRACM, and
+\[
+\mathrm{Time}(A) + O\bigl((T_{\mathrm{Sim}} \cdot B \cdot Q_S + Q_H)\cdot (B \cdot Q_S)\bigr)
+\]
+without QRACM, and
+\[
+\begin{aligned}
+\mathrm{Adv}^{\mathrm{CMA}}_{\mathrm{SIG}_B}(\mathcal{A})
+&\le
+\mathrm{M}^{B \cdot Q_S} \cdot \bigl(\mathrm{Adv}^{\mathrm{UF\text{-}NMA}}_{\mathrm{SIG}_B}(\mathcal{B})\bigr)^{(a-1)/a} \\
+&\quad
+ +2^{-\alpha/2}\cdot 3B\cdot Q_S \cdot \sqrt{B\cdot Q_S + Q_H + 1}+Q_S \bigl(\beta^{B} + B \cdot 2^{-\alpha}\bigr).
+\end{aligned}
+\]
+\end{itemize}
+\end{theorem}
+\begin{proof}
+The proof is similar to the one of Theorem 11[cite]. 
+
+All the games remain consistent with those in Theorem~11 of~\cite{cite}. The only difference lies in our analysis of the probability of \textsf{event2} in \textsf{Game~2}. Since our simulator is perfectly accepting in all non-aborting executions, \textsf{event2} in \textsf{Game~2} can occur in only two cases: (i) the simulator outputs an aborting transcript; or (ii) the commitment $w^{*}$ does not appear in the final transcript but instead appears during the intermediate iterations. The probability of the latter event is bounded by the high-entropy guarantee of the simulator.we have
+
+\begin{align}
+\Pr[\mathrm{Event2} \mid G^{A}_{2}]
+&\le Q_S \bigl(\beta^{B} + B \cdot 2^{-\alpha}\bigr).
+\end{align}
+
+\end{proof}
+
+\begin{lemma}[Data Processing for R\'enyi Divergence]
+Let $(\Omega,\mathcal{F})$ and $(\Omega',\mathcal{F}')$ be measurable spaces, and let $P,Q$ be two probability measures on $(\Omega,\mathcal{F})$. 
+Let $f:\Omega \to \Omega'$ be a measurable function, and denote by $f(P)$ and $f(Q)$ the pushforward measures induced by $f$, i.e.,
+\[
+f(P)(A) := P(f^{-1}(A)), \quad f(Q)(A) := Q(f^{-1}(A))
+\quad \text{for all } A \in \mathcal{F}'.
+\]
+
+Let $\alpha > 1$. If the R\'enyi divergence of order $\alpha$ satisfies
+\[
+D_\alpha(P \| Q) \le M,
+\]
+then
+\[
+D_\alpha(f(P) \| f(Q)) \le M.
+\]
+\end{lemma}
+\noindent \textbf{Commitment min-entropy.} we note that the commitment min-entropy of the compressed scheme is easily lower-bounded by close to $n$ bits. This is the case as $\mathbf{w}_0 = \text{LSB}(\mathbf{y}_0)_j$ is part of the commitment, where $\mathbf{y}_0$ is sampled from a discrete Gaussian distribution with a relatively large standard deviation. As such, the coefficients of the first element of $\mathbf{w}_0$ are statistically close to uniformly random, and $\mathbf{w}_0$ therefore has a min-entropy that is not significantly smaller than $n$.
+
+Note, however, that this should significantly underestimate the commitment min-entropy of the scheme, as it only accounts for the min-entropy in $\mathbf{w}_0$. Although we do not prove this, similarly to in HAETAE [11], we feel that it is safe to assume that the actual commitment min-entropy is significantly larger than this. We therefore ignore terms which depend on the min-entropy when we use Theorem 2. Furthermore, we note that the uncompressed variant of the scheme obviously has at least as high min-entropy as the compressed variant.
+
+\noindent \textbf{Divergence and verfiable,min entropy HVZK.}
+Apply lemma we know $R_a \left(w', c', z') \parallel (w, c, z) \right)$ is less than $\mathbf{2^{-80}}$,under our parameter.The verifiability is obvious.we obtain min entropy by the same argument above.
+
+\noindent \textbf{CUR}
+The adversary $\mathcal{A}$ would instead produce
+$w_0, c, z_{a,1}, h_a, z_{b,1}, h_b$, with $(z_{a,1}, h_a) \neq (z_{b,1}, h_b)$.
+Assuming that this guarantees that the reconstructed $z'_a$ and $z'_b$ differ,
+As the reconstructed vector $z'$ is given by
+\[
+z' = \begin{bmatrix} z_1^{T} ,\; z_2'^{\,T} \end{bmatrix}^{T},
+\]
+the equality $z'_a = z'_b$ implies that $z_{a,1} = z_{b,1}$.
+Additionally, given $z_{a,1} = z_{b,1}$, in order for $z_{a,2} = z_{b,2}$ to hold,
+it is required that
+\[
+w_{0,a} \equiv w_{0,b} \pmod{2(q - 1)},
+\]
+which is only possible if
+\[
+h_a \equiv h_b \pmod{2(q - 1)}.
+\]
+To ensure computational uniqueness of the response, it is therefore necessary to verify
+that $h$ is the canonical representative modulo $2(q - 1)$.
+With such a verification, it is guaranteed that two distinct accepting transcripts
+for the compressed CID scheme imply two distinct reconstructed vectors $z'_a$ and $z'_b$,
+both of which have norm at most $B_v$.
+ this directly yields a solution to the MSIS variant
+with bound $2 B_v$.
+
+\newcommand{\Adv}{\mathsf{Adv}}
+
+\subsubsection{UF-NMA Security}
+\begin{definition}[\textsf{MLWE}$_{q,m,\ell,\mathcal{D}}$ Problem]
+For integers $m, \ell$, and a probability distribution $\mathcal{D}$, we say that the advantage of algorithm $\mathcal{A}$ in solving the decisional $\mathsf{MLWE}_{q,m,\ell,\mathcal{D}}$ problem  is
+\begin{equation*}
+\begin{aligned}
+\mathsf{Adv}_{q,m,k,\mathcal{D}}^{\mathsf{MLWE}} := & \left| \Pr[b = 1 \mid \mathbf{A} \leftarrow \mathcal{R}_q^{m \times \ell}; \mathbf{t} \leftarrow \mathcal{R}_q^m; b \leftarrow \mathcal{A}(\mathbf{A}, \mathbf{t})] \right. \\
+& \left. - \Pr[b = 1 \mid \mathbf{A} \leftarrow \mathcal{R}_q^{m \times \ell}; \mathbf{s}_1 \leftarrow \mathcal{D}^\ell; \mathbf{s}_2 \leftarrow \mathcal{D}^m; b \leftarrow \mathcal{A}(\mathbf{A}, \mathbf{A}\mathbf{s}_1 + \mathbf{s}_2)] \right|.
+\end{aligned}
+\end{equation*}
+\end{definition}
+This \textbf{SelfTargetMSIS} problem is parametrized by a size bound $B_v > 0$ and integers $q, m, \ell > 0$. Furthermore, it depends on a hash function $\mathsf{H}$ from $\mathcal{R}_{2q}^m \times \mathcal{M}$ to $\mathcal{C}$ where $\mathcal{M} \subseteq \{0, 1\}^*$ is a message space and $\mathcal{C} \subseteq \mathcal{R}_2$ is a challenge space.
+\begin{definition}[\textsf{SelfTargetMSIS}$_{\mathsf{H}, q, m, \ell, B_v}$ problem] Given $\mathbf{A}_0 \in \mathcal{R}_q^{m \times \ell}$ and $\mathbf{b} \in \mathcal{R}_q^m$ with elements sampled uniformly at random in $\mathcal{R}_q$,  an adversary $\mathcal{A}$ against the $\mathsf{SelfTargetMSIS}_{\mathsf{H}, q, m, \ell, B_v}$ problem is to produce $(\mathbf{z}, c, \mu) \in (\mathcal{R}^{m+\ell+1}, \mathcal{C}, \mathcal{M})$ such that $\mathbf{z} \neq \mathbf{0}$, $\|\mathbf{z}\| < B_v$ and
+    \[
+    \mathsf{H}(\mathbf{A}\mathbf{z} - q c \mathbf{j} \pmod{2q}, \mu) = c
+    \]
+    where $\mathbf{A} = [q\mathbf{j} - 2\mathbf{b}, 2\mathbf{A}_0, 2\mathbf{I}] \pmod{2q}$.
+\end{definition}
+
+The UF-NMA security of the uncompressed version of our scheme is almost directly given by the assumed hardnesses of the decisional MLWE problem and the SelfTargetMSIS problem. For the compressed version of our scheme, the UF-NMA security similarly relies on the assumed hardness of these problems, but not quite as obviously. For both versions of our scheme, we argue for their UF-NMA security by the following lemma.
+
+
+\begin{lemma}
+Let $\mathcal{A}$ be an adversary against the UF-NMA security of our signature scheme. Then, there exist two adversaries $\mathcal{B}$ and $\mathcal{B}'$, each using $\mathcal{A}$ once and performing negligible additional work, such that
+\[
+\Adv^{\text{UF-NMA}}(\mathcal{A}) \le 1/\delta\cdot \Adv_{q, m, \ell, \mathcal{D}_{\mathcal{R}, \sigma}}^{\mathsf{MLWE}}(\mathcal{B}) + \Adv_{\mathsf{H}, q, m, \ell, B_v}^{\mathsf{SelfTargetMSIS}}(\mathcal{B}'),
+\]
+where $\delta$ is the probability of an accepted secret key occurring.
+\end{lemma}
+
+\begin{proof}
+We define two games with $\mathsf{Game}_0,\mathsf{Game}_1$. $\mathsf{Game}_0$ represents the \text{UF-NMA} security experiment for our scheme. The advantage of an adversary $\mathcal{A}$ in $\mathsf{Game}_0$ corresponds directly to the advantage $\Adv^{\text{UF-NMA}}(\mathcal{A})$ against the real scheme.
+For $\mathsf{Game}_1$, $\mathbf{A}_0$ and $\mathbf{b}$ in the public key are uniformly random instead of given by an MLWE instance. The advantage of the adversary $\mathcal{A}$ in $\mathsf{Game}_1$ is defined as $G_1$.
+
+For the proof, we consider that if $\mathcal{A}$ has different advantages against the two games, this can be used to solve the decisional MLWE problem. 
+Formally, the adversary $\mathcal{B}$ is given an instance $(\mathbf{A}_0,\mathbf{b})$. $\mathcal{B}$ sets $(\mathbf{A}_0,\mathbf{b})$ as the verification key of our scheme for $\mathcal{A}$, with the probability $\delta$. The probability $\delta$ exists due to the key rejection. Under the condition that $(\mathbf{A}, \mathbf{b})$ is successfully embedded, if a forgery is created by $\mathcal{A}$ under $(\mathbf{A}, \mathbf{b})$, then $\mathcal{B}$ outputs $1$; otherwise, it outputs $0$. In the case where $(\mathbf{A}, \mathbf{b})$ is not successfully embedded, $\mathcal{B}$ outputs $1$ with probability $1/2$. 
+
+Next, we analyze the advantage of $\mathcal{B}$ in solving the decisional MLWE problem. If $(\mathbf{A}, \mathbf{b})$ is an MLWE instance, the probability that $\mathcal{B}$ outputs $1$ is $\delta \cdot \Adv^{\text{UF-NMA}}(\mathcal{A}) + (1 - \delta) \cdot 1/2$. If $(\mathbf{A}, \mathbf{b})$ is sampled uniformly at random, the probability that $\mathcal{B}$ outputs $1$ is $\delta \cdot G_1 + (1 - \delta) \cdot 1/2$. Therefore, we conclude that the advantage of $\mathcal{B}$ in solving the MLWE problem is $$\Adv_{q, m, \ell, \mathcal{D}_{\mathcal{R}, \sigma}}^{\mathsf{MLWE}}(\mathcal{B}) = \delta \cdot |\Adv^{\text{UF-NMA}}(\mathcal{A}) - G_1|.$$
+
+%If a forgery is created by $\mathcal{A}$ under $(\mathbf{A}_0,\mathbf{b})$,  $\mathcal{B}$ determines the input to be an MLWE instances   defined to exploit this potential difference in the behavior of $\mathcal{A}$ by using an input decision MLWE instance to construct the verification key for $\mathcal{A}$. If a forgery is created, it determines the input to be an MLWE instances and otherwise it determines it to be uniformly random.
+
+The algorithm $\mathcal{B}'$ instead relies on whatever advantage $\mathcal{A}$ has in $\mathsf{Game}_1$. To achieve this, the input to the target SelfTargetMSIS problem is used to construct the verification key that is provided to $\mathcal{A}$. This verification key is thus constructed from uniformly random $\mathbf{A}_0$ and $\mathbf{b}$. For the uncompressed version of our signature scheme, a forgery produced by $\mathcal{A}$ directly corresponds to a solution for the SelfTargetMSIS problem of $\mathcal{B}'$, which proves the statement for the uncompressed version.
+
+For the compressed version of our signature scheme, the random oracle that $\mathcal{B}'$ provides when simulating $\mathcal{A}$ is given by
+\[
+\mathsf{H}'(\mathbf{w}', w_0, \mu) = \mathsf{H}(\mathbf{w}' + w_0, \mu)
+\]
+where $\mathsf{H}$ is the random oracle for the SelfTargetMSIS instance. A forgery from the signature scheme consists of a signature $(\mathbf{z}_1, \mathbf{h}, c)$ and a message $\mu$ such that
+\[
+\mathsf{H}'(\mathbf{w}', w_0, \mu) = \mathsf{H}(\mathbf{w}' + w_0, \mu) = c
+\]
+for $\mathbf{w}'$ and $w_0$ defined as in $\text{Verify}((\mathbf{z}_1, \mathbf{h}, c), \mathbf{A}, \mu)$. A valid forgery additionally corresponds to a vector $\mathbf{z}' = [\mathbf{z}_1^T, \mathbf{z}_2^T]^T$ such that $\|\mathbf{z}'\| \le B_v$, where $\mathbf{z}_2' = (\mathbf{w}' + w_0 - \mathbf{\tilde{w}}')/2$. Given such a forgery, we claim that $(\mathbf{z}', c, \mu)$ solves the target SelfTargetMSIS instance. This is the case as
+\[
+\mathbf{A}\mathbf{z}' = \mathbf{A}_1\mathbf{z}_1 + 2\mathbf{z}_2' = \mathbf{w}' + w_0 + q c \mathbf{j}
+\]
+and thus
+\[
+\mathsf{H}(\mathbf{A}\mathbf{z}' - q c \mathbf{j}, \mu) = \mathsf{H}(\mathbf{w}' + w_0, \mu) = c
+\]
+as claimed. Furthermore, valid signatures satisfy that $\|\mathbf{z}'\| \le B_v$ and therefore the norm bound for the SelfTargetMSIS instance is satisfied. That is $G_1\leq \Adv_{\mathsf{H}, q, m, \ell, B_v}^{\mathsf{SelfTargetMSIS}}(\mathcal{B}')$. 
+\end{proof}
+
+
+
+\subsection{Concrete Security Estimates}
+Provide the exact bit-security against known classical and quantum attacks (e.g., Core-SVP hardness).
+
+\subsection{Side-Channel Resistance and Implementation Security}
+Discuss resistance to side-channel attacks.
+
+
+\subsection{Other Security Properties}
+Discuss Perfect Forward Secrecy (PFS), and behavior under key reuse (ephemeral nature of the KE).

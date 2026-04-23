@@ -1,0 +1,14 @@
+% ==========================================
+% 5. 特点声明 (Features Statement)
+% ==========================================
+\section{Features Statement}
+% NGCC Requirement 3.3.5: 创新性、简洁性、灵活性、兼容性、可扩展性。
+\label{sec:features}
+\subsection{Innovation}
+Highlight the "Dancing with Imperfection" philosophy: trading minor decryption failures for significant bandwidth gains via the IND-CPAF framework.
+
+\subsection{Compatibility and Real-World Applicability}
+Explain how this Key Exchange protocol perfectly integrates with existing IKEv2 state machines. By keeping the KE payload under the UDP MTU, it avoids IP fragmentation and eliminates the need for the \texttt{IKE\_INTERMEDIATE} exchange, saving a full Round Trip Time (RTT).
+
+\subsection{Flexibility and Scalability}
+Discuss how the protocol can be paired with standard signature schemes (e.g., SM2 or future PQC signatures) in the \texttt{IKE\_AUTH} phase, maintaining the established dual-certificate PKI architecture.
