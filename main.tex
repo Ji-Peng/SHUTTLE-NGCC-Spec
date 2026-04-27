@@ -25,6 +25,8 @@
 \newtheorem{corollary}{Corollary}
 \newtheorem{definition}{Definition}
 \newcommand{\tang}[1]{{\color{purple} [Tang: #1]}}
+\newcommand{\RecoverLowBits}{\mathsf{RecoverLowBits}}
+
 
 %macro definition of Sybols
 
@@ -86,11 +88,11 @@
 \newcommand{\FirstElement}{\mathsf{FirstElement}}
 \newcommand{\SampleCBD}{\mathsf{SampleCBD}}
 \newcommand{\RenyiDiv}{\mathsf{D}}
-
+\newcommand\algname{\textsc{Shuttle}}
 
 % --- Meta Information ---
 \title{\textbf{Algorithm Specification and Supporting Documentation}\\
-\Large [Your Algorithm Name]: A Compact Key Exchange Protocol}
+\Large \algname: A Lattice Based Digital Signature Scheme}
 \author{
     \textbf{Principal Submitter:} [Name] \\{}
     [Institution/Company] \\
@@ -106,7 +108,9 @@
 
 
 \begin{abstract}
-This document provides the complete specification, security analysis, and performance evaluation for [Algorithm Name], submitted to the New Generation Commercial Cryptography (NGCC) algorithm call by ICCS. [Algorithm Name] is a lattice-based Key Exchange (KE) protocol designed to achieve high efficiency and compact transmission sizes by safely managing minor decryption failures (IND-CPAF). It is particularly optimized for real-world protocols like IKEv2 to avoid UDP fragmentation.
+This document provides the complete specification, design rationale, security analysis, and performance evaluation for \algname, submitted to the New Generation Commercial Cryptography (NGCC) algorithm call by the Commercial Cryptography Standard Research Institute. 
+
+\algname\ is a highly compact, post-quantum digital signature scheme based on the conservative Module Learning with Errors (MLWE) assumption. Designed within the Fiat-Shamir with aborts paradigm, it leverages an advanced iterative rejection sampling technique to achieve one of the smallest signature sizes among integer-based implementations. To address the inherent challenges of practical deployment, \algname\ introduces three core innovations: (1) a novel structural compression mechanism tailored for MLWE that significantly reduces the signature size; (2) a rejection-free iterative sampling approach that ensures zero-knowledge simulatability while completely eliminating timing side-channel vulnerabilities; and (3) logarithmic optimizations for transcendental functions, which drastically reduce computational overhead. As a result, \algname\ offers a highly competitive balance of compactness, robust security, hardware-friendly integer arithmetic, and worst-case optimal performance for both high-end and resource-constrained platforms.
 \end{abstract}
 
 \tableofcontents
