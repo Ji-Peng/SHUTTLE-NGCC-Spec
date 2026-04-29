@@ -101,7 +101,7 @@ The fixed-length seed $\seedC$ is subsequently used to deterministically sample 
 % Please add this macro to your main.tex preamble if not already there:
 % \newcommand{\RecoverLowBits}{\mathsf{RecoverLowBits}}
 
-\subsection{Protocol Specification}
+\subsection{Scheme Specification}
 \label{subsec:protocol_spec}
 
 \subsubsection{Key Generation}
@@ -137,7 +137,7 @@ As is standard practice, generating the public parameters from a seed rather tha
 
 \State\label{key reject}$\kappa \gets \kappa +1$
 
-\State$(\seedA,\seedsk,\masterSeed) \gets \ExpandSeeds(\xi \| \IntegerToBytes(\lenE,1), 4 \cdot \seedBytes)$
+\State$(\seedA,\seedsk,\masterSeed) \gets \ExpandSeeds(\xi \| \IntegerToBytes(\lenE,1)\| \kappa, 4 \cdot \seedBytes)$
 \Comment{expand the input seed: $\seedA \in \{0,1\}^{\seedBytes}, \seedsk \in \{0,1\}^{2 \cdot \seedBytes}, \masterSeed \in \{0,1\}^{\seedBytes}$}
 
 \State $(\agen,\hat{\Agen}) \gets \ExpandA(\seedA)$
@@ -500,8 +500,155 @@ Together with the reconstructed least significant bit $\comY'_0$, this yields an
 
 
 \subsubsection{Gaussian Sampler Specification}
-% 在这里简要描述算法（例如：We employ a constant-time CDT sampler...）
-% 并给出核心伪代码。
+\label{subsubsec:gaussian_sampler}
+
+The subroutine $\SampleDGauss(\cdot,\Ry)$ used in $\SampleY$ produces independent samples from the centered discrete Gaussian distribution $D_{\mathbb{Z},\Ry}$ over the integers, where $\Ry = 101$ for the $128$-bit security parameter set and $\Ry = 149$ for the $256$-bit security parameter set. We adopt the BLISS-style convolution sampler of \cite{bliss2013}, in the variant formalized as Algorithm 12 of \cite{Ros20}: a wide Gaussian over $\mathbb{Z}$ is realized as $z = k \cdot x + y$, where $x$ is drawn from a small one-sided Gaussian via a cumulative distribution table and $y$ is drawn uniformly from $\{0,\dots,k-1\}$, followed by an exponential rejection step. Throughout this section we fix the convolution multiplier
+\[
+    k = 64,\qquad \sigma_2 \;=\; \Ry / k,
+\]
+so that $\sigma_2 = 1.5781$ in mode SHUTTLE-$128$ and $\sigma_2 = 2.3281$ in mode SHUTTLE-$256$. Both modes share the same algorithmic structure; only the cumulative distribution table associated with $\sigma_2$ depends on the mode.
+
+\paragraph{Choice of the small standard deviation.}
+For a fixed wide standard deviation $\Ry$, the parameters $(\sigma_2,k)$ trade off two competing costs. A larger $\sigma_2$ enlarges the cumulative distribution table that backs the small-Gaussian sampler, while a smaller $\sigma_2$ raises the worst-case exponent in the rejection test and thereby reduces the average acceptance rate. Concretely, when the uniform $y$ is approximated by $u\cdot k$ with $u\sim U(0,1)$, the acceptance probability simplifies to
+\[
+    A(x,u) \;=\; \exp\!\left(-\frac{u^2 + 2ux}{2\sigma_2^2}\right),
+\]
+which is independent of the convolution multiplier $k$ and depends only on $\sigma_2$. Combining the symmetric extraction-randomness cost of the cumulative distribution table with the rejection cost dictated by $\sigma_2$, a search across $(\sigma_2,k)$ pairs (subject to $k$ being a power of two for cheap shifts) selects $k=64$ as the cost-optimal point in both modes, yielding the small standard deviations stated above. The resulting acceptance rates are approximately $0.798$ for $\Ry=101$ and $0.854$ for $\Ry=149$.
+
+\paragraph{Cumulative distribution tables.}
+For each mode we precompute a reverse cumulative distribution table $\mathrm{RCDT}$ of length $L$, where $L$ is the truncation index. We truncate at $11$ standard deviations of $\sigma_2$, giving $L = 17$ for $\sigma_2 = 1.5781$ and $L = 26$ for $\sigma_2 = 2.3281$. Each entry is stored with $93$ bits of precision and represents
+\[
+    \mathrm{RCDT}[i] \;=\; \left\lfloor 2^{93} \cdot \Pr_{X\sim D_{\mathbb{Z}^+,\sigma_2}}\!\bigl[X \geq i+1\bigr] \right\rceil ,\qquad i = 0,\dots,L-1.
+\]
+The values are listed in Tables \ref{tab:rcdt-101} and \ref{tab:rcdt-149} as triples of $31$-bit limbs, so that the $93$-bit number is recovered as $\mathrm{RCDT}[i] = \mathrm{lo} + \mathrm{mid}\cdot 2^{31} + \mathrm{hi}\cdot 2^{62}$.
+
+\paragraph{Base sampler.}
+Algorithm \ref{alg:basesampler} samples a non-negative integer $x$ approximately distributed as $D_{\mathbb{Z}^+,\sigma_2}$ by a constant-time scan over the precomputed $\mathrm{RCDT}$. The construction is the natural transposition of the BaseSampler of \cite{Ros20,HPRR20} (and Algorithm 12 of \cite[Section 3.9]{HPRR20}-style Falcon documentation) to $93$-bit precision. The scan compares a single $93$-bit uniform integer $u$ to every table entry and counts the indices for which $u < \mathrm{RCDT}[i]$; the count is the returned sample. To guarantee constant-time execution, the comparison is implemented via three branchless $31$-bit comparisons that propagate a carry across the limb boundary.
+
+\begin{algorithm}[H]
+\caption{$\mathsf{BaseSampler}(\sigma_2)$}
+\label{alg:basesampler}
+\begin{algorithmic}[1]
+\State \textbf{Input:} The mode-dependent table $\mathrm{RCDT}$ of length $L$ associated with $\sigma_2$.
+\State \textbf{Output:} An integer $x \in \{0,\dots,L\}$ approximately distributed as $D_{\mathbb{Z}^+,\sigma_2}$.
+
+\State $u \gets \mathsf{UniformBits}(93)$
+\State $x \gets 0$
+\For{$i = 0$ to $L-1$}
+    \State $x \gets x + \llbracket u < \mathrm{RCDT}[i] \rrbracket$
+    \Comment{constant-time $93$-bit comparison}
+\EndFor
+\State \Return $x$
+\end{algorithmic}
+\end{algorithm}
+
+\paragraph{Discrete Gaussian sampler.}
+The full sampler $\SampleDGauss$ is given in Algorithm \ref{alg:samplegauss}. It follows the BLISS-style convolution \cite[Algorithm 12]{Ros20}: it draws a small one-sided Gaussian $x$ via $\mathsf{BaseSampler}$, a uniform low part $y \in \{0,\dots,k-1\}$, sets the candidate $z = k\cdot x + y$, and accepts it with the conditional probability $\exp\!\left(-y(y+2kx)/(2\Ry^2)\right)$. The exponential rejection compensates exactly for the difference between the convolved candidate distribution and the target $D_{\mathbb{Z}^+,\Ry}$. A folded-distribution correction halves the acceptance probability on the singular event $z = 0$ to restore the correct two-sided density. A final uniform sign is applied to lift the half-line distribution to $D_{\mathbb{Z},\Ry}$.
+
+\begin{algorithm}[H]
+\caption{$\SampleDGauss(\Ry)$}
+\label{alg:samplegauss}
+\begin{algorithmic}[1]
+\State \textbf{Input:} Standard deviation $\Ry$, with $k = 64$ and $\sigma_2 = \Ry/k$.
+\State \textbf{Output:} A sample $z \sim D_{\mathbb{Z},\Ry}$.
+
+\Loop
+    \State $x \gets \mathsf{BaseSampler}(\sigma_2)$ \Comment{$x \sim D_{\mathbb{Z}^+,\sigma_2}$}
+    \State $y \gets \mathsf{UniformBits}(\log_2 k)$
+    \State $z \gets k \cdot x + y$
+    \State $p \gets \exp\!\left(-\,y\,(y + 2kx)\,/\,(2\Ry^2)\right)$
+    \State \textbf{with probability} $1 - p$ \textbf{restart the loop}
+    \If{$z = 0$}
+        \State \textbf{with probability} $1/2$ \textbf{restart the loop}
+    \EndIf
+    \State $b \gets \mathsf{UniformBits}(1)$
+    \State \Return $(-1)^b \cdot z$
+\EndLoop
+\end{algorithmic}
+\end{algorithm}
+
+The exponential in line $7$ is evaluated with the integer-only routine $\mathsf{ApproxExp}$ that we instantiate with the GALACTICS toolkit; its precision parameters are chosen so that the rejection test introduces no statistically observable bias relative to the exact target.
+
+\paragraph{Distribution quality.}
+The output of Algorithm \ref{alg:samplegauss} differs from the ideal distribution $D_{\mathbb{Z},\Ry}$ only through (i) the truncation of $\mathrm{RCDT}$, (ii) the $93$-bit rounding of the table entries, and (iii) the finite-precision evaluation of the rejection probability. Combining these three sources, the $1025$-th order R\'enyi divergence between the law of the sampler output and the ideal $D_{\mathbb{Z},\Ry}$ is bounded by
+\[
+    R_{1025}\bigl(\SampleDGauss(\Ry) \,\big\Vert\, D_{\mathbb{Z},\Ry}\bigr)
+    \;\leq\;
+    \begin{cases}
+        1 + 2^{-93.40}, & \Ry = 101,\\
+        1 + 2^{-93.75}, & \Ry = 149.
+    \end{cases}
+\]
+Following the analysis framework of \cite{HPRR20} this bound is comfortably below the threshold $1 + 1/(4 Q_{\mathrm{bs}})$ required for a $\lambda = 256$-bit security claim under the largest signature query budget targeted by our parameter sets, so the sampler can be substituted for the ideal distribution in the security reduction without quantitative loss.
+
+\begin{table}[h]
+\centering
+\caption{Reverse cumulative distribution table for $\sigma_2 = 1.5781$ (mode SHUTTLE-$128$, $L=17$). The $93$-bit entry is $\mathrm{RCDT}[i] = \mathrm{lo} + \mathrm{mid}\cdot 2^{31} + \mathrm{hi}\cdot 2^{62}$.}
+\label{tab:rcdt-101}
+\small
+\begin{tabular}{rrrrr}
+\toprule
+$i$ & $\mathrm{lo}$ (hex) & $\mathrm{mid}$ (hex) & $\mathrm{hi}$ (hex) & $\Pr[X \geq i+1]$ \\
+\midrule
+$0$  & \texttt{0x451749F4} & \texttt{0x18ACAE70} & \texttt{0x4C57A8B4} & $5.96 \times 10^{-1}$ \\
+$1$  & \texttt{0x36957301} & \texttt{0x799737CE} & \texttt{0x2214D42A} & $2.66 \times 10^{-1}$ \\
+$2$  & \texttt{0x78E3EE86} & \texttt{0x594E7B92} & \texttt{0x0AF10BD9} & $8.55 \times 10^{-2}$ \\
+$3$  & \texttt{0x3F7F03BD} & \texttt{0x4C1BE93F} & \texttt{0x02763175} & $1.92 \times 10^{-2}$ \\
+$4$  & \texttt{0x42E4A820} & \texttt{0x6029EBF2} & \texttt{0x0061BFAE} & $2.98 \times 10^{-3}$ \\
+$5$  & \texttt{0x12E96D88} & \texttt{0x2C3F1462} & \texttt{0x000A584A} & $3.16 \times 10^{-4}$ \\
+$6$  & \texttt{0x25E3DAE8} & \texttt{0x5DA4C386} & \texttt{0x0000BDF6} & $2.26 \times 10^{-5}$ \\
+$7$  & \texttt{0x4FBF560B} & \texttt{0x16C867C8} & \texttt{0x00000932} & $1.10 \times 10^{-6}$ \\
+$8$  & \texttt{0x6E585FDD} & \texttt{0x590E5C56} & \texttt{0x0000004C} & $3.57 \times 10^{-8}$ \\
+$9$  & \texttt{0x7A9810AE} & \texttt{0x56D6F249} & \texttt{0x00000001} & $7.82 \times 10^{-10}$ \\
+$10$ & \texttt{0x68B3CA36} & \texttt{0x0327875A} & \texttt{0x00000000} & $1.15 \times 10^{-11}$ \\
+$11$ & \texttt{0x3BA50C27} & \texttt{0x0007F2CA} & \texttt{0x00000000} & $1.13 \times 10^{-13}$ \\
+$12$ & \texttt{0x27184C49} & \texttt{0x00000D6B} & \texttt{0x00000000} & $7.45 \times 10^{-16}$ \\
+$13$ & \texttt{0x1643B825} & \texttt{0x0000000F} & \texttt{0x00000000} & $3.29 \times 10^{-18}$ \\
+$14$ & \texttt{0x05BEA231} & \texttt{0x00000000} & \texttt{0x00000000} & $9.73 \times 10^{-21}$ \\
+$15$ & \texttt{0x0002E981} & \texttt{0x00000000} & \texttt{0x00000000} & $1.93 \times 10^{-23}$ \\
+$16$ & \texttt{0x000000FC} & \texttt{0x00000000} & \texttt{0x00000000} & $2.54 \times 10^{-26}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[h]
+\centering
+\caption{Reverse cumulative distribution table for $\sigma_2 = 2.3281$ (mode SHUTTLE-$256$, $L=26$). The $93$-bit entry is $\mathrm{RCDT}[i] = \mathrm{lo} + \mathrm{mid}\cdot 2^{31} + \mathrm{hi}\cdot 2^{62}$.}
+\label{tab:rcdt-149}
+\small
+\begin{tabular}{rrrrr}
+\toprule
+$i$ & $\mathrm{lo}$ (hex) & $\mathrm{mid}$ (hex) & $\mathrm{hi}$ (hex) & $\Pr[X \geq i+1]$ \\
+\midrule
+$0$  & \texttt{0x27D8432F} & \texttt{0x5CC00AED} & \texttt{0x5A8CA8FB} & $7.07 \times 10^{-1}$ \\
+$1$  & \texttt{0x6B59D50C} & \texttt{0x52D4B77E} & \texttt{0x38662F3F} & $4.41 \times 10^{-1}$ \\
+$2$  & \texttt{0x0589FE19} & \texttt{0x52DE1A50} & \texttt{0x1E814196} & $2.38 \times 10^{-1}$ \\
+$3$  & \texttt{0x19228C60} & \texttt{0x3DBC9E12} & \texttt{0x0E2DC05D} & $1.11 \times 10^{-1}$ \\
+$4$  & \texttt{0x395F2C65} & \texttt{0x64BD9992} & \texttt{0x059E9128} & $4.39 \times 10^{-2}$ \\
+$5$  & \texttt{0x21DD30A0} & \texttt{0x5D4446D4} & \texttt{0x01E35796} & $1.48 \times 10^{-2}$ \\
+$6$  & \texttt{0x53D9CE7A} & \texttt{0x2423C1B7} & \texttt{0x0089147F} & $4.18 \times 10^{-3}$ \\
+$7$  & \texttt{0x5BA66039} & \texttt{0x729CDEA1} & \texttt{0x0020B5B4} & $9.98 \times 10^{-4}$ \\
+$8$  & \texttt{0x4EF21306} & \texttt{0x73B4FA72} & \texttt{0x00068CFF} & $2.00 \times 10^{-4}$ \\
+$9$  & \texttt{0x26A028CE} & \texttt{0x7A947178} & \texttt{0x00011957} & $3.35 \times 10^{-5}$ \\
+$10$ & \texttt{0x5D3622B3} & \texttt{0x1C22D94B} & \texttt{0x0000277B} & $4.71 \times 10^{-6}$ \\
+$11$ & \texttt{0x6FED0352} & \texttt{0x06B4278A} & \texttt{0x000004A1} & $5.52 \times 10^{-7}$ \\
+$12$ & \texttt{0x75A0969D} & \texttt{0x7E04A1C3} & \texttt{0x00000073} & $5.40 \times 10^{-8}$ \\
+$13$ & \texttt{0x3CCE8069} & \texttt{0x3C0903B5} & \texttt{0x00000009} & $4.41 \times 10^{-9}$ \\
+$14$ & \texttt{0x713308E2} & \texttt{0x527DF437} & \texttt{0x00000000} & $3.00 \times 10^{-10}$ \\
+$15$ & \texttt{0x232E8D11} & \texttt{0x04ADABA1} & \texttt{0x00000000} & $1.70 \times 10^{-11}$ \\
+$16$ & \texttt{0x4F10AD3C} & \texttt{0x003893F8} & \texttt{0x00000000} & $8.04 \times 10^{-13}$ \\
+$17$ & \texttt{0x60487ED3} & \texttt{0x000239C1} & \texttt{0x00000000} & $3.16 \times 10^{-14}$ \\
+$18$ & \texttt{0x462800E2} & \texttt{0x000012A8} & \texttt{0x00000000} & $1.04 \times 10^{-15}$ \\
+$19$ & \texttt{0x18E3CA18} & \texttt{0x00000082} & \texttt{0x00000000} & $2.82 \times 10^{-17}$ \\
+$20$ & \texttt{0x7A0221CE} & \texttt{0x00000002} & \texttt{0x00000000} & $6.40 \times 10^{-19}$ \\
+$21$ & \texttt{0x07226B9E} & \texttt{0x00000000} & \texttt{0x00000000} & $1.21 \times 10^{-20}$ \\
+$22$ & \texttt{0x001CADF0} & \texttt{0x00000000} & \texttt{0x00000000} & $1.90 \times 10^{-22}$ \\
+$23$ & \texttt{0x00005FE7} & \texttt{0x00000000} & \texttt{0x00000000} & $2.48 \times 10^{-24}$ \\
+$24$ & \texttt{0x0000010A} & \texttt{0x00000000} & \texttt{0x00000000} & $2.69 \times 10^{-26}$ \\
+$25$ & \texttt{0x00000002} & \texttt{0x00000000} & \texttt{0x00000000} & $2.02 \times 10^{-28}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \subsubsection{Entropy Coding via Range Asymmetric Numeral Systems (rANS)}
 \label{subsubsec:rans}
@@ -678,24 +825,25 @@ Algo-Level5 & 512-bit & 256-bit & ... & ... \\
 Security & 128 & 256 & 512 & Description \\
 \hline
 $n$ & 256 & 512 &  & Ring dimension \\
-$q$ & 13313 & 13313 &  & Modulus \\
+$q$ & 13313 & 32257 &  & Modulus \\
 $\lenS$ & 3 & 3 &  & Number of polynomial components in $\s$ \\
 $\lenE$ & 2 & 2 &  & Number of polynomial components in $\e$ \\
 $\eta_{1}$ & 1 & 1 &  & Centered binomial distribution parameter of $\s $\\
 $\eta_{2}$& 1 & 1 &  & Centered binomial distribution parameter of $\e $\\
 $\Ry$ &  101 & 149 &  & paramter of $y$ \\
 $\tau$ &  30  & 58 &  & Hamming weight of the challenge $\ch$ \\
-$\alpha_h$ &  128 & 256 &  & Compression parameter for $h$ \\
+$\alpha_h$ &  128 & 1024 &  & Compression parameter for $h$ \\
 $\alpha_1$ &  8 & 16 &  & Compression parameter for the first component \\
 $\Bk$ &  25.79 & 36.26  & & Secret-key rejection bound \\
-$\Bs$ &  3893.66  & 9090 &  & Signature rejection bound \\
-$\Bv$ & 4663.0  & 11202 &  & Verification bound \\
-$M$ & $2^{-14}$  & $2^{-194}$ &  & Rejection rate \\
-pk size & 928  & 1824 &  & Public key size \\
-Sign size &  1160  & 2311 &  & Signature size \\
-Combined & 2088  & 4134 &  & Total size \\
-MLWE &  131  & 299 &  & Estimated MLWE security \\
-MSIS &  131 & 259 &  & Estimated MSIS security \\
+$\Bs$ &  3893.66  & 8391 &  & Signature rejection bound \\
+$\Bv$ & 4663.0  & 16647 &  & Verification bound \\
+$M$ & $2^{-14}$  & $2^{-56}$ &  & Rejection rate \\
+pk size & 928  & 1952 &  & Public key size \\
+Sign size &  1160  & 2055 &  & Signature size \\
+Combined & 2088  & 4007 &  & Total size \\
+MLWE &  131  & 276 &  & Estimated MLWE security \\
+MSIS &  131 & 261 &  & Estimated MSIS security \\
 \hline
 \end{tabular}
 \end{table}
+
