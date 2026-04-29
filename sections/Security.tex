@@ -55,9 +55,254 @@
         \end{flushleft}
         \rule{\textwidth}{0.8pt}
     \end{minipage}
-    \caption{Canonical identification scheme and simulator corresponding to the uncompressed version of our signature scheme.}
+    \caption{Canonical identification scheme and simulator corresponding to the unencoded version of our signature scheme.}
     \label{fig:cid_standard}
 \end{figure}
+\subsubsection{error analysis}
+
+\begin{lemma}[A two-term H\"older-type inequality]
+\label{lem:holder-two-term}
+Let $\alpha>1$, and let $a,b,c,d\ge 0$. Then
+\begin{equation}
+\label{eq:holder-two-term}
+\frac{(a+b)^\alpha}{(c+d)^{\alpha-1}}
+\le
+\frac{a^\alpha}{c^{\alpha-1}}+\frac{b^\alpha}{d^{\alpha-1}},
+\end{equation}
+with the convention that a term of the form $x^\alpha/0^{\alpha-1}$ is interpreted as $+\infty$ when $x>0$, and as $0$ when $x=0$.
+\end{lemma}
+
+\begin{proof}
+
+The claim is trivial if $c=0$ or $d=0$, so assume $c,d>0$.
+
+Define
+\[
+u_1 = a\, c^{-\frac{\alpha-1}{\alpha}},
+\qquad
+u_2 = b\, d^{-\frac{\alpha-1}{\alpha}},
+\]
+and
+\[
+v_1 = c^{\frac{\alpha-1}{\alpha}},
+\qquad
+v_2 = d^{\frac{\alpha-1}{\alpha}}.
+\]
+Then
+\[
+u_1v_1=a,
+\qquad
+u_2v_2=b,
+\]
+and hence
+\[
+a+b = u_1v_1+u_2v_2.
+\]
+Applying H\"older's inequality with conjugate exponents
+\[
+p=\alpha,
+\qquad
+q=\frac{\alpha}{\alpha-1},
+\]
+we obtain
+\[
+a+b
+\le
+\left(u_1^\alpha+u_2^\alpha\right)^{1/\alpha}
+\left(v_1^q+v_2^q\right)^{1/q}.
+\]
+Since
+\[
+u_1^\alpha=\frac{a^\alpha}{c^{\alpha-1}},
+\qquad
+u_2^\alpha=\frac{b^\alpha}{d^{\alpha-1}},
+\]
+and
+\[
+v_1^q=c,
+\qquad
+v_2^q=d,
+\]
+this becomes
+\[
+a+b
+\le
+\left(
+\frac{a^\alpha}{c^{\alpha-1}}+\frac{b^\alpha}{d^{\alpha-1}}
+\right)^{1/\alpha}
+(c+d)^{(\alpha-1)/\alpha}.
+\]
+Raising both sides to the power $\alpha$ yields
+\[
+(a+b)^\alpha
+\le
+\left(
+\frac{a^\alpha}{c^{\alpha-1}}+\frac{b^\alpha}{d^{\alpha-1}}
+\right)
+(c+d)^{\alpha-1}.
+\]
+Dividing by $(c+d)^{\alpha-1}$ proves \eqref{eq:holder-two-term}.
+\end{proof}
+
+\begin{theorem}[R\'enyi divergence bound]
+\label{thm:renyi-iterative-bound}
+Suppose the initial variable $\y$ is distributed according to $\rho_y$, and let $\rho_g$ be the target discrete Gaussian distribution. If the $\alpha$-order R\'enyi divergence between $\rho_y$ and $\rho_g$ is $\RenyiDiv_\alpha(\rho_y\|\rho_g)$, then after $\tau$ iterations, the distribution $\rho_z$ of the output variable $z$ satisfies, for every $\alpha>1$,
+\[
+\RenyiDiv_\alpha(\rho_z\|\rho_g)
+\le
+\RenyiDiv_\alpha(\rho_y\|\rho_g)
++
+\tau \cdot \log(1+\RelError).
+\]
+\end{theorem}
+
+\begin{proof}
+We prove the claim by induction on the number of iterations.
+
+Assume that after $j$ iterations, the intermediate variable $z$ has distribution $\rho_z$ satisfying
+\[
+\RenyiDiv_\alpha(\rho_z\|\rho_g)
+\le
+\RenyiDiv_\alpha(\rho_y\|\rho_g)
++
+j\cdot \log(1+\RelError).
+\]
+We show that after one additional iteration, the new variable $z'$ with distribution $\rho_{z'}$ satisfies
+\[
+\RenyiDiv_\alpha(\rho_{z'}\|\rho_g)
+\le
+\RenyiDiv_\alpha(\rho_y\|\rho_g)
++
+(j+1)\cdot \log(1+\RelError).
+\]
+
+By definition of the $\alpha$-order R\'enyi divergence,
+\begin{align}
+\RenyiDiv_\alpha(\rho_{z'}\|\rho_g)
+&=
+\frac{1}{\alpha-1}
+\log\left(
+\sum_x \rho_{z'}(x)^\alpha \rho_g(x)^{1-\alpha}
+\right) \\
+&=
+\frac{1}{\alpha-1}
+\log\left(
+\sum_x \rho_{z'}(x)^\alpha
+\left((\bar f_v\cdot \rho_g)(x+v)+(\bar g_v\cdot \rho_g)(x-v)\right)^{1-\alpha}
+\right)
+\nonumber\\
+&\qquad
++
+\frac{1}{\alpha-1}
+\log\left(
+\frac{
+\rho_g(x)^{1-\alpha}
+}{
+\left((\bar f_v\cdot \rho_g)(x+v)+(\bar g_v\cdot \rho_g)(x-v)\right)^{1-\alpha}
+}
+\right).
+\end{align}
+Using the relative error bound, we obtain
+\begin{align}
+\RenyiDiv_\alpha(\rho_{z'}\|\rho_g)
+&\le
+\frac{1}{\alpha-1}
+\log\left(
+\sum_x \rho_{z'}(x)^\alpha
+\left((\bar f_v\cdot \rho_g)(x+v)+(\bar g_v\cdot \rho_g)(x-v)\right)^{1-\alpha}
+\right)
++
+\log(1+\RelError) \\
+&=
+\frac{1}{\alpha-1}
+\log\left(
+\sum_x
+\frac{
+\rho_{z'}(x)^\alpha
+}{
+\left((\bar f_v\cdot \rho_g)(x+v)+(\bar g_v\cdot \rho_g)(x-v)\right)^{\alpha-1}
+}
+\right)
++
+\log(1+\RelError).
+\end{align}
+
+Next, using the definition of $\rho_{z'}$, we rewrite the numerator as
+\[
+\rho_{z'}(x)
+=
+(\bar f_v\cdot \rho_z)(x+v)+(\bar g_v\cdot \rho_z)(x-v).
+\]
+Hence
+\begin{align}
+\RenyiDiv_\alpha(\rho_{z'}\|\rho_g)
+&\le
+\frac{1}{\alpha-1}
+\log\left(
+\sum_x
+\frac{
+\left((\bar f_v\cdot \rho_z)(x+v)+(\bar g_v\cdot \rho_z)(x-v)\right)^\alpha
+}{
+\left((\bar f_v\cdot \rho_g)(x+v)+(\bar g_v\cdot \rho_g)(x-v)\right)^{\alpha-1}
+}
+\right)
++
+\log(1+\RelError).
+\end{align}
+
+Applying Lemma~\ref{lem:holder-two-term} pointwise, we obtain
+\begin{align}
+&\sum_x
+\frac{
+\left((\bar f_v\cdot \rho_z)(x+v)+(\bar g_v\cdot \rho_z)(x-v)\right)^\alpha
+}{
+\left((\bar f_v\cdot \rho_g)(x+v)+(\bar g_v\cdot \rho_g)(x-v)\right)^{\alpha-1}
+}
+\nonumber\\
+&\le
+\sum_x
+\left(
+\bar f_v(x)\frac{\rho_z(x)^\alpha}{\rho_g(x)^{\alpha-1}}
++
+\bar g_v(x)\frac{\rho_z(x)^\alpha}{\rho_g(x)^{\alpha-1}}
+\right).
+\end{align}
+Since our non-rejection scheme always outputs either $x+v$ or $x-v$, the corresponding probabilities form a partition of unity. In particular, for every $x$, we have
+\[
+\bar f_v(x)+\bar g_v(x)=1.
+\]
+Therefore,
+\[
+\sum_x
+\left(
+\bar f_v(x)\frac{\rho_z(x)^\alpha}{\rho_g(x)^{\alpha-1}}
++
+\bar g_v(x)\frac{\rho_z(x)^\alpha}{\rho_g(x)^{\alpha-1}}
+\right)
+=
+\sum_x \frac{\rho_z(x)^\alpha}{\rho_g(x)^{\alpha-1}}.
+\]
+Therefore,
+\begin{align}
+\RenyiDiv_\alpha(\rho_{z'}\|\rho_g)
+&\le
+\frac{1}{\alpha-1}
+\log\left(
+\sum_x \frac{\rho_z(x)^\alpha}{\rho_g(x)^{\alpha-1}}
+\right)
++
+\log(1+\RelError) \\
+&=
+\RenyiDiv_\alpha(\rho_z\|\rho_g)
++
+\log(1+\RelError) \\
+&\le
+\RenyiDiv_\alpha(\rho_y\|\rho_g)
++
+(j+1)\cdot \log(1+\RelError).
+\end{align}
+This completes the induction.
+\end{proof}
 
 
 \subsubsection{UF-CMA and sUF-CMA Security}
@@ -85,7 +330,14 @@ Let $\mathcal{A}$ be any adversary against the UF-CMA security of
 \[
 \mathrm{SIG}_B = \mathsf{FSB}[\Sigma,H]
 \]
-that makes at most $Q_H$ queries to the random oracle $H$ and $Q_S$ classical queries to the signing oracle. Then there exists a quantum adversary $\mathcal{B}$ against the UF-NMA security of $\mathrm{SIG}_B$ such that:
+that makes at most $Q_H$ queries to the random oracle $H$ and $Q_S$ classical queries to the signing oracle. Consider a scenario in which we have an array (a data structure) of $N$ classical
+strings $x_1,\ldots,x_N$. Quantum Random Access Classical Memory (QRACM)
+allows us to load this data into a quantum register in superposition. More precisely,
+a QRACM operation is defined by
+\[
+U_{\mathrm{QRACM}}:\; |i\rangle\,|y_i\rangle \;\longmapsto\; |i\rangle\,|y_i \oplus x_i\rangle
+\]
+for all indices $i$ and all $y_i$, and is extended to general quantum states by linearity. Then there exists a quantum adversary $\mathcal{B}$ against the UF-NMA security of $\mathrm{SIG}_B$ such that:
 
 \begin{itemize}
     \item In the ROM, algorithm $\mathcal{B}$ runs in time
@@ -104,7 +356,7 @@ that makes at most $Q_H$ queries to the random oracle $H$ and $Q_S$ classical qu
     \[
     \mathrm{Time}(\mathcal{A}) + O\!\bigl((T_{\mathrm{Sim}}\cdot B\cdot Q_S + Q_H)\log(B\cdot Q_S)\bigr)
     \]
-    with QRACM \tang{What is QRACM}, and
+    with QRACM, and
     \[
     \mathrm{Time}(\mathcal{A}) + O\!\bigl((T_{\mathrm{Sim}}\cdot B\cdot Q_S + Q_H)\cdot(B\cdot Q_S)\bigr)
     \]
@@ -121,13 +373,225 @@ that makes at most $Q_H$ queries to the random oracle $H$ and $Q_S$ classical qu
 \begin{proof}
 The proof is similar to the one of Theorem 10[cite]. 
 
-\textbf{Game $G_0$.} and \textbf{Game $G_1$.} Same as in Theorem 10.
+\textbf{Game $G_0$.}  Same as in Theorem 10,The first game is the UF-CMA security game.
+\begin{figure}[htbp]
+\centering
+\setlength{\fboxsep}{10pt}
+\fbox{
+\begin{minipage}{0.95\textwidth}
 
-\textbf{Game $G_2$.}Replace the simulator with our Rényi divergence simulator, based on the relationship between Rényi divergence and product measures,we have \[
-\Pr[1 \Leftarrow G_A^{1}] \le \mathrm{M}^{Q_S} \cdot \Pr[1 \Leftarrow G_A^{2}]^{\frac{a-1}{a}} .
+\begin{minipage}{0.48\textwidth}
+\textbf{Game:}
+
+\begin{tabbing}
+\hspace{1em}\=\hspace{1em}\=\kill
+1:\> $\mathcal{M} := \emptyset$ \\
+2:\> $(vk, sk) \leftarrow \text{KeyGen}(1^\lambda)$ \\
+3:\> $(\mu^*, \sigma^*) \leftarrow \mathcal{A}^{H,\,\text{Sign}(sk,\cdot)}(vk)$ \\
+4:\> Parse $\sigma^* = (w^*, z^*)$ \\
+5:\> $c^* := H(w^* \,\|\, \mu^*)$ \\
+6:\> \textbf{return} $\mu^* \notin \mathcal{M} \wedge V_2(vk, w^*, c^*, z^*)$
+\end{tabbing}
+
+\vspace{1em}
+
+\textbf{Sign$(sk,\mu)$:}
+
+\begin{tabbing}
+\hspace{1em}\=\hspace{1em}\=\kill
+1:\> $\mathcal{M} := \mathcal{M} \cup \{\mu\}$ \\
+2:\> $(w, c, z) \leftarrow \text{GetTrans}(\mu)$ \\
+3:\> \textbf{if} $z = \perp$ \textbf{return} $\perp$ \\
+4:\> \textbf{return} $\sigma = (w, z)$
+\end{tabbing}
+
+\end{minipage}
+\hfill
+\begin{minipage}{0.48\textwidth}
+
+\textbf{GetTrans$(\mu)$:}
+
+\begin{tabbing}
+\hspace{1em}\=\hspace{1em}\=\kill
+1:\> $\kappa := 0$ \\
+2:\> \textbf{while} $z = \perp$ \textbf{and} $\kappa \le B$ \\
+3:\> \> $(w, st) \leftarrow P_1(sk)$ \\
+4:\> \> $c := H(w \,\|\, \mu)$ \\
+5:\> \> $z \leftarrow P_2(sk, w, c, st)$ \\
+6:\> \> $\kappa := \kappa + 1$ \\
+7:\> \textbf{return} $(w, c, z)$
+\end{tabbing}
+
+\end{minipage}
+
+\end{minipage}
+}
+\caption{UF-CMA security game(game $G_0$) }
+\label{fig:ufcma-game}
+\end{figure}
+
+
+\textbf{Game $G_1$.}In this game, the challenges of the transcripts are no longer computed by the
+random oracle, but are instead sampled independently and uniformly each time.
+Then, the random oracle is reprogrammed according to the new challenges.
+
+To bound the distance between Game~$G_0$ and Game~$G_1$, we construct a wrapper
+$\mathcal{D}$ around $\mathcal{A}$ that uses $\mathcal{A}$ to solve a
+reprogramming game. It works as in Figure~16. Note that if $b = 0$ in
+Figure~16, then $\mathcal{D}$ perfectly simulates $G_0$, and otherwise it
+perfectly simulates $G_1$. Therefore,
+\[
+\left|
+\Pr\!\left[1 \Leftarrow G_0^{\mathcal{A}}\right]
+-
+\Pr\!\left[1 \Leftarrow G_1^{\mathcal{A}}\right]
+\right|
+\le
+\left|
+\Pr\!\left[1 \Leftarrow \mathrm{Reprogram}_0^{\mathcal{D}}\right]
+-
+\Pr\!\left[1 \Leftarrow \mathrm{Reprogram}_1^{\mathcal{D}}\right]
+\right|.
 \]
 
-\textbf{Game $G_3$.} and \textbf{Game $G_4$.} Same as in Theorem 10.
+During the game, the distinguisher $\mathcal{D}$ makes $B \cdot Q_S$
+reprogramming queries and $B \cdot Q_S + Q_H + 1$ random oracle queries.
+In the ROM, the advantage of $\mathcal{D}$ is bounded by
+\[
+B \cdot Q_S \cdot (B \cdot Q_S + Q_H + 1)\, 2^{-\alpha}.
+\]
+In the QROM, it follows that the advantage of $\mathcal{D}$ is
+bounded by
+\[
+3 B \cdot Q_S^{2} \cdot \sqrt{(B \cdot Q_S + Q_H + 1)\, 2^{-\alpha}}.
+\]
+\begin{figure}[htbp]
+\centering
+\setlength{\fboxsep}{10pt}
+\fbox{
+\begin{minipage}{0.95\textwidth}
+
+% ================= LEFT SIDE =================
+\begin{minipage}{0.48\textwidth}
+
+\textbf{Game :}
+
+\begin{tabbing}
+\hspace{1em}\=\hspace{2em}\=\kill
+1:\> $\mathcal{M} := \emptyset$ \\
+2:\> $(vk, sk) \leftarrow \text{KeyGen}(1^\lambda)$ \\
+3:\> $(\mu^*, \sigma^*) \leftarrow \mathcal{A}^{H,\,\text{Sign}(sk,\cdot)}(vk)$ \\
+4:\> Parse $\sigma^* = (w^*, z^*)$ \\
+5:\> $c^* := H(w^* \parallel \mu^*)$ \\
+6:\> \textbf{return} $\mu^* \notin \mathcal{M} \wedge V_2(vk,w^*,c^*,z^*)$
+\end{tabbing}
+
+\vspace{1em}
+
+\textbf{Sign$(sk,\mu)$ :}
+
+\begin{tabbing}
+\hspace{1em}\=\hspace{2em}\=\kill
+1:\> $\mathcal{M} := \mathcal{M} \cup \{\mu\}$ \\
+2:\> $(w,c,z) \leftarrow \text{GetTrans}(\mu)$ \\
+3:\> \textbf{if} $z = \perp$ \textbf{return} $\perp$ \\
+4:\> \textbf{return} $\sigma = (w,z)$
+\end{tabbing}
+
+\end{minipage}
+\hfill
+% ================= RIGHT SIDE =================
+\begin{minipage}{0.48\textwidth}
+
+\textbf{GetTrans$(\mu)$ :}
+
+\begin{tabbing}
+\hspace{1em}\=\hspace{2em}\=\kill
+1:\> $\kappa := 0$ \\
+2:\> \textbf{while} $z = \perp$ \textbf{and} $\kappa \le B$ \\
+3:\> \> $(w, st) \leftarrow P_1(sk)$ \\
+4:\> \> \colorbox{cyan!30}{$c \leftarrow U(\mathcal{C})$} \\
+5:\> \> $z \leftarrow P_2(sk, w, c, st)$ \\
+6:\> \> \colorbox{cyan!30}{$H = H'(w\parallel\mu \mapsto c)$} \\
+7:\> \> $\kappa := \kappa + 1$ \\
+8:\> \textbf{return} $(w, c, z)$
+\end{tabbing}
+
+\end{minipage}
+
+\end{minipage}
+}
+\caption{Game $G_1$. The difference from $G_0$ is highlighted in blue.}
+\label{fig:game-g1}
+\end{figure}
+
+\textbf{Game $G_2$.} Let $\mathsf{Sim}$ be the zero-knowledge simulator for $\Sigma$. In this game we
+modify \textsc{GetTrans} such that the transcripts are now produced by
+$\mathsf{Sim}$ and without the secret key.
+\begin{figure}[htbp]
+\centering
+\setlength{\fboxsep}{10pt}
+\fbox{
+\begin{minipage}{0.95\textwidth}
+
+% ================= LEFT SIDE =================
+\begin{minipage}{0.48\textwidth}
+
+\textbf{Game :}
+
+\begin{tabbing}
+\hspace{1em}\=\hspace{2em}\=\kill
+1:\> $\mathcal{M} := \emptyset$ \\
+2:\> $(vk, sk) \leftarrow \text{KeyGen}(1^\lambda)$ \\
+3:\> $(\mu^*, \sigma^*) \leftarrow \mathcal{A}^{H,\,\text{Sign}(sk,\cdot)}(vk)$ \\
+4:\> Parse $\sigma^* = (w^*, z^*)$ \\
+5:\> $c^* := H(w^* \parallel \mu^*)$ \\
+6:\> \textbf{return} $\mu^* \notin \mathcal{M} \wedge V_2(vk,w^*,c^*,z^*)$
+\end{tabbing}
+
+\vspace{1em}
+
+\textbf{Sign$(sk,\mu)$ :}
+
+\begin{tabbing}
+\hspace{1em}\=\hspace{2em}\=\kill
+1:\> $\mathcal{M} := \mathcal{M} \cup \{\mu\}$ \\
+2:\> $(w,c,z) \leftarrow \text{GetTrans}(\mu)$ \\
+3:\> \textbf{if} $z = \perp$ \textbf{return} $\perp$ \\
+4:\> \textbf{return} $\sigma = (w,z)$
+\end{tabbing}
+
+\end{minipage}
+\hfill
+% ================= RIGHT SIDE =================
+\begin{minipage}{0.48\textwidth}
+
+\textbf{GetTrans$(\mu)$ :}
+
+\begin{tabbing}
+\hspace{1em}\=\hspace{2em}\=\kill
+1:\> $\kappa := 0$ \\
+2:\> \textbf{while} $z = \perp$ \textbf{and} $\kappa \le B$ \\
+3:\> \> $c \leftarrow U(\mathcal{C})$ \\
+4:\> \> \colorbox{cyan!30}{$(w,z) \leftarrow \mathrm{Sim}(vk,c)$} \\
+5:\> \> \colorbox{cyan!30}{$H := H^{w\parallel\mu \mapsto c}$} \\
+6:\> \> $\kappa := \kappa + 1$ \\
+7:\> \textbf{return} $(w, c, z)$
+\end{tabbing}
+
+\end{minipage}
+
+\end{minipage}
+}
+\caption{Game $G_2$. The difference from $G_1$ is highlighted in blue.}
+\label{fig:game-g2}
+\end{figure}
+By the statistical HVZK property of the $\Sigma$-protocol, it follows that
+\[ \Pr[1 \Leftarrow G_1^{\mathcal{A}}] \le
+   \mathrm{M}^{B\cdot Q_S}\cdot (\Pr[1 \Leftarrow G_2^{\mathcal{A}}] )^{(a-1)/a}
+ \].
+
+\textbf{Game $G_3$,Game $G_4$ and Game $G_5$.}the same as [].
 
 Combining the differences between each game, we obtain the final inequality.
 \end{proof}
@@ -172,9 +636,9 @@ and
 \begin{aligned}
 \mathrm{Adv}^{\mathrm{CMA}}_{\mathrm{SIG}_B}(\mathcal{A})
 &\le
-\mathrm{M}^{B \cdot Q_S} \cdot \bigl(\mathrm{Adv}^{\mathrm{UF\text{-}NMA}}_{\mathrm{SIG}_B}(\mathcal{B})\bigr)^{(a-1)/a} \\
+\mathrm{M}^{B \cdot Q_S} \cdot \bigl(\mathrm{Adv}^{\mathrm{UF\text{-}NMA}}_{\mathrm{SIG}_B}(\mathcal{B})+\mathsf{Adv}^{\mathsf{CUR}}_{\Sigma}(\mathcal{C})+Q_S \bigl(\beta^{B} + B \cdot 2^{-\alpha}\bigr))^{(a-1)/a} \\
 &\quad
-+ 2^{-\alpha} \cdot B \cdot Q_S \cdot \bigl(B \cdot Q_S + Q_H + 1\bigr)+Q_S \bigl(\beta^{B} + B \cdot 2^{-\alpha}\bigr).
++ 2^{-\alpha} \cdot B \cdot Q_S \cdot \bigl(B \cdot Q_S + Q_H + 1\bigr).
 \end{aligned}
 \]
 
@@ -191,9 +655,9 @@ without QRACM, and
 \begin{aligned}
 \mathrm{Adv}^{\mathrm{CMA}}_{\mathrm{SIG}_B}(\mathcal{A})
 &\le
-\mathrm{M}^{B \cdot Q_S} \cdot \bigl(\mathrm{Adv}^{\mathrm{UF\text{-}NMA}}_{\mathrm{SIG}_B}(\mathcal{B})\bigr)^{(a-1)/a} \\
+\mathrm{M}^{B \cdot Q_S} \cdot \bigl(\mathrm{Adv}^{\mathrm{UF\text{-}NMA}}_{\mathrm{SIG}_B}(\mathcal{B})+\mathsf{Adv}^{\mathsf{CUR}}_{\Sigma}(\mathcal{C})+Q_S \bigl(\beta^{B} + B \cdot 2^{-\alpha}\bigr))^{(a-1)/a} \\
 &\quad
- +2^{-\alpha/2}\cdot 3B\cdot Q_S \cdot \sqrt{B\cdot Q_S + Q_H + 1}+Q_S \bigl(\beta^{B} + B \cdot 2^{-\alpha}\bigr).
+ +2^{-\alpha/2}\cdot 3B\cdot Q_S \cdot \sqrt{B\cdot Q_S + Q_H + 1}.
 \end{aligned}
 \]
 \end{itemize}
@@ -227,6 +691,41 @@ then
 D_\alpha(f(P) \| f(Q)) \le M.
 \]
 \end{lemma}
+\begin{proof}
+Let $L = \frac{dP}{dQ}$ be the Radon-Nikodym derivative of $P$ with respect to $Q$ on the measurable space $(\Omega, \mathcal{F})$. Since $D_\alpha(P\|Q) \le M < \infty$, such a derivative exists and $P \ll Q$. For the pushforward measures, the condition $P \ll Q$ implies $f(P) \ll f(Q)$, so there exists a Radon-Nikodym derivative $\tilde{L} = \frac{df(P)}{df(Q)}$ on $(\Omega', \mathcal{F}')$.
+
+By the definition of pushforward measures and the change of variables formula, for any $A \in \mathcal{F}'$, we have:
+\[
+\int_A \tilde{L} \, d f(Q) = f(P)(A) = P(f^{-1}(A)) = \int_{f^{-1}(A)} L \, dQ.
+\]
+Let $\sigma(f) = \{f^{-1}(A) : A \in \mathcal{F}'\}$ be the $\sigma$-algebra generated by $f$. The identity above implies that $\tilde{L} \circ f$ is a version of the conditional expectation of $L$ given $\sigma(f)$ under measure $Q$, i.e.,
+\[
+\tilde{L} \circ f = \mathbb{E}_Q[L | \sigma(f)], \quad Q\text{-a.s.}
+\]
+
+The divergence is defined as $D_\alpha(P\|Q) = \mathbb{E}_Q[L^\alpha]$. For the transformed measures, we have:
+\[
+D_\alpha(f(P)\|f(Q)) = \int_{\Omega'} \tilde{L}(y)^\alpha \, df(Q)(y) = \int_{\Omega} (\tilde{L} \circ f)^\alpha \, dQ = \mathbb{E}_Q[(\tilde{L} \circ f)^\alpha].
+\]
+Substituting the conditional expectation form, we get:
+\[
+D_\alpha(f(P)\|f(Q)) = \mathbb{E}_Q[ (\mathbb{E}_Q[L | \sigma(f)])^\alpha ].
+\]
+
+Since $\alpha > 1$, the function $\phi(x) = x^\alpha$ is convex for $x \ge 0$. By Jensen's inequality for conditional expectations, we have:
+\[
+(\mathbb{E}_Q[L | \sigma(f)])^\alpha \le \mathbb{E}_Q[L^\alpha | \sigma(f)], \quad Q\text{-a.s.}
+\]
+Taking the expectation with respect to $Q$ on both sides and applying the law of total expectation:
+\[
+\mathbb{E}_Q[ (\mathbb{E}_Q[L | \sigma(f)])^\alpha ] \le \mathbb{E}_Q[ \mathbb{E}_Q[L^\alpha | \sigma(f)] ] = \mathbb{E}_Q[L^\alpha].
+\]
+This simplifies to:
+\[
+D_\alpha(f(P)\|f(Q)) \le D_\alpha(P\|Q).
+\]
+Given that $D_\alpha(P\|Q) \le M$, we conclude $D_\alpha(f(P)\|f(Q)) \le M$.
+\end{proof}
 \noindent \textbf{Commitment min-entropy.} we note that the commitment min-entropy of the compressed scheme is easily lower-bounded by close to $n$ bits. This is the case as $\mathbf{w}_0 = \text{LSB}(\mathbf{y}_0)_j$ is part of the commitment, where $\mathbf{y}_0$ is sampled from a discrete Gaussian distribution with a relatively large standard deviation. As such, the coefficients of the first element of $\mathbf{w}_0$ are statistically close to uniformly random, and $\mathbf{w}_0$ therefore has a min-entropy that is not significantly smaller than $n$.
 
 Note, however, that this should significantly underestimate the commitment min-entropy of the scheme, as it only accounts for the min-entropy in $\mathbf{w}_0$. Although we do not prove this, similarly to in HAETAE [11], we feel that it is safe to assume that the actual commitment min-entropy is significantly larger than this. We therefore ignore terms which depend on the min-entropy when we use Theorem 2. Furthermore, we note that the uncompressed variant of the scheme obviously has at least as high min-entropy as the compressed variant.
@@ -273,7 +772,7 @@ For integers $m, \ell$, and a probability distribution $\mathcal{D}$, we say tha
 \end{equation*}
 \end{definition}
 This \textbf{SelfTargetMSIS} problem is parametrized by a size bound $B_v > 0$ and integers $q, m, \ell > 0$. Furthermore, it depends on a hash function $\mathsf{H}$ from $\mathcal{R}_{2q}^m \times \mathcal{M}$ to $\mathcal{C}$ where $\mathcal{M} \subseteq \{0, 1\}^*$ is a message space and $\mathcal{C} \subseteq \mathcal{R}_2$ is a challenge space.
-\begin{definition}[\textsf{SelfTargetMSIS}$_{\mathsf{H}, q, m, \ell, B_v}$ problem] Given $\mathbf{A}_0 \in \mathcal{R}_q^{m \times \ell}$ and $\mathbf{b} \in \mathcal{R}_q^m$ with elements sampled uniformly at random in $\mathcal{R}_q$,  an adversary $\mathcal{A}$ against the $\mathsf{SelfTargetMSIS}_{\mathsf{H}, q, m, \ell, B_v}$ problem is to produce $(\mathbf{z}, c, \mu) \in (\mathcal{R}^{m+\ell+1}, \mathcal{C}, \mathcal{M})$ such that $\mathbf{z} \neq \mathbf{0}$, $\|\mathbf{z}\| < B_v$ and
+\begin{definition}[\textsf{SelfTargetMSIS}$_{\mathsf{H}, q, m, \ell, B_v}$ problem] Given $\mathbf{A}_0 \in \mathcal{R}_q^{m \times \ell}$ and $\mathbf{b} \in \mathcal{R}_q^m$ with elements sampled uniformly at random in $\mathcal{R}_q$,  an adversary $\mathcal{A}$ against the $\mathsf{SelfTargetMSIS}_{\mathsf{H}, q, m, \ell, B_v}$ problem is to produce $(\mathbf{z}, c, \mu) \in (\mathcal{R}^{m+\ell+1}, \mathcal{C}, \mathcal{M})$ such that $\mathbf{z} \neq \mathbf{0}$, $\|\mathbf{z}\|_2 < B_v$ and
     \[
     \mathsf{H}(\mathbf{A}\mathbf{z} - q c \mathbf{j} \pmod{2q}, \mu) = c
     \]
@@ -312,7 +811,7 @@ where $\mathsf{H}$ is the random oracle for the SelfTargetMSIS instance. A forge
 \[
 \mathsf{H}'(\mathbf{w}', w_0, \mu) = \mathsf{H}(\mathbf{w}' + w_0, \mu) = c
 \]
-for $\mathbf{w}'$ and $w_0$ defined as in $\text{Verify}((\mathbf{z}_1, \mathbf{h}, c), \mathbf{A}, \mu)$. A valid forgery additionally corresponds to a vector $\mathbf{z}' = [\mathbf{z}_1^T, \mathbf{z}_2^T]^T$ such that $\|\mathbf{z}'\| \le B_v$, where $\mathbf{z}_2' = (\mathbf{w}' + w_0 - \mathbf{\tilde{w}}')/2$. Given such a forgery, we claim that $(\mathbf{z}', c, \mu)$ solves the target SelfTargetMSIS instance. This is the case as
+for $\mathbf{w}'$ and $w_0$ defined as in $\text{Verify}((\mathbf{z}_1, \mathbf{h}, c), \mathbf{A}, \mu)$. A valid forgery additionally corresponds to a vector $\mathbf{z}' = [\mathbf{z}_1^T, \mathbf{z}_2^T]^T$ such that $\|\mathbf{z}'\|_2 \le B_v$, where $\mathbf{z}_2' = (\mathbf{w}' + w_0 - \mathbf{\tilde{w}}')/2$. Given such a forgery, we claim that $(\mathbf{z}', c, \mu)$ solves the target SelfTargetMSIS instance. This is the case as
 \[
 \mathbf{A}\mathbf{z}' = \mathbf{A}_1\mathbf{z}_1 + 2\mathbf{z}_2' = \mathbf{w}' + w_0 + q c \mathbf{j}
 \]
@@ -320,7 +819,7 @@ and thus
 \[
 \mathsf{H}(\mathbf{A}\mathbf{z}' - q c \mathbf{j}, \mu) = \mathsf{H}(\mathbf{w}' + w_0, \mu) = c
 \]
-as claimed. Furthermore, valid signatures satisfy that $\|\mathbf{z}'\| \le B_v$ and therefore the norm bound for the SelfTargetMSIS instance is satisfied. That is $G_1\leq \Adv_{\mathsf{H}, q, m, \ell, B_v}^{\mathsf{SelfTargetMSIS}}(\mathcal{B}')$. 
+as claimed. Furthermore, valid signatures satisfy that $\|\mathbf{z}'\|_2 \le B_v$ and therefore the norm bound for the SelfTargetMSIS instance is satisfied. That is $G_1\leq \Adv_{\mathsf{H}, q, m, \ell, B_v}^{\mathsf{SelfTargetMSIS}}(\mathcal{B}')$. 
 \end{proof}
 
 
