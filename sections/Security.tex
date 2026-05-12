@@ -321,7 +321,7 @@ D_{\alpha}\bigl((w',c',z') \;\big\|\; (w,c,z)\bigr) \le M.
 This includes aborting transcripts, i.e., those for which $z = \bot$.
 \end{definition}
 \begin{theorem}
-(adpted from)Let ${\mathrm{M}}, \alpha, T_{\mathrm{Sim}} \ge 0$, $B \ge 0$, and let $H$ be a hash function modeled as a random oracle. Assume that
+(adpted from\cite{devevey2023detailed})Let ${\mathrm{M}}, \alpha, T_{\mathrm{Sim}} \ge 0$, $B \ge 0$, and let $H$ be a hash function modeled as a random oracle. Assume that
 \[
 \Sigma = \bigl((P_1,P_2),(V_1,V_2)\bigr)
 \]
@@ -371,7 +371,7 @@ for all indices $i$ and all $y_i$, and is extended to general quantum states by 
 \end{itemize}
 \end{theorem}
 \begin{proof}
-The proof is similar to the one of Theorem 10[cite]. 
+The proof is similar to the one of Theorem 10\cite{devevey2023detailed}. 
 
 \textbf{Game $G_0$.}  Same as in Theorem 10,The first game is the UF-CMA security game.
 \begin{figure}[htbp]
@@ -591,7 +591,41 @@ By the statistical HVZK property of the $\Sigma$-protocol, it follows that
    \mathrm{M}^{B\cdot Q_S}\cdot (\Pr[1 \Leftarrow G_2^{\mathcal{A}}] )^{(a-1)/a}
  \].
 
-\textbf{Game $G_3$,Game $G_4$ and Game $G_5$.}the same as [].
+\textbf{Game $G_3$.} The signing algorithm does not use the signing key anymore and uses
+the zero-knowledge simulator to answer the sign queries. The technicality lies
+in how to simulate the random oracle. In the ROM, we use the lazy sampling
+method. At each query to the random oracle, we return a match if there exists
+any in the database, otherwise we return an element freshly sampled from the
+range of $H$ and we add it in the database. In the QROM, we cannot simulate the
+random oracle with the lazy sampling method since the access to it is quantum.
+Therefore, the challenger uses a private random oracle $H'$ to simulate the hash
+queries of the adversary but also keeps a database of reprogrammed inputs.
+Whenever it receives a hash query, it first searches the database for a match
+and, if there is none, it returns the evaluation of the query with the private
+random oracle~$H'$.
+
+\textbf{Game $G_4$.} This game only concerns the QROM. We add one more statement
+to the winning conditions. Let $(\mu^{*},(w^{*}, z^{*}))$ be the forgery. The game aborts
+if $H(w^{*}\!\parallel\!\mu^{*}) \neq H'(w^{*}\!\parallel\!\mu^{*})$ where $H'$ is the random oracle used to simulate the
+hash queries of the adversary in the previous game. The adversary can distinguish
+this modification if the value $w^{*}\!\parallel\!\mu^{*}$ has been programmed during the game.
+This occurs only if the adversary has made a sign query with $\mu^{*}$. As the winning
+condition in the UF-CMA game already requires a forgery for a message that has
+not been queried before, the view of the adversary is identical to that of the previous game.
+
+It remains to reduce the UF-NMA game to the last hybrid game
+(G3 in the ROM and G4 in the QROM). In the QROM, using the UF-NMA
+game and its random oracle, one can perfectly simulate G4 for the adversary.
+If the adversary $A$ finds a forgery $(\mu^{*}, \sigma^{*})$, then the random oracle has not
+been reprogrammed at this value during the course of G4 since it has not been
+queried before. Hence, it would be a valid signature for the UF-NMA game. In
+the ROM, the reduction from G3 to UF-NMA works as follows. The reduction
+uses the random oracle of the UF-NMA game to answer direct random oracle
+queries. A forged signature $(\mu^{*}, \sigma^{*})$ in G3 is a forged signature
+in UF-NMA if $c^{*} = H'(w^{*} \| \mu^{*})$ where $H'$ is the random oracle of UF-NMA. This
+holds if the random oracle has not been reprogrammed on input $w^{*} \| \mu^{*}$ during
+the game, which holds since the adversary is not allowed to ask for a signature
+of $\mu^{*}$.
 
 Combining the differences between each game, we obtain the final inequality.
 \end{proof}
@@ -623,7 +657,7 @@ $\mathsf{Sim}_1$ denotes the first-message simulator of the honest-verifier
 zero-knowledge simulator.
 \end{definition}
 
-\begin{theorem}(adpted form [cite])
+\begin{theorem}(adpted form \cite{devevey2023detailed})
 Let ${\mathrm{M}}, \alpha, \beta, \gamma, T_{\mathrm{Sim}} \ge 0$, $B \ge 0$, and $H$ a hash function modeled as a random oracle. Assume that $\Sigma = ((P_1, P_2),(V_1, V_2))$ is an $(\mathrm{M}, T_{\mathrm{Sim}})$-R'enyi-HVZK and $(\gamma, \beta)$-correct public-coin identification protocol, and that its zero-knowledge simulator is also $\beta$ -verifiable and has min-entropy $\alpha$, and that the commitment message of the prover has min-entropy $\alpha$. Let $A$ be any arbitrary adversary against sUF-CMA security of $\mathrm{SIG}_B = \mathrm{FSB}[\Sigma, H]$ that issues at most $Q_H$ queries to the random oracle $H$ and $Q_S$ classical queries to the signing oracle. There exist quantum adversaries $B$ and $C$ respectively against UF-NMA security of $\mathrm{SIG}_B$ and the computational unique response property of $\Sigma$ as follows:
 
 \begin{itemize}
@@ -663,9 +697,9 @@ without QRACM, and
 \end{itemize}
 \end{theorem}
 \begin{proof}
-The proof is similar to the one of Theorem 11[cite]. 
+The proof is similar to the one of Theorem 11\cite{devevey2023detailed}. 
 
-All the games remain consistent with those in Theorem~11 of~\cite{cite}. The only difference lies in our analysis of the probability of \textsf{event2} in \textsf{Game~2}. Since our simulator is perfectly accepting in all non-aborting executions, \textsf{event2} in \textsf{Game~2} can occur in only two cases: (i) the simulator outputs an aborting transcript; or (ii) the commitment $w^{*}$ does not appear in the final transcript but instead appears during the intermediate iterations. The probability of the latter event is bounded by the high-entropy guarantee of the simulator.we have
+All the games remain consistent with those in Theorem~3. The only difference lies in our analysis of the probability of \textsf{event2} in \textsf{Game~2}. Since our simulator is perfectly accepting in all non-aborting executions, \textsf{event2} in \textsf{Game~2} can occur in only two cases: (i) the simulator outputs an aborting transcript; or (ii) the commitment $w^{*}$ does not appear in the final transcript but instead appears during the intermediate iterations. The probability of the latter event is bounded by the high-entropy guarantee of the simulator.we have
 
 \begin{align}
 \Pr[\mathrm{Event2} \mid G^{A}_{2}]
@@ -673,6 +707,46 @@ All the games remain consistent with those in Theorem~11 of~\cite{cite}. The onl
 \end{align}
 
 \end{proof}
+
+\begin{theorem}(\cite{devevey2023detailed}
+Let $\alpha \ge 0$, $\beta \in (0,1)$, and let $H$ be a hash function modeled as a random oracle.
+Assume that $\Sigma = ((P_1,P_2),(V_1,V_2))$ is a $(\gamma,\beta)$-correct identification protocol, and that the commitment message of $P_1$ has min-entropy~$\alpha$.
+Let $T$ denote the runtime of one iteration of the protocol with the hash function.
+Let $T' > B T$.
+For any arbitrary adversary $\mathcal{A}$ against $T'$-UF-CMA security of
+\[
+\mathrm{SIG}_\infty = \mathrm{FS}_\infty[\Sigma, H],
+\]
+that issues at most $Q_H$ queries to the random oracle $H$ and $Q_S$ classical queries to the signing oracle, and for any fixed integer $B$,
+the same adversary $\mathcal{A}$ against UF-CMA security of
+\[
+\mathrm{SIG}_B = \mathrm{FS}_B[\Sigma, H]
+\]
+is such that
+\[
+\bigl|
+  \mathrm{Adv}^{T'\text{-UF-CMA}}_{\mathrm{SIG}_\infty}(\mathcal{A})
+  -
+  \mathrm{Adv}^{\mathrm{UF\text{-}CMA}}_{\mathrm{SIG}_B}(\mathcal{A})
+\bigr|
+\]
+is bounded as
+\[
+Q_S \cdot \beta^B
+\;+\;
+\frac{\beta^B \cdot 2^{-\alpha}}{(1-\beta)^3}
+\;+\;
+\begin{cases}
+  2^{-\alpha} \cdot B \cdot Q_S \cdot (B \cdot Q_S + Q_H + 1)
+  & \text{in the ROM}, \\[6pt]
+  2^{-\alpha/2} \cdot \frac{3 B Q_S}{2}
+  \cdot \sqrt{B \cdot Q_S + Q_H + 1}
+  & \text{in the QROM}.
+\end{cases}
+\]
+
+This also holds when replacing UF-CMA with UF-CMA$_1$ or sUF-CMA security.
+\end{theorem}
 
 \begin{lemma}[Data Processing for R\'enyi Divergence]
 Let $(\Omega,\mathcal{F})$ and $(\Omega',\mathcal{F}')$ be measurable spaces, and let $P,Q$ be two probability measures on $(\Omega,\mathcal{F})$. 
@@ -731,7 +805,7 @@ Given that $D_\alpha(P\|Q) \le M$, we conclude $D_\alpha(f(P)\|f(Q)) \le M$.
 Note, however, that this should significantly underestimate the commitment min-entropy of the scheme, as it only accounts for the min-entropy in $\mathbf{w}_0$. Although we do not prove this, similarly to in HAETAE [11], we feel that it is safe to assume that the actual commitment min-entropy is significantly larger than this. We therefore ignore terms which depend on the min-entropy when we use Theorem 2. Furthermore, we note that the uncompressed variant of the scheme obviously has at least as high min-entropy as the compressed variant.
 
 \noindent \textbf{Divergence and verfiable,min entropy HVZK.}
-Apply lemma we know $R_a \left(w', c', z') \parallel (w, c, z) \right)$ is less than $\mathbf{2^{-80}}$,under our parameter.The verifiability is obvious.we obtain min entropy by the same argument above.
+Apply Theorem 2 we know $R_a \left(w', c', z') \parallel (w, c, z) \right)$ is less than $\mathbf{2^{-80}}$,under our parameter.The verifiability is obvious.we obtain min entropy by the same argument above.
 
 \noindent \textbf{CUR}
 The adversary $\mathcal{A}$ would instead produce
