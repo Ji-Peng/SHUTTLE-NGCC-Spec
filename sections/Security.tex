@@ -5,59 +5,7 @@
 % NGCC Requirement 3.3.3: 理论安全性、具体安全性、其他安全特性。
 \label{sec:security}
 \subsection{Theoretical Security}
-\subsubsection{CID}
-\begin{figure}[htbp]
-    \centering
-    \small
-    \begin{minipage}{0.9\textwidth}
-        \textbf{CID scheme} \\
-        \rule{\textwidth}{0.8pt} \\
-        \begin{tabular}{l c l}
-            \textbf{P}$(\mathbf{A}, \mathbf{s})$ & & \textbf{V}$(\mathbf{A})$ \\ \cmidrule(r){1-1} \cmidrule(l){3-3}
-            $\mathbf{y} \leftarrow \mathbf{SampleY}$ & & \\
-            $\mathbf{w} = \mathbf{A}\mathbf{y} \pmod{2q} $\\
-            $w_{0} \gets LSB(\mathbf{w})$\\ & $\xrightarrow{\quad \mathbf{w} \quad}$ & $c \leftarrow \mathcal{U}(\mathcal{C})$ \\
-            $\mathbf{z}_0 = \mathbf{y}$ & $\xleftarrow{\quad c \quad}$ & \\
-            \textbf{for} Each non-zero $c_i$ of $c$ & & \\
-            \quad $\mathbf{z}_i = R_{sc_i}(\mathbf{z}_{i-1})$ & & \\
-           
-            $k = \|\mathbf{c}\|_1$ & & \\
-             \quad \textbf{if} $\mathbf{z}_k = \bot$: \textbf{Abort} & & \\
-            $\mathbf{z} = \mathbf{z}_k$\\
-            $(\mathbf{z}_1, \mathbf{z}_2) \leftarrow \mathbf{z}$ & & \\
-    $\mathbf{h} \leftarrow \text{MakeHint}(\mathbf{z}_2, \mathbf{w})$ & & \\
-    
-    $\sigma \leftarrow (\mathbf{z_{1}}, \mathbf{h})$ & $\xrightarrow{\quad \sigma \quad}$ & Reject if Verify$(\sigma, c) = 0$ \\
-            
-        \end{tabular} 
-        \rule{\textwidth}{0.8pt}
-    \end{minipage}
 
-    \vspace{2em}
-
-    \begin{minipage}{0.45\textwidth}
-        \centering
-        \textbf{CID simulator} \\
-        \rule{\textwidth}{0.8pt}
-        \begin{flushleft}
-            \begin{enumerate}
-
-                \item[$1:$] $\mathbf{z} \leftarrow \mathcal{D}_{\mathcal{R}, t, r}^{\ell+m+1}$
-                \item[$2:$] $c \leftarrow \mathcal{U}(\mathcal{C})$
-                \item[$3:$] $\mathbf{w} = \mathbf{A}\mathbf{z} - qc \pmod{2q}$,$w_{0} \gets LSB(\mathbf{w})$\
-                \item[$4:$] $\mathbf{z} = \mathbf{z}_k$, 
-            $(\mathbf{z}_1, \mathbf{z}_2) \leftarrow \mathbf{z}$,$\mathbf{h} \leftarrow \text{MakeHint}(\mathbf{z}_2, \mathbf{w})$
-                \item[$5:$]if$ \| z \|_{2} > B $, \textbf{return} $((\bot, c, (\mathbf{w},w_{0}))$              
-                \item[$6:$] \textbf{return} $((\mathbf{z_{1}},\mathbf{h}), c, (\mathbf{w},w_{0}))$
-
-                
-            \end{enumerate}
-        \end{flushleft}
-        \rule{\textwidth}{0.8pt}
-    \end{minipage}
-    \caption{Canonical identification scheme and simulator corresponding to the unencoded version of our signature scheme.}
-    \label{fig:cid_standard}
-\end{figure}
 \subsubsection{error analysis}
 
 \begin{lemma}[A two-term H\"older-type inequality]
@@ -321,11 +269,11 @@ D_{\alpha}\bigl((w',c',z') \;\big\|\; (w,c,z)\bigr) \le M.
 This includes aborting transcripts, i.e., those for which $z = \bot$.
 \end{definition}
 \begin{theorem}
-(adpted from\cite{devevey2023detailed})Let ${\mathrm{M}}, \alpha, T_{\mathrm{Sim}} \ge 0$, $B \ge 0$, and let $H$ be a hash function modeled as a random oracle. Assume that
+(Adpted from\cite{devevey2023detailed})Let ${\mathrm{M}}, \alpha, T_{\mathrm{Sim}} \ge 0$, $B \ge 0$, and let $H$ be a hash function modeled as a random oracle. Assume that
 \[
 \Sigma = \bigl((P_1,P_2),(V_1,V_2)\bigr)
 \]
-is an $(\mathrm{M},T_{\mathrm{Sim}})$-R\'enyi-HVZK of order $\mathbf{a}$ public-coin identification protocol, and that the commitment message of the prover has min-entropy $\alpha$.
+is an $(\mathrm{M},T_{\mathrm{Sim}})$-R\'enyi-HVZK of \tang{what is order $\mathbf{a}$} order $\mathbf{a}$ public-coin identification protocol, and that the commitment message of the prover has min-entropy $\alpha$.
 Let $\mathcal{A}$ be any adversary against the UF-CMA security of
 \[
 \mathrm{SIG}_B = \mathsf{FSB}[\Sigma,H]
@@ -371,9 +319,10 @@ for all indices $i$ and all $y_i$, and is extended to general quantum states by 
 \end{itemize}
 \end{theorem}
 \begin{proof}
-The proof is similar to the one of Theorem 10\cite{devevey2023detailed}. 
+The proof is similar to that of Theorem 10\cite{devevey2023detailed}. 
 
-\textbf{Game $G_0$.}  Same as in Theorem 10,The first game is the UF-CMA security game.
+\textbf{Game $G_0$.}  %Same as in Theorem 10,
+The first game is the UF-CMA security game.
 \begin{figure}[htbp]
 \centering
 \setlength{\fboxsep}{10pt}
@@ -431,7 +380,7 @@ The proof is similar to the one of Theorem 10\cite{devevey2023detailed}.
 \end{figure}
 
 
-\textbf{Game $G_1$.}In this game, the challenges of the transcripts are no longer computed by the
+\textbf{Game $G_1$.} In this game, the challenges of the transcripts are no longer computed by the
 random oracle, but are instead sampled independently and uniformly each time.
 Then, the random oracle is reprogrammed according to the new challenges.
 
@@ -614,14 +563,14 @@ condition in the UF-CMA game already requires a forgery for a message that has
 not been queried before, the view of the adversary is identical to that of the previous game.
 
 It remains to reduce the UF-NMA game to the last hybrid game
-(G3 in the ROM and G4 in the QROM). In the QROM, using the UF-NMA
-game and its random oracle, one can perfectly simulate G4 for the adversary.
+($G_3$ in the ROM and $G_4$ in the QROM). In the QROM, using the UF-NMA
+game and its random oracle, one can perfectly simulate $G_4$ for the adversary.
 If the adversary $A$ finds a forgery $(\mu^{*}, \sigma^{*})$, then the random oracle has not
-been reprogrammed at this value during the course of G4 since it has not been
+been reprogrammed at this value during the course of $G_4$ since it has not been
 queried before. Hence, it would be a valid signature for the UF-NMA game. In
-the ROM, the reduction from G3 to UF-NMA works as follows. The reduction
+the ROM, the reduction from $G_3$ to UF-NMA works as follows. The reduction
 uses the random oracle of the UF-NMA game to answer direct random oracle
-queries. A forged signature $(\mu^{*}, \sigma^{*})$ in G3 is a forged signature
+queries. A forged signature $(\mu^{*}, \sigma^{*})$ in $G_3$ is a forged signature
 in UF-NMA if $c^{*} = H'(w^{*} \| \mu^{*})$ where $H'$ is the random oracle of UF-NMA. This
 holds if the random oracle has not been reprogrammed on input $w^{*} \| \mu^{*}$ during
 the game, which holds since the adversary is not allowed to ask for a signature
@@ -699,12 +648,47 @@ without QRACM, and
 \begin{proof}
 The proof is similar to the one of Theorem 11\cite{devevey2023detailed}. 
 
-All the games remain consistent with those in Theorem~3. The only difference lies in our analysis of the probability of \textsf{event2} in \textsf{Game~2}. Since our simulator is perfectly accepting in all non-aborting executions, \textsf{event2} in \textsf{Game~2} can occur in only two cases: (i) the simulator outputs an aborting transcript; or (ii) the commitment $w^{*}$ does not appear in the final transcript but instead appears during the intermediate iterations. The probability of the latter event is bounded by the high-entropy guarantee of the simulator.we have
+We base the proof on the hybrid games in the proof of Theorem 3. We modify them as follows. Here, the challenger maintains the list $\mathsf{MS}$ of message-signature pairs that were queried by the adversary via the signature oracle. Each game, at its final step, also checks whether the forgery $(\mu^*, (w^*, z^*))$ belongs to this list or not, and returns $0$ if it does. With these modifications, everything remains the same up to $G_3$.
+
+We first discuss the QROM case. The two games $G_3$ and $G_4$ behave differently only if we have the following conditions:
+\[
+H(w \| \mu^*) \neq H'(w \| \mu^*) \land (\mu^*, (w^*, z^*)) \not\in \mathsf{MS} \land V_2(vk, w^*, z^*) = 1 .
+\]
+
+Since $H(w \| \mu^*) \neq H'(w \| \mu^*)$, the adversary must have queried $\mu^*$ before and $w^*$ must have appeared in at least one of the transcripts produced during the rejection sampling of $\mathsf{Sign}(sk, \mu^*)$. Let $\mathcal{G}$ be the list of indices where the adversary asked for such queries. We proceed case by case.
+
+\paragraph{event$_1$:}
+There exists at least one signature query in $\mathcal{G}$ such that the value of $w^*$ has appeared in the final transcript produced during the execution of $\mathsf{Sign}(sk, \mu^*)$ such that its corresponding transcript gets accepted by the verifier. This can be bounded by the computational unique response of $\Sigma$.
+Let $(w_{\mu^*}, z_{\mu^*}) \leftarrow \mathsf{Sign}(sk, \mu^*)$ be the output of this particular signature query and $c_{\mu^*} := H(w_{\mu^*} \| \mu^*)$. It holds that $V_2(vk, w_{\mu^*}, c_{\mu^*}, z_{\mu^*}) = 1$. Moreover, the forgery $(w^*, c^*, z^*)$ passes the verification check. Therefore, the adversary $\mathcal{A}$ can be turned into another adversary $\mathcal{C}$ (that observes $\mathcal{A}$ and outputs the two transcripts) against the computational unique response property of $\Sigma$ with an advantage at most $\mathsf{Adv}^{\mathsf{CUR}}_{\Sigma}(\mathcal{C})$. Note that $\mathcal{C}$ has the same runtime as $\mathcal{A}$.
+
+\paragraph{event$_2$:}
+For every signature query in $\mathcal{G}$, if the value of $w^*$ has appeared in the final transcript, then the final transcript gets rejected by the verifier. Let $\mathcal{G}_{\mathrm{final}}$ be the subset corresponding to these queries. We reverse the hybrid games back to $G_1$, where the transcripts are honestly generated.we have The only difference lies in our analysis of the probability of \textsf{event2} in \textsf{Game~3}. Since our simulator is perfectly accepting in all non-aborting executions, \textsf{event2} in \textsf{Game~3} can occur in only two cases: (i) the simulator outputs an aborting transcript; or (ii) the commitment $w^{*}$ does not appear in the final transcript but instead appears during the intermediate iterations. The probability of the latter event is bounded by the high-entropy guarantee of the simulator.we have
 
 \begin{align}
-\Pr[\mathrm{Event2} \mid G^{A}_{2}]
+\Pr[\mathrm{Event2} \mid G^{A}_{3}]
 &\le Q_S \bigl(\beta^{B} + B \cdot 2^{-\alpha}\bigr).
 \end{align}
+Finally, using the union bound, it holds that:
+\[
+\bigl|\Pr[1 \gets G_3^{\mathcal{A}}] - \Pr[1 \gets G_4^{\mathcal{A}}]\bigr|
+  \le \Pr[\text{Event}_1 \mid G_3^{\mathcal{A}}]
+     + \Pr[\text{Event}_2 \mid G_3^{\mathcal{A}}]
+\]
+\[
+\le \mathsf{Adv}_{\Sigma}^{\mathsf{CUR}}(\mathcal{C})
+  + B \cdot Q_S \cdot \varepsilon_{zk}
+  + Q_S \bigl( (1 - \gamma) + \beta^B + B \cdot 2^{-\alpha} \bigr)
+  \; .
+\]
+
+The reduction from the \textsf{UF-NMA} game to the \textsf{sUF-CMA} game is similar to
+that of Theorem~3.
+
+For the ROM case, we reduce the \textsf{UF-NMA} game to $G_3$ as follows.
+One can use the random oracle of the \textsf{UF-NMA} game to answer the direct hash
+queries of the adversary in $G_3$. This preserves the view of the adversary.
+Therefore, a similar argument and upper bound,
+as in the QROM, holds here.
 
 \end{proof}
 
@@ -800,6 +784,61 @@ D_\alpha(f(P)\|f(Q)) \le D_\alpha(P\|Q).
 \]
 Given that $D_\alpha(P\|Q) \le M$, we conclude $D_\alpha(f(P)\|f(Q)) \le M$.
 \end{proof}
+\subsubsection{CID}
+The identification scheme corresponding to our signature algorithm and its zero-knowledge simulator are shown in the figure.
+\begin{figure}[htbp]
+    \centering
+    \small
+    \begin{minipage}{0.9\textwidth}
+        \textbf{CID scheme} \\
+        \rule{\textwidth}{0.8pt} \\
+        \begin{tabular}{l c l}
+            \textbf{P}$(\mathbf{A}, \mathbf{s})$ & & \textbf{V}$(\mathbf{A})$ \\ \cmidrule(r){1-1} \cmidrule(l){3-3}
+            $\mathbf{y} \leftarrow \mathbf{SampleY}$ & & \\
+            $\mathbf{w} = \mathbf{A}\mathbf{y} \pmod{2q} $\\
+            $w_{0} \gets LSB(\mathbf{w})$\\ & $\xrightarrow{\quad \mathbf{w} \quad}$ & $c \leftarrow \mathcal{U}(\mathcal{C})$ \\
+            $\mathbf{z}_0 = \mathbf{y}$ & $\xleftarrow{\quad c \quad}$ & \\
+            \textbf{for} Each non-zero $c_i$ of $c$ & & \\
+            \quad $\mathbf{z}_i = R_{sc_i}(\mathbf{z}_{i-1})$ & & \\
+           
+            $k = \|\mathbf{c}\|_1$ & & \\
+             \quad \textbf{if} $\mathbf{z}_k = \bot$: \textbf{Abort} & & \\
+            $\mathbf{z} = \mathbf{z}_k$\\
+            $(\mathbf{z}_1, \mathbf{z}_2) \leftarrow \mathbf{z}$ & & \\
+    $\mathbf{h} \leftarrow \text{MakeHint}(\mathbf{z}_2, \mathbf{w})$ & & \\
+    
+    $\sigma \leftarrow (\mathbf{z_{1}}, \mathbf{h})$ & $\xrightarrow{\quad \sigma \quad}$ & Reject if Verify$(\sigma, c) = 0$ \\
+            
+        \end{tabular} 
+        \rule{\textwidth}{0.8pt}
+    \end{minipage}
+
+    \vspace{2em}
+
+    \begin{minipage}{0.45\textwidth}
+        \centering
+        \textbf{CID simulator} \\
+        \rule{\textwidth}{0.8pt}
+        \begin{flushleft}
+            \begin{enumerate}
+
+                \item[$1:$] $\mathbf{z} \leftarrow \mathcal{D}_{\mathcal{R}, t, r}^{\ell+m+1}$
+                \item[$2:$] $c \leftarrow \mathcal{U}(\mathcal{C})$
+                \item[$3:$] $\mathbf{w} = \mathbf{A}\mathbf{z} - qc \pmod{2q}$,$w_{0} \gets LSB(\mathbf{w})$\
+                \item[$4:$] $\mathbf{z} = \mathbf{z}_k$, 
+            $(\mathbf{z}_1, \mathbf{z}_2) \leftarrow \mathbf{z}$,$\mathbf{h} \leftarrow \text{MakeHint}(\mathbf{z}_2, \mathbf{w})$
+                \item[$5:$]if$ \| z \|_{2} > B $, \textbf{return} $((\bot, c, (\mathbf{w},w_{0}))$              
+                \item[$6:$] \textbf{return} $((\mathbf{z_{1}},\mathbf{h}), c, (\mathbf{w},w_{0}))$
+
+                
+            \end{enumerate}
+        \end{flushleft}
+        \rule{\textwidth}{0.8pt}
+    \end{minipage}
+    \caption{Canonical identification scheme and simulator corresponding to the unencoded version of our signature scheme.}
+    \label{fig:cid_standard}
+\end{figure}
+
 \noindent \textbf{Commitment min-entropy.} we note that the commitment min-entropy of the compressed scheme is easily lower-bounded by close to $n$ bits. This is the case as $\mathbf{w}_0 = \text{LSB}(\mathbf{y}_0)_j$ is part of the commitment, where $\mathbf{y}_0$ is sampled from a discrete Gaussian distribution with a relatively large standard deviation. As such, the coefficients of the first element of $\mathbf{w}_0$ are statistically close to uniformly random, and $\mathbf{w}_0$ therefore has a min-entropy that is not significantly smaller than $n$.
 
 Note, however, that this should significantly underestimate the commitment min-entropy of the scheme, as it only accounts for the min-entropy in $\mathbf{w}_0$. Although we do not prove this, similarly to in HAETAE [11], we feel that it is safe to assume that the actual commitment min-entropy is significantly larger than this. We therefore ignore terms which depend on the min-entropy when we use Theorem 2. Furthermore, we note that the uncompressed variant of the scheme obviously has at least as high min-entropy as the compressed variant.
@@ -899,7 +938,15 @@ as claimed. Furthermore, valid signatures satisfy that $\|\mathbf{z}'\|_2 \le B_
 
 
 \subsection{Concrete Security Estimates}
-Provide the exact bit-security against known classical and quantum attacks (e.g., Core-SVP hardness).
+% Provide the exact bit-security against known classical and quantum attacks (e.g., Core-SVP hardness).
+% \subsubsection{Cost Models for Lattice Reduction}
+Several cost models have been proposed to estimate the computational overhead of lattice reduction. Among them, the Core-SVP model \cite{AlkimDPS16} and the gate count model \cite{AlbrechtGPS20,MATZOV} are the most widely adopted ones. The Core-SVP model assumes that the complexity of lattice reduction equals the cost of a single SVP call, which is a fairly conservative model. By contrast, the gate count model accounts for the number of invocations of the SVP oracle and delivers more accurate estimation results. The concrete security of both Kyber and Dilithium is assessed using the gate count model.
+
+% \subsubsection{Cost of MLWE}
+Common methods for solving LWE include primal attacks \cite{AlkimDPS16,AlbrechtGVW17}, dual attacks \cite{MATZOV,CMST25,Albrecht17,GJ21}, BKW attacks \cite{AlbrechtCFFP15} and algebraic attacks \cite{AroraG11}. However, BKW attacks and algebraic attacks are far less competitive than primal and dual attacks. To evaluate the hardness of MLWE and RLWE, one usually first transformed MLWE/RLWE instances into standard LWE instances and then assess the concrete computational complexity. However, the studies in \cite{HouJ26} and \cite{Ogilvie26} exploit the special structure of $\mathbb{Z}_q[X]/(X^n+1)$ to speed up primal hybrid attacks and dual attacks. We also incorporate their methods into our security evaluation of MLWE.
+
+% \subsubsection{Cost of MSIS}
+Solving the SIS problem under the $\ell_2$-norm can be reduced to the approximate SVP problem. A two-step algorithm \cite{WangXG25} combining lattice basis reduction and sieving algorithm\footnote{The lattice-estimator can be used to evaluate the complexity of this algorithm} can be used to obtain approximate SVP solutions, and further derive solutions to the SIS problem. For the MSIS problem, one ofthen transforms the MSIS instances into SIS instances to solve \cite{DucasKLLSSS18}. In this work, we utilize the lattice-estimator to evaluate the security of SIS instances.
 
 \subsection{Side-Channel Resistance and Implementation Security}
 Discuss resistance to side-channel attacks.
