@@ -938,7 +938,15 @@ as claimed. Furthermore, valid signatures satisfy that $\|\mathbf{z}'\|_2 \le B_
 
 
 \subsection{Concrete Security Estimates}
-Provide the exact bit-security against known classical and quantum attacks (e.g., Core-SVP hardness).
+% Provide the exact bit-security against known classical and quantum attacks (e.g., Core-SVP hardness).
+% \subsubsection{Cost Models for Lattice Reduction}
+Several cost models have been proposed to estimate the computational overhead of lattice reduction. Among them, the Core-SVP model \cite{AlkimDPS16} and the gate count model \cite{AlbrechtGPS20,MATZOV} are the most widely adopted ones. The Core-SVP model assumes that the complexity of lattice reduction equals the cost of a single SVP call, which is a fairly conservative model. By contrast, the gate count model accounts for the number of invocations of the SVP oracle and delivers more accurate estimation results. The concrete security of both Kyber and Dilithium is assessed using the gate count model.
+
+% \subsubsection{Cost of MLWE}
+Common methods for solving LWE include primal attacks \cite{AlkimDPS16,AlbrechtGVW17}, dual attacks \cite{MATZOV,CMST25,Albrecht17,GJ21}, BKW attacks \cite{AlbrechtCFFP15} and algebraic attacks \cite{AroraG11}. However, BKW attacks and algebraic attacks are far less competitive than primal and dual attacks. To evaluate the hardness of MLWE and RLWE, one usually first transformed MLWE/RLWE instances into standard LWE instances and then assess the concrete computational complexity. However, the studies in \cite{HouJ26} and \cite{Ogilvie26} exploit the special structure of $\mathbb{Z}_q[X]/(X^n+1)$ to speed up primal hybrid attacks and dual attacks. We also incorporate their methods into our security evaluation of MLWE.
+
+% \subsubsection{Cost of MSIS}
+Solving the SIS problem under the $\ell_2$-norm can be reduced to the approximate SVP problem. A two-step algorithm \cite{WangXG25} combining lattice basis reduction and sieving algorithm\footnote{The lattice-estimator can be used to evaluate the complexity of this algorithm} can be used to obtain approximate SVP solutions, and further derive solutions to the SIS problem. For the MSIS problem, one ofthen transforms the MSIS instances into SIS instances to solve \cite{DucasKLLSSS18}. In this work, we utilize the lattice-estimator to evaluate the security of SIS instances.
 
 \subsection{Side-Channel Resistance and Implementation Security}
 Discuss resistance to side-channel attacks.
