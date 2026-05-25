@@ -53,7 +53,7 @@ In our scheme, the secret key is sampled from the centered binomial distribution
 \Bk' < \NormTwo{(1,\s,\e)} \le \Bk.
 \]
 
-Unlike \cite{gartner2025compact}, we impose both a lower and an upper threshold on this norm. The lower threshold helps the iterative rejection-sampling procedure reach the target error level more quickly. The upper threshold is introduced for analytical clarity: it excludes rare extreme cases in which $\NormTwo{(1,\s,\e)}$ is unusually small or unusually large and would otherwise skew the worst-case error bound.
+Unlike \cite{gartner2025compact}, we impose both a lower and an upper threshold on this norm. The lower threshold helps the iterative rejection-sampling procedure reach the target error level more quickly. The upper threshold is introduced for analytical clarity: it excludes rare extreme cases in which $\NormTwo{(1,\s,\e)}$ is unusually large and would otherwise skew the worst-case error bound.
 
 This two-sided truncation makes the key distribution slightly more concentrated and therefore entails a modest security loss. For our concrete parameter sets, approximately $73\%$ of candidate keys are accepted, which translates into a reduction of about $0.5$ bits in the estimated LWE security level. This effect is accounted for explicitly during parameter selection and is fully absorbed by the security margin of the underlying LWE instance.
 
