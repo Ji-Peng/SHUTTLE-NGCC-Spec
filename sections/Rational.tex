@@ -7,7 +7,7 @@
 In accordance with the NGCC submission guidelines, this section outlines the fundamental design rationale of \algname, including the underlying mathematical hard problems, the strategy for parameter selection, and an analysis of the signing failure (restart) probability.
 
 \subsection{Underlying Hard Problems}
-The security of \algname\ is fundamentally based on two well-studied lattice problems over the polynomial ring $R_q = \mathbb{Z}_q[X]/(X^n + 1)$:
+The  security of \algname\ is fundamentally based on two well-studied lattice problems over the polynomial ring $R_q = \mathbb{Z}_q[X]/(X^n + 1)$:
 \begin{itemize}
     \item \textbf{Module Learning with Errors (MLWE):} The pseudo-randomness of the public key relies on the hardness of the MLWE problem. We specifically choose MLWE over the non-standard NTWE problem used in \cite{gartner2025compact} to rely on more conservative and widely accepted security assumptions, offsetting the size penalty via our novel structural compression technique.
     \item \textbf{Module Short Integer Solution (MSIS):} The unforgeability of the signature relies on the hardness of the MSIS problem. An attacker attempting to forge a signature without knowing the secret key must find a short vector satisfying the verification equation, which reduces to solving the MSIS problem.
