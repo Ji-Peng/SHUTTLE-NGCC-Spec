@@ -463,7 +463,8 @@ Together with the reconstructed least significant bit $\comY'_0$, this yields an
 \newcommand{\fv}{f_v}
 \newcommand{\gv}{g_v}
 \newcommand{\NSvy}{\tau_r}
-\newcommand{\flag}{flag}
+\newcommand{\flaga}{flag}
+\newcommand{\flagb}{flag}
 \newcommand{\U}{\mathcal{U}}
 \newcommand{\poly}{x^j}
 \newcommand{\perpout}{\bot}
@@ -475,9 +476,10 @@ Together with the reconstructed least significant bit $\comY'_0$, this yields an
 \Require Input vector \(y\), shift vector \(v\)
 \Ensure One of \(y-v\), \(y+v\)
 
-\State $r \gets \mathcal{U}[] $
+\State $r \gets \log \mathcal{U}(0,1] $
+\State $\flag \gets 0$
 
-\State
+\For{}
 
 \State \Return \(y + \flag \cdot v\)
 \end{algorithmic}
