@@ -483,8 +483,8 @@ Together with the reconstructed least significant bit $\comY'_0$, this yields an
 \EndIf
 
 \For{$i = 0\ \text{to}\ \lceil \frac{N}{2}\rceil$}
-\If{$ \NormW{y}^2 - \NormW{y + 2 i v}^2 < \leq \NormW{y}^2$}
-\State 
+\If{$ \NormW{y}^2 - \NormW{y + (2 i + 1) v}^2 < \leq \NormW{y}^2- \NormW{y + 2iv}^2$ }
+\State $\flag \gets 1$
 \EndIf
 \EndFor
 
