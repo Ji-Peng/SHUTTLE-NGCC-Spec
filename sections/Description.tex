@@ -475,7 +475,7 @@ Together with the reconstructed least significant bit $\comY'_0$, this yields an
 \Require Input vector \(y\), shift vector \(v\)
 \Ensure One of \(y-v\), \(y+v\)
 
-\State $r \gets \log \mathcal{U}(0,1] $
+\State $u \gets 2\cdot r^2  \log \mathcal{U}(0,1] $
 \State $\flag \gets 0$
 
 \If{$\langle y,v \rangle \leq 0$}
