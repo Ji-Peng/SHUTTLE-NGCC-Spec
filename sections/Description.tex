@@ -149,7 +149,7 @@ As is standard practice, generating the public parameters from a seed rather tha
 \State $\pkb \gets \agen + \NTTT(\hat{\Agen} \circ \NTT(\s)) + \e \pmod q$
 \Comment{compute $\pkb = \agen + \Agen \circ \s + \e \pmod q$}
 
-\If{$\NormTwo{(1,\s,\e)} \geq \Bk\ \textbf{or}\ \NormTwo{(1,\s,\e)} \le \Bk' $}
+\If{$\NormW{(1,\s,\e)} $}
     \State $\mathbf{goto}\ $\ref{key reject}
 \EndIf
 
