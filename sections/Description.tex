@@ -383,33 +383,6 @@ The subroutine $\ExpandS$ deterministically derives the secret vectors $\s$ and 
 \subsubsection{Compression and Hint Mechanism}
 \label{subsubsec:compression_hint}
 
-This subsection describes the compression mechanisms used to significantly reduce the signature size. The compression is applied in two stages: compressing the ephemeral masking vector and truncating the commitment using a hint mechanism.
-
-\paragraph{Compression of $\y$.}
-The compression of the response is enabled by a preceding stretching step. In our setting, the secret-key distribution is asymmetric: some components are significantly shorter than others. During the iterative rejection sampling, we apply the auxiliary subroutine $\StretchS$ to selectively stretch these shorter components.
-
-Since the selected components are initially short, enlarging them has only a minor effect on the overall secret-key norm. Thus, this selective stretching changes the rejection behavior only slightly, while modifying the scale of the corresponding coordinates to enable a more compact representation. After the sampling procedure terminates, the subroutine $\CompressY$ compresses the selected components of $\y$. In this way, we obtain a smaller signature size while incurring only a limited norm overhead.
-
-\begin{algorithm}[H]
-\caption{$\StretchS(\sk)$}
-\label{alg:stretchs}
-\begin{algorithmic}[1]
-\State \textbf{Input:} $\sk = (1,\s,\e)$
-\State \textbf{Output:} $\sk' = (\alpha_1,\s,\e)$
-\State \Return $\sk' = (\alpha_1,\s,\e)$
-\end{algorithmic}
-\end{algorithm}
-
-\begin{algorithm}[H]
-\caption{$\CompressY(\y)$}
-\label{alg:compressy}
-\begin{algorithmic}[1]
-\State \textbf{Input:} $\y = (\y^{(0)},\y^{(1)},\dots,\y^{(\lenS+\lenE)})$
-\State \textbf{Output:} $\z = (\z^{(0)},\z^{(1)},\dots,\z^{(\lenS+\lenE)})$
-\State $\z \gets \left(\left\lfloor \y^{(0)}/\alpha_1 \right\rceil, \y^{(1)}, \dots, \y^{(\lenS+\lenE)}\right)$
-\State \Return $\z$
-\end{algorithmic}
-\end{algorithm}
 
 \paragraph{Generation of the hint.}
 To avoid transmitting the full commitment $\comY$, we only transmit its least significant bits and a highly compressible boolean hint $\hint$. The subroutine $\MakeHint$ computes this auxiliary hint to compensate for the information loss caused by omitting the second part $\z_2$ of the response from the signature. 
