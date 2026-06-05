@@ -463,8 +463,7 @@ Together with the reconstructed least significant bit $\comY'_0$, this yields an
 \newcommand{\fv}{f_v}
 \newcommand{\gv}{g_v}
 \newcommand{\NSvy}{\tau_r}
-\newcommand{\flaga}{flag}
-\newcommand{\flagb}{flag}
+\newcommand{\flag}{flg}
 \newcommand{\U}{\mathcal{U}}
 \newcommand{\poly}{x^j}
 \newcommand{\perpout}{\bot}
@@ -479,7 +478,15 @@ Together with the reconstructed least significant bit $\comY'_0$, this yields an
 \State $r \gets \log \mathcal{U}(0,1] $
 \State $\flag \gets 0$
 
+\If{$\langle y,v \rangle \leq 0$}
+\State $ v \gets -vß $
+\EndIf
+
 \For{}
+\If{}
+\State 
+\EndIf
+\EndFor
 
 \State \Return \(y + \flag \cdot v\)
 \end{algorithmic}
