@@ -196,7 +196,7 @@ Next, the response vector $\z$ is computed from $\y$, the challenge $\ch$, and t
     \State $\y \gets \algcall{alg:sampley}{\SampleY}(\seedY)$
     \Comment{sample the ephemeral masking vector}
 
-    \State $\comY \gets \NTTT(\hat{\pkA} \circ \NTT(\algcall{alg:compressy}{\CompressY}(\y))) \bmod 2q$
+    \State $\comY \gets \NTTT(\hat{\pkA} \circ \NTT(\y)) \bmod 2q$
     \Comment{compute the public commitment}
 
     \State $\comY_0 \gets \LSB(\comY)$
@@ -207,7 +207,7 @@ Next, the response vector $\z$ is computed from $\y$, the challenge $\ch$, and t
     \State $\ch \gets \SampleC(\seedC)$
     \Comment{sample the challenge with $\tau$ entries set to $+1$ and the rest to $0$}
 
-    \State $\z \gets \algcall{alg:compressy}{\CompressY}(\algcall{alg:RejectSample}{\IRS}(\ch,\y,\sk))$
+    \State $\z \gets \algcall{alg:RejectSample}{\IRS}(\ch,\y,\sk)$
     \Comment{compute the response vector}
 
     \If{$\NormTwo{\z} \ge \Bs$}
@@ -465,15 +465,7 @@ Together with the reconstructed least significant bit $\comY'_0$, this yields an
 \Require Input vector \(y\), shift vector \(v\)
 \Ensure One of \(y-v\), \(y+v\)
 
-\State \(r \gets \U([0,1))\)
-\State $r \gets $
-\State $\flag \gets 1$
-
-\For{$i=0\ \textsf{to}\ \NSvy $ }
-    \State $\flag \gets \flag - []$
-    \Comment{}
-\EndFor
-
+\State 
 \State \Return \(y + \flag \cdot v\)
 \end{algorithmic}
 \end{algorithm}
@@ -490,7 +482,7 @@ Together with the reconstructed least significant bit $\comY'_0$, this yields an
 
 \For{each monomial \(\poly\) in \(\ch\)}
     \State \(k \gets k + 1\)
-    \State \(z_k \gets \algcall{alg:Ryv}{\R}(z_{k-1}, \algcall{alg:stretchs}{\StretchS}(s)\poly)\)
+    \State \(z_k \gets \algcall{alg:Ryv}{\R}(z_{k-1}, s \cdot \poly)\)
 \EndFor
 
 \State \Return \(z_k\)
