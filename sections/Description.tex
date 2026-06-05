@@ -345,8 +345,14 @@ The subroutine $\ExpandS$ deterministically derives the secret vectors $\s$ and 
 \end{algorithm}
 
 
-
-\paragraph{$\SampleY$} The internal sampling algorithm $\SampleY$ takes as input a seed $\seedY$ and outputs a vector $\y$. Each coefficient of $\y$ is sampled independently from the discrete Gaussian distribution over $\mathbb{Z}$ with standard deviation $\Ry$. In implementation, the seed $\seedY$ is expanded pseudorandomly to provide the randomness required by the Gaussian sampler.
+\paragraph{$\SampleY$}
+The internal sampling algorithm $\SampleY$ takes as input a seed $\seedY$
+and outputs a vector $\y$.  The coefficients of the first, $\s$-, and
+$\e$-blocks are sampled independently from discrete Gaussian distributions
+over $\mathbb{Z}$ with parameters
+\(\Ry/\alpha_1\), \(\Ry/\alpha_s\), and \(\Ry/\alpha_e\), respectively.
+The seed $\seedY$ is expanded pseudorandomly to provide the randomness
+required by the Gaussian sampler.
 
 
 \begin{algorithm}[H]
