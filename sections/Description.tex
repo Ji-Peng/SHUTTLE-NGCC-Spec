@@ -348,6 +348,7 @@ The subroutine $\ExpandS$ deterministically derives the secret vectors $\s$ and 
 
 \paragraph{$\SampleY$} The internal sampling algorithm $\SampleY$ takes as input a seed $\seedY$ and outputs a vector $\y$. Each coefficient of $\y$ is sampled independently from the discrete Gaussian distribution over $\mathbb{Z}$ with standard deviation $\Ry$. In implementation, the seed $\seedY$ is expanded pseudorandomly to provide the randomness required by the Gaussian sampler.
 
+
 \begin{algorithm}[H]
 \caption{$\SampleY(\seedY)$}
 \label{alg:sampley}
@@ -357,14 +358,23 @@ The subroutine $\ExpandS$ deterministically derives the secret vectors $\s$ and 
 
 \For{$i = 0$ to $\lenS+\lenE$}
     \For{$j = 0$ to $n-1$}
-        \State $y_{i,j} \gets \algcall{alg:samplegauss}{\SampleDGauss}(\seedY,i,j,\Ry)$
-        \Comment{sample independently from $D_{\mathbb{Z},\Ry}$}
+        \If{$i = 0$}
+            \State $y_{i,j} \gets \algcall{alg:samplegauss}{\SampleDGauss}(\seedY,i,j,\Ry/\alpha_1)$
+            \Comment{sample independently from $D_{\mathbb{Z},\Ry/\alpha_1}$}
+        \ElsIf{$1 \le i \le \lenS$}
+            \State $y_{i,j} \gets \algcall{alg:samplegauss}{\SampleDGauss}(\seedY,i,j,\Ry/\alpha_s)$
+            \Comment{sample independently from $D_{\mathbb{Z},\Ry/\alpha_s}$}
+        \Else
+            \State $y_{i,j} \gets \algcall{alg:samplegauss}{\SampleDGauss}(\seedY,i,j,\Ry/\alpha_e)$
+            \Comment{sample independently from $D_{\mathbb{Z},\Ry/\alpha_e}$}
+        \EndIf
     \EndFor
 \EndFor
 
 \State \Return $\y = (y_0,\dots,y_{\lenS+\lenE})$
 \end{algorithmic}
 \end{algorithm}
+
 
 
 
@@ -465,7 +475,7 @@ Together with the reconstructed least significant bit $\comY'_0$, this yields an
 \Require Input vector \(y\), shift vector \(v\)
 \Ensure One of \(y-v\), \(y+v\)
 
-\State 
+\State $r \gets \mathcal{U}[] $
 
 \State
 
