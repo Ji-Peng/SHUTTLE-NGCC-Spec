@@ -126,6 +126,8 @@ so that the secret vector $[1,\s,\e]^T$ satisfies the homogeneous relation
 \]
 As is standard practice, generating the public parameters from a seed rather than storing them explicitly significantly reduces the public-key size. Moreover, separating the expanded seeds ensures strict domain separation between public-parameter generation, secret sampling, and signing-time randomness derivation.
 
+\newcommand{\RoundB}{\mathsf{RoundB}}
+
 \begin{algorithm}[H]
 \caption{KeyGen($\xi$)}
 \label{alg:keygen-internal}
@@ -137,7 +139,7 @@ As is standard practice, generating the public parameters from a seed rather tha
 
 \State\label{key reject}$\kappa \gets \kappa +1$
 
-\State$(\seedA,\seedsk,\masterSeed) \gets \ExpandSeeds(\xi \| \algcall{proc:integertobytes}{\IntegerToBytes}(\lenE,1)\| \kappa, 4 \cdot \seedBytes)$
+\State $(\seedA,\seedsk,\masterSeed) \gets \ExpandSeeds(\xi \| \algcall{proc:integertobytes}{\IntegerToBytes}(\lenE,1)\| \kappa, 4 \cdot \seedBytes)$
 \Comment{expand the input seed: $\seedA \in \{0,1\}^{\seedBytes}, \seedsk \in \{0,1\}^{2 \cdot \seedBytes}, \masterSeed \in \{0,1\}^{\seedBytes}$}
 
 \State $(\agen,\hat{\Agen}) \gets \ExpandA(\seedA)$
@@ -146,10 +148,19 @@ As is standard practice, generating the public parameters from a seed rather tha
 \State $(\s,\e) \gets \algcall{alg:expands}{\ExpandS}(\seedsk)$
 \Comment{generate $\s$ and $\e$ in coefficient representation}
 
-\State $\pkb \gets \agen + \NTTT(\hat{\Agen} \circ \NTT(\s)) + \e \pmod q$
-\Comment{compute $\pkb = \agen + \Agen \circ \s + \e \pmod q$}
+\State $\pkb_0 \gets \agen + \NTTT(\hat{\Agen} \circ \NTT(\s)) + \e \pmod q$
+\Comment{compute the uncompressed value $\pkb_0$}
 
-\If{$\NormW{(1,\s,\e)} $}
+\State $\pkb \gets \RoundB(\pkb_0)$
+\Comment{round $\pkb_0$ to obtain the compressed public-key component}
+
+\State $\delta_{\pkb} \gets \pkb - \pkb_0$
+\Comment{lift the rounding error to its centered representative}
+
+\State $\e \gets \e + \delta_{\pkb}$
+\Comment{absorb the rounding error into the secret error}
+
+\If{$\NormW{(1,\s,\e)} > \Bk$}
     \State $\mathbf{goto}\ $\ref{key reject}
 \EndIf
 
@@ -159,6 +170,7 @@ As is standard practice, generating the public parameters from a seed rather tha
 \State \Return $(pk,sk)$
 \end{algorithmic}
 \end{algorithm}
+
 
 \subsubsection{Signing}
 The signing algorithm $\mathsf{Sign}$ takes as input an encoded secret key $sk$, a message $M$, and optional randomness $rnd$, and outputs a signature $\sigma$. The secret key is first decoded to recover the public seed $\seedA$, the public vector $\pkb$, the auxiliary secret seed $\masterSeed$, and the secret vectors $\s$ and $\e$. Using $\seedA$, the public parameters are regenerated, and the derived public matrix $\hat{\pkA}$ is reconstructed as needed.
