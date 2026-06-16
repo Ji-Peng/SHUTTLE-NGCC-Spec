@@ -8,249 +8,141 @@
 
 \subsubsection{error analysis}
 
-\begin{lemma}[A two-term H\"older-type inequality]
-\label{lem:holder-two-term}
-Let $\alpha>1$, and let $a,b,c,d\ge 0$. Then
-\begin{equation}
-\label{eq:holder-two-term}
-\frac{(a+b)^\alpha}{(c+d)^{\alpha-1}}
-\le
-\frac{a^\alpha}{c^{\alpha-1}}+\frac{b^\alpha}{d^{\alpha-1}},
-\end{equation}
-with the convention that a term of the form $x^\alpha/0^{\alpha-1}$ is interpreted as $+\infty$ when $x>0$, and as $0$ when $x=0$.
+%迭代采样的相对误差
+\paragraph{R\'enyi divergence of the iterative sampler.}
+
+
+We control the R\'enyi divergence introduced by the iterative sampling
+procedure through pointwise relative-error bounds. Since pointwise
+relative errors compose multiplicatively, we analyze and bound separately
+the error contributed by each component, including the intrinsic error of
+the sampling distribution, the truncation error, and the error arising
+from the approximate evaluation of the logarithm. We then combine these
+componentwise bounds to obtain an upper bound on the overall relative
+error, from which the final R\'enyi-divergence bound follows.
+
+%我们将沿用 Gärtner的记号
+We first assume that all computations are performed exactly and analyze
+the intrinsic relative error introduced by a single iteration of the
+sampling procedure. We follow the notation of G\"artner~\cite{gartner2025compact} and define
+\[S_v(y) = \sum_{i=0}^{\infty} (-1)^i \frac{\rho_g(y+iv)}{\rho_g(y)}.\]
+Here $v$ denotes the shift used in one iteration. In the full iterative
+sampler, $v$ will be instantiated as one of the cyclic shifts of the
+secret vector.
+
+%我们取
+We set\[
+p_v(y)=
+\begin{cases}
+S_v(y),
+& \text{if } \langle y, v \rangle \ge 0, \\[0.6em]
+1 - S_v(-y),
+& \text{if } \langle y, v \rangle < 0
+\end{cases} .
+\]
+This is a valid probability. Indeed, when $\langle y,v\rangle\ge 0$,
+the terms in the alternating sum defining $S_v(y)$ have decreasing
+absolute values, and therefore $0\le S_v(y)\le 1$. The case
+$\langle y,v\rangle<0$ follows by applying the same argument to $-y$.
+
+We first analyze the ideal relative error of our mathematical transition.
+In this subsection, we do not yet account for the implementation error
+caused by approximating the probability $p_v(y)$; this additional error
+will be considered separately later.
+
+Assume that the input distribution is the ideal discrete Gaussian
+$\rho_g$. Let $\rho'_v = \mathsf{T}_v(\rho_g)$ be the output distribution
+after one transition step. By definition,
+$\rho'_v(y) = \rho_g(y+v)p_v(y+v) + \rho_g(y-v)\bigl(1-p_v(y-v)\bigr).$
+For the above choice of $p_v$, this output distribution satisfies
+\[
+\rho'_v(y)
+=
+\begin{cases}
+\displaystyle
+\rho_g(y) - \sum_{i\in \mathbb{Z}}(-1)^i\rho_g(y + iv),
+& \text{if } -\NormTwo{v}^2\leq \langle y, v\rangle < \NormTwo{v}^2 ,
+\\[1.2em]
+\displaystyle
+\rho_g(y),
+& \text{otherwise.}
+\end{cases}
+\]
+
+%输出分布在 -\NormTwo{v}^2\leq \langle y, v_i\rangle < \NormTwo{v}^2区域与离散高斯分布不同。
+Thus, the output distribution differs from the target discrete Gaussian
+only in the middle strip
+$K_v=\{y:-\NormTwo{v}^2\le \langle y,v\rangle<\NormTwo{v}^2\}$; outside
+this region, the transition preserves the ideal discrete Gaussian
+distribution exactly.  Hence it suffices to bound the relative error on
+$K_v$, namely
+\[
+    \RelError(v)
+    =
+    \max_{y\in K_v}
+    \left|
+        \frac{\rho'_v(y)}{\rho_g(y)}-1
+    \right|
+    =
+    \max_{y\in K_v}
+    \left|
+        \frac{\sum_{i\in\mathbb{Z}}(-1)^i\rho_g(y+iv)}
+             {\rho_g(y)}
+    \right|.
+\]
+The following bound is obtained from the Poisson-summation argument used
+in Lemma~3 of~\cite{gartner2025compact}. Since the normalizing factor of
+$\rho_g$ cancels in all ratios above, the same bound applies directly
+to our notation.
+\begin{lemma}[Lemma~3 of~\cite{gartner2025compact}]
+\label{lem:gaussian-relative-error}
+Let $v\ne 0$ and let $\beta=r/\NormW{v}$.
+Then
+
+\[\RelError(v) \le \frac{2\beta\sqrt{2\pi}\, \exp\!\left(-\frac{\pi^2\beta^2}{2}\right)}{\exp\!\left(-\frac{1}{2\beta^2}\right) \left(1-\exp(-2\pi^2\beta^2)\right)}.\]
 \end{lemma}
 
-\begin{proof}
 
-The claim is trivial if $c=0$ or $d=0$, so assume $c,d>0$.
+%接下来我们分析具体实现过程中产生的相对误差。
 
-Define
-\[
-u_1 = a\, c^{-\frac{\alpha-1}{\alpha}},
-\qquad
-u_2 = b\, d^{-\frac{\alpha-1}{\alpha}},
-\]
-and
-\[
-v_1 = c^{\frac{\alpha-1}{\alpha}},
-\qquad
-v_2 = d^{\frac{\alpha-1}{\alpha}}.
-\]
-Then
-\[
-u_1v_1=a,
-\qquad
-u_2v_2=b,
-\]
-and hence
-\[
-a+b = u_1v_1+u_2v_2.
-\]
-Applying H\"older's inequality with conjugate exponents
-\[
-p=\alpha,
-\qquad
-q=\frac{\alpha}{\alpha-1},
-\]
-we obtain
-\[
-a+b
-\le
-\left(u_1^\alpha+u_2^\alpha\right)^{1/\alpha}
-\left(v_1^q+v_2^q\right)^{1/q}.
-\]
-Since
-\[
-u_1^\alpha=\frac{a^\alpha}{c^{\alpha-1}},
-\qquad
-u_2^\alpha=\frac{b^\alpha}{d^{\alpha-1}},
-\]
-and
-\[
-v_1^q=c,
-\qquad
-v_2^q=d,
-\]
-this becomes
-\[
-a+b
-\le
-\left(
-\frac{a^\alpha}{c^{\alpha-1}}+\frac{b^\alpha}{d^{\alpha-1}}
-\right)^{1/\alpha}
-(c+d)^{(\alpha-1)/\alpha}.
-\]
-Raising both sides to the power $\alpha$ yields
-\[
-(a+b)^\alpha
-\le
-\left(
-\frac{a^\alpha}{c^{\alpha-1}}+\frac{b^\alpha}{d^{\alpha-1}}
-\right)
-(c+d)^{\alpha-1}.
-\]
-Dividing by $(c+d)^{\alpha-1}$ proves \eqref{eq:holder-two-term}.
-\end{proof}
 
-\begin{theorem}[R\'enyi divergence bound]
-\label{thm:renyi-iterative-bound}
-Suppose the initial variable $\y$ is distributed according to $\rho_y$, and let $\rho_g$ be the target discrete Gaussian distribution. If the $\alpha$-order R\'enyi divergence between $\rho_y$ and $\rho_g$ is $\RenyiDiv_\alpha(\rho_y\|\rho_g)$, then after $\tau$ iterations, the distribution $\rho_z$ of the output variable $z$ satisfies, for every $\alpha>1$,
-\[
-\RenyiDiv_\alpha(\rho_z\|\rho_g)
-\le
-\RenyiDiv_\alpha(\rho_y\|\rho_g)
-+
-\tau \cdot \log(1+\RelError).
-\]
-\end{theorem}
 
-\begin{proof}
-We prove the claim by induction on the number of iterations.
+%我们将上述两部分相对误差结合就可以得到迭代采样步骤整体的相对误差。然后我们采用\~{\cite[Lemma~3]{prest2017sharper}的引理3即可得到迭代采样步骤的雷尼差。
 
-Assume that after $j$ iterations, the intermediate variable $z$ has distribution $\rho_z$ satisfying
+\begin{lemma}[Relative-error bound for R\'enyi divergence~{\cite[Lemma~3]{prest2017sharper}}]
+\label{lem:prest-relative-error}
+Let $P$ and $Q$ be two probability distributions with the same support.
+Assume that there exists some $0<\delta<1$ such that, for every $x$ in
+their common support,
 \[
-\RenyiDiv_\alpha(\rho_z\|\rho_g)
-\le
-\RenyiDiv_\alpha(\rho_y\|\rho_g)
-+
-j\cdot \log(1+\RelError).
+    1-\delta
+    \le
+    \frac{P(x)}{Q(x)}
+    \le
+    1+\delta .
 \]
-We show that after one additional iteration, the new variable $z'$ with distribution $\rho_{z'}$ satisfies
+Then, for every $\alpha>1$, their R\'enyi divergence satisfies
 \[
-\RenyiDiv_\alpha(\rho_{z'}\|\rho_g)
-\le
-\RenyiDiv_\alpha(\rho_y\|\rho_g)
-+
-(j+1)\cdot \log(1+\RelError).
+    R_\alpha(P\|Q)
+    \le
+    \left(
+        1+
+        \frac{\alpha(\alpha-1)\delta^2}
+        {2(1-\delta)^{\alpha+1}}
+    \right)^{\frac{1}{\alpha-1}} .
 \]
+In particular, when $\delta$ is sufficiently small,
+\[
+    R_\alpha(P\|Q)
+    =
+    1+\frac{\alpha}{2}\delta^2
+    +O(\delta^3).
+\]
+Hence, a pointwise relative error of order $\delta$ induces a R\'enyi
+divergence of order $\delta^2$.
+\end{lemma}
 
-By definition of the $\alpha$-order R\'enyi divergence,
-\begin{align}
-\RenyiDiv_\alpha(\rho_{z'}\|\rho_g)
-&=
-\frac{1}{\alpha-1}
-\log\left(
-\sum_x \rho_{z'}(x)^\alpha \rho_g(x)^{1-\alpha}
-\right) \\
-&=
-\frac{1}{\alpha-1}
-\log\left(
-\sum_x \rho_{z'}(x)^\alpha
-\left((\bar f_v\cdot \rho_g)(x+v)+(\bar g_v\cdot \rho_g)(x-v)\right)^{1-\alpha}
-\right)
-\nonumber\\
-&\qquad
-+
-\frac{1}{\alpha-1}
-\log\left(
-\frac{
-\rho_g(x)^{1-\alpha}
-}{
-\left((\bar f_v\cdot \rho_g)(x+v)+(\bar g_v\cdot \rho_g)(x-v)\right)^{1-\alpha}
-}
-\right).
-\end{align}
-Using the relative error bound, we obtain
-\begin{align}
-\RenyiDiv_\alpha(\rho_{z'}\|\rho_g)
-&\le
-\frac{1}{\alpha-1}
-\log\left(
-\sum_x \rho_{z'}(x)^\alpha
-\left((\bar f_v\cdot \rho_g)(x+v)+(\bar g_v\cdot \rho_g)(x-v)\right)^{1-\alpha}
-\right)
-+
-\log(1+\RelError) \\
-&=
-\frac{1}{\alpha-1}
-\log\left(
-\sum_x
-\frac{
-\rho_{z'}(x)^\alpha
-}{
-\left((\bar f_v\cdot \rho_g)(x+v)+(\bar g_v\cdot \rho_g)(x-v)\right)^{\alpha-1}
-}
-\right)
-+
-\log(1+\RelError).
-\end{align}
-
-Next, using the definition of $\rho_{z'}$, we rewrite the numerator as
-\[
-\rho_{z'}(x)
-=
-(\bar f_v\cdot \rho_z)(x+v)+(\bar g_v\cdot \rho_z)(x-v).
-\]
-Hence
-\begin{align}
-\RenyiDiv_\alpha(\rho_{z'}\|\rho_g)
-&\le
-\frac{1}{\alpha-1}
-\log\left(
-\sum_x
-\frac{
-\left((\bar f_v\cdot \rho_z)(x+v)+(\bar g_v\cdot \rho_z)(x-v)\right)^\alpha
-}{
-\left((\bar f_v\cdot \rho_g)(x+v)+(\bar g_v\cdot \rho_g)(x-v)\right)^{\alpha-1}
-}
-\right)
-+
-\log(1+\RelError).
-\end{align}
-
-Applying Lemma~\ref{lem:holder-two-term} pointwise, we obtain
-\begin{align}
-&\sum_x
-\frac{
-\left((\bar f_v\cdot \rho_z)(x+v)+(\bar g_v\cdot \rho_z)(x-v)\right)^\alpha
-}{
-\left((\bar f_v\cdot \rho_g)(x+v)+(\bar g_v\cdot \rho_g)(x-v)\right)^{\alpha-1}
-}
-\nonumber\\
-&\le
-\sum_x
-\left(
-\bar f_v(x)\frac{\rho_z(x)^\alpha}{\rho_g(x)^{\alpha-1}}
-+
-\bar g_v(x)\frac{\rho_z(x)^\alpha}{\rho_g(x)^{\alpha-1}}
-\right).
-\end{align}
-Since our non-rejection scheme always outputs either $x+v$ or $x-v$, the corresponding probabilities form a partition of unity. In particular, for every $x$, we have
-\[
-\bar f_v(x)+\bar g_v(x)=1.
-\]
-Therefore,
-\[
-\sum_x
-\left(
-\bar f_v(x)\frac{\rho_z(x)^\alpha}{\rho_g(x)^{\alpha-1}}
-+
-\bar g_v(x)\frac{\rho_z(x)^\alpha}{\rho_g(x)^{\alpha-1}}
-\right)
-=
-\sum_x \frac{\rho_z(x)^\alpha}{\rho_g(x)^{\alpha-1}}.
-\]
-Therefore,
-\begin{align}
-\RenyiDiv_\alpha(\rho_{z'}\|\rho_g)
-&\le
-\frac{1}{\alpha-1}
-\log\left(
-\sum_x \frac{\rho_z(x)^\alpha}{\rho_g(x)^{\alpha-1}}
-\right)
-+
-\log(1+\RelError) \\
-&=
-\RenyiDiv_\alpha(\rho_z\|\rho_g)
-+
-\log(1+\RelError) \\
-&\le
-\RenyiDiv_\alpha(\rho_y\|\rho_g)
-+
-(j+1)\cdot \log(1+\RelError).
-\end{align}
-This completes the induction.
-\end{proof}
+\paragraph{R\'enyi divergence of the Gaussian sampler.}
 
 
 \subsubsection{UF-CMA and sUF-CMA Security}
