@@ -105,6 +105,7 @@ The fixed-length seed $\seedC$ is subsequently used to deterministically sample 
 \label{subsec:protocol_spec}
 
 \subsubsection{Key Generation}
+% w 范数，内积范数，下界（明一凡）
 
 The key generation algorithm $\mathsf{KeyGen}$ takes a seed $\xi$ as input and outputs a public key and a secret key, both encoded as byte strings. The seed $\xi$ is expanded as needed to produce a public seed $\seedA$, a secret seed $\seedsk$, and an auxiliary secret seed $\masterSeed$.
 
@@ -160,12 +161,13 @@ As is standard practice, generating the public parameters from a seed rather tha
 \State $\e \gets \e + \delta_{\pkb}$
 \Comment{absorb the rounding error into the secret error}
 
-\If{$\NormW{(1,\s,\e)} > \Bk$}
+\If{$\NormW{(1,\s,\e)} > \Bk\_{max}$ \text{or} $ \NormW{(1,\s,\e)} < \Bk\_{min}$}
     \State $\mathbf{goto}\ $\ref{key reject}
 \EndIf
 
+\State $tr \gets \Hash(\algcall{proc:pkencode}{\pkEncode}(\seedA, \pkb))$
 \State $pk \gets \algcall{proc:pkencode}{\pkEncode}(\seedA,\pkb)$
-\State $sk \gets \algcall{proc:skencode}{\skEncode}(\seedA,\pkb,\masterSeed,\s,\e)$
+\State $sk \gets \algcall{proc:skencode}{\skEncode}(\seedA,\pkb,\masterSeed,tr,\s,\e)$
 
 \State \Return $(pk,sk)$
 \end{algorithmic}
@@ -173,6 +175,8 @@ As is standard practice, generating the public parameters from a seed rather tha
 
 
 \subsubsection{Signing}
+% 检查Bv (鹏飞）
+
 The signing algorithm $\mathsf{Sign}$ takes as input an encoded secret key $sk$, a message $M$, and optional randomness $rnd$, and outputs a signature $\sigma$. The secret key is first decoded to recover the public seed $\seedA$, the public vector $\pkb$, the auxiliary secret seed $\masterSeed$, and the secret vectors $\s$ and $\e$. Using $\seedA$, the public parameters are regenerated, and the derived public matrix $\hat{\pkA}$ is reconstructed as needed.
 
 To ensure strong unforgeability and mitigate multi-target attacks, the message is hashed together with the hash of the public key to obtain the message digest $\mu$. Then, together with the auxiliary secret seed, the optional randomness input, and a counter, $\mu$ is used to derive a seed from which the ephemeral masking vector $\y$ is sampled. From $\y$, the signer computes a public commitment $\comY$, extracts the information required for challenge generation, and derives a challenge seed $\seedC$. The challenge $\ch$ is then sampled from $\seedC$.
@@ -195,7 +199,7 @@ Next, the response vector $\z$ is computed from $\y$, the challenge $\ch$, and t
 \State $\hat{\pkA} \gets [\,\NTT(2(\agen-\pkb)+q\mathbf{j}) \mid 2\hat{\Agen} \mid 2\hat{\mathbf{I}}_{\lenE}\,]$
 \Comment{reconstruct the derived public matrix in NTT representation}
 
-\State $tr \gets \Hash(\algcall{proc:pkencode}{\pkEncode}(\seedA, \pkb))$
+% 
 \Comment{hash the public key for domain separation}
 \State $\mu \gets \Hash(tr \parallel M)$
 \Comment{compute the message digest bound to the public key}
@@ -213,7 +217,7 @@ Next, the response vector $\z$ is computed from $\y$, the challenge $\ch$, and t
 
     \State $\comY_0 \gets \LSB(\comY)$
     \State $\comY_h \gets \left\lfloor \comY / \alpha_h \right\rceil$
-    \State $\seedC \gets \Hash( \comY_h \| \comY_0 \| \mu \| \seedA )$
+    \State $\seedC \gets \Hash( \comY_h \| \comY_0 \| \mu )$
     \Comment{derive the challenge seed}
 
     \State $\ch \gets \SampleC(\seedC)$
@@ -474,7 +478,7 @@ Together with the reconstructed least significant bit $\comY'_0$, this yields an
 \EndIf
 
 \For{$i = 0\ \text{to}\ \lceil \frac{N}{2}\rceil$}
-\If{$ \NormW{y}^2 - \NormW{y + (2 i + 1) v}^2 < \leq \NormW{y}^2- \NormW{y + 2iv}^2$ }
+\If{$ \NormW{y}^2 - \NormW{y + (2 i + 1) v}^2 < u \leq \NormW{y}^2- \NormW{y + 2iv}^2$ }
 \State $\flag \gets 1$
 \EndIf
 \EndFor
@@ -715,44 +719,44 @@ The rANS encoder processes a sequence of symbols and updates a single natural nu
 During signature generation, after the high bits of the response and the hint are computed, their coefficients are mapped to the non-negative alphabet $S$ and compressed using the $\algcall{alg:rans_encode}{\mathsf{Encode}}$ algorithm. The final signature incorporates the byte-encoded representation of the final state $x_m$. During verification, the verifier parses this state and uses $\algcall{alg:rans_decode}{\mathsf{Decode}}$ to exactly recover the high bits and the hint, which are then used to reconstruct the commitment.
 
 \subsection{Correctness}
-
+% 签名算法包含验证算法——明一凡
 Before stating correctness, we note that correctness of our scheme is not immediate from the algebraic consistency of signing and verification alone. Since verification reconstructs the omitted response part only approximately from the transmitted hint and the least significant bit, acceptance additionally depends on the relation between the signing bound $\Bs$, the verification bound $\Bv$, and the compression parameter $\alpha_h$. Our proof follows the same line of argument as the compressed verification analysis in~\cite[Lemma~5]{gartner2025compact}, translated into our notation.
 
-We first state the two properties needed for the proof.
+% We first state the two properties needed for the proof.
 
-\begin{lemma}[Low-order reconstruction bound]
-Assume that $\alpha_h$ divides $2(q-1)$. Then for every commitment vector $\comY$,
-\[
-\|{\textsf{LowBits}(\comY \bmod 2q)}\|_\infty \le \alpha_h/2 + 2.
-\]
-\end{lemma}
+% \begin{lemma}[Low-order reconstruction bound]
+% Assume that $\alpha_h$ divides $2(q-1)$. Then for every commitment vector $\comY$,
+% \[
+% \|{\textsf{LowBits}(\comY \bmod 2q)}\|_\infty \le \alpha_h/2 + 2.
+% \]
+% \end{lemma}
 
-\begin{lemma}[Consistency of challenge reconstruction]
-Let $\sigma=(\seedC,\z_1,\hint)$ be a signature output by $\mathsf{Sign}$, and let $(\z_1,\z_2)\gets \z$ be the corresponding decomposition of the response. Then the values reconstructed by $\mathsf{Verify}$ satisfy
-\[
-\comY_h = \text{the high-order part of the commitment used in signing}
-\]
-and
-\[
-\comY'_0 = \text{the least significant bit of the same commitment}.
-\]
-Consequently, the recomputed challenge seed $\seedC'$ equals the original challenge seed $\seedC$.
-\end{lemma}
+% \begin{lemma}[Consistency of challenge reconstruction]
+% Let $\sigma=(\seedC,\z_1,\hint)$ be a signature output by $\mathsf{Sign}$, and let $(\z_1,\z_2)\gets \z$ be the corresponding decomposition of the response. Then the values reconstructed by $\mathsf{Verify}$ satisfy
+% \[
+% \comY_h = \text{the high-order part of the commitment used in signing}
+% \]
+% and
+% \[
+% \comY'_0 = \text{the least significant bit of the same commitment}.
+% \]
+% Consequently, the recomputed challenge seed $\seedC'$ equals the original challenge seed $\seedC$.
+% \end{lemma}
 
-\begin{theorem}[Correctness]
-Assume that
-\(
-\Bv \ge \Bs + \sqrt{n\lenE}\left(\alpha_h/4+2\right).
-\)
-Then, for every honestly generated key pair $(pk,sk)$, every message $M$, and every signature
-\(
-\sigma \gets \mathsf{Sign}(sk,M,rnd),
-\)
-we have
-\(
-\mathsf{Verify}(pk,M,\sigma)=\textsf{accept}.
-\)
-\end{theorem}
+% \begin{theorem}[Correctness]
+% Assume that
+% \(
+% \Bv \ge \Bs + \sqrt{n\lenE}\left(\alpha_h/4+2\right).
+% \)
+% Then, for every honestly generated key pair $(pk,sk)$, every message $M$, and every signature
+% \(
+% \sigma \gets \mathsf{Sign}(sk,M,rnd),
+% \)
+% we have
+% \(
+% \mathsf{Verify}(pk,M,\sigma)=\textsf{accept}.
+% \)
+% \end{theorem}
 
 \begin{proof}
 Let $\sigma=(\seedC,\z_1,\hint)$ be a signature output by $\mathsf{Sign}$ on message $M$, and let
@@ -803,6 +807,7 @@ Thus the reconstructed response always satisfies the verification bound, and the
 
 
 \subsection{Parameter Sets}
+%加入参数——鹏飞
 % NGCC Requirement 2(1): 必须支持 128/256/512 经典安全强度，对应 80/128/256 量子安全强度。
 Table \ref{tab:params} lists the proposed parameter sets targeting the required security categories.
 

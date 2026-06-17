@@ -1,0 +1,166 @@
+\subsection{Error analysis}
+
+%迭代采样的相对误差
+\subsubsection{R\'enyi divergence of the iterative sampler}
+%\log technique
+
+We control the R\'enyi divergence introduced by the iterative sampling
+procedure through pointwise relative-error bounds. Since pointwise
+relative errors compose multiplicatively, we analyze and bound separately
+the error contributed by each component, including the intrinsic error of
+the sampling distribution, the truncation error, and the error arising
+from the approximate evaluation of the logarithm. We then combine these
+componentwise bounds to obtain an upper bound on the overall relative
+error, from which the final R\'enyi-divergence bound follows.
+
+%我们将沿用 Gärtner的记号
+We first assume that all computations are performed exactly and analyze
+the intrinsic relative error introduced by a single iteration of the
+sampling procedure. We follow the notation of G\"artner~\cite{gartner2025compact} and define
+\[S_v(y) = \sum_{i=0}^{\infty} (-1)^i \frac{\rho_g(y+iv)}{\rho_g(y)}.\]
+where
+\[
+\rho_g(y) = exp(-\frac{\NormW{y}^2}{r^2})
+\]
+Here $v$ denotes the shift used in one iteration. In the full iterative
+sampler, $v$ will be instantiated as one of the cyclic shifts of the
+secret vector.
+
+%我们取
+We set\[
+p_v(y)=
+\begin{cases}
+S_v(y),
+& \text{if } \langle y, v \rangle \ge 0, \\[0.6em]
+1 - S_v(-y),
+& \text{if } \langle y, v \rangle < 0
+\end{cases} .
+\]
+This is a valid probability. Indeed, when $\langle y,v\rangle\ge 0$,
+the terms in the alternating sum defining $S_v(y)$ have decreasing
+absolute values, and therefore $0\le S_v(y)\le 1$. The case
+$\langle y,v\rangle<0$ follows by applying the same argument to $-y$.
+
+We first analyze the ideal relative error of our mathematical transition.
+In this subsection, we do not yet account for the implementation error
+caused by approximating the probability $p_v(y)$; this additional error
+will be considered separately later.
+
+Assume that the input distribution is the ideal discrete Gaussian
+$\rho_g$. Let $\rho'_v = \mathsf{T}_v(\rho_g)$ be the output distribution
+after one transition step. By definition,
+$\rho'_v(y) = \rho_g(y+v)p_v(y+v) + \rho_g(y-v)\bigl(1-p_v(y-v)\bigr).$
+For the above choice of $p_v$, this output distribution satisfies
+\[
+\rho'_v(y)
+=
+\begin{cases}
+\displaystyle
+\rho_g(y) - \sum_{i\in \mathbb{Z}}(-1)^i\rho_g(y + iv),
+& \text{if } -\NormTwo{v}^2\leq \langle y, v\rangle < \NormTwo{v}^2 ,
+\\[1.2em]
+\displaystyle
+\rho_g(y),
+& \text{otherwise.}
+\end{cases}
+\]
+
+%输出分布在 -\NormTwo{v}^2\leq \langle y, v_i\rangle < \NormTwo{v}^2区域与离散高斯分布不同。
+Thus, the output distribution differs from the target discrete Gaussian
+only in the middle strip
+$K_v=\{y:-\NormTwo{v}^2\le \langle y,v\rangle<\NormTwo{v}^2\}$; outside
+this region, the transition preserves the ideal discrete Gaussian
+distribution exactly.  Hence it suffices to bound the relative error on
+$K_v$, namely
+\[
+    \RelError(v)
+    =
+    \max_{y\in K_v}
+    \left|
+        \frac{\rho'_v(y)}{\rho_g(y)}-1
+    \right|
+    =
+    \max_{y\in K_v}
+    \left|
+        \frac{\sum_{i\in\mathbb{Z}}(-1)^i\rho_g(y+iv)}
+             {\rho_g(y)}
+    \right|.
+\]
+The following bound is obtained from the Poisson-summation argument used
+in Lemma~3 of~\cite{gartner2025compact}. Since the normalizing factor of
+$\rho_g$ cancels in all ratios above, the same bound applies directly
+to our notation.
+\begin{lemma}[Lemma~3 of~\cite{gartner2025compact}]
+\label{lem:gaussian-relative-error}
+Let $v\ne 0$ and let $\beta=r/\NormW{v}$.
+Then
+
+\[\RelError(v) \le \frac{2\beta\sqrt{2\pi}\, \exp\!\left(-\frac{\pi^2\beta^2}{2}\right)}{\exp\!\left(-\frac{1}{2\beta^2}\right) \left(1-\exp(-2\pi^2\beta^2)\right)}.\]
+\end{lemma}
+
+
+%接下来我们分析具体实现过程中产生的相对误差，主要分为以下部分：首先我们设计的输出概率包含一个无穷级数S_v(y)，而实际中需要对其进行截断，我们需要约束舍弃尾项带来的相对误差。其次输出概率涉及到近似计算超越函数，我们也只能近似计算，我们同样需要约束实际输出分布和理论值的相对误差。
+
+We next analyze the relative errors introduced by the concrete
+implementation. These errors arise mainly from two sources. First, the
+transition probability defined by our sampler involves the infinite
+series $S_v(y)$, which must be truncated in practice. We therefore need
+to bound the relative error caused by discarding the tail of this
+series. Second, evaluating the transition probability requires the
+computation of a transcendental function, which can only be implemented
+approximately. We must likewise bound the relative error between the
+distribution produced by the concrete implementation and its ideal
+counterpart.
+
+%对于第一部分截断误差我们可以用lemma2 of ~\cite{gartner2025compact}来约束。
+For the truncation error, we use Lemma~2 of~\cite{gartner2025compact} to obtain the required bound.
+
+
+%我们将上述两部分相对误差结合就可以得到迭代采样步骤整体的相对误差。然后我们采用\~{\cite[Lemma~3]{prest2017sharper}的引理3即可得到迭代采样步骤的雷尼差。
+Combining the two relative-error bounds above yields an upper bound on
+the overall relative error of the iterative sampling step. We then apply
+Lemma~3 of~\cite{prest2017sharper} to convert this bound into a R\'enyi
+divergence bound for the iterative sampling step.
+
+\begin{lemma}[Relative-error bound for R\'enyi divergence~{\cite[Lemma~3]{prest2017sharper}}]
+\label{lem:prest-relative-error}
+Let $P$ and $Q$ be two probability distributions with the same support.
+Assume that there exists some $0<\delta<1$ such that, for every $x$ in
+their common support,
+\[
+    1-\delta
+    \le
+    \frac{P(x)}{Q(x)}
+    \le
+    1+\delta .
+\]
+Then, for every $\alpha>1$, their R\'enyi divergence satisfies
+\[
+    R_\alpha(P\|Q)
+    \le
+    \left(
+        1+
+        \frac{\alpha(\alpha-1)\delta^2}
+        {2(1-\delta)^{\alpha+1}}
+    \right)^{\frac{1}{\alpha-1}} .
+\]
+In particular, when $\delta$ is sufficiently small,
+\[
+    R_\alpha(P\|Q)
+    =
+    1+\frac{\alpha}{2}\delta^2
+    +O(\delta^3).
+\]
+Hence, a pointwise relative error of order $\delta$ induces a R\'enyi
+divergence of order $\delta^2$.
+\end{lemma}
+
+\subsubsection{Logarithm and truncation error}
+\paragraph{The gap between the ideal logarithm and real implementation }
+
+\paragraph{The zero point needs new analysis}
+
+
+\subsubsection{R\'enyi divergence of the Gaussian sampler.}
+
+
