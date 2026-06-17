@@ -104,13 +104,13 @@ Our high-performance implementation leverages the 256-bit wide registers of the 
     \item \textbf{Register Allocation:} To minimize memory access latency, we carefully schedule the NTT layers to keep intermediate results within the CPU registers as long as possible (lazy reduction).
 \end{itemize}
 
-\subsubsection{Optimizations for 32-bit Embedded Systems}
-For the ARM Cortex-M4 implementation, we focused on efficient 32-bit arithmetic and memory management:
-\begin{itemize}
-    \item \textbf{32-bit Friendly Modulo Arithmetic:} Since the Cortex-M4 lacks 64-bit vector instructions, we optimized the modular reduction (Barrett/Montgomery) to operate efficiently within 32-bit general-purpose registers, avoiding unnecessary 64-bit promotion where possible.
-    \item \textbf{Stack Optimization:} We minimized recursive calls and reused memory buffers for intermediate polynomial calculations to ensure the stack usage remains within the limits of typical microcontrollers (e.g., < 8KB).
-    \item \textbf{Flash Memory Alignment:} Constant polynomials and tables are aligned to flash memory page boundaries to utilize the MCU's pre-fetch buffer efficiently.
-\end{itemize}
+% \subsubsection{Optimizations for 32-bit Embedded Systems}
+% For the ARM Cortex-M4 implementation, we focused on efficient 32-bit arithmetic and memory management:
+% \begin{itemize}
+%     \item \textbf{32-bit Friendly Modulo Arithmetic:} Since the Cortex-M4 lacks 64-bit vector instructions, we optimized the modular reduction (Barrett/Montgomery) to operate efficiently within 32-bit general-purpose registers, avoiding unnecessary 64-bit promotion where possible.
+%     \item \textbf{Stack Optimization:} We minimized recursive calls and reused memory buffers for intermediate polynomial calculations to ensure the stack usage remains within the limits of typical microcontrollers (e.g., < 8KB).
+%     \item \textbf{Flash Memory Alignment:} Constant polynomials and tables are aligned to flash memory page boundaries to utilize the MCU's pre-fetch buffer efficiently.
+% \end{itemize}
 
 % ---------------------------------------------------------
 % 4.5 通信与存储开销 (保持不变)
