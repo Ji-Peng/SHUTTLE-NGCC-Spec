@@ -189,7 +189,7 @@ As is standard practice, generating the public parameters from a seed rather tha
 \State\label{key reject}$\kappa \gets \kappa +1$
 
 \State $(\seedA,\seedsk,\masterSeed) \gets \ExpandSeeds(\xi \| \algcall{proc:integertobytes}{\IntegerToBytes}(\lenE,1)\| \kappa, \frac{5\lambda}{8})$
-\Comment{expand the input seed: $\seedA \in \{0,1\}^{\lambda}, \seedsk \in \{0,1\}^{2   \lambda}, \masterSeed \in \{0,1\}^{\lambda}$}
+\Comment{expand the input seed: $\seedA \in \{0,1\}^{\lambda}, \seedsk \in \{0,1\}^{2   \lambda}, \masterSeed \in \{0,1\}^{2\lambda}$}
 
 \State $(\agen,\hat{\Agen}) \gets \ExpandA(\seedA)$
 \Comment{generate $\agen$ and $\Agen$ from $\seedA$, with $\Agen$ stored in NTT representation as $\hat{\Agen}$}
