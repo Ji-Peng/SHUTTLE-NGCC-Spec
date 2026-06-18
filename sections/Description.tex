@@ -107,7 +107,7 @@ The fixed-length seed $\seedC$ is subsequently used to deterministically sample 
 \subsubsection{Key Generation}
 % w 范数，内积范数，下界（明一凡）
 
-%在签名过程中我们使用加权范数，而不是二范数作为衡量距离的指标。但安全性分析时，我们仍然规约到
+%在签名过程中我们使用加权范数，而不是二范数作为衡量距离的指标，以此得到更小的签名尺寸。但安全性分析时，我们仍然规约到二范数的SIS问题，以兼顾
 
 The key generation algorithm $\mathsf{KeyGen}$ takes a seed $\xi$ as input and outputs a public key and a secret key, both encoded as byte strings. The seed $\xi$ is expanded as needed to produce a public seed $\seedA$, a secret seed $\seedsk$, and an auxiliary secret seed $\masterSeed$.
 
