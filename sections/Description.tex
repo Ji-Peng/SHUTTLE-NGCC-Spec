@@ -21,7 +21,6 @@ $\mathbb{Z}$ & the ring of integers \\
 $\NormTwo{\mathbf{x}}$ & the Euclidean norm of vector $\mathbf{x}$ \\
 $\langle \mathbf{x_1}, \mathbf{x_2} \rangle$ & the inner product of vectors $\mathbf{x_1}$ and $\mathbf{x_2}$ \\
 $\Pr[\mathcal{E}]$ & the probability that event $\mathcal{E}$ occurs \\
-$\sk$ & secret key, a vector of $\lenE + \lenS + 1$ ring elements, also denoted by $[1,\s,\e]^T$ \\
 $\s$ & the second component of the secret key, a vector of $\lenS$ ring elements \\
 $\e$ & the third component of the secret key, a vector of $\lenE$ ring elements \\
 $\Agen$ & the public matrix of $\lenE \times \lenS$ ring elements generated from $\seedA$ \\
@@ -294,6 +293,8 @@ Next, the response vector $\z$ is computed from $\y$, the challenge $\ch$, and t
 
 \State $(\seedA,\pkb,\masterSeed,\s,\e) \gets \algcall{proc:skdecode}{\skDecode}(sk)$
 \Comment{decode the secret key}
+\State $\sk \gets [1,\s,\e]^T$
+\Comment{form the complete secret vector used in rejection sampling}
 
 \State $(\agen,\hAgen) \gets \algcall{alg:expanda}{\ExpandA}(\seedA)$
 \Comment{regenerate $\agen$ and $\Agen$ from $\seedA$, with $\Agen$ in NTT representation as $\hAgen$}
@@ -970,9 +971,9 @@ $r$ & 113 & 256 & 366 & Parameter of $y$ \\
 $\alpha_h$ & 1024 & 4096 & 4096 & Compression parameter for $h$ \\
 $\alpha_b$ & 4 & 8 & 8 & Compression parameter for $b$ \\
 $\sigma_b$ & 1.5 & 5.5 & 5.5 & Gaussian parameter for $b$ \\
-$\alpha_1$ & 18.80 & 44.85 & 63.43 & Compression parameter for the first component \\
-$\alpha_s$ & 1.47 & 2.48 & 2.48 & Compression parameter for $s$ \\
-$\alpha_e$ & 0.8 & 0.8 & 0.8 & Compression parameter for $e$ \\
+$\alpha_1$ & 18.80 & 44.85 & 63.43 & Gaussian-width divisor for the first block of $y$ \\
+$\alpha_s$ & 1.47 & 2.48 & 2.48 & Gaussian-width divisor for the $s$-block of $y$ \\
+$\alpha_e$ & 0.8 & 0.8 & 0.8 & Gaussian-width divisor for the $e$-block of $y$ \\
 $\Bk$ & 40.35 & 92.02 & 130.13 & Secret-key rejection bound \\
 $\Bv$ & 4786.88 & 15480.81 & 26592.56 & Verification bound \\
 $M$ & $2^{-30}$ & $2^{-30}$ & $2^{-30}$ & Rejection rate \\
@@ -1003,9 +1004,9 @@ $\Ry$ & 182 & 333 & 377 & Parameter of $y$ \\
 $\alpha_h$ & 1024 & 2048 & 4096 & Compression parameter for $h$ \\
 $\alpha_b$ & 8 & 8 & 8 & Compression parameter for $b$ \\
 $\sigma_b$ & 5.5 & 5.5 & 5.5 & Gaussian parameter for $b$ \\
-$\alpha_1$ & 31.80 & 57.69 & 65.19 & Compression parameter for the first component \\
-$\alpha_s$ & 2.48 & 2.55 & 2.48 & Compression parameter for $s$ \\
-$\alpha_e$ & 0.8 & 1 & 0.82 & Compression parameter for $e$ \\
+$\alpha_1$ & 31.80 & 57.69 & 65.19 & Gaussian-width divisor for the first block of $y$ \\
+$\alpha_s$ & 2.48 & 2.55 & 2.48 & Gaussian-width divisor for the $s$-block of $y$ \\
+$\alpha_e$ & 0.8 & 1 & 0.82 & Gaussian-width divisor for the $e$-block of $y$ \\
 $\Bk$ & 66.15 & 119.73 & 133.89 & Secret-key rejection bound \\
 $\Bv$ & 7941.77 & 13934.86 & 26758.03 & Verification bound \\
 $M$ & $2^{-30}$ & $2^{-30}$ & $2^{-30}$ & Rejection rate \\
