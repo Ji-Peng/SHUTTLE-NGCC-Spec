@@ -687,41 +687,38 @@ Together with the reconstructed least significant bit $\comY'_0$, this yields an
 \subsubsection{Gaussian Sampler Specification}
 \label{subsubsec:gaussian_sampler}
 
-The subroutine $\algcall{alg:samplegauss}{\SampleDGauss}(\cdot,\Ry)$ used in $\algcall{alg:sampley}{\SampleY}$ produces independent samples from the centered discrete Gaussian distribution $D_{\mathbb{Z},\Ry}$ over the integers, where $\Ry = 101$ for the $128$-bit security parameter set and $\Ry = 149$ for the $256$-bit security parameter set. We adopt the BLISS-style convolution sampler of \cite{bliss2013}, in the variant formalized as Algorithm 12 of \cite{Ros20}: a wide Gaussian over $\mathbb{Z}$ is realized as $z = k \cdot x + y$, where $x$ is drawn from a small one-sided Gaussian via a cumulative distribution table and $y$ is drawn uniformly from $\{0,\dots,k-1\}$, followed by an exponential rejection step. Throughout this section we fix the convolution multiplier
+The subroutine $\algcall{alg:samplegauss}{\SampleDGauss}(\cdot,\Ry)$ used in $\algcall{alg:sampley}{\SampleY}$ produces independent samples from the centered discrete Gaussian distribution $D_{\mathbb{Z},\Ry}$ over the integers. The three SUF parameter sets use wide standard deviations $\Ry = 182$, $\Ry = 333$, and $\Ry = 377$ as specified in Table~\ref{tab:params}. We adopt the BLISS-style convolution sampler of \cite{bliss2013}, in the variant formalized as Algorithm 12 of \cite{Ros20}: a wide Gaussian over $\mathbb{Z}$ is realized as $z = k \cdot x + y$, where $x$ is drawn from a small one-sided Gaussian via a cumulative distribution table and $y$ is drawn uniformly from $\{0,\dots,k-1\}$, followed by an exponential rejection step. Throughout this section we fix the convolution multiplier
 \[
-    k = 64,\qquad \sigma_2 \;=\; \Ry / k,
+    k = 256,\qquad \sigma_2 \;=\; \Ry / k,
 \]
-so that $\sigma_2 = 1.5781$ in mode SHUTTLE-$128$ and $\sigma_2 = 2.3281$ in mode SHUTTLE-$256$. Both modes share the same algorithmic structure; only the cumulative distribution table associated with $\sigma_2$ depends on the mode.
+so that $\sigma_2 = 182/256 = 0.7109375$ in mode SHUTTLE-SUF-$128$, $\sigma_2 = 333/256 = 1.30078125$ in mode SHUTTLE-SUF-$256$, and $\sigma_2 = 377/256 = 1.47265625$ in mode SHUTTLE-SUF-$512$. All three modes share the same algorithmic structure; only the cumulative distribution table associated with $\sigma_2$ depends on the mode.
 
 \paragraph{Choice of the small standard deviation.}
-For a fixed wide standard deviation $\Ry$, the parameters $(\sigma_2,k)$ trade off two competing costs. A larger $\sigma_2$ enlarges the cumulative distribution table that backs the small-Gaussian sampler, while a smaller $\sigma_2$ raises the worst-case exponent in the rejection test and thereby reduces the average acceptance rate. Concretely, when the uniform $y$ is approximated by $u\cdot k$ with $u\sim U(0,1)$, the acceptance probability simplifies to
-\[
-    A(x,u) \;=\; \exp\!\left(-\frac{u^2 + 2ux}{2\sigma_2^2}\right),
-\]
-which is independent of the convolution multiplier $k$ and depends only on $\sigma_2$. Combining the symmetric extraction-randomness cost of the cumulative distribution table with the rejection cost dictated by $\sigma_2$, a search across $(\sigma_2,k)$ pairs (subject to $k$ being a power of two for cheap shifts) selects $k=64$ as the cost-optimal point in both modes, yielding the small standard deviations stated above. The resulting acceptance rates are approximately $0.798$ for $\Ry=101$ and $0.854$ for $\Ry=149$.
+For a fixed wide standard deviation $\Ry$, the parameters $(\sigma_2,k)$ trade off two competing costs. A larger $\sigma_2$ enlarges the cumulative distribution table that backs the small-Gaussian sampler, while a smaller $\sigma_2$ raises the worst-case exponent in the rejection test and thereby reduces the average acceptance rate. For the three SUF parameter sets, the convolution multiplier $k = 256$ (a power of two enabling cheap bit-shift decomposition of $y$) is selected to balance these costs, yielding the small standard deviations $\sigma_2$ stated above.
 
 \paragraph{Cumulative distribution tables.}
-For each mode we precompute a reverse cumulative distribution table $\mathrm{RCDT}$ of length $L$, where $L$ is the truncation index. We truncate at $11$ standard deviations of $\sigma_2$, giving $L = 17$ for $\sigma_2 = 1.5781$ and $L = 26$ for $\sigma_2 = 2.3281$. Each entry is stored with $93$ bits of precision and represents
+For each mode we precompute a reverse cumulative distribution table $\mathrm{RCDT}$ of length $L$, where $L$ is the truncation index. We truncate at $11$ standard deviations of $\sigma_2$, giving $L = 8$ for $\sigma_2 = 0.7109375$ (SUF-$128$), $L = 14$ for $\sigma_2 = 1.30078125$ (SUF-$256$), and $L = 16$ for $\sigma_2 = 1.47265625$ (SUF-$512$). Each entry is stored with $93$ bits of precision for SUF-$128$ and SUF-$256$ and $96$ bits for SUF-$512$, and represents
 \[
-    \mathrm{RCDT}[i] \;=\; \left\lfloor 2^{93} \cdot \Pr_{X\sim D_{\mathbb{Z}^+,\sigma_2}}\!\bigl[X \geq i+1\bigr] \right\rceil ,\qquad i = 0,\dots,L-1.
+    \mathrm{RCDT}[i] \;=\; \left\lfloor 2^{\theta} \cdot \Pr_{X\sim D_{\mathbb{Z}^+,\sigma_2}}\!\bigl[X \geq i+1\bigr] \right\rceil ,\qquad i = 0,\dots,L-1,
 \]
-The values are listed in Tables \ref{tab:rcdt-101} and \ref{tab:rcdt-149} as triples of $31$-bit limbs, so that the $93$-bit number is recovered as $\mathrm{RCDT}[i] = \mathrm{lo} + \mathrm{mid}\cdot 2^{31} + \mathrm{hi}\cdot 2^{62}$.
+where $\theta = 93$ for SUF-$128$/SUF-$256$ and $\theta = 96$ for SUF-$512$.
+The values are listed in Tables \ref{tab:rcdt-182}--\ref{tab:rcdt-377} as triples of $31$-bit (SUF-$128$/SUF-$256$) or $32$-bit (SUF-$512$) limbs, so that the $\theta$-bit number is recovered as $\mathrm{RCDT}[i] = \sum_{j=0}^{2} \mathrm{limb}_j \cdot 2^{\beta j}$ with $\beta = 31$ for $\theta=93$ and $\beta = 32$ for $\theta=96$.
 
 \paragraph{Base sampler.}
-Algorithm \ref{alg:basesampler} samples a non-negative integer $x$ approximately distributed as $D_{\mathbb{Z}^+,\sigma_2}$ by a constant-time scan over the precomputed $\mathrm{RCDT}$. The construction is the natural transposition of the BaseSampler of \cite{Ros20,HPRR20} (and Algorithm 12 of \cite[Section 3.9]{HPRR20}-style Falcon documentation) to $93$-bit precision. The scan compares a single $93$-bit uniform integer $u$ to every table entry and counts the indices for which $u < \mathrm{RCDT}[i]$; the count is the returned sample. To guarantee constant-time execution, the comparison is implemented via three branchless $31$-bit comparisons that propagate a carry across the limb boundary.
+Algorithm \ref{alg:basesampler} samples a non-negative integer $x$ approximately distributed as $D_{\mathbb{Z}^+,\sigma_2}$ by a constant-time scan over the precomputed $\mathrm{RCDT}$. The construction is the natural transposition of the BaseSampler of \cite{Ros20,HPRR20} (and Algorithm 12 of \cite[Section 3.9]{HPRR20}-style Falcon documentation) to $\theta$-bit precision (see Table~\ref{tab:params}). The scan compares a single $\theta$-bit uniform integer $u$ to every table entry and counts the indices for which $u < \mathrm{RCDT}[i]$; the count is the returned sample. To guarantee constant-time execution, the comparison is implemented via three branchless limb comparisons that propagate a carry across the limb boundary.
 
 \begin{algorithm}[H]
 \caption{$\mathsf{BaseSampler}(\sigma_2)$}
 \label{alg:basesampler}
 \begin{algorithmic}[1]
-\State \textbf{Input:} The mode-dependent table $\mathrm{RCDT}$ of length $L$ associated with $\sigma_2$.
+\State \textbf{Input:} The mode-dependent table $\mathrm{RCDT}$ of length $L$ and precision parameter $\theta$ associated with $\sigma_2$.
 \State \textbf{Output:} An integer $x \in \{0,\dots,L\}$ approximately distributed as $D_{\mathbb{Z}^+,\sigma_2}$.
 
-\State $u \gets \mathsf{UniformBits}(93)$
+\State $u \gets \mathsf{UniformBits}(\theta)$
 \State $x \gets 0$
 \For{$i = 0$ to $L-1$}
     \State $x \gets x + \llbracket u < \mathrm{RCDT}[i] \rrbracket$
-    \Comment{constant-time $93$-bit comparison}
+    \Comment{constant-time $\theta$-bit comparison}
 \EndFor
 \State \Return $x$
 \end{algorithmic}
@@ -734,7 +731,7 @@ The full sampler $\algcall{alg:samplegauss}{\SampleDGauss}$ is given in Algorith
 \caption{$\SampleDGauss(\Ry)$}
 \label{alg:samplegauss}
 \begin{algorithmic}[1]
-\State \textbf{Input:} Standard deviation $\Ry$, with $k = 64$ and $\sigma_2 = \Ry/k$.
+\State \textbf{Input:} Standard deviation $\Ry$, with $k = 256$ and $\sigma_2 = \Ry/k$.
 \State \textbf{Output:} A sample $z \sim D_{\mathbb{Z},\Ry}$.
 
 \Loop
@@ -755,82 +752,162 @@ The full sampler $\algcall{alg:samplegauss}{\SampleDGauss}$ is given in Algorith
 The exponential in line $7$ is evaluated with the integer-only routine $\mathsf{ApproxExp}$ that we instantiate with the GALACTICS toolkit; its precision parameters are chosen so that the rejection test introduces no statistically observable bias relative to the exact target.
 
 \paragraph{Distribution quality.}
-The output of Algorithm \ref{alg:samplegauss} differs from the ideal distribution $D_{\mathbb{Z},\Ry}$ only through (i) the truncation of $\mathrm{RCDT}$, (ii) the $93$-bit rounding of the table entries, and (iii) the finite-precision evaluation of the rejection probability. Combining these three sources, the $1025$-th order R\'enyi divergence between the law of the sampler output and the ideal $D_{\mathbb{Z},\Ry}$ is bounded by
+The output of Algorithm \ref{alg:samplegauss} differs from the ideal distribution $D_{\mathbb{Z},\Ry}$ only through (i) the truncation of $\mathrm{RCDT}$, (ii) the $\theta$-bit rounding of the table entries, and (iii) the finite-precision evaluation of the rejection probability. Combining these three sources, the R\'enyi divergence between the law of the sampler output and the ideal $D_{\mathbb{Z},\Ry}$ is bounded by
 \[
-    R_{1025}\bigl(\SampleDGauss(\Ry) \,\big\Vert\, D_{\mathbb{Z},\Ry}\bigr)
+    R_{a}\bigl(\SampleDGauss(\Ry) \,\big\Vert\, D_{\mathbb{Z},\Ry}\bigr)
     \;\leq\;
     \begin{cases}
-        1 + 2^{-93.40}, & \Ry = 101,\\
-        1 + 2^{-93.75}, & \Ry = 149.
+        1 + 2^{-94.91}, & \Ry = 182\;(a = 325),\\[2pt]
+        1 + 2^{-95.88}, & \Ry = 333\;(a = 539),\\[2pt]
+        1 + 2^{-97.28}, & \Ry = 377\;(a = 1087).
     \end{cases}
 \]
-Following the analysis framework of \cite{HPRR20} this bound is comfortably below the threshold $1 + 1/(4 Q_{\mathrm{bs}})$ required for a $\lambda = 256$-bit security claim under the largest signature query budget targeted by our parameter sets, so the sampler can be substituted for the ideal distribution in the security reduction without quantitative loss.
+Following the analysis framework of \cite{HPRR20} these bounds are comfortably below the threshold $1 + 1/(4 Q_{\mathrm{bs}})$ required for the targeted security claims under the largest signature query budget of each parameter set, so the sampler can be substituted for the ideal distribution in the security reduction without quantitative loss.
 
 \begin{table}[h]
 \centering
-\caption{Reverse cumulative distribution table for $\sigma_2 = 1.5781$ (mode SHUTTLE-$128$, $L=17$). The $93$-bit entry is $\mathrm{RCDT}[i] = \mathrm{lo} + \mathrm{mid}\cdot 2^{31} + \mathrm{hi}\cdot 2^{62}$.}
-\label{tab:rcdt-101}
+\caption{Reverse cumulative distribution table for $\sigma_2 = 182/256$ (mode SHUTTLE-SUF-$128$, $\theta=93$, $L=8$). $\mathrm{RCDT}[i] = \mathrm{lo} + \mathrm{mid}\cdot 2^{31} + \mathrm{hi}\cdot 2^{62}$.}
+\label{tab:rcdt-182}
 \small
-\begin{tabular}{rrrrr}
+\begin{tabular}{rrrr}
 \toprule
-$i$ & $\mathrm{lo}$ (hex) & $\mathrm{mid}$ (hex) & $\mathrm{hi}$ (hex) & $\Pr[X \geq i+1]$ \\
+$i$ & $\mathrm{lo}$ (hex) & $\mathrm{mid}$ (hex) & $\mathrm{hi}$ (hex) \\
 \midrule
-$0$  & \texttt{0x451749F4} & \texttt{0x18ACAE70} & \texttt{0x4C57A8B4} & $5.96 \times 10^{-1}$ \\
-$1$  & \texttt{0x36957301} & \texttt{0x799737CE} & \texttt{0x2214D42A} & $2.66 \times 10^{-1}$ \\
-$2$  & \texttt{0x78E3EE86} & \texttt{0x594E7B92} & \texttt{0x0AF10BD9} & $8.55 \times 10^{-2}$ \\
-$3$  & \texttt{0x3F7F03BD} & \texttt{0x4C1BE93F} & \texttt{0x02763175} & $1.92 \times 10^{-2}$ \\
-$4$  & \texttt{0x42E4A820} & \texttt{0x6029EBF2} & \texttt{0x0061BFAE} & $2.98 \times 10^{-3}$ \\
-$5$  & \texttt{0x12E96D88} & \texttt{0x2C3F1462} & \texttt{0x000A584A} & $3.16 \times 10^{-4}$ \\
-$6$  & \texttt{0x25E3DAE8} & \texttt{0x5DA4C386} & \texttt{0x0000BDF6} & $2.26 \times 10^{-5}$ \\
-$7$  & \texttt{0x4FBF560B} & \texttt{0x16C867C8} & \texttt{0x00000932} & $1.10 \times 10^{-6}$ \\
-$8$  & \texttt{0x6E585FDD} & \texttt{0x590E5C56} & \texttt{0x0000004C} & $3.57 \times 10^{-8}$ \\
-$9$  & \texttt{0x7A9810AE} & \texttt{0x56D6F249} & \texttt{0x00000001} & $7.82 \times 10^{-10}$ \\
-$10$ & \texttt{0x68B3CA36} & \texttt{0x0327875A} & \texttt{0x00000000} & $1.15 \times 10^{-11}$ \\
-$11$ & \texttt{0x3BA50C27} & \texttt{0x0007F2CA} & \texttt{0x00000000} & $1.13 \times 10^{-13}$ \\
-$12$ & \texttt{0x27184C49} & \texttt{0x00000D6B} & \texttt{0x00000000} & $7.45 \times 10^{-16}$ \\
-$13$ & \texttt{0x1643B825} & \texttt{0x0000000F} & \texttt{0x00000000} & $3.29 \times 10^{-18}$ \\
-$14$ & \texttt{0x05BEA231} & \texttt{0x00000000} & \texttt{0x00000000} & $9.73 \times 10^{-21}$ \\
-$15$ & \texttt{0x0002E981} & \texttt{0x00000000} & \texttt{0x00000000} & $1.93 \times 10^{-23}$ \\
-$16$ & \texttt{0x000000FC} & \texttt{0x00000000} & \texttt{0x00000000} & $2.54 \times 10^{-26}$ \\
+$0$ & \texttt{0x2D267A37} & \texttt{0x74C947F1} & \texttt{0x23FCB938} \\
+$1$ & \texttt{0x36896C81} & \texttt{0x50C0C515} & \texttt{0x01C5963D} \\
+$2$ & \texttt{0x6FD7EC14} & \texttt{0x49367BA2} & \texttt{0x00033490} \\
+$3$ & \texttt{0x739CC3ED} & \texttt{0x2C53CEF5} & \texttt{0x000000CE} \\
+$4$ & \texttt{0x54DEC542} & \texttt{0x039714A5} & \texttt{0x00000000} \\
+$5$ & \texttt{0x1C137E7D} & \texttt{0x0000046C} & \texttt{0x00000000} \\
+$6$ & \texttt{0x00606F14} & \texttt{0x00000000} & \texttt{0x00000000} \\
+$7$ & \texttt{0x00000002} & \texttt{0x00000000} & \texttt{0x00000000} \\
 \bottomrule
 \end{tabular}
 \end{table}
 
 \begin{table}[h]
 \centering
-\caption{Reverse cumulative distribution table for $\sigma_2 = 2.3281$ (mode SHUTTLE-$256$, $L=26$). The $93$-bit entry is $\mathrm{RCDT}[i] = \mathrm{lo} + \mathrm{mid}\cdot 2^{31} + \mathrm{hi}\cdot 2^{62}$.}
-\label{tab:rcdt-149}
+\caption{Reverse cumulative distribution table for $\sigma_2 = 333/256$ (mode SHUTTLE-SUF-$256$, $\theta=93$, $L=14$). $\mathrm{RCDT}[i] = \mathrm{lo} + \mathrm{mid}\cdot 2^{31} + \mathrm{hi}\cdot 2^{62}$.}
+\label{tab:rcdt-333}
 \small
-\begin{tabular}{rrrrr}
+\begin{tabular}{rrrr}
 \toprule
-$i$ & $\mathrm{lo}$ (hex) & $\mathrm{mid}$ (hex) & $\mathrm{hi}$ (hex) & $\Pr[X \geq i+1]$ \\
+$i$ & $\mathrm{lo}$ (hex) & $\mathrm{mid}$ (hex) & $\mathrm{hi}$ (hex) \\
 \midrule
-$0$  & \texttt{0x27D8432F} & \texttt{0x5CC00AED} & \texttt{0x5A8CA8FB} & $7.07 \times 10^{-1}$ \\
-$1$  & \texttt{0x6B59D50C} & \texttt{0x52D4B77E} & \texttt{0x38662F3F} & $4.41 \times 10^{-1}$ \\
-$2$  & \texttt{0x0589FE19} & \texttt{0x52DE1A50} & \texttt{0x1E814196} & $2.38 \times 10^{-1}$ \\
-$3$  & \texttt{0x19228C60} & \texttt{0x3DBC9E12} & \texttt{0x0E2DC05D} & $1.11 \times 10^{-1}$ \\
-$4$  & \texttt{0x395F2C65} & \texttt{0x64BD9992} & \texttt{0x059E9128} & $4.39 \times 10^{-2}$ \\
-$5$  & \texttt{0x21DD30A0} & \texttt{0x5D4446D4} & \texttt{0x01E35796} & $1.48 \times 10^{-2}$ \\
-$6$  & \texttt{0x53D9CE7A} & \texttt{0x2423C1B7} & \texttt{0x0089147F} & $4.18 \times 10^{-3}$ \\
-$7$  & \texttt{0x5BA66039} & \texttt{0x729CDEA1} & \texttt{0x0020B5B4} & $9.98 \times 10^{-4}$ \\
-$8$  & \texttt{0x4EF21306} & \texttt{0x73B4FA72} & \texttt{0x00068CFF} & $2.00 \times 10^{-4}$ \\
-$9$  & \texttt{0x26A028CE} & \texttt{0x7A947178} & \texttt{0x00011957} & $3.35 \times 10^{-5}$ \\
-$10$ & \texttt{0x5D3622B3} & \texttt{0x1C22D94B} & \texttt{0x0000277B} & $4.71 \times 10^{-6}$ \\
-$11$ & \texttt{0x6FED0352} & \texttt{0x06B4278A} & \texttt{0x000004A1} & $5.52 \times 10^{-7}$ \\
-$12$ & \texttt{0x75A0969D} & \texttt{0x7E04A1C3} & \texttt{0x00000073} & $5.40 \times 10^{-8}$ \\
-$13$ & \texttt{0x3CCE8069} & \texttt{0x3C0903B5} & \texttt{0x00000009} & $4.41 \times 10^{-9}$ \\
-$14$ & \texttt{0x713308E2} & \texttt{0x527DF437} & \texttt{0x00000000} & $3.00 \times 10^{-10}$ \\
-$15$ & \texttt{0x232E8D11} & \texttt{0x04ADABA1} & \texttt{0x00000000} & $1.70 \times 10^{-11}$ \\
-$16$ & \texttt{0x4F10AD3C} & \texttt{0x003893F8} & \texttt{0x00000000} & $8.04 \times 10^{-13}$ \\
-$17$ & \texttt{0x60487ED3} & \texttt{0x000239C1} & \texttt{0x00000000} & $3.16 \times 10^{-14}$ \\
-$18$ & \texttt{0x462800E2} & \texttt{0x000012A8} & \texttt{0x00000000} & $1.04 \times 10^{-15}$ \\
-$19$ & \texttt{0x18E3CA18} & \texttt{0x00000082} & \texttt{0x00000000} & $2.82 \times 10^{-17}$ \\
-$20$ & \texttt{0x7A0221CE} & \texttt{0x00000002} & \texttt{0x00000000} & $6.40 \times 10^{-19}$ \\
-$21$ & \texttt{0x07226B9E} & \texttt{0x00000000} & \texttt{0x00000000} & $1.21 \times 10^{-20}$ \\
-$22$ & \texttt{0x001CADF0} & \texttt{0x00000000} & \texttt{0x00000000} & $1.90 \times 10^{-22}$ \\
-$23$ & \texttt{0x00005FE7} & \texttt{0x00000000} & \texttt{0x00000000} & $2.48 \times 10^{-24}$ \\
-$24$ & \texttt{0x0000010A} & \texttt{0x00000000} & \texttt{0x00000000} & $2.69 \times 10^{-26}$ \\
-$25$ & \texttt{0x00000002} & \texttt{0x00000000} & \texttt{0x00000000} & $2.02 \times 10^{-28}$ \\
+$0$  & \texttt{0x03AB79F9} & \texttt{0x75EF6F73} & \texttt{0x43EA09F2} \\
+$1$  & \texttt{0x241EE0FF} & \texttt{0x56B8205F} & \texttt{0x1733704D} \\
+$2$  & \texttt{0x725CD08B} & \texttt{0x1FADE0B7} & \texttt{0x04C66244} \\
+$3$  & \texttt{0x6085E5D1} & \texttt{0x3B339C38} & \texttt{0x0091EE61} \\
+$4$  & \texttt{0x415E3666} & \texttt{0x52F83015} & \texttt{0x0009E596} \\
+$5$  & \texttt{0x26C6A31E} & \texttt{0x291C50BF} & \texttt{0x0000607F} \\
+$6$  & \texttt{0x67D8D638} & \texttt{0x0B2E11B6} & \texttt{0x0000020D} \\
+$7$  & \texttt{0x35F71E35} & \texttt{0x1A86B341} & \texttt{0x00000006} \\
+$8$  & \texttt{0x251D5582} & \texttt{0x0536AB66} & \texttt{0x00000000} \\
+$9$  & \texttt{0x2E2B9FFA} & \texttt{0x0004DB31} & \texttt{0x00000000} \\
+$10$ & \texttt{0x5CA5DB69} & \texttt{0x00000281} & \texttt{0x00000000} \\
+$11$ & \texttt{0x5BC166FE} & \texttt{0x00000000} & \texttt{0x00000000} \\
+$12$ & \texttt{0x000E8897} & \texttt{0x00000000} & \texttt{0x00000000} \\
+$13$ & \texttt{0x00000146} & \texttt{0x00000000} & \texttt{0x00000000} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[h]
+\centering
+\caption{Reverse cumulative distribution table for $\sigma_2 = 377/256$ (mode SHUTTLE-SUF-$512$, $\theta=96$, $L=16$). $\mathrm{RCDT}[i] = \mathrm{lo} + \mathrm{mid}\cdot 2^{32} + \mathrm{hi}\cdot 2^{64}$.}
+\label{tab:rcdt-377}
+\small
+\begin{tabular}{rrrr}
+\toprule
+$i$ & $\mathrm{lo}$ (hex) & $\mathrm{mid}$ (hex) & $\mathrm{hi}$ (hex) \\
+\midrule
+$0$  & \texttt{0xCAD7D19B} & \texttt{0xA0D7D957} & \texttt{0x92DD3AA5} \\
+$1$  & \texttt{0xFE71FE9D} & \texttt{0x807D610B} & \texttt{0x3C332AD5} \\
+$2$  & \texttt{0x3B9D17D3} & \texttt{0xED2FF11A} & \texttt{0x10CD8D92} \\
+$3$  & \texttt{0x97BEA340} & \texttt{0x08302129} & \texttt{0x0319854C} \\
+$4$  & \texttt{0xB0E9E961} & \texttt{0x46B3E46F} & \texttt{0x005F0228} \\
+$5$  & \texttt{0x2D3E7765} & \texttt{0x55BBDDC2} & \texttt{0x00074D5E} \\
+$6$  & \texttt{0xC48E556C} & \texttt{0x838E4751} & \texttt{0x00005B9C} \\
+$7$  & \texttt{0xB17DCC47} & \texttt{0xCA944BE0} & \texttt{0x000002D9} \\
+$8$  & \texttt{0x8503EEFC} & \texttt{0x61F754E6} & \texttt{0x0000000E} \\
+$9$  & \texttt{0xAF3E5B1D} & \texttt{0x2DE209AB} & \texttt{0x00000000} \\
+$10$ & \texttt{0xDF3B25D9} & \texttt{0x005C75C4} & \texttt{0x00000000} \\
+$11$ & \texttt{0x0FDCC998} & \texttt{0x0000759E} & \texttt{0x00000000} \\
+$12$ & \texttt{0x69AACE91} & \texttt{0x0000005E} & \texttt{0x00000000} \\
+$13$ & \texttt{0x2FCF725C} & \texttt{0x00000000} & \texttt{0x00000000} \\
+$14$ & \texttt{0x000F4573} & \texttt{0x00000000} & \texttt{0x00000000} \\
+$15$ & \texttt{0x00000313} & \texttt{0x00000000} & \texttt{0x00000000} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Secret-key RCDT tables.}
+As described in Section~\ref{subsec:preliminaries}, the secret vectors $\s$ and $\e$ are sampled directly via $\mathsf{BaseSampler}$ with the small standard deviations $\sigma_1$ and $\sigma_2$ listed in Table~\ref{tab:params}. Separate RCDT tables ($\theta = 93$, $3 \times 31$-bit limbs) are precomputed for the three required standard deviations. For these small-$\sigma$ tables we measure quality by the absolute deviation of the induced standard deviation from the ideal value (after sign flip and zero-fold correction) rather than by R\'enyi divergence. The tables and the resulting statistical properties are given below.
+
+\begin{table}[h]
+\centering
+\caption{RCDT for $\sigma = 0.8$ ($\theta=93$, $L=9$). Induced $\sigma_{\text{actual}} = 0.799934$, $|\sigma_{\text{actual}} - \sigma| = 2^{-13.89}$.}
+\label{tab:rcdt-sk-08}
+\small
+\begin{tabular}{rrrr}
+\toprule
+$i$ & $\mathrm{lo}$ (hex) & $\mathrm{mid}$ (hex) & $\mathrm{hi}$ (hex) \\
+\midrule
+$0$ & \texttt{0x75EDC49A} & \texttt{0x1571C663} & \texttt{0x2AD14E54} \\
+$1$ & \texttt{0x1B3830BA} & \texttt{0x6D1C2A15} & \texttt{0x03D17953} \\
+$2$ & \texttt{0x61E296D9} & \texttt{0x4014AF88} & \texttt{0x00135ACB} \\
+$3$ & \texttt{0x2B1FC8F5} & \texttt{0x471E9085} & \texttt{0x000014D2} \\
+$4$ & \texttt{0x3AA54A58} & \texttt{0x5A9F9F88} & \texttt{0x00000004} \\
+$5$ & \texttt{0x726DD506} & \texttt{0x001C9380} & \texttt{0x00000000} \\
+$6$ & \texttt{0x5C73E31D} & \texttt{0x00000048} & \texttt{0x00000000} \\
+$7$ & \texttt{0x00136589} & \texttt{0x00000000} & \texttt{0x00000000} \\
+$8$ & \texttt{0x00000002} & \texttt{0x00000000} & \texttt{0x00000000} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[h]
+\centering
+\caption{RCDT for $\sigma = 0.82$ ($\theta=93$, $L=9$). Induced $\sigma_{\text{actual}} = 0.819963$, $|\sigma_{\text{actual}} - \sigma| = 2^{-14.70}$.}
+\label{tab:rcdt-sk-082}
+\small
+\begin{tabular}{rrrr}
+\toprule
+$i$ & $\mathrm{lo}$ (hex) & $\mathrm{mid}$ (hex) & $\mathrm{hi}$ (hex) \\
+\midrule
+$0$ & \texttt{0x43FFA211} & \texttt{0x7085333F} & \texttt{0x2C370F2A} \\
+$1$ & \texttt{0x254200D1} & \texttt{0x586A09E4} & \texttt{0x04624BF9} \\
+$2$ & \texttt{0x0D652612} & \texttt{0x30B4B1CA} & \texttt{0x001ABF86} \\
+$3$ & \texttt{0x0B05C679} & \texttt{0x14A01359} & \texttt{0x0000256B} \\
+$4$ & \texttt{0x508E3C43} & \texttt{0x6F3F99DF} & \texttt{0x0000000B} \\
+$5$ & \texttt{0x61E6CDE3} & \texttt{0x006CFE02} & \texttt{0x00000000} \\
+$6$ & \texttt{0x3BEE0E94} & \texttt{0x000001C4} & \texttt{0x00000000} \\
+$7$ & \texttt{0x00D4440A} & \texttt{0x00000000} & \texttt{0x00000000} \\
+$8$ & \texttt{0x0000002D} & \texttt{0x00000000} & \texttt{0x00000000} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[h]
+\centering
+\caption{RCDT for $\sigma = 1$ ($\theta=93$, $L=11$). Induced $\sigma_{\text{actual}} = 0.9999999$, $|\sigma_{\text{actual}} - \sigma| = 2^{-23.17}$.}
+\label{tab:rcdt-sk-1}
+\small
+\begin{tabular}{rrrr}
+\toprule
+$i$ & $\mathrm{lo}$ (hex) & $\mathrm{mid}$ (hex) & $\mathrm{hi}$ (hex) \\
+\midrule
+$0$  & \texttt{0x057FB7BB} & \texttt{0x2DF4C635} & \texttt{0x36FED273} \\
+$1$  & \texttt{0x055455FC} & \texttt{0x2E17C41B} & \texttt{0x0AB7433D} \\
+$2$  & \texttt{0x22A8A988} & \texttt{0x45896D14} & \texttt{0x00D5F51C} \\
+$3$  & \texttt{0x44D9085C} & \texttt{0x399BDCFB} & \texttt{0x000656E6} \\
+$4$  & \texttt{0x36EE777E} & \texttt{0x11C429AF} & \texttt{0x000011E7} \\
+$5$  & \texttt{0x61F25513} & \texttt{0x574A372E} & \texttt{0x00000012} \\
+$6$  & \texttt{0x7B1A38D9} & \texttt{0x03977C96} & \texttt{0x00000000} \\
+$7$  & \texttt{0x76A6C520} & \texttt{0x00008224} & \texttt{0x00000000} \\
+$8$  & \texttt{0x6397C3C8} & \texttt{0x00000006} & \texttt{0x00000000} \\
+$9$  & \texttt{0x00109FC3} & \texttt{0x00000000} & \texttt{0x00000000} \\
+$10$ & \texttt{0x0000001D} & \texttt{0x00000000} & \texttt{0x00000000} \\
 \bottomrule
 \end{tabular}
 \end{table}
