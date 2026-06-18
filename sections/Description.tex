@@ -330,13 +330,10 @@ Next, the response vector $\z$ is computed from $\y$, the challenge $\ch$, and t
 
     \State $(\z_1,\z_2) \gets \z$ \Comment{Decompose $\z$ into the first $\lenS + 1$ entries and the subsequent $\lenE$ entries.}
     
-    \State $\widetilde{\comY} \gets \comY - 2\z_2 \bmod 2q$
-    \Comment{compute the modified commitment}
-
     \State $\hint \gets \algcall{alg:makehint}{\MakeHint}(\z_2,\comY)$
     \Comment{generate auxiliary information for verification}
 
-    \State $\z_2' \gets \bigl(\alpha_h\comY_h+\comY_0-\widetilde{\comY}\bigr)/2 \bmodpm q$
+    \State $\z_2' \gets \bigl(\alpha_h\comY_h+\comY_0-\comY+2\z_2\bigr)/2 \bmodpm q$
     \Comment{compute the verifier-side omitted response component}
 
     \If{$\NormTwo{(\z_1,\z_2')} > \Bv$}
