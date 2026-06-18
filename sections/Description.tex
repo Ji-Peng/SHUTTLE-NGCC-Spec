@@ -689,30 +689,30 @@ Together with the reconstructed least significant bit $\comY'_0$, this yields an
 
 The subroutine $\algcall{alg:samplegauss}{\SampleDGauss}(\cdot,\Ry)$ used in $\algcall{alg:sampley}{\SampleY}$ produces independent samples from the centered discrete Gaussian distribution $D_{\mathbb{Z},\Ry}$ over the integers. The three SUF parameter sets use wide standard deviations $\Ry = 182$, $\Ry = 333$, and $\Ry = 377$ as specified in Table~\ref{tab:params}. We adopt the BLISS-style convolution sampler of \cite{bliss2013}, in the variant formalized as Algorithm 12 of \cite{Ros20}: a wide Gaussian over $\mathbb{Z}$ is realized as $z = k \cdot x + y$, where $x$ is drawn from a small one-sided Gaussian via a cumulative distribution table and $y$ is drawn uniformly from $\{0,\dots,k-1\}$, followed by an exponential rejection step. Throughout this section we fix the convolution multiplier
 \[
-    k = 256,\qquad \sigma_2 \;=\; \Ry / k,
+    k = 256,\qquad \sigma_s \;=\; \Ry / k,
 \]
-so that $\sigma_2 = 182/256 = 0.7109375$ in mode SHUTTLE-SUF-$128$, $\sigma_2 = 333/256 = 1.30078125$ in mode SHUTTLE-SUF-$256$, and $\sigma_2 = 377/256 = 1.47265625$ in mode SHUTTLE-SUF-$512$. All three modes share the same algorithmic structure; only the cumulative distribution table associated with $\sigma_2$ depends on the mode.
+so that $\sigma_s = 182/256 = 0.7109375$ in mode SHUTTLE-SUF-$128$, $\sigma_s = 333/256 = 1.30078125$ in mode SHUTTLE-SUF-$256$, and $\sigma_s = 377/256 = 1.47265625$ in mode SHUTTLE-SUF-$512$. All three modes share the same algorithmic structure; only the cumulative distribution table associated with $\sigma_s$ depends on the mode.
 
 \paragraph{Choice of the small standard deviation.}
-For a fixed wide standard deviation $\Ry$, the parameters $(\sigma_2,k)$ trade off two competing costs. A larger $\sigma_2$ enlarges the cumulative distribution table that backs the small-Gaussian sampler, while a smaller $\sigma_2$ raises the worst-case exponent in the rejection test and thereby reduces the average acceptance rate. For the three SUF parameter sets, the convolution multiplier $k = 256$ (a power of two enabling cheap bit-shift decomposition of $y$) is selected to balance these costs, yielding the small standard deviations $\sigma_2$ stated above.
+For a fixed wide standard deviation $\Ry$, the parameters $(\sigma_s,k)$ trade off two competing costs. A larger $\sigma_s$ enlarges the cumulative distribution table that backs the small-Gaussian sampler, while a smaller $\sigma_s$ raises the worst-case exponent in the rejection test and thereby reduces the average acceptance rate. For the three SUF parameter sets, the convolution multiplier $k = 256$ (a power of two enabling cheap bit-shift decomposition of $y$) is selected to balance these costs, yielding the small standard deviations $\sigma_s$ stated above.
 
 \paragraph{Cumulative distribution tables.}
-For each mode we precompute a reverse cumulative distribution table $\mathrm{RCDT}$ of length $L$, where $L$ is the truncation index. We truncate at $11$ standard deviations of $\sigma_2$, giving $L = 8$ for $\sigma_2 = 0.7109375$ (SUF-$128$), $L = 14$ for $\sigma_2 = 1.30078125$ (SUF-$256$), and $L = 16$ for $\sigma_2 = 1.47265625$ (SUF-$512$). Each entry is stored with $93$ bits of precision for SUF-$128$ and SUF-$256$ and $96$ bits for SUF-$512$, and represents
+For each mode we precompute a reverse cumulative distribution table $\mathrm{RCDT}$ of length $L$, where $L$ is the truncation index. We truncate at $11$ standard deviations of $\sigma_s$, giving $L = 8$ for $\sigma_s = 0.7109375$ (SUF-$128$), $L = 14$ for $\sigma_s = 1.30078125$ (SUF-$256$), and $L = 16$ for $\sigma_s = 1.47265625$ (SUF-$512$). Each entry is stored with $93$ bits of precision for SUF-$128$ and SUF-$256$ and $96$ bits for SUF-$512$, and represents
 \[
-    \mathrm{RCDT}[i] \;=\; \left\lfloor 2^{\theta} \cdot \Pr_{X\sim D_{\mathbb{Z}^+,\sigma_2}}\!\bigl[X \geq i+1\bigr] \right\rceil ,\qquad i = 0,\dots,L-1,
+    \mathrm{RCDT}[i] \;=\; \left\lfloor 2^{\theta} \cdot \Pr_{X\sim D_{\mathbb{Z}^+,\sigma_s}}\!\bigl[X \geq i+1\bigr] \right\rceil ,\qquad i = 0,\dots,L-1,
 \]
 where $\theta = 93$ for SUF-$128$/SUF-$256$ and $\theta = 96$ for SUF-$512$.
 The values are listed in Tables \ref{tab:rcdt-182}--\ref{tab:rcdt-377} as triples of $31$-bit (SUF-$128$/SUF-$256$) or $32$-bit (SUF-$512$) limbs, so that the $\theta$-bit number is recovered as $\mathrm{RCDT}[i] = \sum_{j=0}^{2} \mathrm{limb}_j \cdot 2^{\beta j}$ with $\beta = 31$ for $\theta=93$ and $\beta = 32$ for $\theta=96$.
 
 \paragraph{Base sampler.}
-Algorithm \ref{alg:basesampler} samples a non-negative integer $x$ approximately distributed as $D_{\mathbb{Z}^+,\sigma_2}$ by a constant-time scan over the precomputed $\mathrm{RCDT}$. The construction is the natural transposition of the BaseSampler of \cite{Ros20,HPRR20} (and Algorithm 12 of \cite[Section 3.9]{HPRR20}-style Falcon documentation) to $\theta$-bit precision (see Table~\ref{tab:params}). The scan compares a single $\theta$-bit uniform integer $u$ to every table entry and counts the indices for which $u < \mathrm{RCDT}[i]$; the count is the returned sample. To guarantee constant-time execution, the comparison is implemented via three branchless limb comparisons that propagate a carry across the limb boundary.
+Algorithm \ref{alg:basesampler} samples a non-negative integer $x$ approximately distributed as $D_{\mathbb{Z}^+,\sigma_s}$ by a constant-time scan over the precomputed $\mathrm{RCDT}$. The construction is the natural transposition of the BaseSampler of \cite{Ros20,HPRR20} (and Algorithm 12 of \cite[Section 3.9]{HPRR20}-style Falcon documentation) to $\theta$-bit precision (see Table~\ref{tab:params}). The scan compares a single $\theta$-bit uniform integer $u$ to every table entry and counts the indices for which $u < \mathrm{RCDT}[i]$; the count is the returned sample. To guarantee constant-time execution, the comparison is implemented via three branchless limb comparisons that propagate a carry across the limb boundary.
 
 \begin{algorithm}[H]
-\caption{$\mathsf{BaseSampler}(\sigma_2)$}
+\caption{$\mathsf{BaseSampler}(\sigma_s)$}
 \label{alg:basesampler}
 \begin{algorithmic}[1]
-\State \textbf{Input:} The mode-dependent table $\mathrm{RCDT}$ of length $L$ and precision parameter $\theta$ associated with $\sigma_2$.
-\State \textbf{Output:} An integer $x \in \{0,\dots,L\}$ approximately distributed as $D_{\mathbb{Z}^+,\sigma_2}$.
+\State \textbf{Input:} The mode-dependent table $\mathrm{RCDT}$ of length $L$ and precision parameter $\theta$ associated with $\sigma_s$.
+\State \textbf{Output:} An integer $x \in \{0,\dots,L\}$ approximately distributed as $D_{\mathbb{Z}^+,\sigma_s}$.
 
 \State $u \gets \mathsf{UniformBits}(\theta)$
 \State $x \gets 0$
@@ -731,11 +731,11 @@ The full sampler $\algcall{alg:samplegauss}{\SampleDGauss}$ is given in Algorith
 \caption{$\SampleDGauss(\Ry)$}
 \label{alg:samplegauss}
 \begin{algorithmic}[1]
-\State \textbf{Input:} Standard deviation $\Ry$, with $k = 256$ and $\sigma_2 = \Ry/k$.
+\State \textbf{Input:} Standard deviation $\Ry$, with $k = 256$ and $\sigma_s = \Ry/k$.
 \State \textbf{Output:} A sample $z \sim D_{\mathbb{Z},\Ry}$.
 
 \Loop
-    \State $x \gets \algcall{alg:basesampler}{\mathsf{BaseSampler}}(\sigma_2)$ \Comment{$x \sim D_{\mathbb{Z}^+,\sigma_2}$}
+    \State $x \gets \algcall{alg:basesampler}{\mathsf{BaseSampler}}(\sigma_s)$ \Comment{$x \sim D_{\mathbb{Z}^+,\sigma_s}$}
     \State $y \gets \mathsf{UniformBits}(\log_2 k)$
     \State $z \gets k \cdot x + y$
     \State $p \gets \exp\!\left(-\,y\,(y + 2kx)\,/\,(2\Ry^2)\right)$
@@ -766,7 +766,7 @@ Following the analysis framework of \cite{HPRR20} these bounds are comfortably b
 
 \begin{table}[h]
 \centering
-\caption{Reverse cumulative distribution table for $\sigma_2 = 182/256$ (mode SHUTTLE-SUF-$128$, $\theta=93$, $L=8$). $\mathrm{RCDT}[i] = \mathrm{lo} + \mathrm{mid}\cdot 2^{31} + \mathrm{hi}\cdot 2^{62}$.}
+\caption{Reverse cumulative distribution table for $\sigma_s = 182/256$ (mode SHUTTLE-SUF-$128$, $\theta=93$, $L=8$). $\mathrm{RCDT}[i] = \mathrm{lo} + \mathrm{mid}\cdot 2^{31} + \mathrm{hi}\cdot 2^{62}$.}
 \label{tab:rcdt-182}
 \small
 \begin{tabular}{rrrr}
@@ -787,7 +787,7 @@ $7$ & \texttt{0x00000002} & \texttt{0x00000000} & \texttt{0x00000000} \\
 
 \begin{table}[h]
 \centering
-\caption{Reverse cumulative distribution table for $\sigma_2 = 333/256$ (mode SHUTTLE-SUF-$256$, $\theta=93$, $L=14$). $\mathrm{RCDT}[i] = \mathrm{lo} + \mathrm{mid}\cdot 2^{31} + \mathrm{hi}\cdot 2^{62}$.}
+\caption{Reverse cumulative distribution table for $\sigma_s = 333/256$ (mode SHUTTLE-SUF-$256$, $\theta=93$, $L=14$). $\mathrm{RCDT}[i] = \mathrm{lo} + \mathrm{mid}\cdot 2^{31} + \mathrm{hi}\cdot 2^{62}$.}
 \label{tab:rcdt-333}
 \small
 \begin{tabular}{rrrr}
@@ -814,7 +814,7 @@ $13$ & \texttt{0x00000146} & \texttt{0x00000000} & \texttt{0x00000000} \\
 
 \begin{table}[h]
 \centering
-\caption{Reverse cumulative distribution table for $\sigma_2 = 377/256$ (mode SHUTTLE-SUF-$512$, $\theta=96$, $L=16$). $\mathrm{RCDT}[i] = \mathrm{lo} + \mathrm{mid}\cdot 2^{32} + \mathrm{hi}\cdot 2^{64}$.}
+\caption{Reverse cumulative distribution table for $\sigma_s = 377/256$ (mode SHUTTLE-SUF-$512$, $\theta=96$, $L=16$). $\mathrm{RCDT}[i] = \mathrm{lo} + \mathrm{mid}\cdot 2^{32} + \mathrm{hi}\cdot 2^{64}$.}
 \label{tab:rcdt-377}
 \small
 \begin{tabular}{rrrr}
