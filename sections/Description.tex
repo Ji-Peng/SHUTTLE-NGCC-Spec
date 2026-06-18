@@ -399,7 +399,7 @@ If any coefficient of $\z_1$ or $\hint$ exceeds its allowed valid range during e
 
 
 \paragraph{Expansion of the secret key.}
-The subroutine $\ExpandS$ deterministically derives the secret vectors $\s$ and $\e$ from the seed $\seedsk$. Concretely, every coefficient in $\s$ and $\e$ is sampled independently according to the centered binomial distribution with parameter $\eta$, using pseudorandom bits expanded from $\seedsk$.
+The subroutine $\ExpandS$ deterministically derives the secret vectors $\s$ and $\e$ from the seed $\seedsk$. The $\lenS$ ring elements of $\s$ are sampled independently from the discrete Gaussian distribution $D_{\mathbb{Z},\sigma_1}$, and the $\lenE$ ring elements of $\e$ are sampled independently from $D_{\mathbb{Z},\sigma_2}$, using the pseudorandom seed $\seedsk$ to derive the randomness required by the Gaussian sampler.
 
 \begin{algorithm}[H]
 \caption{$\ExpandS(\seedsk)$}
@@ -408,23 +408,22 @@ The subroutine $\ExpandS$ deterministically derives the secret vectors $\s$ and 
 \State \textbf{Input:} Seed $\seedsk$
 \State \textbf{Output:} $\s$ and $\e$
 
-\State $\mathsf{buf} \gets \ExpandSeeds(\seedsk,\text{enough bytes})$
-\Comment{expand the seed into pseudorandom randomness}
-
 \For{$i = 0$ to $\lenS-1$}
     \For{$j = 0$ to $n-1$}
-        \State $u^{(i)}_j \gets \SampleCBD(\mathsf{buf},\eta)$
+        \State $s^{(i)}_j \gets \algcall{alg:samplegauss}{\SampleDGauss}(\seedsk,i,j,\sigma_1)$
+        \Comment{sample independently from $D_{\mathbb{Z},\sigma_1}$}
     \EndFor
 \EndFor
 
 \For{$i = 0$ to $\lenE-1$}
     \For{$j = 0$ to $n-1$}
-        \State $v^{(i)}_j \gets \SampleCBD(\mathsf{buf},\eta)$
+        \State $e^{(i)}_j \gets \algcall{alg:samplegauss}{\SampleDGauss}(\seedsk,\lenS+i,j,\sigma_2)$
+        \Comment{sample independently from $D_{\mathbb{Z},\sigma_2}$}
     \EndFor
 \EndFor
 
-\State $\s \gets (u^{(0)},\dots,u^{(\lenS-1)})$
-\State $\e \gets (v^{(0)},\dots,v^{(\lenE-1)})$
+\State $\s \gets (s^{(0)},\dots,s^{(\lenS-1)})$
+\State $\e \gets (e^{(0)},\dots,e^{(\lenE-1)})$
 \State \Return $(\s,\e)$
 \end{algorithmic}
 \end{algorithm}

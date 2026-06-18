@@ -48,7 +48,7 @@ For the purpose of parameter selection, $\varepsilon_{\mathrm{rel}}$ is upper-bo
 Accordingly, the parameter set is chosen so that this theoretical upper bound remains $\le 2^{-90}$.
 
 \subsection{Rejection Sampling on the Key}
-In our scheme, the secret key is sampled from the centered binomial distribution with parameter $1$ and then filtered through a rejection step, as is customary in schemes such as BLISS and HAETAE. The acceptance criterion is purely norm-based: a key is retained only if
+In our scheme, the secret key is sampled from the discrete Gaussian distributions $D_{\mathbb{Z},\sigma_1}$ and $D_{\mathbb{Z},\sigma_2}$ and then filtered through a rejection step, as is customary in schemes such as BLISS and HAETAE. The acceptance criterion is purely norm-based: a key is retained only if
 \[
 \Bk' < \NormTwo{(1,\s,\e)} \le \Bk.
 \]
