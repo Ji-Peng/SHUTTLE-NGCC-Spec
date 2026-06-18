@@ -241,7 +241,7 @@ As is standard practice, generating the public parameters from a seed rather tha
 \State $(\seedA,\seedsk,\masterSeed) \gets \ExpandSeeds(\xi \| \algcall{proc:integertobytes}{\IntegerToBytes}(\lenE,1)\| \kappa, \frac{5\lambda}{8})$
 \Comment{expand the input seed: $\seedA \in \{0,1\}^{\lambda}, \seedsk \in \{0,1\}^{2   \lambda}, \masterSeed \in \{0,1\}^{2\lambda}$}
 
-\State $(\agen,\hAgen) \gets \ExpandA(\seedA)$
+\State $(\agen,\hAgen) \gets \algcall{alg:expanda}{\ExpandA}(\seedA)$
 \Comment{generate $\agen$ and $\Agen$ from $\seedA$, with $\Agen$ stored in NTT representation as $\hAgen$}
 
 \State $(\s,\e) \gets \algcall{alg:expands}{\ExpandS}(\seedsk)$
@@ -291,7 +291,7 @@ Next, the response vector $\z$ is computed from $\y$, the challenge $\ch$, and t
 \State $(\seedA,\pkb,\masterSeed,\s,\e) \gets \algcall{proc:skdecode}{\skDecode}(sk)$
 \Comment{decode the secret key}
 
-\State $(\agen,\hAgen) \gets \ExpandA(\seedA)$
+\State $(\agen,\hAgen) \gets \algcall{alg:expanda}{\ExpandA}(\seedA)$
 \Comment{regenerate $\agen$ and $\Agen$ from $\seedA$, with $\Agen$ in NTT representation as $\hAgen$}
 
 \State $\hat{\pkA} \gets [\,\NTT(2(\agen-\pkb)+q\mathbf{j}) \mid 2\hAgen \mid 2\hat{\mathbf{I}}_{\lenE}\,]$
@@ -370,7 +370,7 @@ Finally, the verifier recomputes the challenge seed from the recovered commitmen
 \State $\ch \gets \SampleC(\seedC)$
     \Comment{sample the challenge}
     
-\State $(\agen,\hAgen) \gets \ExpandA(\seedA)$
+\State $(\agen,\hAgen) \gets \algcall{alg:expanda}{\ExpandA}(\seedA)$
 
 \State $\comY'_0 \gets \RecoverLowBits(\z_1, \ch)$
 \Comment{reconstruct the low-bit part of the commitment}
@@ -445,6 +445,45 @@ A signature comprises the challenge seed $\seedC$, the compressed response vecto
 \]
 If any coefficient of $\z_1$ or $\hint$ exceeds its allowed valid range during encoding, the function returns $\bot$, triggering a rejection in the signing algorithm. The $\sigDecode$ function reverses this concatenation to parse the signature components.
 \subsubsection{Pseudorandom Sampling}
+
+
+\paragraph{Expansion of the public matrix.}
+The subroutine $\ExpandA$ generates the public vector $\agen \in R_q^{\lenE}$ and the public matrix $\Agen \in R_q^{\lenE \times \lenS}$ from the seed $\seedA$. Each coefficient of both $\agen$ and $\Agen$ is sampled independently and uniformly from $\mathbb{Z}_q$, by drawing $\lceil\log_2 q\rceil$ pseudorandom bits via $\mathsf{UniformBits}$ and rejecting the sample if it exceeds or equals $q$. The matrix $\Agen$ is then transformed to its NTT representation $\hAgen$ for efficient downstream arithmetic.
+
+\begin{algorithm}[H]
+\caption{$\ExpandA(\seedA)$}
+\label{alg:expanda}
+\begin{algorithmic}[1]
+\State \textbf{Input:} Seed $\seedA$
+\State \textbf{Output:} $\agen \in R_q^{\lenE}$ and $\hAgen \in R_q^{\lenE \times \lenS}$ in NTT representation
+
+\For{$i = 0$ to $\lenE-1$}
+    \For{$j = 0$ to $n-1$}
+        \Repeat
+            \State $a \gets \mathsf{UniformBits}(\lceil\log_2 q\rceil)$
+        \Until{$a < q$}
+        \State $\agen[i][j] \gets a$
+        \Comment{sample uniformly from $\mathbb{Z}_q$}
+    \EndFor
+\EndFor
+
+\For{$r = 0$ to $\lenE-1$}
+    \For{$c = 0$ to $\lenS-1$}
+        \For{$j = 0$ to $n-1$}
+            \Repeat
+                \State $a \gets \mathsf{UniformBits}(\lceil\log_2 q\rceil)$
+            \Until{$a < q$}
+            \State $\Agen[r][c][j] \gets a$
+            \Comment{sample uniformly from $\mathbb{Z}_q$}
+        \EndFor
+    \EndFor
+\EndFor
+
+\State $\hAgen \gets \NTT(\Agen)$
+\Comment{transform $\Agen$ to NTT representation}
+\State \Return $(\agen,\hAgen)$
+\end{algorithmic}
+\end{algorithm}
 
 
 \paragraph{Expansion of the secret key.}
