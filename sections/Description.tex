@@ -107,6 +107,8 @@ The fixed-length seed $\seedC$ is subsequently used to deterministically sample 
 \subsubsection{Key Generation}
 % w 范数，内积范数，下界（明一凡）
 
+%对于
+
 The key generation algorithm $\mathsf{KeyGen}$ takes a seed $\xi$ as input and outputs a public key and a secret key, both encoded as byte strings. The seed $\xi$ is expanded as needed to produce a public seed $\seedA$, a secret seed $\seedsk$, and an auxiliary secret seed $\masterSeed$.
 
 Using $\seedA$, the public parameters $\agen$ and $\Agen$ are pseudorandomly generated. Here, $\agen$ is a public vector and $\Agen$ is a public matrix; in implementation, $\Agen$ is typically stored or recomputed in NTT representation for efficiency in subsequent arithmetic. Using $\seedsk$, the secret vectors $\s$ and $\e$ are pseudorandomly sampled from the bimodal distribution specified by our scheme.
