@@ -155,6 +155,55 @@ we have
 \|\mathbf{x}\|_{W}=\|W\mathbf{x}\|_2.
 \]
 
+For
+\[
+\mathbf{x}
+=
+\bigl(
+\mathbf{x}_0,
+\mathbf{x}_{s,1},\ldots,\mathbf{x}_{s,\lenS},
+\mathbf{x}_{e,1},\ldots,\mathbf{x}_{e,\lenE}
+\bigr)
+\]
+and
+\[
+\mathbf{y}
+=
+\bigl(
+\mathbf{y}_0,
+\mathbf{y}_{s,1},\ldots,\mathbf{y}_{s,\lenS},
+\mathbf{y}_{e,1},\ldots,\mathbf{y}_{e,\lenE}
+\bigr)
+\]
+in $\mathbb{R}^{n(1+\lenS+\lenE)}$, we define the weighted inner
+product by
+\[
+\langle \mathbf{x},\mathbf{y}\rangle_W
+:=
+\alpha_1^2
+\langle \mathbf{x}_0,\mathbf{y}_0\rangle
++
+\alpha_s^2
+\sum_{i=1}^{\lenS}
+\langle \mathbf{x}_{s,i},\mathbf{y}_{s,i}\rangle
++
+\alpha_e^2
+\sum_{i=1}^{\lenE}
+\langle \mathbf{x}_{e,i},\mathbf{y}_{e,i}\rangle.
+\]
+Equivalently,
+\[
+\langle \mathbf{x},\mathbf{y}\rangle_W
+=
+\langle W\mathbf{x},W\mathbf{y}\rangle,
+\]
+and the induced norm satisfies
+\[
+\|\mathbf{x}\|_W
+=
+\sqrt{\langle \mathbf{x},\mathbf{x}\rangle_W}.
+\]
+
 
 The key generation algorithm $\mathsf{KeyGen}$ takes a seed $\xi$ as input and outputs a public key and a secret key, both encoded as byte strings. The seed $\xi$ is expanded as needed to produce a public seed $\seedA$, a secret seed $\seedsk$, and an auxiliary secret seed $\masterSeed$.
 
@@ -541,7 +590,7 @@ Together with the reconstructed least significant bit $\comY'_0$, this yields an
 \State $u \gets 2\cdot r^2  \log \mathcal{U}(0,1] $
 \State $\flag \gets 0$
 
-\If{$\langle y,v \rangle \leq 0$}
+\If{$\langle y,v \rangle_W \leq 0$}
 \State $ v \gets -v$
 \EndIf
 

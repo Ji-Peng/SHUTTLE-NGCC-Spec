@@ -31,9 +31,9 @@ We set\[
 p_v(y)=
 \begin{cases}
 S_v(y),
-& \text{if } \langle y, v \rangle \ge 0, \\[0.6em]
+& \text{if } \langle y, v \rangle_W \ge 0, \\[0.6em]
 1 - S_v(-y),
-& \text{if } \langle y, v \rangle < 0
+& \text{if } \langle y, v \rangle_W < 0
 \end{cases} .
 \]
 This is a valid probability. Indeed, when $\langle y,v\rangle\ge 0$,
@@ -57,7 +57,7 @@ For the above choice of $p_v$, this output distribution satisfies
 \begin{cases}
 \displaystyle
 \rho_g(y) - \sum_{i\in \mathbb{Z}}(-1)^i\rho_g(y + iv),
-& \text{if } -\NormTwo{v}^2\leq \langle y, v\rangle < \NormTwo{v}^2 ,
+& \text{if } -\NormW{v}^2\leq \langle y, v\rangle_W < \NormW{v}^2 ,
 \\[1.2em]
 \displaystyle
 \rho_g(y),
@@ -68,7 +68,7 @@ For the above choice of $p_v$, this output distribution satisfies
 %输出分布在 -\NormTwo{v}^2\leq \langle y, v_i\rangle < \NormTwo{v}^2区域与离散高斯分布不同。
 Thus, the output distribution differs from the target discrete Gaussian
 only in the middle strip
-$K_v=\{y:-\NormTwo{v}^2\le \langle y,v\rangle<\NormTwo{v}^2\}$; outside
+$K_v=\{y:-\NormW{v}^2\le \langle y,v\rangle<\NormW{v}^2\}$; outside
 this region, the transition preserves the ideal discrete Gaussian
 distribution exactly.  Hence it suffices to bound the relative error on
 $K_v$, namely
