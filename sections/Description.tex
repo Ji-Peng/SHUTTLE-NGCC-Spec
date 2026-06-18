@@ -28,7 +28,7 @@ $\Agen$ & the public matrix of $\lenE \times \lenS$ ring elements generated from
 $\hAgen$ & the matrix $\Agen$ stored in NTT representation \\
 $\agen$ & the public offset vector of $\lenE$ ring elements generated from $\seedA$ \\
 $\pkb$ & the rounded public vector $\pkb=\mathsf{RoundB}(\pkb_0)$, where $\pkb_0=\agen+\Agen\circ\s+\e\pmod q$ \\
-$\mathbf{j}$ & the first unit vector $[1,0,\ldots,0]^T$, with dimension implicit from the context; in $\pkA$, $\mathbf{j}\in R_q^{\lenE}$ \\
+$\mathbf{j}$ & the first unit vector $[1,0,\ldots,0]^T$, with dimension implicit from the context \\
 $\pkA$ & the derived public matrix $\pkA = [\,2(\agen-\pkb)+q\mathbf{j} \mid 2\Agen \mid 2\mathbf{I}_{\lenE}\,]$ \\
 $\seedA, \seedsk, \seedC$ & seeds to generate $\pkA$, $\sk$, and $\ch$ respectively \\
 $\masterSeed, \seedY$ & master seed and ephemeral seed to generate the masking vector $\y$ \\
@@ -223,9 +223,9 @@ For verification purposes, the public quantities $(\agen,\Agen,\pkb)$ define the
 \[
 \pkA = [\,2(\agen-\pkb)+q\mathbf{j} \mid 2\Agen \mid 2\mathbf{I}_{\lenE}\,],
 \]
-so that, after absorbing the rounding error, the secret vector $[1,\s,\e]^T$ satisfies the homogeneous relation
+so that, after absorbing the rounding error, the secret vector $[1,\s,\e]^T$ satisfies the shifted public relation
 \[
-\pkA \circ [1,\s,\e]^T = \mathbf{0} \pmod{2q}.
+\pkA \circ [1,\s,\e]^T = q\mathbf{j} \pmod{2q}.
 \]
 As is standard practice, generating the public parameters from a seed rather than storing them explicitly significantly reduces the public-key size. Moreover, separating the expanded seeds ensures strict domain separation between public-parameter generation, secret sampling, and signing-time randomness derivation.
 
@@ -283,7 +283,7 @@ The signing algorithm $\mathsf{Sign}$ takes as input an encoded secret key $sk$,
 
 To ensure strong unforgeability and mitigate multi-target attacks, the message is hashed together with the hash of the public key to obtain the message digest $\mu$. Then, together with the auxiliary secret seed, the optional randomness input, and a counter, $\mu$ is used to derive a seed from which the ephemeral masking vector $\y$ is sampled. From $\y$, the signer computes a public commitment $\comY$, extracts the information required for challenge generation, and derives a challenge seed $\seedC$. The challenge $\ch$ is then sampled from $\seedC$.
 
-Next, the response vector $\z$ is computed from $\y$, the challenge $\ch$, and the secret key material through the internal rejection-free sampling procedure. If $\z$ does not satisfy the prescribed signing bound $\Bs$, the process is repeated with fresh pseudorandomness. Once the bound test is passed, the response is written as $\z=(\z_1,\z_2)$, and auxiliary information $\hint$ is generated from $\z_2$ and $\comY$ to support verification. The final signature consists of an encoding of $(\seedC,\z_1,\hint)$. If the encoding fails, the procedure continues with the next iteration. As in other Fiat-Shamir with aborts lattice signatures, the signing procedure is deterministic once the secret key, the message, and the optional randomness input are fixed.
+Next, the response vector $\z$ is computed from $\y$, the challenge $\ch$, and the secret key material through the internal rejection-free sampling procedure. The response is written as $\z=(\z_1,\z_2)$, and auxiliary information $\hint$ is generated from $\z_2$ and $\comY$ to support verification. The signer then explicitly reconstructs the verifier-side value $\z_2'$ from $\hint$, $\z_1$, and the low-order commitment, and repeats the process unless the reconstructed response $(\z_1,\z_2')$ satisfies the verification bound $\Bv$. The final signature consists of an encoding of $(\seedC,\z_1,\hint)$. If the encoding fails, the procedure continues with the next iteration. As in other Fiat-Shamir with aborts lattice signatures, the signing procedure is deterministic once the secret key, the message, and the optional randomness input are fixed.
 
 \begin{algorithm}[H]
 \caption{Sign($sk, M, rnd$)}
@@ -328,14 +328,20 @@ Next, the response vector $\z$ is computed from $\y$, the challenge $\ch$, and t
     \State $\z \gets \algcall{alg:RejectSample}{\IRS}(\ch,\y,\sk)$
     \Comment{compute the response vector}
 
-    \If{$\NormTwo{\z} \ge \Bs$}
-        \State \textbf{continue}
-    \EndIf
-
     \State $(\z_1,\z_2) \gets \z$ \Comment{Decompose $\z$ into the first $\lenS + 1$ entries and the subsequent $\lenE$ entries.}
     
+    \State $\widetilde{\comY} \gets \comY - 2\z_2 \bmod 2q$
+    \Comment{compute the modified commitment}
+
     \State $\hint \gets \algcall{alg:makehint}{\MakeHint}(\z_2,\comY)$
     \Comment{generate auxiliary information for verification}
+
+    \State $\z_2' \gets \bigl(\alpha_h\comY_h+\comY_0-\widetilde{\comY}\bigr)/2 \bmodpm q$
+    \Comment{compute the verifier-side omitted response component}
+
+    \If{$\NormTwo{(\z_1,\z_2')} > \Bv$}
+        \State \textbf{continue}
+    \EndIf
 
     \State $\sigma \gets \algcall{proc:sigencode}{\sigEncode}(\seedC,\z_1,\hint)$
     \If{$\sigma \neq \bot$}
@@ -349,9 +355,9 @@ Next, the response vector $\z$ is computed from $\y$, the challenge $\ch$, and t
 
 The verification algorithm $\mathsf{Verify}$ takes as input an encoded public key $pk$, a message $M$, and a signature $\sigma$, and outputs either \textsf{accept} or \textsf{reject}. The public key is first decoded to recover the public seed $\seedA$ and the public vector $\pkb$, while the signature is decoded to recover the challenge seed $\seedC$, the first component $\z_1$ of the compressed response, and the auxiliary information $\hint$.
 
-Using $\seedA$, the public parameters are regenerated as needed. The verifier recomputes the message digest $\mu$, derives the challenge $\ch$ from $\seedC$, and reconstructs the low-bit part $\comY'_0$ of the commitment from $\z_1$ and $\ch$. It then reconstructs the relevant derived public matrix and uses the auxiliary information $\hint$ to recover the high-bit commitment information $\comY_h$ together with the second response component $\z_2$.
+Using $\seedA$, the public parameters are regenerated as needed. The verifier recomputes the message digest $\mu$, derives the challenge $\ch$ from $\seedC$, and reconstructs the low-bit part $\comY'_0$ of the commitment from $\z_1$ and $\ch$. It then reconstructs the relevant derived public matrix and uses the auxiliary information $\hint$ to recover the high-bit commitment information $\comY_h$ together with the reconstructed second response component $\z_2'$.
 
-Finally, the verifier recomputes the challenge seed from the recovered commitment information and accepts if and only if the recomputed challenge seed matches the one contained in the signature and the reconstructed response vector $(\z_1,\z_2)$ satisfies the verification bound $\Bv$. In general, $\Bv$ may differ from the signing bound $\Bs$ due to the loss incurred by response compression. Similar to advanced Fiat-Shamir with aborts signatures (e.g., Dilithium, HAETAE), the hint is used only to assist the recovery of the commitment information required for re-deriving the challenge.
+Finally, the verifier recomputes the challenge seed from the recovered commitment information and accepts if and only if the recomputed challenge seed matches the one contained in the signature and the reconstructed response vector $(\z_1,\z_2')$ satisfies the verification bound $\Bv$. The signer applies this same reconstructed-response bound before outputting a signature, so the value checked during verification is already guaranteed to be short for honestly generated signatures. Similar to advanced Fiat-Shamir with aborts signatures (e.g., Dilithium, HAETAE), the hint is used only to assist the recovery of the commitment information required for re-deriving the challenge.
 
 \begin{algorithm}[H]
 \caption{Verify($pk, M, \sigma$)}
@@ -381,7 +387,7 @@ Finally, the verifier recomputes the challenge seed from the recovered commitmen
 
 \State $\hat{\pkA_1} \gets [\,\NTT(2(\agen-\pkb)+q\mathbf{j}) \mid 2\hAgen] $
 
-\State $(\comY_h,\z_2') \gets \algcall{alg:usehint}{\UseHint}(\hint,\z_1,\comY'_0,\hat{\pkA_1}) $
+\State $(\comY_h,\z_2') \gets \algcall{alg:usehint}{\UseHint}(\hint,\z_1,\comY'_0,\hat{\pkA_1},\ch) $
 \Comment{recover high-bit commitment and second response component}
 
 \State $\seedC' \gets \Hash( \comY_h \| \comY'_0 \| \mu \| \seedA)$
@@ -440,7 +446,7 @@ The function $\RoundB$ compresses the raw public-key component $\pkb_0$ by elimi
 \end{algorithmic}
 \end{algorithm}
 
-\noindent The returned value coincides with $\pkb_0$ modulo $\alpha_b$, so the rounding error $\delta_{\pkb} = \pkb - \pkb_0$ is bounded in each coefficient by $\alpha_b/2$. This error is absorbed into the secret error vector $\e$ during key generation (Algorithm~\ref{alg:keygen-internal}, line~\ref{line:absorb-error}), which preserves the public relation $\pkA \circ [1,\s,\e]^T = \mathbf{0} \pmod{2q}$.
+\noindent The returned value coincides with $\pkb_0$ modulo $\alpha_b$, so the rounding error $\delta_{\pkb} = \pkb - \pkb_0$ is bounded in each coefficient by $\alpha_b/2$. This error is absorbed into the secret error vector $\e$ during key generation (Algorithm~\ref{alg:keygen-internal}, line~\ref{line:absorb-error}), which preserves the shifted public relation $\pkA \circ [1,\s,\e]^T = q\mathbf{j} \pmod{2q}$.
 
 \paragraph{Signature Encoding ($\sigEncode$ / $\sigDecode$):}\label{proc:sigencode}\label{proc:sigdecode}
 A signature comprises the challenge seed $\seedC$, the compressed response vector $\z_1$, and the verification hint $\hint$. Let $d_z$ and $d_h$ be the bit-lengths required to pack the coefficients of $\z_1$ and $\hint$, respectively.
@@ -880,7 +886,7 @@ During signature generation, after the high bits of the response and the hint ar
 
 \subsection{Correctness}
 % 签名算法包含验证算法——明一凡
-Before stating correctness, we note that correctness of our scheme is not immediate from the algebraic consistency of signing and verification alone. Since verification reconstructs the omitted response part only approximately from the transmitted hint and the least significant bit, acceptance additionally depends on the relation between the signing bound $\Bs$, the verification bound $\Bv$, and the compression parameter $\alpha_h$. Our proof follows the same line of argument as the compressed verification analysis in~\cite[Lemma~5]{gartner2025compact}, translated into our notation.
+Before stating correctness, we note that correctness of our scheme is not immediate from the algebraic consistency of signing and verification alone. Since verification reconstructs the omitted response part from the transmitted hint and the least significant bit, the signer explicitly computes the verifier-side reconstructed value $\z_2'$ and checks the same verification bound $\Bv$ before outputting a signature. Our proof follows the same line of argument as the compressed verification analysis in~\cite[Lemma~5]{gartner2025compact}, translated into our notation.
 
 % We first state the two properties needed for the proof.
 
@@ -903,21 +909,6 @@ Before stating correctness, we note that correctness of our scheme is not immedi
 % Consequently, the recomputed challenge seed $\seedC'$ equals the original challenge seed $\seedC$.
 % \end{lemma}
 
-% \begin{theorem}[Correctness]
-% Assume that
-% \(
-% \Bv \ge \Bs + \sqrt{n\lenE}\left(\alpha_h/4+2\right).
-% \)
-% Then, for every honestly generated key pair $(pk,sk)$, every message $M$, and every signature
-% \(
-% \sigma \gets \mathsf{Sign}(sk,M,rnd),
-% \)
-% we have
-% \(
-% \mathsf{Verify}(pk,M,\sigma)=\textsf{accept}.
-% \)
-% \end{theorem}
-
 \begin{proof}
 Let $\sigma=(\seedC,\z_1,\hint)$ be a signature output by $\mathsf{Sign}$ on message $M$, and let
 \(
@@ -936,33 +927,11 @@ and samples the challenge $\ch=\SampleC(\seedC)$. The hint $\hint$ is generated 
 \)
 Hence the challenge check in verification always succeeds.
 
-It remains to prove that the reconstructed response satisfies the verification bound. Let $\z_2'$ denote the second response component reconstructed during verification. By the same argument as in~\cite[Lemma~5]{gartner2025compact}, the verifier reconstructs $\z_2'$ from the modified commitment, and the reconstruction error is determined by the low-order part of the commitment. More precisely,
+It remains to prove that the reconstructed response satisfies the verification bound. During signing, after computing $\hint$, the signer computes $\z_2'$ from the modified commitment, the recovered high-order commitment, and the low-order commitment, and outputs a signature only if
 \[
-\z_2'=\z_2+\frac{\Delta}{2}\pmod{\pm q},
+\NormTwo{(\z_1,\z_2')} \le \Bv.
 \]
-where $\Delta$ is the low-order reconstruction error. By the low-order bound above,
-\[
-\|{\Delta}\|s_\infty \le \alpha_h/2+2.
-\]
-Therefore,
-\[
-\NormTwo{\z_2'-\z_2}
-\le
-\sqrt{n\lenE}\left(\alpha_h/4+2\right).
-\]
-Using the triangle inequality, we obtain
-\[
-\NormTwo{(\z_1,\z_2')}
-\le
-\NormTwo{(\z_1,\z_2)}
-+
-\sqrt{n\lenE}\left(\alpha_h/4+2\right)
-\le
-\Bs+\sqrt{n\lenE}\left(\alpha_h/4+2\right)
-\le
-\Bv.
-\]
-Thus the reconstructed response always satisfies the verification bound, and the verification algorithm returns \textsf{accept}.
+Because verification applies the same deterministic formulas through $\UseHint$ to the inputs $(\hint,\z_1,\comY_0,\hat{\pkA_1},\ch)$ recovered from the signature and public key, the verifier obtains the same reconstructed component $\z_2'$. Hence the verification bound check succeeds, and the verification algorithm returns \textsf{accept}.
 \end{proof}
 
 
