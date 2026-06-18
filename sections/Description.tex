@@ -495,7 +495,7 @@ The subroutine $\ExpandA$ generates the public vector $\agen \in R_q^{\lenE}$ an
 
 
 \paragraph{Expansion of the secret key.}
-The subroutine $\ExpandS$ deterministically derives the secret vectors $\s$ and $\e$ from the seed $\seedsk$. The $\lenS$ ring elements of $\s$ are sampled independently from the discrete Gaussian distribution $D_{\mathbb{Z},\sigma_1}$, and the $\lenE$ ring elements of $\e$ are sampled independently from $D_{\mathbb{Z},\sigma_2}$, using the pseudorandom seed $\seedsk$ to derive the randomness required by the Gaussian sampler.
+The subroutine $\ExpandS$ deterministically derives the secret vectors $\s$ and $\e$ from the seed $\seedsk$. Since the standard deviations $\sigma_1$ and $\sigma_2$ are small (see Table~\ref{tab:params}), the convolution and exponential rejection steps of $\SampleDGauss$ are unnecessary; instead, each coefficient of $\s$ and $\e$ is sampled by a direct call to $\mathsf{BaseSampler}$ (Algorithm~\ref{alg:basesampler}) with the mode-dependent RCDT table for the corresponding $\sigma$, followed by a sign flip to lift the one-sided distribution $D_{\mathbb{Z}^+,\sigma}$ to the two-sided $D_{\mathbb{Z},\sigma}$. At $x=0$, where the $+0$ and $-0$ branches collapse to the same point, a fold correction rejects the sample with probability $1/2$ to restore the correct two-sided density.
 
 \begin{algorithm}[H]
 \caption{$\ExpandS(\seedsk)$}
@@ -506,15 +506,27 @@ The subroutine $\ExpandS$ deterministically derives the secret vectors $\s$ and 
 
 \For{$i = 0$ to $\lenS-1$}
     \For{$j = 0$ to $n-1$}
-        \State $s^{(i)}_j \gets \algcall{alg:samplegauss}{\SampleDGauss}(\seedsk,i,j,\sigma_1)$
-        \Comment{sample independently from $D_{\mathbb{Z},\sigma_1}$}
+        \Repeat
+            \State $x \gets \algcall{alg:basesampler}{\mathsf{BaseSampler}}(\sigma_1)$
+            \Comment{$x \sim D_{\mathbb{Z}^+,\sigma_1}$}
+        \Until{$x \neq 0$ \textbf{or} $\mathsf{UniformBits}(1) = 1$}
+        \Comment{fold correction at $x=0$}
+        \State $b \gets \mathsf{UniformBits}(1)$
+        \State $s^{(i)}_j \gets (-1)^b \cdot x$
+        \Comment{lift to two-sided $D_{\mathbb{Z},\sigma_1}$}
     \EndFor
 \EndFor
 
 \For{$i = 0$ to $\lenE-1$}
     \For{$j = 0$ to $n-1$}
-        \State $e^{(i)}_j \gets \algcall{alg:samplegauss}{\SampleDGauss}(\seedsk,\lenS+i,j,\sigma_2)$
-        \Comment{sample independently from $D_{\mathbb{Z},\sigma_2}$}
+        \Repeat
+            \State $x \gets \algcall{alg:basesampler}{\mathsf{BaseSampler}}(\sigma_2)$
+            \Comment{$x \sim D_{\mathbb{Z}^+,\sigma_2}$}
+        \Until{$x \neq 0$ \textbf{or} $\mathsf{UniformBits}(1) = 1$}
+        \Comment{fold correction at $x=0$}
+        \State $b \gets \mathsf{UniformBits}(1)$
+        \State $e^{(i)}_j \gets (-1)^b \cdot x$
+        \Comment{lift to two-sided $D_{\mathbb{Z},\sigma_2}$}
     \EndFor
 \EndFor
 
