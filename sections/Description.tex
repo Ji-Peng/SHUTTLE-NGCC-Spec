@@ -25,6 +25,7 @@ $\sk$ & secret key, a vector of $\lenE + \lenS + 1$ ring elements, also denoted 
 $\s$ & the second component of the secret key, a vector of $\lenS$ ring elements \\
 $\e$ & the third component of the secret key, a vector of $\lenE$ ring elements \\
 $\Agen$ & the public matrix of $\lenE \times \lenS$ ring elements generated from $\seedA$ \\
+$\hAgen$ & the matrix $\Agen$ stored in NTT representation \\
 $\agen$ & the public offset vector of $\lenE$ ring elements generated from $\seedA$ \\
 $\pkb$ & the public vector of $\lenE$ ring elements satisfying $\pkb = \agen + \Agen \circ \s + \e \pmod q$ \\
 $\mathbf{j}$ & a public vector in $R_q^{\lenE}$ such that $2(\agen - \pkb) + q\mathbf{j}$ is well-defined over the integers \\
@@ -49,9 +50,9 @@ In our algorithms, we frequently concatenate or split vectors of polynomials. Le
 \subsubsection{Modular Arithmetic and Bit Decomposition}
 To support our compression techniques, we define operations to extract the high-order and low-order bits of elements in $\mathbb{Z}_q$. Let $\alpha_h$ be a chosen compression parameter that divides $2(q-1)$. 
 
-For any element $x \in \mathbb{Z}_q$, we define its central remainder $x \bmod^\pm \alpha_h$ as the unique integer $r_0 \in (-\alpha_h/2, \alpha_h/2]$ such that $x \equiv r_0 \pmod{\alpha_h}$. We define the base decomposition functions as follows:
+For any element $x \in \mathbb{Z}_q$, we define its central remainder $x \bmodpm \alpha_h$ as the unique integer $r_0 \in (-\alpha_h/2, \alpha_h/2]$ such that $x \equiv r_0 \pmod{\alpha_h}$. We define the base decomposition functions as follows:
 \begin{itemize}
-    \item \textbf{Low-order part ($\mathsf{LowBits}$):} $x_0 = \mathsf{LowBits}(x, \alpha_h) := x \bmod^\pm \alpha_h$. In our algebraic structure, the least significant bit is denoted as $\LSB(x)$.
+    \item \textbf{Low-order part ($\mathsf{LowBits}$):} $x_0 = \mathsf{LowBits}(x, \alpha_h) := x \bmodpm \alpha_h$. In our algebraic structure, the least significant bit is denoted as $\LSB(x)$.
     \item \textbf{High-order part ($\mathsf{HighBits}$):} $x_h = \mathsf{HighBits}(x, \alpha_h) := (x - x_0)/\alpha_h \pmod q$. In pseudo-code, this is denoted by the rounding operation $\left\lfloor x / \alpha_h \right\rceil$.
 \end{itemize}
 For polynomials and vectors, these functions are applied coefficient-wise.
@@ -61,7 +62,7 @@ To achieve high-performance implementations, polynomial multiplication in $R_q$ 
 
 For a polynomial $a \in R_q$, the forward NTT maps it to an array $\hat{a} \in \mathbb{Z}_q^n$ where $\hat{a}_i = \NTT(a)_i = a(\zeta^{2i+1}) \pmod q$. The inverse transformation is $a_i = \NTTT(\hat{a})_i = n^{-1} \sum_{j=0}^{n-1} \hat{a}_j \zeta^{-(2j+1)i} \pmod q$. 
 
-The symbol $\circ$ denotes point-wise multiplication in the NTT domain: $\hat{c} = \hat{a} \circ \hat{b} \implies \hat{c}_i = \hat{a}_i \cdot \hat{b}_i \pmod q$. The standard polynomial multiplication is efficiently computed as $c = \NTTT(\NTT(a) \circ \NTT(b))$. In our scheme, the public matrix $\Agen$ is generated and stored directly in the NTT domain (denoted as $\hat{\Agen}$) to minimize computational overhead.
+The symbol $\circ$ denotes point-wise multiplication in the NTT domain: $\hat{c} = \hat{a} \circ \hat{b} \implies \hat{c}_i = \hat{a}_i \cdot \hat{b}_i \pmod q$. The standard polynomial multiplication is efficiently computed as $c = \NTTT(\NTT(a) \circ \NTT(b))$. In our scheme, the public matrix $\Agen$ is generated and stored directly in the NTT domain (denoted as $\hAgen$) to minimize computational overhead.
 \subsection{Data Encoding and Hash Functions}
 \label{subsec:encoding_hash}
 
@@ -191,13 +192,13 @@ As is standard practice, generating the public parameters from a seed rather tha
 \State $(\seedA,\seedsk,\masterSeed) \gets \ExpandSeeds(\xi \| \algcall{proc:integertobytes}{\IntegerToBytes}(\lenE,1)\| \kappa, \frac{5\lambda}{8})$
 \Comment{expand the input seed: $\seedA \in \{0,1\}^{\lambda}, \seedsk \in \{0,1\}^{2   \lambda}, \masterSeed \in \{0,1\}^{\lambda}$}
 
-\State $(\agen,\hat{\Agen}) \gets \ExpandA(\seedA)$
-\Comment{generate $\agen$ and $\Agen$ from $\seedA$, with $\Agen$ stored in NTT representation as $\hat{\Agen}$}
+\State $(\agen,\hAgen) \gets \ExpandA(\seedA)$
+\Comment{generate $\agen$ and $\Agen$ from $\seedA$, with $\Agen$ stored in NTT representation as $\hAgen$}
 
 \State $(\s,\e) \gets \algcall{alg:expands}{\ExpandS}(\seedsk)$
 \Comment{generate $\s$ and $\e$ in coefficient representation}
 
-\State $\pkb_0 \gets \agen + \NTTT(\hat{\Agen} \circ \NTT(\s)) + \e \pmod q$
+\State $\pkb_0 \gets \agen + \NTTT(\hAgen \circ \NTT(\s)) + \e \pmod q$
 \Comment{compute the uncompressed value $\pkb_0$}
 
 \State $\pkb \gets \algcall{proc:roundb}{\RoundB}(\pkb_0)$
@@ -241,10 +242,10 @@ Next, the response vector $\z$ is computed from $\y$, the challenge $\ch$, and t
 \State $(\seedA,\pkb,\masterSeed,\s,\e) \gets \algcall{proc:skdecode}{\skDecode}(sk)$
 \Comment{decode the secret key}
 
-\State $(\agen,\hat{\Agen}) \gets \ExpandA(\seedA)$
-\Comment{regenerate $\agen$ and $\Agen$ from $\seedA$, with $\Agen$ in NTT representation as $\hat{\Agen}$}
+\State $(\agen,\hAgen) \gets \ExpandA(\seedA)$
+\Comment{regenerate $\agen$ and $\Agen$ from $\seedA$, with $\Agen$ in NTT representation as $\hAgen$}
 
-\State $\hat{\pkA} \gets [\,\NTT(2(\agen-\pkb)+q\mathbf{j}) \mid 2\hat{\Agen} \mid 2\hat{\mathbf{I}}_{\lenE}\,]$
+\State $\hat{\pkA} \gets [\,\NTT(2(\agen-\pkb)+q\mathbf{j}) \mid 2\hAgen \mid 2\hat{\mathbf{I}}_{\lenE}\,]$
 \Comment{reconstruct the derived public matrix in NTT representation}
 
 % 
@@ -320,12 +321,12 @@ Finally, the verifier recomputes the challenge seed from the recovered commitmen
 \State $\ch \gets \SampleC(\seedC)$
     \Comment{sample the challenge}
     
-\State $(\agen,\hat{\Agen}) \gets \ExpandA(\seedA)$
+\State $(\agen,\hAgen) \gets \ExpandA(\seedA)$
 
 \State $\comY'_0 \gets \RecoverLowBits(\z_1, \ch)$
 \Comment{reconstruct the low-bit part of the commitment}
 
-\State $\hat{\pkA_1} \gets [\,\NTT(2(\agen-\pkb)+q\mathbf{j}) \mid 2\hat{\Agen}] $
+\State $\hat{\pkA_1} \gets [\,\NTT(2(\agen-\pkb)+q\mathbf{j}) \mid 2\hAgen] $
 
 \State $(\comY_h,\z_2) \gets \algcall{alg:usehint}{\UseHint}(\hint,\z_1,\comY'_0,\hat{\pkA_1}) $
 \Comment{recover high-bit commitment and second response component}
@@ -379,14 +380,14 @@ The function $\RoundB$ compresses the raw public-key component $\pkb_0$ by elimi
 \State \textbf{Output:} The rounded ring element $r^{+} - r_0 \in R_q$
 \State $r^{+} \gets r \bmod q$
 \Comment{reduce each coefficient to its representative in $\mathbb{Z}_q$}
-\State $r_0 \gets r^{+} \bmod^{\pm} 2^{\alpha_b}$
+\State $r_0 \gets r^{+} \bmodpm \alpha_b$
 \Comment{extract the centered low-order part (Section~\ref{subsec:preliminaries})}
 \State \Return $r^{+} - r_0$
-\Comment{zero out the $\alpha_b$ least significant bits of each coefficient}
+\Comment{zero out the low-order part modulo $\alpha_b$}
 \end{algorithmic}
 \end{algorithm}
 
-\noindent The returned value coincides with $\pkb_0$ modulo $2^{\alpha_b}$, so the rounding error $\delta_{\pkb} = \pkb - \pkb_0$ is bounded in each coefficient by $2^{\alpha_b - 1}$. This error is absorbed into the secret error vector $\e$ during key generation (Algorithm~\ref{alg:keygen-internal}, line~\ref{line:absorb-error}), which preserves the public relation $\pkA \circ [1,\s,\e]^T = \mathbf{0} \pmod{2q}$.
+\noindent The returned value coincides with $\pkb_0$ modulo $\alpha_b$, so the rounding error $\delta_{\pkb} = \pkb - \pkb_0$ is bounded in each coefficient by $\alpha_b/2$. This error is absorbed into the secret error vector $\e$ during key generation (Algorithm~\ref{alg:keygen-internal}, line~\ref{line:absorb-error}), which preserves the public relation $\pkA \circ [1,\s,\e]^T = \mathbf{0} \pmod{2q}$.
 
 \paragraph{Signature Encoding ($\sigEncode$ / $\sigDecode$):}\label{proc:sigencode}\label{proc:sigdecode}
 A signature comprises the challenge seed $\seedC$, the compressed response vector $\z_1$, and the verification hint $\hint$. Let $d_z$ and $d_h$ be the bit-lengths required to pack the coefficients of $\z_1$ and $\hint$, respectively.
