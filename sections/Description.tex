@@ -152,13 +152,13 @@ As is standard practice, generating the public parameters from a seed rather tha
 \State $\pkb_0 \gets \agen + \NTTT(\hat{\Agen} \circ \NTT(\s)) + \e \pmod q$
 \Comment{compute the uncompressed value $\pkb_0$}
 
-\State $\pkb \gets \RoundB(\pkb_0)$
+\State $\pkb \gets \algcall{proc:roundb}{\RoundB}(\pkb_0)$
 \Comment{round $\pkb_0$ to obtain the compressed public-key component}
 
 \State $\delta_{\pkb} \gets \pkb - \pkb_0$
 \Comment{lift the rounding error to its centered representative}
 
-\State $\e \gets \e + \delta_{\pkb}$
+\State\label{line:absorb-error} $\e \gets \e + \delta_{\pkb}$
 \Comment{absorb the rounding error into the secret error}
 
 \If{$\NormW{(1,\s,\e)} > \Bk\_{max}$ \text{or} $ \NormW{(1,\s,\e)} < \Bk\_{min}$}
@@ -319,6 +319,26 @@ The secret key contains the public key components, the master seed $\masterSeed$
 \[
 \skEncode(\seedA, \pkb, \masterSeed, \s, \e) := \seedA \parallel \mathsf{ByteEncode}_{d_q}(\pkb) \parallel \masterSeed \parallel \mathsf{ByteEncode}_{d_\eta}(\s + \eta) \parallel \mathsf{ByteEncode}_{d_\eta}(\e + \eta)
 \]
+
+\paragraph{Public-Key Rounding ($\RoundB$):}\label{proc:roundb}
+The function $\RoundB$ compresses the raw public-key component $\pkb_0$ by eliminating the low-order bits of each coefficient. It depends only on the compression parameter $\alpha_b$ (see Table~\ref{tab:params}), and is applied coefficient-wise to the ring elements of $\pkb_0$.
+
+\begin{algorithm}[H]
+\caption{$\RoundB(r)$}
+\label{alg:roundb}
+\begin{algorithmic}[1]
+\State \textbf{Input:} A ring element $r \in R$
+\State \textbf{Output:} The rounded ring element $r^{+} - r_0 \in R_q$
+\State $r^{+} \gets r \bmod q$
+\Comment{reduce each coefficient to its representative in $\mathbb{Z}_q$}
+\State $r_0 \gets r^{+} \bmod^{\pm} 2^{\alpha_b}$
+\Comment{extract the centered low-order part (Section~\ref{subsec:preliminaries})}
+\State \Return $r^{+} - r_0$
+\Comment{zero out the $\alpha_b$ least significant bits of each coefficient}
+\end{algorithmic}
+\end{algorithm}
+
+\noindent The returned value coincides with $\pkb_0$ modulo $2^{\alpha_b}$, so the rounding error $\delta_{\pkb} = \pkb - \pkb_0$ is bounded in each coefficient by $2^{\alpha_b - 1}$. This error is absorbed into the secret error vector $\e$ during key generation (Algorithm~\ref{alg:keygen-internal}, line~\ref{line:absorb-error}), which preserves the public relation $\pkA \circ [1,\s,\e]^T = \mathbf{0} \pmod{2q}$.
 
 \paragraph{Signature Encoding ($\sigEncode$ / $\sigDecode$):}\label{proc:sigencode}\label{proc:sigdecode}
 A signature comprises the challenge seed $\seedC$, the compressed response vector $\z_1$, and the verification hint $\hint$. Let $d_z$ and $d_h$ be the bit-lengths required to pack the coefficients of $\z_1$ and $\hint$, respectively.
