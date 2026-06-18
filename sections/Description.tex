@@ -209,7 +209,7 @@ As is standard practice, generating the public parameters from a seed rather tha
 \State $\e \gets \e + \delta_{\pkb}$
 \Comment{absorb the rounding error into the secret error}
 
-\If{$\NormW{(1,\s,\e)} > \Bk\_{max}$ \text{or} $ \NormW{(1,\s,\e)} < \Bk\_{min}$}
+\If{$\NormW{(1,\s,\e)} > \Bk$ \text{or} $ \NormW{(1,\s,\e)} < \Bk'$}
     \State $\mathbf{goto}\ $\ref{key reject}
 \EndIf
 
