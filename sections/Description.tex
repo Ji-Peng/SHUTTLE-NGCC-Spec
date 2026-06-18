@@ -107,6 +107,54 @@ The fixed-length seed $\seedC$ is subsequently used to deterministically sample 
 \subsubsection{Key Generation}
 % w 范数，内积范数，下界（明一凡）
 
+%在签名过程中我们使用加权范数，而不是二范数作为衡量距离的指标，以此得到更小的签名尺寸。但安全性分析时，我们仍然规约到二范数的SIS问题，以保证安全性。
+During the signing procedure, we use a weighted norm rather than the standard
+$\ell_2$-norm as the distance measure, which allows us to achieve smaller
+signature sizes. For the security analysis, however, we still reduce the
+security of the scheme to the standard SIS problem with respect to the
+$\ell_2$-norm.
+
+More precisely, for
+\[
+\mathbf{x}
+=
+\bigl(
+\mathbf{x}_0,
+\mathbf{x}_{s,1},\ldots,\mathbf{x}_{s,\lenS},
+\mathbf{x}_{e,1},\ldots,\mathbf{x}_{e,\lenE}
+\bigr)
+\in \mathbb{R}^{n(1+\lenS+\lenE)},
+\]
+where each component belongs to $\mathbb{R}^n$, we define the weighted norm
+$\|\cdot\|_{W}$ by
+\[
+\|\mathbf{x}\|_{W}
+:=
+\left(
+\alpha_1^2\|\mathbf{x}_0\|_2^2
++
+\alpha_s^2\sum_{i=1}^{\lenS}\|\mathbf{x}_{s,i}\|_2^2
++
+\alpha_e^2\sum_{i=1}^{\lenE}\|\mathbf{x}_{e,i}\|_2^2
+\right)^{1/2}.
+\]
+Equivalently, letting
+\[
+W
+=
+\operatorname{diag}
+\bigl(
+\alpha_1 I_n,
+\alpha_s I_{n\lenS},
+\alpha_e I_{n\lenE}
+\bigr),
+\]
+we have
+\[
+\|\mathbf{x}\|_{W}=\|W\mathbf{x}\|_2.
+\]
+
+
 The key generation algorithm $\mathsf{KeyGen}$ takes a seed $\xi$ as input and outputs a public key and a secret key, both encoded as byte strings. The seed $\xi$ is expanded as needed to produce a public seed $\seedA$, a secret seed $\seedsk$, and an auxiliary secret seed $\masterSeed$.
 
 Using $\seedA$, the public parameters $\agen$ and $\Agen$ are pseudorandomly generated. Here, $\agen$ is a public vector and $\Agen$ is a public matrix; in implementation, $\Agen$ is typically stored or recomputed in NTT representation for efficiency in subsequent arithmetic. Using $\seedsk$, the secret vectors $\s$ and $\e$ are pseudorandomly sampled from the bimodal distribution specified by our scheme.
@@ -140,8 +188,8 @@ As is standard practice, generating the public parameters from a seed rather tha
 
 \State\label{key reject}$\kappa \gets \kappa +1$
 
-\State $(\seedA,\seedsk,\masterSeed) \gets \ExpandSeeds(\xi \| \algcall{proc:integertobytes}{\IntegerToBytes}(\lenE,1)\| \kappa, 4 \cdot \seedBytes)$
-\Comment{expand the input seed: $\seedA \in \{0,1\}^{\seedBytes}, \seedsk \in \{0,1\}^{2 \cdot \seedBytes}, \masterSeed \in \{0,1\}^{\seedBytes}$}
+\State $(\seedA,\seedsk,\masterSeed) \gets \ExpandSeeds(\xi \| \algcall{proc:integertobytes}{\IntegerToBytes}(\lenE,1)\| \kappa, \frac{\lambda}{2})$
+\Comment{expand the input seed: $\seedA \in \{0,1\}^{\lambda}, \seedsk \in \{0,1\}^{2   \lambda}, \masterSeed \in \{0,1\}^{\lambda}$}
 
 \State $(\agen,\hat{\Agen}) \gets \ExpandA(\seedA)$
 \Comment{generate $\agen$ and $\Agen$ from $\seedA$, with $\Agen$ stored in NTT representation as $\hat{\Agen}$}
@@ -161,7 +209,7 @@ As is standard practice, generating the public parameters from a seed rather tha
 \State\label{line:absorb-error} $\e \gets \e + \delta_{\pkb}$
 \Comment{absorb the rounding error into the secret error}
 
-\If{$\NormW{(1,\s,\e)} > \Bk\_{max}$ \text{or} $ \NormW{(1,\s,\e)} < \Bk\_{min}$}
+\If{$\NormW{(1,\s,\e)} > \Bk$ \text{or} $ \NormW{(1,\s,\e)} < \Bk'$}
     \State $\mathbf{goto}\ $\ref{key reject}
 \EndIf
 
