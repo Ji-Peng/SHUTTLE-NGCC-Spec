@@ -377,13 +377,13 @@ Finally, the verifier recomputes the challenge seed from the recovered commitmen
 
 \State $\hat{\pkA_1} \gets [\,\NTT(2(\agen-\pkb)+q\mathbf{j}) \mid 2\hAgen] $
 
-\State $(\comY_h,\z_2) \gets \algcall{alg:usehint}{\UseHint}(\hint,\z_1,\comY'_0,\hat{\pkA_1}) $
+\State $(\comY_h,\z_2') \gets \algcall{alg:usehint}{\UseHint}(\hint,\z_1,\comY'_0,\hat{\pkA_1}) $
 \Comment{recover high-bit commitment and second response component}
 
 \State $\seedC' \gets \Hash( \comY_h \| \comY'_0 \| \mu \| \seedA)$
 \Comment{recompute the challenge seed}
 
-\If{$\seedC = \seedC'\ \mathsf{and}\ \NormTwo{(\z_1,\z_2)} \le \Bv  $}
+\If{$\seedC = \seedC'\ \mathsf{and}\ \NormTwo{(\z_1,\z_2')} \le \Bv  $}
     \State \Return \textsf{accept}
 \Else
     \State \Return \textsf{reject}
