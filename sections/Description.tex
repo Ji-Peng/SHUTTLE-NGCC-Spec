@@ -1087,38 +1087,37 @@ Algo-Level5 & 512-bit & 256-bit & ... & ... \\
 \end{table}
 
 
-\begin{table}[htbp]
-\centering
-\caption{Parametrizations with small rejection probability}
-\begin{tabular}{lcccc}
-\hline
-Security & 128 & 256 & 512 & Description \\
-\hline
-$n$ & 256 & 512 & 1024 & Ring dimension \\
-$q$ & 15361 & 32257 & 32257 & Modulus \\
-$l$ & 3 & 3 & 3 & Number of polynomial components in $s_1$ \\
-$m$ & 2 & 2 & 2 & Number of polynomial components in $s_2$ \\
-$\sigma_1$ & 0.8 & 0.8 & 0.8 & Gaussian parameter for $s_1$ \\
-$\sigma_2$ & 0.81 & 0.8 & 0.8 & Gaussian parameter for $s_2$ \\
-$r$ & 113 & 256 & 366 & Parameter of $y$ \\
-$\alpha_h$ & 1024 & 4096 & 4096 & Compression parameter for $h$ \\
-$\alpha_b$ & 4 & 8 & 8 & Compression parameter for $b$ \\
-$\sigma_b$ & 1.5 & 5.5 & 5.5 & Gaussian parameter for $b$ \\
-$\alpha_1$ & 18.80 & 44.85 & 63.43 & Gaussian-width divisor for the first block of $y$ \\
-$\alpha_s$ & 1.47 & 2.48 & 2.48 & Gaussian-width divisor for the $s$-block of $y$ \\
-$\alpha_e$ & 0.8 & 0.8 & 0.8 & Gaussian-width divisor for the $e$-block of $y$ \\
-$\Bk$ & 40.35 & 92.02 & 130.13 & Secret-key rejection bound \\
-$\Bv$ & 4786.88 & 15480.81 & 26592.56 & Verification bound \\
-$M$ & $2^{-30}$ & $2^{-30}$ & $2^{-30}$ & Rejection rate \\
-pk size & 784 & 1568 & 3136 & Public key size \\
-Sign size & 965 & 2002 & 4204 & Signature size \\
-Combined & 1749 & 3570 & 7340 & Total size \\
-MLWE & 134.7 & 270.4 & 679.19 & Estimated MLWE security \\
-MSIS-UF & 132.57 & 266.30 & 567.06 & Estimated MSIS-UF security \\
-MSIS-sUF & 106.29 & 221.04 & 479.76 & Estimated MSIS-sUF security \\
-\hline
-\end{tabular}
-\end{table}
+%\begin{table}[htbp]
+%\centering
+%\caption{Parametrizations with small rejection probability}
+%\begin{tabular}{lcccc}
+%\hline
+%Security & 128 & 256 & 512 & Description \\
+%\hline
+%$n$ & 256 & 512 & 1024 & Ring dimension \\
+%$q$ & 15361 & 32257 & 32257 & Modulus \\
+%$l$ & 3 & 3 & 3 & Number of polynomial components in $s_1$ \\
+%$m$ & 2 & 2 & 2 & Number of polynomial components in $s_2$ \\
+%$\sigma_1$ & 0.8 & 0.8 & 0.8 & Gaussian parameter for $s_1$ \\
+%$\sigma_2$ & 0.81 & 0.8 & 0.8 & Gaussian parameter for $s_2$ \\
+%alpha_h$ & 1024 & 4096 & 4096 & Compression parameter for $h$ \\
+%$\alpha_b$ & 4 & 8 & 8 & Compression parameter for $b$ \\
+%$\sigma_b$ & 1.5 & 5.5 & 5.5 & Gaussian parameter for $b$ \\
+%$\alpha_1$ & 18.80 & 44.85 & 63.43 & Gaussian-width divisor for the first block of $y$ \\
+%$\alpha_s$ & 1.47 & 2.48 & 2.48 & Gaussian-width divisor for the $s$-block of $y$ \\
+%$\alpha_e$ & 0.8 & 0.8 & 0.8 & Gaussian-width divisor for the $e$-block of $y$ \\
+%$\Bk$ & 40.35 & 92.02 & 130.13 & Secret-key rejection bound \\
+%5$\Bv$ & 4786.88 & 15480.81 & 26592.56 & Verification bound \\
+%$M$ & $2^{-30}$ & $2^{-30}$ & $2^{-30}$ & Rejection rate \\
+%pk size & 784 & 1568 & 3136 & Public key size \\
+%Sign size & 965 & 2002 & 4204 & Signature size \\
+%Combined & 1749 & 3570 & 7340 & Total size \\
+%MLWE & 134.7 & 270.4 & 679.19 & Estimated MLWE security \\
+%MSIS-UF & 132.57 & 266.30 & 567.06 & Estimated MSIS-UF security \\
+%MSIS-sUF & 106.29 & 221.04 & 479.76 & Estimated MSIS-sUF security \\
+%\hline
+%\end{tabular}
+%\end{table}
 
 \begin{table}[htbp]
 \centering
@@ -1128,29 +1127,61 @@ MSIS-sUF & 106.29 & 221.04 & 479.76 & Estimated MSIS-sUF security \\
 Security & 128 & 256 & 512 & Description \\
 \hline
 $n$ & 256 & 512 & 1024 & Ring dimension \\
-$q$ & 16001 & 130817 & 95233 & Modulus \\
+$q$ & 15361 & 101377 & 61441 & Modulus \\
 $\lenS$ & 3 & 3 & 3 & Number of polynomial components in $\s$ \\
 $\lenE$ & 3 & 2 & 2 & Number of polynomial components in $\e$ \\
-$\sigma_1$ & 0.8 & 1 & 0.82 & Gaussian parameter for $\s$ \\
-$\sigma_2$ & 0.82 & 1 & 0.82 & Gaussian parameter for $\e$ \\
-$\Ry$ & 182 & 333 & 377 & Parameter of $y$ \\
+$\sigma_1$ & 0.85 & 0.9 & 0.9 & Gaussian parameter for $\s$ \\
+$\sigma_2$ & 1 & 0.95 & 0.9 & Gaussian parameter for $\e$ \\
+$\Ry$ & 8364 & 8364 & 8364 & Parameter of $y$ \\
 $\tau$ & 42 & 58 & 114 & Parameter of $y$ \\
-$\alpha_h$ & 1024 & 2048 & 4096 & Compression parameter for $h$ \\
-$\alpha_b$ & 8 & 8 & 8 & Compression parameter for $b$ \\
-$\sigma_b$ & 5.5 & 5.5 & 5.5 & Gaussian parameter for $b$ \\
-$\alpha_1$ & 31.80 & 57.69 & 65.19 & Gaussian-width divisor for the first block of $y$ \\
-$\alpha_s$ & 2.48 & 2.55 & 2.48 & Gaussian-width divisor for the $s$-block of $y$ \\
-$\alpha_e$ & 0.8 & 1 & 0.82 & Gaussian-width divisor for the $e$-block of $y$ \\
-$\Bk$ & 66.15 & 119.73 & 133.89 & Secret-key rejection bound \\
-$\Bk‘$ & 40 & 80 & 90 & Secret-key rejection bound \\
-$\Bv$ & 7941.77 & 13934.86 & 26758.03 & Verification bound \\
+$\alpha_h$ & 2048 & 2048 & 2048 & Compression parameter for $h$ \\
+$\alpha_b$ & 4 & 8 & 8 & Compression parameter for $b$ \\
+$\alpha_1$ & 1290 & 1461 & 1446 & Gaussian-width divisor for the first block of $y$ \\
+$\alpha_s$ & 96 & 75 & 50 & Gaussian-width divisor for the $s$-block of $y$ \\
+$\alpha_e$ & 54 & 27 & 18 & Gaussian-width divisor for the $e$-block of $y$ \\
+$\Bk$ & 3002.89 & 3008.43 & 2974.76 & Secret-key rejection bound \\
+$\Bk'$ & 2500 & 2500 & 2500 & Secret-key rejection bound \\
+$\Bv$ &  &  &  & Verification bound \\
 $M$ & $2^{-30}$ & $2^{-30}$ & $2^{-30}$ & Rejection rate \\
-pk size & 1072 & 1824 & 3648 & Public key size \\
-Sign size & 1022 & 2086 & 4219 & Signature size \\
-Combined & 2099 & 3910 & 7867 & Total size \\
-MLWE & 136.05 & 262.3 & 625.46 & Estimated MLWE security \\
-MSIS-UF & 200.02 & 323.83 & 641.52 & Estimated MSIS-UF security \\
-MSIS-sUF & 162.64 & 269.22 & 543.41 & Estimated MSIS-sUF security \\
+pk size & 1168 & 1824 & 3392 & Public key size \\
+Sign size &  &  &  & Signature size \\
+Combined &  &  &  & Total size \\
+MLWE & 141.27 & 266.66 & 618.75 & Estimated MLWE security \\
+MSIS-sUF &  &  & & Estimated MSIS-sUF security \\
+\hline
+\end{tabular}
+\end{table}
+
+
+\begin{table}[htbp]
+\centering
+\caption{Parametrizations with SUF and small rejection probability}
+\begin{tabular}{lcccc}
+\hline
+Security & 128 & 256 & 512 & Description \\
+\hline
+$n$ & 256 & 512 & 1024 & Ring dimension \\
+$q$ & 15361 & 61441 & 58369 & Modulus \\
+$\lenS$ & 3 & 3 & 3 & Number of polynomial components in $\s$ \\
+$\lenE$ & 3 & 2 & 2 & Number of polynomial components in $\e$ \\
+$\sigma_1$ & 0.85 & 0.9 & 0.85 & Gaussian parameter for $\s$ \\
+$\sigma_2$ & 0.9 & 0.95 & 0.85 & Gaussian parameter for $\e$ \\
+$\Ry$ & 3948 & 3948 & 3948 & Parameter of $y$ \\
+$\tau$ & 42 & 58 & 114 & Parameter of $y$ \\
+$\alpha_h$ & 2048 & 2048 & 2048 & Compression parameter for $h$ \\
+$\alpha_b$ & 4 & 4 & 8 & Compression parameter for $b$ \\
+$\alpha_1$ & 621 & 632 & 723 & Gaussian-width divisor for the first block of $y$ \\
+$\alpha_s$ & 45 & 32 & 25 & Gaussian-width divisor for the $s$-block of $y$ \\
+$\alpha_e$ & 27 & 18 & 9 & Gaussian-width divisor for the $e$-block of $y$ \\
+$\Bk$ & 1400.99 & 1404.59 & 1402.89 & Secret-key rejection bound \\
+$\Bk'$ & 1000 & 1000 & 1000 & Secret-key rejection bound \\
+$\Bv$ &  &  &  & Verification bound \\
+$M$ & $2^{-30}$ & $2^{-30}$ & $2^{-30}$ & Rejection rate \\
+pk size & 1168 & 1824 & 3392 & Public key size \\
+Sign size &  &  &  & Signature size \\
+Combined &  &  &  & Total size \\
+MLWE & 139.62 & 299.59 & 654.96 & Estimated MLWE security \\
+MSIS-sUF &  &  & & Estimated MSIS-sUF security \\
 \hline
 \end{tabular}
 \end{table}
