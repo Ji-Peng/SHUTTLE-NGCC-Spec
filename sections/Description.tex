@@ -1127,27 +1127,27 @@ Algo-Level5 & 512-bit & 256-bit & ... & ... \\
 Security & 128 & 256 & 512 & Description \\
 \hline
 $n$ & 256 & 512 & 1024 & Ring dimension \\
-$q$ & 15361 & 61441 & 64513 & Modulus \\
+$q$ & 15361 & 61441 & 59393 & Modulus \\
 $\lenS$ & 3 & 3 & 3 & Number of polynomial components in $\s$ \\
 $\lenE$ & 3 & 2 & 2 & Number of polynomial components in $\e$ \\
 $\sigma_1$ & 0.85 & 0.9 & 0.9 & Gaussian parameter for $\s$ \\
 $\sigma_2$ & 0.85 & 1 & 0.9 & Gaussian parameter for $\e$ \\
 $\Ry$ & 825 & 825 & 825 & Parameter of $y$ \\
 $\tau$ & 42 & 58 & 114 & Parameter of $y$ \\
-$\alpha_h$ & 1024 & 2048 & 4096 & Compression parameter for $h$ \\
-$\alpha_b$ & 2 & 2 & 8 & Compression parameter for $b$ \\
-$\alpha_1$ & 90 & 135 & 160 & Gaussian-width divisor for the first block of $y$ \\
-$\alpha_s$ & 10 & 5 & 4 & Gaussian-width divisor for the $s$-block of $y$ \\
-$\alpha_e$ & 5 & 5 & 2 & Gaussian-width divisor for the $e$-block of $y$ \\
-$\Bk$ & 295.06 & 296.19 & 268.42 & Secret-key rejection bound \\
+$\alpha_h$ & 1024 & 1024 & 2048 & Compression parameter for $h$ \\
+$\alpha_b$ & 2 & 2 & 4 & Compression parameter for $b$ \\
+$\alpha_1$ & 90 & 135 & 144 & Gaussian-width divisor for the first block of $y$ \\
+$\alpha_s$ & 10 & 5 & 3 & Gaussian-width divisor for the $s$-block of $y$ \\
+$\alpha_e$ & 5 & 5 & 3 & Gaussian-width divisor for the $e$-block of $y$ \\
+$\Bk$ & 295.06 & 296.19 & 292.76 & Secret-key rejection bound \\
 $\Bk'$ & 200 & 200 & 200 & Secret-key rejection bound \\
-$\Bv$ & 7356.68 & 10358.53 &  & Verification bound \\
+$\Bv$ & 7356.68 & 10358.53 & 25194.90 & Verification bound \\
 $M$ & $2^{-30}$ & $2^{-30}$ & $2^{-30}$ & Rejection rate \\
-pk size & 1264 & 1952 & 3392 & Public key size \\
-Sign size & 1005 & 2155 &  & Signature size \\
+pk size & 1264 & 1952 & 3648 & Public key size \\
+Sign size & 1005 & 2155 & 4552 & Signature size \\
 Combined & 2269 & 4107 &  & Total size \\
-MLWE & 138.05 & 280.9 & 661.7 & Estimated MLWE security \\
-MSIS-sUF & 165.272 &  & & Estimated MSIS-sUF security \\
+MLWE & 138.05 & 280.9 & 661.67 & Estimated MLWE security \\
+MSIS-sUF & 165.272 & 266.30 & 522.39 & Estimated MSIS-sUF security \\
 \hline
 \end{tabular}
 \end{table}
