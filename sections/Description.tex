@@ -232,7 +232,8 @@ Next, the response vector $\z$ is computed from $\y$, the challenge $\ch$, and t
     \State $\ch \gets \SampleC(\seedC)$
     \Comment{sample the challenge with $\tau$ entries set to $+1$ and the rest to $0$}
 
-    \State $\z \gets \CompressY (\algcall{alg:RejectSample}{\IRS}(\ch,\y, \StretchS(\sk)))$
+    \State $\widetilde{\z} \gets \CompressY (\algcall{alg:RejectSample}{\IRS}(\ch,\y, \StretchS(\sk)))$
+    \State $\z \gets \CompressY( \widetilde{\z}) $
     \Comment{compute the response vector}
 
     \State $(\z_1,\z_2) \gets \z$ \Comment{Decompose $\z$ into the first $\lenS + 1$ entries and the subsequent $\lenE$ entries.}
@@ -474,9 +475,97 @@ masking randomness used during signing can be reproduced from the seed alone.
 
 
 
-
 \subsubsection{Compression and Hint Mechanism}
 \label{subsubsec:compression_hint}
+
+\paragraph{$\CompressY$ and $\StretchS$.}
+We divide a vector
+\[
+\mathbf{x}
+=
+(x_0,\mathbf{x}_s,\mathbf{x}_e)
+\in R^{1+\lenS+\lenE}
+\]
+into the constant block, the $\lenS$ secret blocks, and the $\lenE$ error
+blocks.  The three blocks are respectively associated with the scaling
+parameters $\alpha_1$, $\alpha_s$, and $\alpha_e$.
+The stretching map multiplies each block by its corresponding scaling
+parameter, whereas the compression map divides each block by the same
+parameter and rounds coefficient-wise to the nearest integer.
+
+\begin{algorithm}[H]
+\caption{$\CompressY(\mathbf{x})$}
+\label{alg:compress-y}
+\begin{algorithmic}[1]
+\State \textbf{Input:}
+$\mathbf{x}=(x_0,\mathbf{x}_s,\mathbf{x}_e)
+\in R^{1+\lenS+\lenE}$
+\State \textbf{Output:}
+$\mathbf{x}'\in R^{1+\lenS+\lenE}$
+
+\State $x_0' \gets \left\lfloor x_0/\alpha_1 \right\rceil$
+\State $\mathbf{x}_s'
+    \gets \left\lfloor \mathbf{x}_s/\alpha_s \right\rceil$
+\State $\mathbf{x}_e'
+    \gets \left\lfloor \mathbf{x}_e/\alpha_e \right\rceil$
+\State \Return
+$\mathbf{x}'=(x_0',\mathbf{x}_s',\mathbf{x}_e')$
+\end{algorithmic}
+\end{algorithm}
+
+\begin{algorithm}[H]
+\caption{$\StretchS(\mathbf{x})$}
+\label{alg:stretch-s}
+\begin{algorithmic}[1]
+\State \textbf{Input:}
+$\mathbf{x}=(x_0,\mathbf{x}_s,\mathbf{x}_e)
+\in R^{1+\lenS+\lenE}$
+\State \textbf{Output:}
+$\widetilde{\mathbf{x}}\in R^{1+\lenS+\lenE}$
+
+\State $\widetilde{x}_0 \gets \alpha_1x_0$
+\State $\widetilde{\mathbf{x}}_s \gets \alpha_s\mathbf{x}_s$
+\State $\widetilde{\mathbf{x}}_e \gets \alpha_e\mathbf{x}_e$
+\State \Return
+$\widetilde{\mathbf{x}}
+=
+(\widetilde{x}_0,
+ \widetilde{\mathbf{x}}_s,
+ \widetilde{\mathbf{x}}_e)$
+\end{algorithmic}
+\end{algorithm}
+
+Here, $\lfloor\cdot\rceil$ is applied coefficient-wise.  In particular,
+for every $\mathbf{x}\in R^{1+\lenS+\lenE}$,
+\[
+\CompressY(\StretchS(\mathbf{x}))=\mathbf{x}.
+\]
+Moreover, since nearest-integer rounding is invariant under integer
+translations, for any
+$\mathbf{y}\in R^{1+\lenS+\lenE}$ and
+$\mathbf{x}\in R^{1+\lenS+\lenE}$, we have
+\[
+\CompressY\bigl(
+    \mathbf{y}+\StretchS(\mathbf{x})
+\bigr)
+=
+\CompressY(\mathbf{y})+\mathbf{x}.
+\]
+Consequently, if the iterative sampler outputs
+\[
+\widetilde{\mathbf{z}}
+=
+\mathbf{y}+\StretchS(\sk)\ch',
+\]
+then the compressed response satisfies
+\[
+\mathbf{z}
+=
+\CompressY(\widetilde{\mathbf{z}})
+=
+\CompressY(\mathbf{y})+\sk\ch',
+\]
+which is the response relation required for verification.
 
 
 \paragraph{Generation of the hint.}
