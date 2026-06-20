@@ -1127,7 +1127,7 @@ Algo-Level5 & 512-bit & 256-bit & ... & ... \\
 Security & 128 & 256 & 512 & Description \\
 \hline
 $n$ & 256 & 512 & 1024 & Ring dimension \\
-$q$ & 15361 & 76801 & 59393 & Modulus \\
+$q$ & 15361 & 76801 & 64513 & Modulus \\
 $\lenS$ & 3 & 3 & 3 & Number of polynomial components in $\s$ \\
 $\lenE$ & 3 & 2 & 2 & Number of polynomial components in $\e$ \\
 $\sigma_1$ & 0.9 & 0.85 & 0.9 & Gaussian parameter for $\s$ \\
@@ -1152,36 +1152,3 @@ MSIS-sUF &  &  & & Estimated MSIS-sUF security \\
 \end{tabular}
 \end{table}
 
-
-\begin{table}[htbp]
-\centering
-\caption{Parametrizations with SUF and small rejection probability}
-\begin{tabular}{lcccc}
-\hline
-Security & 128 & 256 & 512 & Description \\
-\hline
-$n$ & 256 & 512 & 1024 & Ring dimension \\
-$q$ & 15361 & 61441 & 58369 & Modulus \\
-$\lenS$ & 3 & 3 & 3 & Number of polynomial components in $\s$ \\
-$\lenE$ & 3 & 2 & 2 & Number of polynomial components in $\e$ \\
-$\sigma_1$ & 0.85 & 0.9 & 0.85 & Gaussian parameter for $\s$ \\
-$\sigma_2$ & 0.9 & 0.95 & 0.85 & Gaussian parameter for $\e$ \\
-$\Ry$ & 3948 & 3948 & 3948 & Parameter of $y$ \\
-$\tau$ & 42 & 58 & 114 & Parameter of $y$ \\
-$\alpha_h$ & 2048 & 2048 & 2048 & Compression parameter for $h$ \\
-$\alpha_b$ & 4 & 4 & 8 & Compression parameter for $b$ \\
-$\alpha_1$ & 621 & 632 & 723 & Gaussian-width divisor for the first block of $y$ \\
-$\alpha_s$ & 45 & 32 & 25 & Gaussian-width divisor for the $s$-block of $y$ \\
-$\alpha_e$ & 27 & 18 & 9 & Gaussian-width divisor for the $e$-block of $y$ \\
-$\Bk$ & 1400.99 & 1404.59 & 1402.89 & Secret-key rejection bound \\
-$\Bk'$ & 1000 & 1000 & 1000 & Secret-key rejection bound \\
-$\Bv$ &  &  &  & Verification bound \\
-$M$ & $2^{-30}$ & $2^{-30}$ & $2^{-30}$ & Rejection rate \\
-pk size & 1168 & 1824 & 3392 & Public key size \\
-Sign size &  &  &  & Signature size \\
-Combined &  &  &  & Total size \\
-MLWE & 139.62 & 299.59 & 654.96 & Estimated MLWE security \\
-MSIS-sUF &  &  & & Estimated MSIS-sUF security \\
-\hline
-\end{tabular}
-\end{table}
