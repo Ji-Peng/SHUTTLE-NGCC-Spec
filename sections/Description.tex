@@ -105,103 +105,7 @@ The fixed-length seed $\seedC$ is subsequently used to deterministically sample 
 \label{subsec:protocol_spec}
 
 \subsubsection{Key Generation}
-% w 范数，内积范数，下界（明一凡）
 
-%在签名过程中我们使用加权范数，而不是二范数作为衡量距离的指标，以此得到更小的签名尺寸。但安全性分析时，我们仍然规约到二范数的SIS问题，以保证安全性。
-During the signing procedure, we use a weighted norm rather than the standard
-$\ell_2$-norm as the distance measure, which allows us to achieve smaller
-signature sizes. For the security analysis, however, we still reduce the
-security of the scheme to the standard SIS problem with respect to the
-$\ell_2$-norm.
-
-More precisely, for
-\[
-\mathbf{x}
-=
-\bigl(
-\mathbf{x}_0,
-\mathbf{x}_{s,1},\ldots,\mathbf{x}_{s,\lenS},
-\mathbf{x}_{e,1},\ldots,\mathbf{x}_{e,\lenE}
-\bigr)
-\in \mathbb{R}^{n(1+\lenS+\lenE)},
-\]
-where each component belongs to $\mathbb{R}^n$, we define the weighted norm
-$\|\cdot\|_{W}$ by
-\[
-\|\mathbf{x}\|_{W}
-:=
-\left(
-\alpha_1^2\|\mathbf{x}_0\|_2^2
-+
-\alpha_s^2\sum_{i=1}^{\lenS}\|\mathbf{x}_{s,i}\|_2^2
-+
-\alpha_e^2\sum_{i=1}^{\lenE}\|\mathbf{x}_{e,i}\|_2^2
-\right)^{1/2}.
-\]
-Equivalently, letting
-\[
-W
-=
-\operatorname{diag}
-\bigl(
-\alpha_1 I_n,
-\alpha_s I_{n\lenS},
-\alpha_e I_{n\lenE}
-\bigr),
-\]
-we have
-\[
-\|\mathbf{x}\|_{W}=\|W\mathbf{x}\|_2.
-\]
-
-For
-\[
-\mathbf{x}
-=
-\bigl(
-\mathbf{x}_0,
-\mathbf{x}_{s,1},\ldots,\mathbf{x}_{s,\lenS},
-\mathbf{x}_{e,1},\ldots,\mathbf{x}_{e,\lenE}
-\bigr)
-\]
-and
-\[
-\mathbf{y}
-=
-\bigl(
-\mathbf{y}_0,
-\mathbf{y}_{s,1},\ldots,\mathbf{y}_{s,\lenS},
-\mathbf{y}_{e,1},\ldots,\mathbf{y}_{e,\lenE}
-\bigr)
-\]
-in $\mathbb{R}^{n(1+\lenS+\lenE)}$, we define the weighted inner
-product by
-\[
-\langle \mathbf{x},\mathbf{y}\rangle_W
-:=
-\alpha_1^2
-\langle \mathbf{x}_0,\mathbf{y}_0\rangle
-+
-\alpha_s^2
-\sum_{i=1}^{\lenS}
-\langle \mathbf{x}_{s,i},\mathbf{y}_{s,i}\rangle
-+
-\alpha_e^2
-\sum_{i=1}^{\lenE}
-\langle \mathbf{x}_{e,i},\mathbf{y}_{e,i}\rangle.
-\]
-Equivalently,
-\[
-\langle \mathbf{x},\mathbf{y}\rangle_W
-=
-\langle W\mathbf{x},W\mathbf{y}\rangle,
-\]
-and the induced norm satisfies
-\[
-\|\mathbf{x}\|_W
-=
-\sqrt{\langle \mathbf{x},\mathbf{x}\rangle_W}.
-\]
 
 
 The key generation algorithm $\mathsf{KeyGen}$ takes a seed $\xi$ as input and outputs a public key and a secret key, both encoded as byte strings. The seed $\xi$ is expanded as needed to produce a public seed $\seedA$, a secret seed $\seedsk$, and an auxiliary secret seed $\masterSeed$.
@@ -262,7 +166,7 @@ As is standard practice, generating the public parameters from a seed rather tha
 \State\label{line:absorb-error} $\e \gets \e + \delta_{\pkb}$
 \Comment{absorb the rounding error into the secret error}
 
-\If{$\NormW{(1,\s,\e)} > \Bk$ \text{or} $ \NormW{(1,\s,\e)} < \Bk'$}
+\If{$\NormTwo{\StretchS(1,\s,\e)} > \Bk$ \text{or} $ \NormTwo{\StretchS(1,\s,\e)} < \Bk'$}
     \State $\mathbf{goto}\ $\ref{key reject}
 \EndIf
 
@@ -315,7 +219,9 @@ Next, the response vector $\z$ is computed from $\y$, the challenge $\ch$, and t
     \State $\y \gets \algcall{alg:sampley}{\SampleY}(\seedY)$
     \Comment{sample the ephemeral masking vector}
 
-    \State $\comY \gets \NTTT(\hat{\pkA} \circ \NTT(\y)) \bmod 2q$
+    \State $\y' \gets \CompressY(y) $
+
+    \State $\comY \gets \NTTT(\hat{\pkA} \circ \NTT(\y')) \bmod 2q$
     \Comment{compute the public commitment}
 
     \State $\comY_0 \gets \LSB(\comY)$
@@ -326,7 +232,7 @@ Next, the response vector $\z$ is computed from $\y$, the challenge $\ch$, and t
     \State $\ch \gets \SampleC(\seedC)$
     \Comment{sample the challenge with $\tau$ entries set to $+1$ and the rest to $0$}
 
-    \State $\z \gets \algcall{alg:RejectSample}{\IRS}(\ch,\y,\sk)$
+    \State $\z \gets \CompressY (\algcall{alg:RejectSample}{\IRS}(\ch,\y, \StretchS(\sk)))$
     \Comment{compute the response vector}
 
     \State $(\z_1,\z_2) \gets \z$ \Comment{Decompose $\z$ into the first $\lenS + 1$ entries and the subsequent $\lenE$ entries.}
