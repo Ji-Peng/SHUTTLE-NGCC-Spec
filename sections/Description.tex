@@ -446,12 +446,7 @@ The subroutine $\ExpandS$ deterministically derives the secret vectors $\s$ and 
 
 \paragraph{$\SampleY$}
 The internal sampling algorithm $\SampleY$ takes as input a seed $\seedY$
-and outputs a vector $\y$.  The coefficients of the first, $\s$-, and
-$\e$-blocks are sampled independently from discrete Gaussian distributions
-over $\mathbb{Z}$ with parameters
-\(\Ry/\alpha_1\), \(\Ry/\alpha_s\), and \(\Ry/\alpha_e\), respectively.
-The seed $\seedY$ is expanded pseudorandomly to provide the randomness
-required by the Gaussian sampler.
+and outputs a vector $\y$.  
 
 
 \begin{algorithm}[H]
@@ -463,16 +458,7 @@ required by the Gaussian sampler.
 
 \For{$i = 0$ to $\lenS+\lenE$}
     \For{$j = 0$ to $n-1$}
-        \If{$i = 0$}
-            \State $y_{i,j} \gets \algcall{alg:samplegauss}{\SampleDGauss}(\seedY,i,j,\Ry/\alpha_1)$
-            \Comment{sample independently from $D_{\mathbb{Z},\Ry/\alpha_1}$}
-        \ElsIf{$1 \le i \le \lenS$}
-            \State $y_{i,j} \gets \algcall{alg:samplegauss}{\SampleDGauss}(\seedY,i,j,\Ry/\alpha_s)$
-            \Comment{sample independently from $D_{\mathbb{Z},\Ry/\alpha_s}$}
-        \Else
-            \State $y_{i,j} \gets \algcall{alg:samplegauss}{\SampleDGauss}(\seedY,i,j,\Ry/\alpha_e)$
-            \Comment{sample independently from $D_{\mathbb{Z},\Ry/\alpha_e}$}
-        \EndIf
+            \State $y_{i,j} \gets \algcall{alg:samplegauss}{\SampleDGauss}(\seedY,i,j,\Ry)$
     \EndFor
 \EndFor
 
