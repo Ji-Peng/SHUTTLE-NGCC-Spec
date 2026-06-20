@@ -233,8 +233,9 @@ Next, the response vector $\z$ is computed from $\y$, the challenge $\ch$, and t
     \Comment{sample the challenge with $\tau$ entries set to $+1$ and the rest to $0$}
 
     \State $\widetilde{\z} \gets  \algcall{alg:RejectSample}{\IRS}(\ch,\y, \StretchS(\sk))$
-    \State $\z \gets \CompressY( \widetilde{\z}) $
     \Comment{compute the response vector}
+    \State $\z \gets \CompressY( \widetilde{\z}) $
+    
 
     \State $(\z_1,\z_2) \gets \z$ \Comment{Decompose $\z$ into the first $\lenS + 1$ entries and the subsequent $\lenE$ entries.}
     
