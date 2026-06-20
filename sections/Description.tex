@@ -571,7 +571,7 @@ truncation length of the alternating sum, and is chosen so that the resulting
 statistical error is within the overall distributional error budget.
 
 Before performing the interval test, the sign of $v$ is normalized so that
-$\langle y,v\rangle_W>0$. This ensures that the Gaussian ratios along the
+$\langle y,v\rangle>0$. This ensures that the Gaussian ratios along the
 sequence $y,y+v,y+2v,\ldots$ have decreasing magnitudes, making the alternating
 interval representation valid. The flag computed by $\R(y,v)$ then determines
 which of the two signed shifts is applied. Repeating this transition for every
@@ -588,12 +588,12 @@ non-zero monomial of $\ch$ yields the final response $z$ used in the signature.
 \State $u \gets 2\cdot r^2  \log \mathcal{U}(0,1] $
 \State $\flag \gets -1$
 
-\If{$\langle y,v \rangle_W \leq 0$}
+\If{$\langle y,v \rangle \leq 0$}
 \State $ v \gets -v$
 \EndIf
 
 \For{$i = 0\ \text{to}\ \lceil \frac{N}{2}\rceil$}
-\If{$ \NormW{y}^2 - \NormW{y + (2 i + 1) v}^2 < u \leq \NormW{y}^2- \NormW{y + 2iv}^2$ }
+\If{$ \NormTwo{y}^2 - \NormTwo{y + (2 i + 1) v}^2 < u \leq \NormTwo{y}^2- \NormTwo{y + 2iv}^2$ }
 \State $\flag \gets 1$
 \EndIf
 \EndFor
