@@ -446,7 +446,10 @@ The subroutine $\ExpandS$ deterministically derives the secret vectors $\s$ and 
 
 \paragraph{$\SampleY$}
 The internal sampling algorithm $\SampleY$ takes as input a seed $\seedY$
-and outputs a vector $\y$.  
+and outputs a masking vector $\y \in R^{\lenS+\lenE+1}$. It deterministically
+derives each coefficient of $\y$ from $\seedY$ by calling $\SampleDGauss$
+(Algorithm~\ref{alg:samplegauss}) with the rate parameter $\Ry$, so that the
+masking randomness used during signing can be reproduced from the seed alone.
 
 
 \begin{algorithm}[H]
