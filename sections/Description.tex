@@ -183,19 +183,18 @@ the derived matrix
 \mid
 2 \mathbf{I}_{\lenE} \, ] .
 \]
-We now derive the shifted public relation. Since, after absorbing the rounding
-error, we have
+We now derive the shifted public relation. Since, after absorbing the rounding error, we have
 \[
 \pkb
 =
-\agen + \Agen \cdot \s + \e'
+\agen + \Agen \cdot \s + \e '
 \pmod q,
 \]
-there exists an integer vector $\mathbf{z}$ such that
+there exists an integer vector ...
 \[
-\agen + \Agen \cdot \s + \e' - \pkb
+\agen + \Agen \cdot \s + \e - \pkb
 =
-q \mathbf{z}.
+q \mathbf { z } .
 \]
 Multiplying by $2$ gives
 \[
@@ -240,7 +239,7 @@ stretched secret vector:
 \[
     \Bk'
     \le
-    \NormTwo{\algcall{alg:stretch-s}{\StretchS}(1,\s,\e)}
+    \NormTwo{\algcall{alg:stretch-s}{\StretchS}(1,\s,\e')}
     \le
     \Bk .
 \]
