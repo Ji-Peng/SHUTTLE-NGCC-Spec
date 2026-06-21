@@ -308,7 +308,7 @@ concrete distributional-error proof.
 
 \State\label{key reject}$\kappa \gets \kappa +1$
 
-\State $(\seedA,\seedsk,\masterSeed) \gets \ExpandSeeds(\xi \| \algcall{proc:integertobytes}{\IntegerToBytes}(\lenE,1)\| \algcall{proc:integertobytes}{\IntegerToBytes}(\kappa,1), \frac{5\lambda}{8})$
+\State $(\seedA,\seedsk,\masterSeed) \gets \algcall{proc:expandseeds}{\ExpandSeeds}(\xi \| \algcall{proc:integertobytes}{\IntegerToBytes}(\lenE,1)\| \algcall{proc:integertobytes}{\IntegerToBytes}(\kappa,1), \frac{5\lambda}{8})$
 \Comment{expand the input seed: $\seedA \in \{0,1\}^{\lambda}, \seedsk \in \{0,1\}^{2   \lambda}, \masterSeed \in \{0,1\}^{2\lambda}$}
 
 \State $(\agen,\hAgen) \gets \algcall{alg:expanda}{\ExpandA}(\seedA)$
@@ -349,6 +349,8 @@ The signing algorithm $\mathsf{Sign}$ takes as input an encoded secret key $sk$,
 
 To ensure strong unforgeability and mitigate multi-target attacks, the message is hashed together with the hash of the public key to obtain the message digest $\mu$. Then, together with the auxiliary secret seed, the optional randomness input, and a counter, $\mu$ is used to derive a seed from which the ephemeral masking vector $\y$ is sampled. From $\y$, the signer computes a public commitment $\comY$, extracts the information required for challenge generation, and derives a challenge seed $\seedC$. The challenge $\ch$ is then sampled from $\seedC$.
 
+
+
 Next, the response vector $\z$ is computed from $\y$, the challenge $\ch$, and the secret key material through the internal rejection-free sampling procedure. The response is written as $\z=(\z_1,\z_2)$, and auxiliary information $\hint$ is generated from $\z_2$ and $\comY$ to support verification. The signer then explicitly reconstructs the verifier-side value $\z_2'$ from $\hint$, $\z_1$, and the low-order commitment, and repeats the process unless the reconstructed response $(\z_1,\z_2')$ satisfies the verification bound $\Bv$. The final signature contains the canonical encoding of $(\ch,\z_1,\hint)$. Encoding the fixed-weight challenge itself, rather than an arbitrary seed that expands to it, removes challenge-seed aliases required for strong unforgeability. If encoding fails, the signer starts a fresh iteration.
 
 \begin{algorithm}[H]
@@ -376,7 +378,7 @@ Next, the response vector $\z$ is computed from $\y$, the challenge $\ch$, and t
 
 \State $\kappa \gets 0$
 \While{\textbf{true}}
-    \State $\seedY \gets \ExpandSigningSeeds(\masterSeed \| rnd \| \mu \| \algcall{proc:integertobytes}{\IntegerToBytes}(\kappa,2), \seedBytes)$
+    \State $\seedY \gets \algcall{proc:expandsigning}{\ExpandSigningSeeds}(\masterSeed \| rnd \| \mu \| \algcall{proc:integertobytes}{\IntegerToBytes}(\kappa,2), \seedBytes)$
     \State $\kappa \gets \kappa + 1$
 
     \State $\y \gets \algcall{alg:sampley}{\SampleY}(\seedY)$
@@ -578,7 +580,7 @@ material is derived by invoking:
         \parallel
         \algcall{proc:integertobytes}{\IntegerToBytes}(\kappa,1),
         \frac{5\lambda}{8}
-    \right) ,
+    \right) ,\label{proc:expandseeds}
 \]
 where $T \in \mathbb{B}^{5\lambda/8}$ is partitioned into the public seed 
 $\seedA$, the secret seed $\seedsk$, and the master seed $\masterSeed$ as:
@@ -604,7 +606,11 @@ domain-separated $\XOF$ stream with tag $\texttt{0x01}$:
     \ExpandSigningSeeds(S,\ell)
     :=
     \XOF(\texttt{0x01} \parallel S, \ell).
+<<<<<<< HEAD
 \]
+=======
+\label{proc:expandsigning}\]
+>>>>>>> 1e563808462e78fa998ca1d16f310e58a6e83ea2
 During $\mathsf{Sign}$ (Algorithm~\ref{alg:sign-internal}), the ephemeral 
 masking seed $\seedY$ is generated at each iteration by computing:
 \[
@@ -638,12 +644,20 @@ The public key consists of the $\seedBytes$-byte seed $\seedA$ and the polynomia
 \]
 The $\pkDecode$ function simply reads the first $\seedBytes$ bytes as $\seedA$ and unpacks the remaining bytes into $\pkb$.
 
-\paragraph{Secret Key Encoding ($\skEncode$ / $\skDecode$):}\label{proc:skencode}
+\paragraph{Secret Key Encoding ($\skEncode$ / $\skDecode$):}\label{proc:skencode}\label{proc:skdecode}
 The secret key contains the public key components, the master seed $\masterSeed$, the public-key hash $tr$, and the secret vectors $\s$ and $\e$. Caching $tr = \Hash(\algcall{proc:pkencode}{\pkEncode}(pk))$ in the secret key lets the signer bind the message to the public key without re-encoding and re-hashing $pk$ at every invocation. Since $\s$ and $\e$ are sampled from a narrow distribution bounded by $\eta$, their coefficients are shifted by $+\eta$ to become non-negative and packed using $d_\eta = \lceil \log_2(2\eta + 1) \rceil$ bits.
 \begin{align*}
 \skEncode(\seedA, \pkb, \masterSeed, tr, \s, \e) := {} & \seedA \parallel \mathsf{ByteEncode}_{d_q}(\pkb) \parallel \masterSeed \parallel tr \\
 & {} \parallel \mathsf{ByteEncode}_{d_\eta}(\s + \eta) \parallel \mathsf{ByteEncode}_{d_\eta}(\e + \eta)
 \end{align*}
+The $\skDecode$ function reverses this process. Given a byte array representing the secret key, it parses the segments from left to right according to their respective lengths:
+\begin{enumerate}
+    \item The first $\seedBytes$ bytes are read as the public seed $\seedA$.
+    \item The next segment of packed coefficients is decoded using $\mathsf{ByteDecode}_{d_q}$ to reconstruct the public polynomial vector $\pkb$.
+    \item The subsequent $2\lambda$ bits (or corresponding bytes) are read as the master seed $\masterSeed$.
+    \item The next $\lambda/4$ bytes are read as the public-key hash $tr$.
+    \item The remaining bytes are split into two equal segments, which are decoded using $\mathsf{ByteDecode}_{d_\eta}$ to obtain the non-negative shifted vectors. Finally, the secret vectors are reconstructed by subtracting $\eta$ from each coefficient, yielding $\s$ and $\e$.
+\end{enumerate}
 
 \paragraph{Public-Key Rounding ($\RoundB$):}\label{proc:roundb}
 The function $\RoundB$ compresses the raw public-key component $\pkb_0$ by eliminating the low-order bits of each coefficient. It depends only on the compression parameter $\alpha_b$ (see Table~\ref{tab:params}), and is applied coefficient-wise to the ring elements of $\pkb_0$.
@@ -914,7 +928,7 @@ Together with the reconstructed least significant bit $\comY'_0$, this yields an
 \Comment{recover the high-order part of the original commitment}
 \State $\comY^{\mathrm{app}} \gets \alpha_h \comY_h + \comY'_0$
 \Comment{form an approximate commitment value}
-\State $\z_2' \gets (\comY^{\mathrm{app}} - \widetilde{\comY})/2$
+\State $\z_2' \gets (\comY^{\mathrm{app}} - \widetilde{\comY}\bmod^{\pm} 2q)/2$
 \Comment{recover the omitted response part up to the tolerated short error}
 \State \Return $(\comY_h,\z_2')$
 \end{algorithmic}
@@ -1502,22 +1516,22 @@ Because verification applies the same deterministic formulas through $\UseHint$ 
 \subsection{Parameter Sets}
 %加入参数——鹏飞
 % NGCC Requirement 2(1): 必须支持 128/256/512 经典安全强度，对应 80/128/256 量子安全强度。
-Table \ref{tab:params} lists the proposed parameter sets targeting the required security categories.
+Table \ref{tab:suf-parameters} lists the proposed parameter sets targeting the required security categories.
 
-\begin{table}[h]
-\centering
-\caption{Proposed Parameter Sets and Security Levels}
-\label{tab:params}
-\begin{tabular}{lcccc}
-\toprule
-\textbf{Instance} & \textbf{Classical Security} & \textbf{Quantum Security} & \textbf{Lattice Dim $$ n $$} & \textbf{Modulus $$ q $$} \\
-\midrule
-Algo-Level1 & 128-bit & 80-bit & ... & ... \\
-Algo-Level3 & 256-bit & 128-bit & ... & ... \\
-Algo-Level5 & 512-bit & 256-bit & ... & ... \\
-\bottomrule
-\end{tabular}
-\end{table}
+% \begin{table}[h]
+% \centering
+% \caption{Proposed Parameter Sets and Security Levels}
+% \label{tab:params}
+% \begin{tabular}{lcccc}
+% \toprule
+% \textbf{Instance} & \textbf{Classical Security} & \textbf{Quantum Security} & \textbf{Lattice Dim $$ n $$} & \textbf{Modulus $$ q $$} \\
+% \midrule
+% Algo-Level1 & 128-bit & 80-bit & ... & ... \\
+% Algo-Level3 & 256-bit & 128-bit & ... & ... \\
+% Algo-Level5 & 512-bit & 256-bit & ... & ... \\
+% \bottomrule
+% \end{tabular}
+% \end{table}
 
 
 %\begin{table}[htbp]
