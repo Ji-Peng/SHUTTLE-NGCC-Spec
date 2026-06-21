@@ -657,20 +657,46 @@ approximation $\widetilde{u}$ satisfying
 This additive error may change the output of the interval test only if $u$ lies
 within distance $\eta_{\log}$ of one of the interval boundaries
 \[
-    \|y\|^2-\|y+kv\|^2 .
+    b_k=\|y\|^2-\|y+kv\|^2 .
 \]
-Therefore, the induced probability error is bounded by the probability that
-$u$ falls into the union of these boundary neighborhoods. Since
-$u=2r^2\log U$ has density
+Thus, for a fixed boundary $b_k$, the dangerous region is
 \[
-    f(u)=\frac{1}{2r^2}\exp\left(\frac{u}{2r^2}\right)
-    \quad\text{for } u\le 0,
+    [b_k-\eta_{\log}, b_k+\eta_{\log}]\cap (-\infty,0].
 \]
-the mass of an interval of length $2\eta_{\log}$ around a boundary point is at
-most $2\eta_{\log}/(2r^2)$. Taking a union bound over all tested boundaries gives
-a bound on the implementation error introduced by the finite-precision
-evaluation of the logarithm.
-
+Since $u=2r^2\log U$ has density
+\[
+    f(u)=\frac{1}{2r^2}\exp\left(\frac{u}{2r^2}\right),
+    \qquad u\le 0,
+\]
+the density is maximized at the endpoint $u=0$, where
+$f(0)=1/(2r^2)$. Hence, for any boundary $b_k\le 0$, the probability mass of
+its dangerous region is bounded by
+\[
+    \Pr\bigl[u\in [b_k-\eta_{\log}, b_k+\eta_{\log}]\cap (-\infty,0]\bigr]
+    \le
+    \frac{2\eta_{\log}}{2r^2}
+    =
+    \frac{\eta_{\log}}{r^2}.
+\]
+This bound also covers the endpoint case $b_k=0$. In fact, when $b_k=0$, the
+dangerous region is only one-sided, namely $[-\eta_{\log},0]$, and its exact
+mass is
+\[
+    \Pr[-\eta_{\log}\le u\le 0]
+    =
+    1-\exp\left(-\frac{\eta_{\log}}{2r^2}\right)
+    \le
+    \frac{\eta_{\log}}{2r^2}.
+\]
+Therefore, the endpoint at zero is already covered by the above conservative
+bound. Taking a union bound over all tested boundaries, if the interval test
+uses at most $B$ boundaries, the probability that the logarithm approximation
+changes the transition outcome is bounded by
+\[
+    \varepsilon_{\log}
+    \le
+    B\cdot \frac{\eta_{\log}}{r^2}.
+\]
 
 \subsubsection{Multi-Step Composition and Rényi Divergence Bound}
 %我们将上述两部分相对误差结合就可以得到迭代采样步骤整体的相对误差。然后我们采用\~{\cite[Lemma~3]{prest2017sharper}的引理3即可得到迭代采样步骤的雷尼差。
