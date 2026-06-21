@@ -201,6 +201,63 @@ for all $y\in K_v$. We use the same quantity as the intrinsic error
 parameter in the subsequent symmetric relative-error analysis.
 \end{lemma}
 
+\begin{proof}
+For $y\in K_v$, the ideal transition satisfies
+\[
+  \frac{\rho'_v(y)}{\rho_g(y)}
+  =
+  1
+  -
+  \frac{
+    \sum_{k\in\mathbb Z}
+    (-1)^k\rho_r(y+kv)
+  }{
+    \rho_r(y)
+  },
+\]
+where the normalizing factor of the discrete Gaussian distribution cancels.
+By Lemma~3 of~\cite{gartner2025compact}, the right-hand side is bounded by
+$M_\beta$, where
+\[
+  M_\beta
+  =
+  1
+  +
+  \frac{
+    2\beta\sqrt{2\pi}\,\rho(\pi\beta)
+  }{
+    \rho_\beta(1)
+    \left(
+      1-\rho_1(2\pi\beta)
+    \right)
+  } .
+\]
+Using
+\[
+  \rho(\pi\beta)=\exp\left(-\frac{\pi^2\beta^2}{2}\right),
+  \qquad
+  \rho_\beta(1)=\exp\left(-\frac{1}{2\beta^2}\right),
+\]
+and
+\[
+  \rho_1(2\pi\beta)=\exp\left(-2\pi^2\beta^2\right),
+\]
+we obtain
+\[
+  M_\beta
+  =
+  1+\varepsilon_{\mathrm{int}}(v).
+\]
+Therefore,
+\[
+  \frac{\rho'_v(y)}{\rho_g(y)}
+  \le
+  1+\varepsilon_{\mathrm{int}}(v),
+\]
+as claimed.
+\end{proof}
+
+
 
 % \subsubsection{Intrinsic Error of the Ideal Transition}
 % \label{subsubsec:intrinsic-error}
