@@ -311,7 +311,7 @@ concrete distributional-error proof.
 
 \State\label{key reject}$\kappa \gets \kappa +1$
 
-\State $(\seedA,\seedsk,\masterSeed) \gets \ExpandSeeds(\xi \| \algcall{proc:integertobytes}{\IntegerToBytes}(\lenE,1)\| \algcall{proc:integertobytes}{\IntegerToBytes}(\kappa,1), \frac{5\lambda}{8})$
+\State $(\seedA,\seedsk,\masterSeed) \gets \algcall{proc:expandseeds}{\ExpandSeeds}(\xi \| \algcall{proc:integertobytes}{\IntegerToBytes}(\lenE,1)\| \algcall{proc:integertobytes}{\IntegerToBytes}(\kappa,1), \frac{5\lambda}{8})$
 \Comment{expand the input seed: $\seedA \in \{0,1\}^{\lambda}, \seedsk \in \{0,1\}^{2   \lambda}, \masterSeed \in \{0,1\}^{2\lambda}$}
 
 \State $(\agen,\hAgen) \gets \algcall{alg:expanda}{\ExpandA}(\seedA)$
@@ -379,7 +379,7 @@ Next, the response vector $\z$ is computed from $\y$, the challenge $\ch$, and t
 
 \State $\kappa \gets 0$
 \While{\textbf{true}}
-    \State $\seedY \gets \ExpandSigningSeeds(\masterSeed \| rnd \| \mu \| \algcall{proc:integertobytes}{\IntegerToBytes}(\kappa,2), \seedBytes)$
+    \State $\seedY \gets \algcall{proc:expandsigning}{\ExpandSigningSeeds}(\masterSeed \| rnd \| \mu \| \algcall{proc:integertobytes}{\IntegerToBytes}(\kappa,2), \seedBytes)$
     \State $\kappa \gets \kappa + 1$
 
     \State $\y \gets \algcall{alg:sampley}{\SampleY}(\seedY)$
@@ -581,7 +581,7 @@ material is derived by invoking:
         \parallel
         \algcall{proc:integertobytes}{\IntegerToBytes}(\kappa,1),
         \frac{5\lambda}{8}
-    \right) ,
+    \right) ,\label{proc:expandseeds}
 \]
 where $T \in \mathbb{B}^{5\lambda/8}$ is partitioned into the public seed 
 $\seedA$, the secret seed $\seedsk$, and the master seed $\masterSeed$ as:
@@ -607,8 +607,7 @@ domain-separated $\XOF$ stream with tag $\texttt{0x01}$:
     \ExpandSigningSeeds(S,\ell)
     :=
     \XOF(\texttt{0x01} \parallel S, \ell).
-\end{aligned}
-\]
+\label{proc:expandsigning}\]
 During $\mathsf{Sign}$ (Algorithm~\ref{alg:sign-internal}), the ephemeral 
 masking seed $\seedY$ is generated at each iteration by computing:
 \[
