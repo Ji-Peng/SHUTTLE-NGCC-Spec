@@ -159,7 +159,7 @@ Indeed, before the update we have
 and after replacing $\e$ by $\e+\delta_{\pkb}$, we obtain
 \[
 \begin{aligned}
-    \agen+\Agen\circ\s+\e
+    \agen+\Agen\cdot\s+\e
     &=
     \pkb_0+\delta_{\pkb} \\
     &=
@@ -199,7 +199,7 @@ there exists an integer vector $\mathbf{z}$ such that
 \]
 Multiplying by $2$ gives
 \[
-    2(\agen+\Agen\circ\s+\e-\pkb)
+    2(\agen+\Agen\cdot\s+\e-\pkb)
     =
     2q\mathbf{z}
     \equiv
@@ -209,25 +209,25 @@ Multiplying by $2$ gives
 By the definition of $\pkA$, we have
 \[
 \begin{aligned}
-    \pkA\circ[1,\s,\e]^T
+    \pkA\cdot[1,\s,\e]^T
     &=
     \bigl(2(\agen-\pkb)+q\mathbf{j}\bigr)\cdot 1
     +
-    2\Agen\circ\s
+    2\Agen\cdot\s
     +
-    2\mathbf{I}_{\lenE}\circ\e        \\
+    2\mathbf{I}_{\lenE}\cdot\e        \\
     &=
     q\mathbf{j}
     +
     2(\agen-\pkb)
     +
-    2\Agen\circ\s
+    2\Agen\cdot\s
     +
     2\e                               \\
     &=
     q\mathbf{j}
     +
-    2(\agen+\Agen\circ\s+\e-\pkb)     \\
+    2(\agen+\Agen\cdot\s+\e-\pkb)     \\
     &\equiv
     q\mathbf{j}
     \pmod{2q}.
@@ -236,7 +236,7 @@ By the definition of $\pkA$, we have
 Hence the adjusted secret vector $[1,\s,\e]^T$ satisfies the shifted public
 relation
 \[
-    \pkA\circ[1,\s,\e]^T
+    \pkA\cdot[1,\s,\e]^T
     =
     q\mathbf{j}
     \pmod{2q}.
@@ -286,7 +286,7 @@ concrete distributional-error proof.
 
 % The raw public vector is first computed as
 % \[
-% \pkb_0 = \agen + \Agen \circ \s + \e \pmod q.
+% \pkb_0 = \agen + \Agen \cdot \s + \e \pmod q.
 % \]
 % The public-key component is the rounded value
 % \[
@@ -302,7 +302,7 @@ concrete distributional-error proof.
 % \]
 % so that, after absorbing the rounding error, the secret vector $[1,\s,\e]^T$ satisfies the shifted public relation
 % \[
-% \pkA \circ [1,\s,\e]^T = q\mathbf{j} \pmod{2q}.
+% \pkA \cdot [1,\s,\e]^T = q\mathbf{j} \pmod{2q}.
 % \]
 % As is standard practice, generating the public parameters from a seed rather than storing them explicitly significantly reduces the public-key size. Moreover, separating the expanded seeds ensures strict domain separation between public-parameter generation, secret sampling, and signing-time randomness derivation.
 
@@ -328,7 +328,7 @@ concrete distributional-error proof.
 \State $(\s,\e) \gets \algcall{alg:expands}{\ExpandS}(\seedsk)$
 \Comment{generate $\s$ and $\e$ in coefficient representation}
 
-\State $\pkb_0 \gets \agen + \algcall{alg:inntt}{\iNTT}(\hAgen \circ \algcall{alg:ntt}{\NTT}(\s)) + \e \pmod q$
+\State $\pkb_0 \gets \agen + \algcall{alg:inntt}{\iNTT}(\hAgen \cdot \algcall{alg:ntt}{\NTT}(\s)) + \e \pmod q$
 \Comment{compute the uncompressed value $\pkb_0$}
 
 \State $\pkb \gets \algcall{proc:roundb}{\RoundB}(\pkb_0,\alpha_b)$
@@ -691,7 +691,7 @@ The function $\RoundB$ compresses the raw public-key component $\pkb_0$ by elimi
 \end{algorithmic}
 \end{algorithm}
 
-\noindent The returned value coincides with $\pkb_0$ modulo $\alpha_b$, so the rounding error $\delta_{\pkb} = \pkb - \pkb_0$ is bounded in each coefficient by $\alpha_b/2$. This error is absorbed into the secret error vector $\e$ during key generation (Algorithm~\ref{alg:keygen-internal}, line~\ref{line:absorb-error}), which preserves the shifted public relation $\pkA \circ [1,\s,\e]^T = q\mathbf{j} \pmod{2q}$.
+\noindent The returned value coincides with $\pkb_0$ modulo $\alpha_b$, so the rounding error $\delta_{\pkb} = \pkb - \pkb_0$ is bounded in each coefficient by $\alpha_b/2$. This error is absorbed into the secret error vector $\e$ during key generation (Algorithm~\ref{alg:keygen-internal}, line~\ref{line:absorb-error}), which preserves the shifted public relation $\pkA \cdo [1,\s,\e]^T = q\mathbf{j} \pmod{2q}$.
 
 \paragraph{Signature Encoding ($\sigEncode$ / $\sigDecode$):}\label{proc:sigencode}\label{proc:sigdecode}
 A signature canonically encodes the triple $(\ch,\z_1,\hint)$. The response quotients and hint coefficients are entropy-coded with static rANS models, a block-dependent number of low bits of each response coefficient is stored verbatim, and the fixed-weight challenge is encoded by its combinatorial rank. The normative byte layout, static models, rejection conditions, and canonical-decoding checks are specified in Section~\ref{subsubsec:rans}. If any component lies outside its allowed support, $\sigEncode$ returns $\bot$, triggering a fresh signing iteration.
