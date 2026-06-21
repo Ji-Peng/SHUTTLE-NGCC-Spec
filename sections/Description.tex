@@ -161,7 +161,7 @@ and after replacing $\e$ by $\e+\delta_{\pkb}$, we obtain
 \begin{aligned}
     \agen+\Agen\cdot\s+\e'
     &=
-    \pkb_0+\delta_{\pkb} \\
+    \pkb_0+\delta_{\pkb} 
     &=
     \pkb
     \pmod q .
@@ -183,18 +183,19 @@ the derived matrix
 \mid
 2 \mathbf{I}_{\lenE} \, ] .
 \]
-We now derive the shifted public relation. Since, after absorbing the rounding error, we have
+We now derive the shifted public relation. Since, after absorbing the rounding
+error, we have
 \[
 \pkb
 =
-\agen + \Agen \cdot \s + \e '
+\agen + \Agen \cdot \s + \e'
 \pmod q,
 \]
-there exists an integer vector ...
+there exists an integer vector $\mathbf{z}$ such that
 \[
-\agen + \Agen \cdot \s + \e - \pkb
+\agen + \Agen \cdot \s + \e' - \pkb
 =
-q \mathbf { z } .
+q \mathbf{z}.
 \]
 Multiplying by $2$ gives
 \[
@@ -232,6 +233,7 @@ q \mathbf{j}
 \pmod {2q}.
 \end{aligned}
 \]
+
 
 
 After absorbing the rounding error, KeyGen performs a norm-window check on the
