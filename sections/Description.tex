@@ -385,7 +385,7 @@ Next, the response vector $\z$ is computed from $\y$, the challenge $\ch$, and t
     \State $\y \gets \algcall{alg:sampley}{\SampleY}(\seedY)$
     \Comment{sample the ephemeral masking vector}
 
-    \State $\y' \gets \CompressY(y) $
+    \State $\y' \gets \algcall{alg:compress-y}{\CompressY}(y) $
 
     \State $\comY \gets \NTTT(\hat{\pkA} \circ \NTT(\y')) \bmod 2q$
     \Comment{compute the public commitment}
