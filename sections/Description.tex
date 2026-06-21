@@ -504,11 +504,11 @@ $\mathbf{x}=(x_0,\mathbf{x}_s,\mathbf{x}_e)
 \State \textbf{Output:}
 $\mathbf{x}'\in R^{1+\lenS+\lenE}$
 
-\State $x_0' \gets \left\lfloor x_0/\alpha_1 \right\rceil$
+\State $x_0' \gets \left\lfloor x_0/\alpha_1 \right\rceil \bmodpm q$
 \State $\mathbf{x}_s'
-    \gets \left\lfloor \mathbf{x}_s/\alpha_s \right\rceil$
+    \gets \left\lfloor \mathbf{x}_s/\alpha_s \right\rceil \bmodpm q$
 \State $\mathbf{x}_e'
-    \gets \left\lfloor \mathbf{x}_e/\alpha_e \right\rceil$
+    \gets \left\lfloor \mathbf{x}_e/\alpha_e \right\rceil \bmodpm q$
 \State \Return
 $\mathbf{x}'=(x_0',\mathbf{x}_s',\mathbf{x}_e')$
 \end{algorithmic}
@@ -524,9 +524,9 @@ $\mathbf{x}=(x_0,\mathbf{x}_s,\mathbf{x}_e)
 \State \textbf{Output:}
 $\widetilde{\mathbf{x}}\in R^{1+\lenS+\lenE}$
 
-\State $\widetilde{x}_0 \gets \alpha_1x_0$
-\State $\widetilde{\mathbf{x}}_s \gets \alpha_s\mathbf{x}_s$
-\State $\widetilde{\mathbf{x}}_e \gets \alpha_e\mathbf{x}_e$
+\State $\widetilde{x}_0 \gets \alpha_1x_0 \bmodpm q$
+\State $\widetilde{\mathbf{x}}_s \gets \alpha_s\mathbf{x}_s \bmodpm q$
+\State $\widetilde{\mathbf{x}}_e \gets \alpha_e\mathbf{x}_e \bmodpm q$
 \State \Return
 $\widetilde{\mathbf{x}}
 =
@@ -572,7 +572,7 @@ which is the response relation required for verification.
 \paragraph{Generation of the hint.}
 To avoid transmitting the full commitment $\comY$, we only transmit its least significant bits and a highly compressible boolean hint $\hint$. The subroutine $\MakeHint$ computes this auxiliary hint to compensate for the information loss caused by omitting the second part $\z_2$ of the response from the signature. 
 
-The signer first forms $\widetilde{\comY}=\comY-2\z_2 \bmod 2q$. It then separately computes the high-order parts of $\comY$ and $\widetilde{\comY}$ with respect to the compression parameter $\alpha_h$. The hint is defined as their difference modulo $2q/\alpha_h$. This allows the verifier to later recover the exact high-order commitment information.
+The signer first forms $\widetilde{\comY}=\comY-2\z_2 \bmod 2q$. It then separately computes the high-order parts of $\comY$ and $\widetilde{\comY}$ with respect to the compression parameter $\alpha_h$. The hint is defined as their difference modulo $2(q-1)/\alpha_h$. This allows the verifier to later recover the exact high-order commitment information.
 
 \begin{algorithm}[H]
 \caption{$\MakeHint(\z_2,\comY)$}
