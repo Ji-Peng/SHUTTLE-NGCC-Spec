@@ -118,7 +118,7 @@ The raw public vector is first computed as
 \]
 The public-key component is the rounded value
 \[
-\pkb = \mathsf{RoundB}(\pkb_0),
+\pkb = \mathsf{RoundB}(\pkb_0, \alpha_b),
 \]
 and the rounding error $\delta_{\pkb}=\pkb-\pkb_0$ is absorbed into the error vector by replacing $\e$ with $\e+\delta_{\pkb}$. Accordingly, the public key consists of an encoding of $(\seedA,\pkb)$, while the secret key consists of an encoding of the secret material needed for signing, including the adjusted secret vectors and the auxiliary seed $\masterSeed$.
 
@@ -157,7 +157,7 @@ As is standard practice, generating the public parameters from a seed rather tha
 \State $\pkb_0 \gets \agen + \NTTT(\hAgen \circ \NTT(\s)) + \e \pmod q$
 \Comment{compute the uncompressed value $\pkb_0$}
 
-\State $\pkb \gets \algcall{proc:roundb}{\RoundB}(\pkb_0)$
+\State $\pkb \gets \algcall{proc:roundb}{\RoundB}(\pkb_0,\alpha_b)$
 \Comment{round $\pkb_0$ to obtain the compressed public-key component}
 
 \State $\delta_{\pkb} \gets \pkb - \pkb_0$
@@ -340,10 +340,10 @@ The secret key contains the public key components, the master seed $\masterSeed$
 The function $\RoundB$ compresses the raw public-key component $\pkb_0$ by eliminating the low-order bits of each coefficient. It depends only on the compression parameter $\alpha_b$ (see Table~\ref{tab:params}), and is applied coefficient-wise to the ring elements of $\pkb_0$.
 
 \begin{algorithm}[H]
-\caption{$\RoundB(r)$}
+\caption{$\RoundB(r,\alpha_b)$}
 \label{alg:roundb}
 \begin{algorithmic}[1]
-\State \textbf{Input:} A ring element $r \in R$
+\State \textbf{Input:} A ring element $r \in R$, compression parameter $\alpha_b$
 \State \textbf{Output:} The rounded ring element $r^{+} - r_0 \in R_q$
 \State $r^{+} \gets r \bmod q$
 \Comment{reduce each coefficient to its representative in $\mathbb{Z}_q$}
@@ -584,7 +584,7 @@ The signer first forms $\widetilde{\comY}=\comY-2\z_2 \bmod 2q$. It then separat
 \State $\widetilde{\comY} \gets \comY - 2\z_2 \bmod 2q$
 \State $\comY_h \gets \left\lfloor \comY / \alpha_h \right\rceil$
 \State $\widetilde{\comY}_h \gets \left\lfloor \widetilde{\comY} / \alpha_h \right\rceil$
-\State $\hint \gets \comY_h - \widetilde{\comY}_h \bmod 2(q-1)$
+\State $\hint \gets \comY_h - \widetilde{\comY}_h \bmod 2(q-1)/\alpha_h$
 \State \Return $\hint$
 \end{algorithmic}
 \end{algorithm}
@@ -605,7 +605,7 @@ Together with the reconstructed least significant bit $\comY'_0$, this yields an
 \Comment{recompute the modified commitment}
 \State $\widetilde{\comY}_h \gets \left\lfloor \widetilde{\comY} / \alpha_h \right\rceil$
 \Comment{extract its high-order part}
-\State $\comY_h \gets \hint + \widetilde{\comY}_h \bmod 2(q-1)$
+\State $\comY_h \gets \hint + \widetilde{\comY}_h \bmod 2(q-1)/\alpha_h$
 \Comment{recover the high-order part of the original commitment}
 \State $\comY^{\mathrm{app}} \gets \alpha_h \comY_h + \comY'_0$
 \Comment{form an approximate commitment value}
