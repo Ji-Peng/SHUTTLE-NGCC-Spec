@@ -606,12 +606,8 @@ domain-separated $\XOF$ stream with tag $\texttt{0x01}$:
     \ExpandSigningSeeds(S,\ell)
     :=
     \XOF(\texttt{0x01} \parallel S, \ell).
-<<<<<<< HEAD
-\]
-=======
 \label{proc:expandsigning}\]
->>>>>>> 1e563808462e78fa998ca1d16f310e58a6e83ea2
-During $\mathsf{Sign}$ (Algorithm~\ref{alg:sign-internal}), the ephemeral 
+During $\mathsf{Sign}$ (Algorithm~\ref{alg:sign-internal}), the ephemeral
 masking seed $\seedY$ is generated at each iteration by computing:
 \[
     \seedY
