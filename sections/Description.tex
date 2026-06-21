@@ -240,7 +240,7 @@ stretched secret vector:
 \[
     \Bk'
     \le
-    \NormTwo{\StretchS(1,\s,\e)}
+    \NormTwo{\algcall{alg:stretch-s}{\StretchS}(1,\s,\e)}
     \le
     \Bk .
 \]
@@ -311,11 +311,11 @@ concrete distributional-error proof.
 
 \State\label{key reject}$\kappa \gets \kappa +1$
 
-\State $(\seedA,\seedsk,\masterSeed) \gets \ExpandSeeds(\xi \| \algcall{proc:integertobytes}{\IntegerToBytes}(\lenE,1)\| \kappa, \frac{5\lambda}{8})$
+\State $(\seedA,\seedsk,\masterSeed) \gets \ExpandSeeds(\xi \| \algcall{proc:integertobytes}{\IntegerToBytes}(\lenE,1)\| \algcall{proc:integertobytes}{\IntegerToBytes}(\kappa,1), \frac{5\lambda}{8})$
 \Comment{expand the input seed: $\seedA \in \{0,1\}^{\lambda}, \seedsk \in \{0,1\}^{2   \lambda}, \masterSeed \in \{0,1\}^{2\lambda}$}
 
 \State $(\agen,\hAgen) \gets \algcall{alg:expanda}{\ExpandA}(\seedA)$
-\Comment{generate $\agen$ and $\Agen$ from $\seedA$, with $\Agen$ stored in NTT representation as $\hAgen$}
+\Comment{generate $\hAgen$ in NTT representation and $\agen$}
 
 \State $(\s,\e) \gets \algcall{alg:expands}{\ExpandS}(\seedsk)$
 \Comment{generate $\s$ and $\e$ in coefficient representation}
@@ -332,7 +332,7 @@ concrete distributional-error proof.
 \State\label{line:absorb-error} $\e \gets \e + \delta_{\pkb}$
 \Comment{absorb the rounding error into the secret error}
 
-\If{$\NormTwo{\StretchS(1,\s,\e)} > \Bk$ \text{or} $ \NormTwo{\StretchS(1,\s,\e)} < \Bk'$}
+\If{$\NormTwo{\algcall{alg:stretch-s}{\StretchS}(1,\s,\e)} > \Bk$ \text{or} $ \NormTwo{\algcall{alg:stretch-s}{\StretchS}(1,\s,\e)} < \Bk'$}
     \State $\mathbf{goto}\ $\ref{key reject}
 \EndIf
 
