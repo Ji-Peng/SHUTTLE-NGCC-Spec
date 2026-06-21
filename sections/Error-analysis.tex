@@ -164,23 +164,38 @@ a tight upper bound on this ratio. Since the normalization factor of the discret
 Gaussian cancels out in the relative ratio, the bound applies directly to our
 setting.
 
-\begin{lemma}[Lemma~3 of~\cite{gartner2025compact}]
-\label{lem:gaussian-relative-error}
-Let $v\ne 0$ be the shift vector and let $\beta=r/\|v\|_2$. The intrinsic
-pointwise relative error of the ideal transition satisfies
-\[
-  \varepsilon_{\mathrm{int}}(v)
-  \le
-  \frac{2\beta\sqrt{2\pi}\,\exp\left(-\frac{\pi^2\beta^2}{2}\right)}{\exp\left(-\frac{1}{2\beta^2}\right) \left(1-\exp\left(-2\pi^2\beta^2\right)\right)}.
-\]
-\end{lemma}
+% \begin{lemma}[Lemma~3 of~\cite{gartner2025compact}]
+% \label{lem:gaussian-relative-error}
+% Let $v\ne 0$ be the shift vector and let $\beta=r/\|v\|_2$. The intrinsic
+% pointwise relative error of the ideal transition satisfies
+% \[
+%   \varepsilon_{\mathrm{int}}(v)
+%   \le
+%   \frac{2\beta\sqrt{2\pi}\,\exp\left(-\frac{\pi^2\beta^2}{2}\right)}{\exp\left(-\frac{1}{2\beta^2}\right) \left(1-\exp\left(-2\pi^2\beta^2\right)\right)}.
+% \]
+% \end{lemma}
 
-\begin{lemma}[Intrinsic error from Lemma~3 of~\cite{gartner2025compact}]
+\begin{lemma}[Symmetric intrinsic error bound, adapted from Lemma~3 of~\cite{gartner2025compact}]
 \label{lem:gaussian-relative-error}
-Let $v\ne 0$ be the shift vector and let $\beta=r/\|v\|_2$. Define
+Let $v\ne 0$ be the shift vector and let $\beta=r/\|v\|_2$. Let
+\[
+  K_v=\left\{y:\ |\langle y,v\rangle|\le \|v\|_2^2\right\}.
+\]
+For the ideal transition, let $\rho'_v$ denote the output distribution obtained
+from input distribution $\rho_g$. Then, for all $y\in K_v$,
+\[
+  \left|
+    \frac{\rho'_v(y)}{\rho_g(y)}
+    -
+    1
+  \right|
+  \le
+  \varepsilon_{\mathrm{int}}(v),
+\]
+where
 \[
   \varepsilon_{\mathrm{int}}(v)
-  :=
+  =
   \frac{
     2\beta\sqrt{2\pi}\,
     \exp\left(-\frac{\pi^2\beta^2}{2}\right)
@@ -191,14 +206,6 @@ Let $v\ne 0$ be the shift vector and let $\beta=r/\|v\|_2$. Define
     \right)
   } .
 \]
-Then the ideal transition satisfies the one-step multiplicative bound
-\[
-  \frac{\rho'_v(y)}{\rho_g(y)}
-  \le
-  1+\varepsilon_{\mathrm{int}}(v)
-\]
-for all $y\in K_v$. We use the same quantity as the intrinsic error
-parameter in the subsequent symmetric relative-error analysis.
 \end{lemma}
 
 \begin{proof}
@@ -210,51 +217,155 @@ For $y\in K_v$, the ideal transition satisfies
   -
   \frac{
     \sum_{k\in\mathbb Z}
+    (-1)^k\rho_g(y+kv)
+  }{
+    \rho_g(y)
+  } .
+\]
+The normalizing factor of the discrete Gaussian distribution cancels in the
+ratio, and hence
+\[
+  \frac{\rho'_v(y)}{\rho_g(y)}
+  =
+  1
+  -
+  \frac{
+    \sum_{k\in\mathbb Z}
     (-1)^k\rho_r(y+kv)
   }{
     \rho_r(y)
-  },
-\]
-where the normalizing factor of the discrete Gaussian distribution cancels.
-By Lemma~3 of~\cite{gartner2025compact}, the right-hand side is bounded by
-$M_\beta$, where
-\[
-  M_\beta
-  =
-  1
-  +
-  \frac{
-    2\beta\sqrt{2\pi}\,\rho(\pi\beta)
-  }{
-    \rho_\beta(1)
-    \left(
-      1-\rho_1(2\pi\beta)
-    \right)
   } .
 \]
-Using
+Define
 \[
-  \rho(\pi\beta)=\exp\left(-\frac{\pi^2\beta^2}{2}\right),
-  \qquad
-  \rho_\beta(1)=\exp\left(-\frac{1}{2\beta^2}\right),
-\]
-and
-\[
-  \rho_1(2\pi\beta)=\exp\left(-2\pi^2\beta^2\right),
-\]
-we obtain
-\[
-  M_\beta
+  A_v(y)
   =
-  1+\varepsilon_{\mathrm{int}}(v).
+  \frac{
+    \sum_{k\in\mathbb Z}
+    (-1)^k\rho_r(y+kv)
+  }{
+    \rho_r(y)
+  } .
+\]
+It remains to upper bound $|A_v(y)|$.
+
+Let
+\[
+  t=\frac{\langle y,v\rangle}{\|v\|_2^2},
+  \qquad
+  \beta=\frac{r}{\|v\|_2}.
+\]
+Since $y\in K_v$, we have $|t|\le 1$. Moreover,
+\[
+  \frac{\rho_r(y+kv)}{\rho_r(y)}
+  =
+  \exp\left(
+    -\frac{k^2+2kt}{2\beta^2}
+  \right).
+\]
+Equivalently,
+\[
+  \frac{\rho_r(y+kv)}{\rho_r(y)}
+  =
+  \frac{
+    \rho_\beta(k+t)
+  }{
+    \rho_\beta(t)
+  } .
 \]
 Therefore,
 \[
-  \frac{\rho'_v(y)}{\rho_g(y)}
-  \le
-  1+\varepsilon_{\mathrm{int}}(v),
+  A_v(y)
+  =
+  \frac{1}{\rho_\beta(t)}
+  \sum_{k\in\mathbb Z}
+  (-1)^k \rho_\beta(k+t).
 \]
-as claimed.
+
+Applying the Poisson summation formula to the shifted alternating Gaussian sum
+gives
+\[
+  \sum_{k\in\mathbb Z}
+  (-1)^k \rho_\beta(k+t)
+  =
+  \sqrt{2\pi}\beta
+  \sum_{m\in\mathbb Z}
+  \exp\left(
+    -2\pi^2\beta^2\left(m+\frac12\right)^2
+  \right)
+  e^{2\pi i(m+1/2)t}.
+\]
+Hence, by the triangle inequality,
+\[
+  |A_v(y)|
+  \le
+  \frac{
+    \sqrt{2\pi}\beta
+  }{
+    \rho_\beta(t)
+  }
+  \sum_{m\in\mathbb Z}
+  \exp\left(
+    -2\pi^2\beta^2\left(m+\frac12\right)^2
+  \right).
+\]
+Since $|t|\le 1$, we have
+\[
+  \rho_\beta(t)
+  =
+  \exp\left(-\frac{t^2}{2\beta^2}\right)
+  \ge
+  \exp\left(-\frac{1}{2\beta^2}\right)
+  =
+  \rho_\beta(1).
+\]
+Furthermore,
+\[
+  \sum_{m\in\mathbb Z}
+  \exp\left(
+    -2\pi^2\beta^2\left(m+\frac12\right)^2
+  \right)
+  \le
+  2\exp\left(-\frac{\pi^2\beta^2}{2}\right)
+  \sum_{j=0}^{\infty}
+  \exp\left(-2\pi^2\beta^2 j\right).
+\]
+Thus,
+\[
+  \sum_{m\in\mathbb Z}
+  \exp\left(
+    -2\pi^2\beta^2\left(m+\frac12\right)^2
+  \right)
+  \le
+  \frac{
+    2\exp\left(-\frac{\pi^2\beta^2}{2}\right)
+  }{
+    1-\exp\left(-2\pi^2\beta^2\right)
+  }.
+\]
+Combining the above inequalities, we obtain
+\[
+  |A_v(y)|
+  \le
+  \frac{
+    2\beta\sqrt{2\pi}\,
+    \exp\left(-\frac{\pi^2\beta^2}{2}\right)
+  }{
+    \exp\left(-\frac{1}{2\beta^2}\right)
+    \left(
+      1-\exp\left(-2\pi^2\beta^2\right)
+    \right)
+  } .
+\]
+Finally,
+\[
+  \left|
+    \frac{\rho'_v(y)}{\rho_g(y)}-1
+  \right|
+  =
+  |A_v(y)|,
+\]
+which proves the claim.
 \end{proof}
 
 
