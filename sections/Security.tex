@@ -13,22 +13,22 @@
 
 
 \begin{definition}[R\'enyi Honest-Verifier Zero-Knowledge]
-Let $\alpha > 1$, $M \ge 0$, and $T \ge 0$.
-A $\Sigma$-protocol is $(M,T)$-R\'enyi-HVZK of order $\alpha$
+Let $a > 1$, $M \ge 0$, and $T \ge 0$.
+A $\Sigma$-protocol is $(M,T)$-R\'enyi-HVZK of order $a$
 if there exists a simulator $\mathsf{Sim}$ with runtime at most $T$ such that,
 for every instance $x$, if $(w',c',z')$ denotes an honestly generated transcript
 and $(w,c,z)$ denotes the output of $\mathsf{Sim}(x)$, then
 \[
-D_{\alpha}\bigl((w',c',z') \;\big\|\; (w,c,z)\bigr) \le M.
+D_{a}\bigl((w',c',z') \;\big\|\; (w,c,z)\bigr) \le M.
 \]
 This includes aborting transcripts, i.e., those for which $z = \bot$.
 \end{definition}
 \begin{theorem}
-(Adpted from\cite{devevey2023detailed})Let ${\mathrm{M}}, \alpha, T_{\mathrm{Sim}} \ge 0$, $B \ge 0$, and let $H$ be a hash function modeled as a random oracle. Assume that
+(Adapted from~\cite{devevey2023detailed})Let ${\mathrm{M}}, \alpha, T_{\mathrm{Sim}} \ge 0$, $B \ge 0$, and let $H$ be a hash function modeled as a random oracle. Assume that
 \[
 \Sigma = \bigl((P_1,P_2),(V_1,V_2)\bigr)
 \]
-is an $(\mathrm{M},T_{\mathrm{Sim}})$-R\'enyi-HVZK of \tang{what is order $\mathbf{a}$} order $\mathbf{a}$ public-coin identification protocol, and that the commitment message of the prover has min-entropy $\alpha$.
+is an $(\mathrm{M},T_{\mathrm{Sim}})$-R\'enyi-HVZK of order $a$ public-coin identification protocol, and that the commitment message of the prover has min-entropy $\alpha$.
 Let $\mathcal{A}$ be any adversary against the UF-CMA security of
 \[
 \mathrm{SIG}_B = \mathsf{FSB}[\Sigma,H]
@@ -51,7 +51,7 @@ for all indices $i$ and all $y_i$, and is extended to general quantum states by 
     $
     \mathrm{Adv}^{\mathrm{CMA}}_{\mathrm{SIG}_B}(\mathcal{A})
     \le
-    \mathrm{M}^{B\cdot Q_S}\cdot(\mathrm{Adv}^{\mathrm{UF\text{-}NMA}}_{\mathrm{SIG}_B}(\mathcal{B}))^{(a-1)/a}
+    \bigl(\mathrm{M}^{B\cdot Q_S}\cdot\mathrm{Adv}^{\mathrm{UF\text{-}NMA}}_{\mathrm{SIG}_B}(\mathcal{B})\bigr)^{(a-1)/a}
     + 2^{-\alpha}\cdot B\cdot Q_S\cdot (B\cdot Q_S + Q_H + 1)
     $
 
@@ -68,7 +68,7 @@ for all indices $i$ and all $y_i$, and is extended to general quantum states by 
     $
     \mathrm{Adv}^{\mathrm{CMA}}_{\mathrm{SIG}_B}(\mathcal{A})
     \le
-   \mathrm{M}^{B\cdot Q_S}\cdot(\mathrm{Adv}^{\mathrm{UF\text{-}NMA}}_{\mathrm{SIG}_B}(\mathcal{B}))^{(a-1)/a}
+   \bigl(\mathrm{M}^{B\cdot Q_S}\cdot\mathrm{Adv}^{\mathrm{UF\text{-}NMA}}_{\mathrm{SIG}_B}(\mathcal{B})\bigr)^{(a-1)/a}
     + 2^{-\alpha/2}\cdot 3B\cdot Q_S \cdot \sqrt{B\cdot Q_S + Q_H + 1}
    $
 \end{itemize}
@@ -167,7 +167,7 @@ B \cdot Q_S \cdot (B \cdot Q_S + Q_H + 1)\, 2^{-\alpha}.
 In the QROM, it follows that the advantage of $\mathcal{D}$ is
 bounded by
 \[
-3 B \cdot Q_S^{2} \cdot \sqrt{(B \cdot Q_S + Q_H + 1)\, 2^{-\alpha}}.
+\frac{3 B \cdot Q_S}{2} \cdot \sqrt{(B \cdot Q_S + Q_H + 1)\, 2^{-\alpha}}.
 \]
 \begin{figure}[htbp]
 \centering
@@ -290,10 +290,10 @@ $\mathsf{Sim}$ and without the secret key.
 \caption{Game $G_2$. The difference from $G_1$ is highlighted in blue.}
 \label{fig:game-g2}
 \end{figure}
-By the statistical HVZK property of the $\Sigma$-protocol, it follows that
+By the R\'enyi probability-preservation property (H\"older's inequality with conjugate exponents $a$ and $a/(a-1)$), together with the multiplicativity of $R_a$ over the $B\cdot Q_S$ independent transcripts, it follows that
 \[ \Pr[1 \Leftarrow G_1^{\mathcal{A}}] \le
-   \mathrm{M}^{B\cdot Q_S}\cdot (\Pr[1 \Leftarrow G_2^{\mathcal{A}}] )^{(a-1)/a}
- .\]
+   \bigl(\mathrm{M}^{B\cdot Q_S}\cdot \Pr[1 \Leftarrow G_2^{\mathcal{A}}] \bigr)^{(a-1)/a}.
+ \]
 
 \textbf{Game $G_3$.} The signing algorithm does not use the signing key anymore and uses
 the zero-knowledge simulator to answer the sign queries. The technicality lies
@@ -361,8 +361,8 @@ $\mathsf{Sim}_1$ denotes the first-message simulator of the honest-verifier
 zero-knowledge simulator.
 \end{definition}
 
-\begin{theorem}(adpted form \cite{devevey2023detailed})
-Let ${\mathrm{M}}, \alpha, \beta, \gamma, T_{\mathrm{Sim}} \ge 0$, $B \ge 0$, and $H$ a hash function modeled as a random oracle. Assume that $\Sigma = ((P_1, P_2),(V_1, V_2))$ is an $(\mathrm{M}, T_{\mathrm{Sim}})$-R'enyi-HVZK and $(\gamma, \beta)$-correct public-coin identification protocol, and that its zero-knowledge simulator is also $\beta$ -verifiable and has min-entropy $\alpha$, and that the commitment message of the prover has min-entropy $\alpha$. Let $A$ be any arbitrary adversary against sUF-CMA security of $\mathrm{SIG}_B = \mathrm{FSB}[\Sigma, H]$ that issues at most $Q_H$ queries to the random oracle $H$ and $Q_S$ classical queries to the signing oracle. There exist quantum adversaries $B$ and $C$ respectively against UF-NMA security of $\mathrm{SIG}_B$ and the computational unique response property of $\Sigma$ as follows:
+\begin{theorem}(adapted from~\cite{devevey2023detailed})
+Let ${\mathrm{M}}, \alpha, \beta, \gamma, T_{\mathrm{Sim}} \ge 0$, $B \ge 0$, and $H$ a hash function modeled as a random oracle. Assume that $\Sigma = ((P_1, P_2),(V_1, V_2))$ is an $(\mathrm{M}, T_{\mathrm{Sim}})$-R\'enyi-HVZK and $(\gamma, \beta)$-correct public-coin identification protocol, and that its zero-knowledge simulator is also $\beta$-verifiable, and that both the simulator's commitment and the prover's commitment message have min-entropy at least $\alpha$. Let $A$ be any arbitrary adversary against sUF-CMA security of $\mathrm{SIG}_B = \mathrm{FSB}[\Sigma, H]$ that issues at most $Q_H$ queries to the random oracle $H$ and $Q_S$ classical queries to the signing oracle. There exist quantum adversaries $B$ and $C$ respectively against UF-NMA security of $\mathrm{SIG}_B$ and the computational unique response property of $\Sigma$ as follows:
 
 \begin{itemize}
 \item In the ROM, both $B$ and $C$ have runtime
@@ -372,9 +372,9 @@ Let ${\mathrm{M}}, \alpha, \beta, \gamma, T_{\mathrm{Sim}} \ge 0$, $B \ge 0$, an
 and
 \[
 \begin{aligned}
-\mathrm{Adv}^{\mathrm{CMA}}_{\mathrm{SIG}_B}(\mathcal{A})
+\mathrm{Adv}^{\mathrm{sUF\text{-}CMA}}_{\mathrm{SIG}_B}(\mathcal{A})
 &\le
-\mathrm{M}^{B \cdot Q_S} \cdot \bigl(\mathrm{Adv}^{\mathrm{UF\text{-}NMA}}_{\mathrm{SIG}_B}(\mathcal{B})+\mathsf{Adv}^{\mathsf{CUR}}_{\Sigma}(\mathcal{C})+Q_S \bigl(\beta^{B} + B \cdot 2^{-\alpha}\bigr))^{(a-1)/a} \\
+\bigl(\mathrm{M}^{B \cdot Q_S} \cdot \bigl(\mathrm{Adv}^{\mathrm{UF\text{-}NMA}}_{\mathrm{SIG}_B}(\mathcal{B})+\mathsf{Adv}^{\mathsf{CUR}}_{\Sigma}(\mathcal{C})+Q_S \bigl(\beta^{B} + B \cdot 2^{-\alpha}\bigr)\bigr)\bigr)^{(a-1)/a} \\
 &\quad
 + 2^{-\alpha} \cdot B \cdot Q_S \cdot \bigl(B \cdot Q_S + Q_H + 1\bigr).
 \end{aligned}
@@ -391,9 +391,9 @@ with QRACM, and
 without QRACM, and
 \[
 \begin{aligned}
-\mathrm{Adv}^{\mathrm{CMA}}_{\mathrm{SIG}_B}(\mathcal{A})
+\mathrm{Adv}^{\mathrm{sUF\text{-}CMA}}_{\mathrm{SIG}_B}(\mathcal{A})
 &\le
-\mathrm{M}^{B \cdot Q_S} \cdot \bigl(\mathrm{Adv}^{\mathrm{UF\text{-}NMA}}_{\mathrm{SIG}_B}(\mathcal{B})+\mathsf{Adv}^{\mathsf{CUR}}_{\Sigma}(\mathcal{C})+Q_S \bigl(\beta^{B} + B \cdot 2^{-\alpha}\bigr))^{(a-1)/a} \\
+\bigl(\mathrm{M}^{B \cdot Q_S} \cdot \bigl(\mathrm{Adv}^{\mathrm{UF\text{-}NMA}}_{\mathrm{SIG}_B}(\mathcal{B})+\mathsf{Adv}^{\mathsf{CUR}}_{\Sigma}(\mathcal{C})+Q_S \bigl(\beta^{B} + B \cdot 2^{-\alpha}\bigr)\bigr)\bigr)^{(a-1)/a} \\
 &\quad
  +2^{-\alpha/2}\cdot 3B\cdot Q_S \cdot \sqrt{B\cdot Q_S + Q_H + 1}.
 \end{aligned}
@@ -407,17 +407,17 @@ We base the proof on the hybrid games in the proof of Theorem 3. We modify them 
 
 We first discuss the QROM case. The two games $G_3$ and $G_4$ behave differently only if we have the following conditions:
 \[
-H(w \| \mu^*) \neq H'(w \| \mu^*) \land (\mu^*, (w^*, z^*)) \not\in \mathsf{MS} \land V_2(vk, w^*, z^*) = 1 .
+H(w^* \| \mu^*) \neq H'(w^* \| \mu^*) \land (\mu^*, (w^*, z^*)) \not\in \mathsf{MS} \land V_2(vk, w^*, z^*) = 1 .
 \]
 
-Since $H(w \| \mu^*) \neq H'(w \| \mu^*)$, the adversary must have queried $\mu^*$ before and $w^*$ must have appeared in at least one of the transcripts produced during the rejection sampling of $\mathsf{Sign}(sk, \mu^*)$. Let $\mathcal{G}$ be the list of indices where the adversary asked for such queries. We proceed case by case.
+Since $H(w^* \| \mu^*) \neq H'(w^* \| \mu^*)$, the adversary must have queried $\mu^*$ before and $w^*$ must have appeared in at least one of the transcripts produced during the rejection sampling of $\mathsf{Sign}(sk, \mu^*)$. Let $\mathcal{G}$ be the list of indices where the adversary asked for such queries. We proceed case by case.
 
 \paragraph{event$_1$:}
 There exists at least one signature query in $\mathcal{G}$ such that the value of $w^*$ has appeared in the final transcript produced during the execution of $\mathsf{Sign}(sk, \mu^*)$ such that its corresponding transcript gets accepted by the verifier. This can be bounded by the computational unique response of $\Sigma$.
 Let $(w_{\mu^*}, z_{\mu^*}) \leftarrow \mathsf{Sign}(sk, \mu^*)$ be the output of this particular signature query and $c_{\mu^*} := H(w_{\mu^*} \| \mu^*)$. It holds that $V_2(vk, w_{\mu^*}, c_{\mu^*}, z_{\mu^*}) = 1$. Moreover, the forgery $(w^*, c^*, z^*)$ passes the verification check. Therefore, the adversary $\mathcal{A}$ can be turned into another adversary $\mathcal{C}$ (that observes $\mathcal{A}$ and outputs the two transcripts) against the computational unique response property of $\Sigma$ with an advantage at most $\mathsf{Adv}^{\mathsf{CUR}}_{\Sigma}(\mathcal{C})$. Note that $\mathcal{C}$ has the same runtime as $\mathcal{A}$.
 
 \paragraph{event$_2$:}
-For every signature query in $\mathcal{G}$, if the value of $w^*$ has appeared in the final transcript, then the final transcript gets rejected by the verifier. Let $\mathcal{G}_{\mathrm{final}}$ be the subset corresponding to these queries. We reverse the hybrid games back to $G_1$, where the transcripts are honestly generated.we have The only difference lies in our analysis of the probability of \textsf{event2} in \textsf{Game~3}. Since our simulator is perfectly accepting in all non-aborting executions, \textsf{event2} in \textsf{Game~3} can occur in only two cases: (i) the simulator outputs an aborting transcript; or (ii) the commitment $w^{*}$ does not appear in the final transcript but instead appears during the intermediate iterations. The probability of the latter event is bounded by the high-entropy guarantee of the simulator.we have
+For every signature query in $\mathcal{G}$, whenever the value of $w^{*}$ appears in the final transcript, that transcript is rejected by the verifier; let $\mathcal{G}_{\mathrm{final}}$ be the corresponding subset of queries. We revert the hybrid games back to $G_1$, where transcripts are generated honestly. By the $\beta$-verifiability of the simulator, every non-aborting output ($\mathbf{z}\neq\bot$) is accepting; hence, in \textsf{Game~3}, \textsf{event}$_2$ can occur for a given query only if either (i)~all $B$ iterations of that query abort, which by $\beta$-verifiability happens with probability at most $\beta^{B}$, or (ii)~$w^{*}$ does not appear in the (rejected) final transcript but coincides with one of the at most $B$ intermediate commitments, each of which has min-entropy $\alpha$, contributing at most $B\cdot 2^{-\alpha}$. Summing over the $Q_S$ signing queries,
 
 \begin{align}
 \Pr[\mathrm{Event2} \mid G^{A}_{3}]
@@ -431,8 +431,7 @@ Finally, using the union bound, it holds that:
 \]
 \[
 \le \mathsf{Adv}_{\Sigma}^{\mathsf{CUR}}(\mathcal{C})
-  + B \cdot Q_S \cdot \varepsilon_{zk}
-  + Q_S \bigl( (1 - \gamma) + \beta^B + B \cdot 2^{-\alpha} \bigr)
+  + Q_S \bigl( \beta^B + B \cdot 2^{-\alpha} \bigr)
   \; .
 \]
 
@@ -495,17 +494,15 @@ f(P)(A) := P(f^{-1}(A)), \quad f(Q)(A) := Q(f^{-1}(A))
 \quad \text{for all } A \in \mathcal{F}'.
 \]
 
-Let $\alpha > 1$. If the R\'enyi divergence of order $\alpha$ satisfies
+Let $a > 1$ and write $\bar{D}_a(P\|Q) := \mathbb{E}_Q\bigl[(dP/dQ)^a\bigr]$ for the (unnormalized) order-$a$ divergence, so that the multiplicative R\'enyi divergence used elsewhere is $R_a(P\|Q) = \bar{D}_a(P\|Q)^{1/(a-1)}$. Then
 \[
-D_\alpha(P \| Q) \le M,
-\]
-then
-\[
-D_\alpha(f(P) \| f(Q)) \le M.
+\bar{D}_a(f(P) \| f(Q)) \le \bar{D}_a(P \| Q),
+\qquad\text{and consequently}\qquad
+R_a(f(P) \| f(Q)) \le R_a(P \| Q).
 \]
 \end{lemma}
 \begin{proof}
-Let $L = \frac{dP}{dQ}$ be the Radon-Nikodym derivative of $P$ with respect to $Q$ on the measurable space $(\Omega, \mathcal{F})$. Since $D_\alpha(P\|Q) \le M < \infty$, such a derivative exists and $P \ll Q$. For the pushforward measures, the condition $P \ll Q$ implies $f(P) \ll f(Q)$, so there exists a Radon-Nikodym derivative $\tilde{L} = \frac{df(P)}{df(Q)}$ on $(\Omega', \mathcal{F}')$.
+Let $L = \frac{dP}{dQ}$ be the Radon-Nikodym derivative of $P$ with respect to $Q$ on the measurable space $(\Omega, \mathcal{F})$, which exists whenever $\bar{D}_a(P\|Q) < \infty$, in which case $P \ll Q$. For the pushforward measures, the condition $P \ll Q$ implies $f(P) \ll f(Q)$, so there exists a Radon-Nikodym derivative $\tilde{L} = \frac{df(P)}{df(Q)}$ on $(\Omega', \mathcal{F}')$.
 
 By the definition of pushforward measures and the change of variables formula, for any $A \in \mathcal{F}'$, we have:
 \[
@@ -516,28 +513,24 @@ Let $\sigma(f) = \{f^{-1}(A) : A \in \mathcal{F}'\}$ be the $\sigma$-algebra gen
 \tilde{L} \circ f = \mathbb{E}_Q[L | \sigma(f)], \quad Q\text{-a.s.}
 \]
 
-The divergence is defined as $D_\alpha(P\|Q) = \mathbb{E}_Q[L^\alpha]$. For the transformed measures, we have:
+By the change of variables formula again,
 \[
-D_\alpha(f(P)\|f(Q)) = \int_{\Omega'} \tilde{L}(y)^\alpha \, df(Q)(y) = \int_{\Omega} (\tilde{L} \circ f)^\alpha \, dQ = \mathbb{E}_Q[(\tilde{L} \circ f)^\alpha].
+\bar{D}_a(f(P)\|f(Q)) = \int_{\Omega'} \tilde{L}(y)^a \, df(Q)(y) = \int_{\Omega} (\tilde{L} \circ f)^a \, dQ = \mathbb{E}_Q[(\tilde{L} \circ f)^a].
 \]
 Substituting the conditional expectation form, we get:
 \[
-D_\alpha(f(P)\|f(Q)) = \mathbb{E}_Q[ (\mathbb{E}_Q[L | \sigma(f)])^\alpha ].
+\bar{D}_a(f(P)\|f(Q)) = \mathbb{E}_Q[ (\mathbb{E}_Q[L | \sigma(f)])^a ].
 \]
 
-Since $\alpha > 1$, the function $\phi(x) = x^\alpha$ is convex for $x \ge 0$. By Jensen's inequality for conditional expectations, we have:
+Since $a > 1$, the function $\phi(x) = x^a$ is convex for $x \ge 0$. By Jensen's inequality for conditional expectations, we have:
 \[
-(\mathbb{E}_Q[L | \sigma(f)])^\alpha \le \mathbb{E}_Q[L^\alpha | \sigma(f)], \quad Q\text{-a.s.}
+(\mathbb{E}_Q[L | \sigma(f)])^a \le \mathbb{E}_Q[L^a | \sigma(f)], \quad Q\text{-a.s.}
 \]
 Taking the expectation with respect to $Q$ on both sides and applying the law of total expectation:
 \[
-\mathbb{E}_Q[ (\mathbb{E}_Q[L | \sigma(f)])^\alpha ] \le \mathbb{E}_Q[ \mathbb{E}_Q[L^\alpha | \sigma(f)] ] = \mathbb{E}_Q[L^\alpha].
+\mathbb{E}_Q[ (\mathbb{E}_Q[L | \sigma(f)])^a ] \le \mathbb{E}_Q[ \mathbb{E}_Q[L^a | \sigma(f)] ] = \mathbb{E}_Q[L^a] = \bar{D}_a(P\|Q).
 \]
-This simplifies to:
-\[
-D_\alpha(f(P)\|f(Q)) \le D_\alpha(P\|Q).
-\]
-Given that $D_\alpha(P\|Q) \le M$, we conclude $D_\alpha(f(P)\|f(Q)) \le M$.
+This proves $\bar{D}_a(f(P)\|f(Q)) \le \bar{D}_a(P\|Q)$; raising both sides to the power $1/(a-1) > 0$ yields $R_a(f(P)\|f(Q)) \le R_a(P\|Q)$.
 \end{proof}
 \subsubsection{CID}
 The identification scheme corresponding to our signature algorithm and its zero-knowledge simulator are shown in the figure.
@@ -548,23 +541,21 @@ The identification scheme corresponding to our signature algorithm and its zero-
         \textbf{CID scheme} \\
         \rule{\textwidth}{0.8pt} \\
         \begin{tabular}{l c l}
-            \textbf{P}$(\mathbf{A}, \mathbf{s})$ & & \textbf{V}$(\mathbf{A})$ \\ \cmidrule(r){1-1} \cmidrule(l){3-3}
-            $\mathbf{y} \leftarrow \mathbf{SampleY}$ & & \\
-            $\mathbf{w} = \mathbf{A}\mathbf{y} \pmod{2q} $\\
-            $w_{0} \gets LSB(\mathbf{w})$\\ & $\xrightarrow{\quad \mathbf{w} \quad}$ & $c \leftarrow \mathcal{U}(\mathcal{C})$ \\
-            $\mathbf{z}_0 = \mathbf{y}$ & $\xleftarrow{\quad c \quad}$ & \\
-            \textbf{for} Each non-zero $c_i$ of $c$ & & \\
-            \quad $\mathbf{z}_i = R_{sc_i}(\mathbf{z}_{i-1})$ & & \\
-           
-            $k = \|\mathbf{c}\|_1$ & & \\
-             \quad \textbf{if} $\mathbf{z}_k = \bot$: \textbf{Abort} & & \\
-            $\mathbf{z} = \mathbf{z}_k$\\
-            $(\mathbf{z}_1, \mathbf{z}_2) \leftarrow \mathbf{z}$ & & \\
-    $\mathbf{h} \leftarrow \text{MakeHint}(\mathbf{z}_2, \mathbf{w})$ & & \\
-    
-    $\sigma \leftarrow (\mathbf{z_{1}}, \mathbf{h})$ & $\xrightarrow{\quad \sigma \quad}$ & Reject if Verify$(\sigma, c) = 0$ \\
-            
-        \end{tabular} 
+            \textbf{P}$(\mathbf{A}, \sk)$ & & \textbf{V}$(\mathbf{A})$ \\ \cmidrule(r){1-1} \cmidrule(l){3-3}
+            $\y \leftarrow \SampleY$ & & \\
+            $\y' = \CompressY(\y)$ & & \\
+            $\comY = \mathbf{A}\y' \bmod 2q$ & & \\
+            $\comY_0 \gets \LSB(\comY)$ & & \\
+            $\comY_h \gets \lfloor \comY/\alpha_h \rceil$ & $\xrightarrow{\ (\comY_h,\comY_0)\ }$ & $c \leftarrow \mathcal{U}(\mathcal{C})$ \\
+             & $\xleftarrow{\quad c \quad}$ & \\
+            $\widetilde{\z} \gets \IRS(c,\y,\StretchS(\sk))$ & & \\
+            $\z = \CompressY(\widetilde{\z})$ & & \\
+            $(\z_1, \z_2) \leftarrow \z$ & & \\
+            $\hint \leftarrow \MakeHint(\z_2, \comY)$ & & \\
+            $\z_2' = (\alpha_h\comY_h+\comY_0-\comY+2\z_2)/2 \bmodpm q$ & & \\
+            \textbf{if} $\NormTwo{(\z_1,\z_2')} > \Bv$: \textbf{Abort} & & \\
+            $\sigma \leftarrow (\z_1, \hint)$ & $\xrightarrow{\quad \sigma \quad}$ & Reject if Verify$(\sigma, c) = 0$ \\
+        \end{tabular}
         \rule{\textwidth}{0.8pt}
     \end{minipage}
 
@@ -577,20 +568,21 @@ The identification scheme corresponding to our signature algorithm and its zero-
         \begin{flushleft}
             \begin{enumerate}
 
-                \item[$1:$] $\mathbf{z} \leftarrow \mathcal{D}_{\mathcal{R}, t, r}^{\ell+m+1}$
+                \item[$1:$] $\widetilde{\z} \leftarrow \mathcal{D}_{\mathcal{R},r}^{\lenS+\lenE+1}$ \quad {\footnotesize(centered discrete Gaussian of width $r=\Ry$, as sampled by $\SampleY$)}
                 \item[$2:$] $c \leftarrow \mathcal{U}(\mathcal{C})$
-                \item[$3:$] $\mathbf{w} = \mathbf{A}\mathbf{z} - qc \pmod{2q}$,$w_{0} \gets LSB(\mathbf{w})$\
-                \item[$4:$] $\mathbf{z} = \mathbf{z}_k$, 
-            $(\mathbf{z}_1, \mathbf{z}_2) \leftarrow \mathbf{z}$,$\mathbf{h} \leftarrow \text{MakeHint}(\mathbf{z}_2, \mathbf{w})$
-                \item[$5:$]if$ \| z \|_{2} > B $, \textbf{return} $((\bot, c, (\mathbf{w},w_{0}))$              
-                \item[$6:$] \textbf{return} $((\mathbf{z_{1}},\mathbf{h}), c, (\mathbf{w},w_{0}))$
+                \item[$3:$] $\z \gets \CompressY(\widetilde{\z})$
+                \item[$4:$] $\comY = \mathbf{A}\z - qc\mathbf{j} \bmod 2q$,\ $\comY_0 \gets \LSB(\comY)$,\ $\comY_h \gets \lfloor \comY/\alpha_h \rceil$
+                \item[$5:$] $(\z_1, \z_2) \leftarrow \z$,\ $\hint \leftarrow \MakeHint(\z_2, \comY)$
+                \item[$6:$] $\z_2' = (\alpha_h\comY_h+\comY_0-\comY+2\z_2)/2 \bmodpm q$
+                \item[$7:$] \textbf{if} $\NormTwo{(\z_1,\z_2')} > \Bv$:\ \textbf{return} $\bigl((\comY_h,\comY_0),\, c,\, \bot\bigr)$
+                \item[$8:$] \textbf{return} $\bigl((\comY_h,\comY_0),\, c,\, (\z_1,\hint)\bigr)$
 
-                
+
             \end{enumerate}
         \end{flushleft}
         \rule{\textwidth}{0.8pt}
     \end{minipage}
-    \caption{Canonical identification scheme and simulator corresponding to the unencoded version of our signature scheme.}
+    \caption{Canonical identification scheme and simulator corresponding to the compressed version of our signature scheme.}
     \label{fig:cid_standard}
 \end{figure}
 
@@ -598,8 +590,12 @@ The identification scheme corresponding to our signature algorithm and its zero-
 
 Note, however, that this should significantly underestimate the commitment min-entropy of the scheme, as it only accounts for the min-entropy in $\mathbf{w}_0$. Although we do not prove this, similarly to in HAETAE [11], we feel that it is safe to assume that the actual commitment min-entropy is significantly larger than this. We therefore ignore terms which depend on the min-entropy when we use Theorem 2. Furthermore, we note that the uncompressed variant of the scheme obviously has at least as high min-entropy as the compressed variant.
 
-\noindent \textbf{Divergence and verfiable,min entropy HVZK.}
-Apply Theorem 2 we know $R_a \left(w', c', z') \parallel (w, c, z) \right)$ is less than $\mathbf{2^{-80}}$,under our parameter.The verifiability is obvious.we obtain min entropy by the same argument above.
+\noindent \textbf{Divergence, verifiability, and min-entropy HVZK.}
+Both the honest transcript $(w',c',z')$ and the simulator output $(w,c,z)$ are the image of a single deterministic map $T(\widetilde{\z},c)$: from $(\widetilde{\z},c)$ one sets $\z=\CompressY(\widetilde{\z})$, recovers the commitment $\comY=\mathbf{A}\z-qc\mathbf{j}\bmod 2q$ (using $\mathbf{A}\circ[1,\s,\e]^{T}=q\mathbf{j}\bmod 2q$ together with the bimodal identity $qc'\mathbf{j}\equiv qc\mathbf{j}\bmod 2q$, so that no secret is required), and then computes $\comY_0,\comY_h,(\z_1,\z_2),\hint,\z_2'$ exactly as in the figure, aborting iff $\NormTwo{(\z_1,\z_2')}>\Bv$. The two distributions therefore differ only in the law of $\widetilde{\z}$: the iterative-sampler output in the real protocol, versus the centered $\mathcal{D}_{\mathcal{R},r}$ in the simulator, with $c\leftarrow\mathcal{U}(\mathcal{C})$ common to both. Hence, by the R\'enyi data-processing inequality together with the error analysis of the iterative sampler,
+\[
+R_a\bigl((w',c',z')\,\big\|\,(w,c,z)\bigr)\;\le\;R_a\bigl(\widetilde{\z}_{\mathrm{real}}\,\big\|\,\mathcal{D}_{\mathcal{R},r}\bigr)\;\le\;1+2^{-80}
+\]
+under our parameters; that is, the simulator is $(\mathrm{M},T_{\mathrm{Sim}})$-R\'enyi-HVZK with $\mathrm{M}=1+2^{-80}$. Verifiability holds because the simulator applies the same $\z_2'$ reconstruction and bound $\Bv$ that $\mathsf{Verify}$ applies, so every non-aborting output ($\z\neq\bot$) is accepting; the simulator is therefore $\beta$-verifiable with $\beta=\Pr[\NormTwo{(\z_1,\z_2')}>\Bv]$. The commitment min-entropy is obtained by the same argument as above.
 
 \noindent \textbf{CUR}
 The adversary $\mathcal{A}$ would instead produce
@@ -617,15 +613,15 @@ w_{0,a} \equiv w_{0,b} \pmod{2(q - 1)},
 \]
 which is only possible if
 \[
-h_a \equiv h_b \pmod{2(q - 1)/\alpha_h}.
+h_a \equiv h_b \pmod{2(q - 1)}.
 \]
-To ensure computational uniqueness of the response, it is therefore necessary to verify
-that every coefficient of $h$ is the canonical representative in
-$[0,2(q - 1)/\alpha_h)$; the decoder must reject rather than reduce an
-out-of-range value.
-With such a verification, it is guaranteed that two distinct accepting transcripts
-for the compressed CID scheme imply two distinct reconstructed vectors $z'_a$ and $z'_b$,
-both of which have norm at most $B_v$.
+To ensure computational uniqueness of the response, the hint is encoded as its canonical
+representative modulo $2(q-1)$: the encoding $\mathsf{ByteEncode}_{d_h}$ packs each hint
+coefficient in the canonical range $[0, 2(q-1)/\alpha_h)$, and $\sigDecode$ returns $\bot$
+on any out-of-range coefficient, so that a signature carrying a non-canonical hint is
+rejected already at decoding. Consequently the map $(z_1,h)\mapsto z'$ is injective, and
+two distinct accepting transcripts for the compressed CID scheme imply two distinct
+reconstructed vectors $z'_a$ and $z'_b$, both of which have norm at most $B_v$.
  this directly yields a solution to the MSIS variant
 with bound $2 B_v$.
 
