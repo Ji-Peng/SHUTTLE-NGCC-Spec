@@ -582,8 +582,8 @@ The signer first forms $\widetilde{\comY}=\comY-2\z_2 \bmod 2q$. It then separat
 \State \textbf{Output:} $\hint$
 
 \State $\widetilde{\comY} \gets \comY - 2\z_2 \bmod 2q$
-\State $\comY_h \gets \left\lfloor \comY / \alpha_h \right\rceil$
-\State $\widetilde{\comY}_h \gets \left\lfloor \widetilde{\comY} / \alpha_h \right\rceil$
+\State $\comY_h \gets \left\lfloor \comY / \alpha_h \right\rceil \bmod 2(q-1)/\alpha_h$
+\State $\widetilde{\comY}_h \gets \left\lfloor \widetilde{\comY} / \alpha_h \right\rceil \bmod 2(q-1)/\alpha_h$
 \State $\hint \gets \comY_h - \widetilde{\comY}_h \bmod 2(q-1)/\alpha_h$
 \State \Return $\hint$
 \end{algorithmic}
