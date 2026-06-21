@@ -927,7 +927,7 @@ Together with the reconstructed least significant bit $\comY'_0$, this yields an
 \Comment{recover the high-order part of the original commitment}
 \State $\comY^{\mathrm{app}} \gets \alpha_h \comY_h + \comY'_0$
 \Comment{form an approximate commitment value}
-\State $\z_2' \gets (\comY^{\mathrm{app}} - \widetilde{\comY})/2$
+\State $\z_2' \gets (\comY^{\mathrm{app}} - \widetilde{\comY}\bmod^{\pm} 2q)/2$
 \Comment{recover the omitted response part up to the tolerated short error}
 \State \Return $(\comY_h,\z_2')$
 \end{algorithmic}
