@@ -617,10 +617,12 @@ w_{0,a} \equiv w_{0,b} \pmod{2(q - 1)},
 \]
 which is only possible if
 \[
-h_a \equiv h_b \pmod{2(q - 1)}.
+h_a \equiv h_b \pmod{2(q - 1)/\alpha_h}.
 \]
 To ensure computational uniqueness of the response, it is therefore necessary to verify
-that $h$ is the canonical representative modulo $2(q - 1)$.
+that every coefficient of $h$ is the canonical representative in
+$[0,2(q - 1)/\alpha_h)$; the decoder must reject rather than reduce an
+out-of-range value.
 With such a verification, it is guaranteed that two distinct accepting transcripts
 for the compressed CID scheme imply two distinct reconstructed vectors $z'_a$ and $z'_b$,
 both of which have norm at most $B_v$.

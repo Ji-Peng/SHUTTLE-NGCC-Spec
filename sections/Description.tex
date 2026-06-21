@@ -186,7 +186,7 @@ The signing algorithm $\mathsf{Sign}$ takes as input an encoded secret key $sk$,
 
 To ensure strong unforgeability and mitigate multi-target attacks, the message is hashed together with the hash of the public key to obtain the message digest $\mu$. Then, together with the auxiliary secret seed, the optional randomness input, and a counter, $\mu$ is used to derive a seed from which the ephemeral masking vector $\y$ is sampled. From $\y$, the signer computes a public commitment $\comY$, extracts the information required for challenge generation, and derives a challenge seed $\seedC$. The challenge $\ch$ is then sampled from $\seedC$.
 
-Next, the response vector $\z$ is computed from $\y$, the challenge $\ch$, and the secret key material through the internal rejection-free sampling procedure. The response is written as $\z=(\z_1,\z_2)$, and auxiliary information $\hint$ is generated from $\z_2$ and $\comY$ to support verification. The signer then explicitly reconstructs the verifier-side value $\z_2'$ from $\hint$, $\z_1$, and the low-order commitment, and repeats the process unless the reconstructed response $(\z_1,\z_2')$ satisfies the verification bound $\Bv$. The final signature consists of an encoding of $(\seedC,\z_1,\hint)$. If the encoding fails, the procedure continues with the next iteration. As in other Fiat-Shamir with aborts lattice signatures, the signing procedure is deterministic once the secret key, the message, and the optional randomness input are fixed.
+Next, the response vector $\z$ is computed from $\y$, the challenge $\ch$, and the secret key material through the internal rejection-free sampling procedure. The response is written as $\z=(\z_1,\z_2)$, and auxiliary information $\hint$ is generated from $\z_2$ and $\comY$ to support verification. The signer then explicitly reconstructs the verifier-side value $\z_2'$ from $\hint$, $\z_1$, and the low-order commitment, and repeats the process unless the reconstructed response $(\z_1,\z_2')$ satisfies the verification bound $\Bv$. The final signature contains the canonical encoding of $(\ch,\z_1,\hint)$. Encoding the fixed-weight challenge itself, rather than an arbitrary seed that expands to it, removes challenge-seed aliases required for strong unforgeability. If encoding fails, the signer starts a fresh iteration.
 
 \begin{algorithm}[H]
 \caption{Sign($sk, M, rnd$)}
@@ -249,7 +249,7 @@ Next, the response vector $\z$ is computed from $\y$, the challenge $\ch$, and t
         \State \textbf{continue}
     \EndIf
 
-    \State $\sigma \gets \algcall{proc:sigencode}{\sigEncode}(\seedC,\z_1,\hint)$
+    \State $\sigma \gets \algcall{proc:sigencode}{\sigEncode}(\ch,\z_1,\hint)$
     \If{$\sigma \neq \bot$}
         \State \Return $\sigma$
     \EndIf
@@ -259,11 +259,11 @@ Next, the response vector $\z$ is computed from $\y$, the challenge $\ch$, and t
 
 \subsubsection{Verifying}
 
-The verification algorithm $\mathsf{Verify}$ takes as input an encoded public key $pk$, a message $M$, and a signature $\sigma$, and outputs either \textsf{accept} or \textsf{reject}. The public key is first decoded to recover the public seed $\seedA$ and the public vector $\pkb$, while the signature is decoded to recover the challenge seed $\seedC$, the first component $\z_1$ of the compressed response, and the auxiliary information $\hint$.
+The verification algorithm $\mathsf{Verify}$ takes as input an encoded public key $pk$, a message $M$, and a signature $\sigma$, and outputs either \textsf{accept} or \textsf{reject}. The public key is first decoded to recover the public seed $\seedA$ and the public vector $\pkb$, while the signature is decoded to recover the canonical fixed-weight challenge $\ch$, the first component $\z_1$ of the compressed response, and the auxiliary information $\hint$.
 
-Using $\seedA$, the public parameters are regenerated as needed. The verifier recomputes the message digest $\mu$, derives the challenge $\ch$ from $\seedC$, and reconstructs the low-bit part $\comY'_0$ of the commitment from $\z_1$ and $\ch$. It then reconstructs the relevant derived public matrix and uses the auxiliary information $\hint$ to recover the high-bit commitment information $\comY_h$ together with the reconstructed second response component $\z_2'$.
+Using $\seedA$, the public parameters are regenerated as needed. The verifier recomputes the message digest $\mu$ and reconstructs the low-bit part $\comY'_0$ of the commitment from $\z_1$ and $\ch$. It then reconstructs the relevant derived public matrix and uses the auxiliary information $\hint$ to recover the high-bit commitment information $\comY_h$ together with the reconstructed second response component $\z_2'$.
 
-Finally, the verifier recomputes the challenge seed from the recovered commitment information and accepts if and only if the recomputed challenge seed matches the one contained in the signature and the reconstructed response vector $(\z_1,\z_2')$ satisfies the verification bound $\Bv$. The signer applies this same reconstructed-response bound before outputting a signature, so the value checked during verification is already guaranteed to be short for honestly generated signatures. Similar to advanced Fiat-Shamir with aborts signatures (e.g., Dilithium, HAETAE), the hint is used only to assist the recovery of the commitment information required for re-deriving the challenge.
+Finally, the verifier recomputes the challenge seed from the recovered commitment information, expands it to $\ch'=\SampleC(\seedC')$, and accepts if and only if $\ch'=\ch$ and the reconstructed response vector $(\z_1,\z_2')$ satisfies the verification bound $\Bv$. The signer applies this same reconstructed-response bound before outputting a signature, so the value checked during verification is already guaranteed to be short for honestly generated signatures.
 
 \begin{algorithm}[H]
 \caption{Verify($pk, M, \sigma$)}
@@ -280,11 +280,8 @@ Finally, the verifier recomputes the challenge seed from the recovered commitmen
 \State $\mu \gets \Hash(tr \parallel M)$
 \Comment{compute the message digest}
 
-\State $(\seedC,\z_1,\hint) \gets \algcall{proc:sigdecode}{\sigDecode}(\sigma)$
+\State $(\ch,\z_1,\hint) \gets \algcall{proc:sigdecode}{\sigDecode}(\sigma)$
 \Comment{decode the signature}
-
-\State $\ch \gets \SampleC(\seedC)$
-    \Comment{sample the challenge}
     
 \State $(\agen,\hAgen) \gets \algcall{alg:expanda}{\ExpandA}(\seedA)$
 
@@ -299,8 +296,10 @@ Finally, the verifier recomputes the challenge seed from the recovered commitmen
 
 \State $\seedC' \gets \Hash( \comY_h \| \comY'_0 \| \mu )$
 \Comment{recompute the challenge seed}
+\State $\ch' \gets \SampleC(\seedC')$
+\Comment{recompute the canonical fixed-weight challenge}
 
-\If{$\seedC = \seedC'\ \mathsf{and}\ \NormTwo{(\z_1,\z_2')} \le \Bv  $}
+\If{$\ch = \ch'\ \mathsf{and}\ \NormTwo{(\z_1,\z_2')} \le \Bv  $}
     \State \Return \textsf{accept}
 \Else
     \State \Return \textsf{reject}
@@ -357,11 +356,7 @@ The function $\RoundB$ compresses the raw public-key component $\pkb_0$ by elimi
 \noindent The returned value coincides with $\pkb_0$ modulo $\alpha_b$, so the rounding error $\delta_{\pkb} = \pkb - \pkb_0$ is bounded in each coefficient by $\alpha_b/2$. This error is absorbed into the secret error vector $\e$ during key generation (Algorithm~\ref{alg:keygen-internal}, line~\ref{line:absorb-error}), which preserves the shifted public relation $\pkA \circ [1,\s,\e]^T = q\mathbf{j} \pmod{2q}$.
 
 \paragraph{Signature Encoding ($\sigEncode$ / $\sigDecode$):}\label{proc:sigencode}\label{proc:sigdecode}
-A signature comprises the challenge seed $\seedC$, the compressed response vector $\z_1$, and the verification hint $\hint$. Let $d_z$ and $d_h$ be the bit-lengths required to pack the coefficients of $\z_1$ and $\hint$, respectively.
-\[
-\sigEncode(\seedC, \z_1, \hint) := \seedC \parallel \mathsf{ByteEncode}_{d_z}(\z_1) \parallel \mathsf{ByteEncode}_{d_h}(\hint)
-\]
-If any coefficient of $\z_1$ or $\hint$ exceeds its allowed valid range during encoding, the function returns $\bot$, triggering a rejection in the signing algorithm. The $\sigDecode$ function reverses this concatenation to parse the signature components.
+A signature canonically encodes the triple $(\ch,\z_1,\hint)$. The response quotients and hint coefficients are entropy-coded with static rANS tables, the low $\lfloor\log_2\Ry\rfloor-1$ bits of every response coefficient are stored verbatim, and the fixed-weight challenge is encoded by its combinatorial rank. The normative byte layout, parameter tables, rejection conditions, and canonical-decoding checks are specified in Section~\ref{subsubsec:rans}. If any component lies outside its allowed support, $\sigEncode$ returns $\bot$, triggering a fresh signing iteration.
 \subsubsection{Pseudorandom Sampling}
 
 
@@ -945,61 +940,247 @@ $10$ & \texttt{0x0000001D} & \texttt{0x00000000} & \texttt{0x00000000} \\
 \subsubsection{Entropy Coding via Range Asymmetric Numeral Systems (rANS)}
 \label{subsubsec:rans}
 
-While the low-order bits of the response vector are distributed almost uniformly, the high-order bits $\mathsf{HighBits}(\z_1)$ and the verification hint $\hint$ follow highly concentrated, non-uniform distributions. To compress these components down to their Shannon entropy and minimize the final signature size, we employ the range Asymmetric Numeral Systems (rANS) coding technique. Unlike Huffman coding, rANS operates efficiently with finite-precision integer arithmetic and achieves near-optimal compression rates even when symbol probabilities are not powers of two.
+This subsection specifies the signature codec, rather than an abstract use of
+rANS.  The parameter set is determined by the public key, so all dimensions,
+alphabets, probability models, and byte lengths below are fixed before a
+signature is parsed.
 
-\paragraph{rANS Parameters and Functions:}
-Let $t > 0$ be the precision parameter (typically $t=8$ or $16$ for byte-aligned or half-word-aligned operations). Let $S \subseteq [0, 2^t - 1]$ be the alphabet of symbols to be encoded. We define a frequency function $g: [0, 2^t - 1] \to \mathbb{Z} \cap (0, 2^t]$ such that $\sum_{x \in S} g(x) \le 2^t$ and $g(x) = 0$ for all $x \notin S$.
+\paragraph{Source distributions.}
+The iterative sampler makes its output statistically close to the centered
+product Gaussian $D_{\mathbb Z,\Ry}^{1+\lenS+\lenE}$.  After applying
+$\CompressY$, the first part of the transmitted response is
+$\z_1=(z_0,\mathbf z_s)$.  Its coefficients have the rounded-Gaussian laws
+\begin{align}
+ \Pr[z_0=k]
+  &=\frac{1}{Z_{\Ry}}
+    \sum_{y:\,\lfloor y/\alpha_1\rceil=k}
+       \exp\!\left(-\frac{y^2}{2\Ry^2}\right), \\
+ \Pr[z_{s,i}=k]
+  &=\frac{1}{Z_{\Ry}}
+    \sum_{y:\,\lfloor y/\alpha_s\rceil=k}
+       \exp\!\left(-\frac{y^2}{2\Ry^2}\right).
+\end{align}
+Thus their effective standard deviations are approximately
+$\Ry/\alpha_1$ and $\Ry/\alpha_s$, respectively.  The omitted block
+$\z_2$ similarly has effective deviation $\Ry/\alpha_e$.
 
-Based on the frequency $g(s)$, we define the Cumulative Distribution Function ($\mathsf{CDF}$) and the symbol mapping function:
-\begin{itemize}
-    \item $\mathsf{CDF}(s) = \sum_{y=0}^{s-1} g(y)$ for $s \in S$.
-    \item $\mathsf{symbol}(y)$ outputs the unique symbol $s \in S$ that satisfies $\mathsf{CDF}(s) \le y < \mathsf{CDF}(s + 1)$.
-\end{itemize}
-
-The core state transition function $C: \mathbb{Z} \times S \to \mathbb{Z}$ for encoding a symbol $s$ into the current state $x$ is defined as:
+For one coefficient, let
 \[
-C(x, s) = \left\lfloor \frac{x}{g(s)} \right\rfloor \cdot 2^t + (x \bmod^+ g(s)) + \mathsf{CDF}(s)
+ H=\frac{2(q-1)}{\alpha_h},\qquad
+ h=\left\lfloor\frac{w}{\alpha_h}\right\rceil-
+   \left\lfloor\frac{w-2z_2}{\alpha_h}\right\rceil\pmod H.
 \]
-where $\bmod^+$ denotes the non-negative remainder.
+The codec always represents $h$ by its canonical integer in $[0,H)$.  To
+construct the static coding model, the phase of $w$ modulo $\alpha_h$ is
+modeled as uniform.  Conditional on $z_2$, put
+$d=2z_2$, $a=\lfloor d/\alpha_h\rfloor$, and
+$\rho=d-a\alpha_h\in[0,\alpha_h)$.  Then
+\begin{align}
+ \Pr[h=a\bmod H\mid z_2]&=1-\rho/\alpha_h,\\
+ \Pr[h=(a+1)\bmod H\mid z_2]&=\rho/\alpha_h.
+\end{align}
+Combining this conditional law with the rounded Gaussian of $z_2$ gives the
+hint model below.  A model mismatch can affect only the compressed length; it
+does not affect decoding correctness or security.
 
-\paragraph{Encoding and Decoding Algorithms:}
-The rANS encoder processes a sequence of symbols and updates a single natural number state. The decoder extracts the symbols in reverse order. In our scheme, the $\mathsf{Encode}$ and $\mathsf{Decode}$ subroutines used to compress the signature are defined as follows:
+Finally, $\ch$ is uniform over
+\[
+ \mathcal C_{n,\tau}=\{c\in\{0,1\}^n:\operatorname{wt}(c)=\tau\},
+ \qquad \Pr[\ch=c]=\binom n\tau^{-1}.
+\]
+If its nonzero positions are
+$0\le i_1<\cdots<i_\tau<n$, we encode it by the combinatorial-number-system
+rank
+\[
+ \operatorname{rank}(\ch)=\sum_{j=1}^{\tau}\binom{i_j}{j}
+ \in[0,\binom n\tau).
+\]
+This is a bijection and therefore avoids the multiple-seed representation of
+the same challenge.
 
-\begin{algorithm}[H]
-\caption{$\mathsf{Encode}(s_1, \dots, s_m \in S)$}
-\label{alg:rans_encode}
-\begin{algorithmic}[1]
-\State \textbf{Input:} A sequence of symbols $(s_1, \dots, s_m)$
-\State \textbf{Output:} Encoded state $x_m \in \mathbb{Z}$
+\paragraph{Response splitting and compression order.}
+Only the low
+\[
+ b=\lfloor\log_2\Ry\rfloor-1=8
+\]
+bits of each coefficient of $\z_1$ are stored verbatim.  With $B=2^b=256$,
+each signed coefficient has the unique Euclidean decomposition
+\[
+ z_i=BQ_i+R_i,\qquad Q_i=\lfloor z_i/B\rfloor,\qquad
+ R_i=z_i\bmod^+B\in[0,B).
+\]
+No additional rounding is performed here.  Coefficients are flattened in
+polynomial-major, then coefficient-major order.  The logical rANS symbol
+sequence is
+\[
+ (Q_0[0],\ldots,Q_0[n-1],
+   Q_s[0],\ldots,Q_s[\lenS n-1],
+   h[0],\ldots,h[\lenE n-1]).
+\]
+The rANS encoder pushes this sequence in reverse order, so that the decoder
+recovers it in the displayed order.  The signature packet is
+\[
+ \sigma=\mathit{com}\parallel\mathit{uncom},
+ \quad
+ \mathit{uncom}=R_0\parallel\cdots\parallel R_{N_z-1}
+     \parallel\operatorname{RankBytes}(\ch),
+\]
+where every $R_i$ occupies one byte and the challenge rank occupies its fixed
+mode-dependent number of bytes.  The variable-length part $\mathit{com}$
+contains the final rANS state followed by the renormalization bytes.
 
-\State $x_0 \gets 0$
-\For{$i = 0$ to $m - 1$}
-    \State $x_{i+1} \gets C(x_i, s_{i+1})$
-\EndFor
+\paragraph{Concrete rANS construction.}
+We use byte renormalization and
+\[
+ t=12,\qquad M=2^t=4096,\qquad L=\mathsf{RANS\_L}=2^{23}.
+\]
+For each model, ideal probabilities $p_s$ are evaluated over the
+$12$-standard-deviation support.  We first set
+$f_s=\max(1,\lfloor Mp_s\rfloor)$ and then add to, or subtract from, the
+symbols with largest quantization residual until $\sum_s f_s=M$.  The
+cumulative value is $F_s=\sum_{u<s}f_u$.  The response encoder rejects and
+restarts if a quotient is outside the listed support; the omitted Gaussian
+mass is below $2^{-100}$ per coefficient.
 
-\State \Return $x_m$
-\end{algorithmic}
-\end{algorithm}
+For a symbol $s$, define
+\[
+ x_{\max}(s)=((L\mathbin{\mathtt{>>}}t)\mathbin{\mathtt{<<}}8)f_s
+             =2^{19}f_s.
+\]
+Starting from $x=L$, the encoder visits symbols in reverse order, emits
+$x\bmod 256$ while $x\ge x_{\max}(s)$ and replaces $x$ by
+$\lfloor x/256\rfloor$, then applies
+\[
+ C(x,s)=\left\lfloor\frac{x}{f_s}\right\rfloor M
+       +(x\bmod f_s)+F_s.
+\]
+The emitted bytes form a stack.  The canonical compressed part is the
+four-byte little-endian final state followed by that stack in reverse emission
+order.  Decoding uses $u=x\bmod M$, selects the unique $s$ with
+$F_s\le u<F_s+f_s$, and applies
+\[
+ D(x,s)=f_s\left\lfloor\frac{x}{M}\right\rfloor+u-F_s,
+\]
+reading one byte and setting $x\leftarrow256x+\textsf{byte}$ while $x<L$.
 
-\begin{algorithm}[H]
-\caption{$\mathsf{Decode}(x \in \mathbb{Z}, m \in \mathbb{N})$}
-\label{alg:rans_decode}
-\begin{algorithmic}[1]
-\State \textbf{Input:} Encoded state $x$, number of expected symbols $m$
-\State \textbf{Output:} A sequence of symbols $(s_1, \dots, s_m)$
+\paragraph{Constants derived from Table~\ref{tab:suf-parameters}.}
+The resulting dimensions, distributions, and coding ranges are as follows.
+Here $N_z=(\lenS+1)n$ and $N_h=\lenE n$.
+\begin{center}
+\noindent\textbf{Derived constants for the signature rANS codec.}\par\smallskip
+\small
+\begin{tabular}{lccc}
+\toprule
+ & SUF-128 & SUF-256 & SUF-512 \\
+\midrule
+$\Ry/\alpha_1$ & $9.1667$ & $6.1111$ & $5.7292$ \\
+$\Ry/\alpha_s$ & $82.5$ & $165$ & $275$ \\
+$\Ry/\alpha_e$ & $165$ & $165$ & $275$ \\
+$H=2(q-1)/\alpha_h$ & $30$ & $120$ & $58$ \\
+$N_z$ & $1024$ & $2048$ & $4096$ \\
+$N_h$ & $768$ & $1024$ & $2048$ \\
+$Q_0$ support & $[-1,0]$ & $[-1,0]$ & $[-1,0]$ \\
+$Q_s$ support & $[-4,3]$ & $[-8,7]$ & $[-13,12]$ \\
+$\lceil\log_2\binom n\tau\rceil$ & $161$ & $257$ & $512$ \\
+challenge-rank bytes & $21$ & $33$ & $64$ \\
+\bottomrule
+\end{tabular}
+\end{center}
 
-\State $y_m \gets x$
-\For{$i = m$ down to $1$}
-    \State $s_i \gets \mathsf{symbol}(y_i \bmod^+ 2^t)$
-    \State $y_{i-1} \gets \lfloor y_i / 2^t \rfloor \cdot g(s_i) + (y_i \bmod^+ 2^t) - \mathsf{CDF}(s_i)$
-\EndFor
+Numerically, $\log_2\binom{256}{42}=160.9531$,
+$\log_2\binom{512}{58}=256.8140$, and
+$\log_2\binom{1024}{114}=511.3447$, which gives the $161$-, $257$-, and
+$512$-bit rank fields reported above.
 
-\State \Return $(s_1, \dots, s_m)$
-\end{algorithmic}
-\end{algorithm}
+The normalized tables below list each symbol together with its
+$(f_s,F_s)$ pair.  Signed response symbols are implemented by adding the
+lower endpoint of the corresponding support when indexing the array.
+\begin{center}
+\noindent\textbf{rANS table for the first response block $Q_0$.}\par\smallskip
+\begin{tabular}{lcc}
+\toprule
+Mode & $-1:(f,F)$ & $0:(f,F)$ \\
+\midrule
+SUF-128 & $(1958,0)$ & $(2138,1958)$ \\
+SUF-256 & $(1914,0)$ & $(2182,1914)$ \\
+SUF-512 & $(1905,0)$ & $(2191,1905)$ \\
+\bottomrule
+\end{tabular}
+\end{center}
 
-\paragraph{Usage in the Signature Scheme:}
-During signature generation, after the high bits of the response and the hint are computed, their coefficients are mapped to the non-negative alphabet $S$ and compressed using the $\algcall{alg:rans_encode}{\mathsf{Encode}}$ algorithm. The final signature incorporates the byte-encoded representation of the final state $x_m$. During verification, the verifier parses this state and uses $\algcall{alg:rans_decode}{\mathsf{Decode}}$ to exactly recover the high bits and the hint, which are then used to reconstruct the commitment.
+\begin{center}
+\noindent\textbf{rANS tables for the $\lenS$ response blocks $Q_s$.}\par
+Each row gives aligned symbol, frequency, and cumulative arrays.\par\smallskip
+\scriptsize
+\begin{tabularx}{\textwidth}{lX}
+\toprule
+Mode & Static table \\
+\midrule
+SUF-128 &
+$s=(-4,-3,-2,-1,0,1,2,3)$;\newline
+$f=(1,1,3,2032,2054,3,1,1)$;\newline
+$F=(0,1,2,5,2037,4091,4094,4095)$.\\[2pt]
+SUF-256 &
+$s=(-8,-7,-6,-5,-4,-3,-2,-1,0,1,2,3,4,5,6,7)$;\newline
+$f=(1,1,1,1,1,2,240,1796,1803,243,2,1,1,1,1,1)$;\newline
+$F=(0,1,2,3,4,5,7,247,2043,3846,4089,4091,4092,4093,4094,4095)$.\\[2pt]
+SUF-512 &
+$s=(-13,-12,-11,-10,-9,-8,-7,-6,-5,-4,-3,-2,-1,0,1,2,3,4,5,6,7,8,9,10,11,12)$;\newline
+$f=(1,1,1,1,1,1,1,1,1,8,115,589,1324,1326,592,116,8,1,1,1,1,1,1,1,1,1)$;\newline
+$F=(0,1,2,3,4,5,6,7,8,9,17,132,721,$\newline
+\hspace*{1em}$2045,3371,3963,4079,4087,4088,4089,4090,4091,4092,4093,4094,4095)$.\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+For the hint tables, all canonical symbols in $[0,H)$ have nonzero frequency.
+The interior range notation below means that each listed symbol has frequency
+one and the stated affine cumulative value.
+\begin{center}
+\noindent\textbf{rANS tables for canonical hint coefficients.}\par\smallskip
+\small
+\begin{tabularx}{\textwidth}{llXl}
+\toprule
+Mode & $0:(f,F)$ & Interior symbols & $(H-1):(f,F)$ \\
+\midrule
+SUF-128 & $(3035,0)$ & $k=1:(517,3035)$; $2\le k\le28:(1,3550+k)$ & $29:(517,3579)$ \\
+SUF-256 & $(3005,0)$ & $k=1:(487,3005)$; $2\le k\le118:(1,3490+k)$ & $119:(487,3609)$ \\
+SUF-512 & $(3200,0)$ & $k=1:(420,3200)$; $2\le k\le56:(1,3618+k)$ & $57:(421,3675)$ \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\paragraph{Canonical decoding and strong unforgeability.}
+The decoder rejects before verification unless every one of the following
+conditions holds.
+\begin{enumerate}
+ \item The packet has exactly one split $\mathit{com}\parallel\mathit{uncom}$
+       with the fixed $N_z+\lceil\lceil\log_2\binom n\tau\rceil/8\rceil$
+       byte uncompressed suffix; all bytes and all symbols are consumed.
+ \item Every response quotient is in its mode- and block-specific support,
+       every residue is in $[0,256)$, and reconstruction uses
+       $z_i=256Q_i+R_i$ without modular reduction.
+ \item Each decoded hint coefficient \emph{must already be} in
+       $[0,2(q-1)/\alpha_h)$; reducing an out-of-range integer modulo $H$ is
+       forbidden.
+ \item The challenge rank is less than $\binom n\tau$, all unused high bits
+       of its final byte are zero, and unranking gives a binary vector of
+       weight exactly $\tau$.
+ \item After the prescribed number of symbols, no compressed byte remains,
+       the state is exactly $L$, and re-encoding the recovered
+       $(\z_1,\hint,\ch)$ reproduces the input byte-for-byte.
+\end{enumerate}
+These checks define the accepted-packet set $\mathcal A$.  Deterministic rANS
+transitions, the fixed symbol order, Euclidean response splitting, and the
+bijective challenge rank give
+\[
+ \sigDecode(\sigEncode(\ch,\z_1,\hint))=(\ch,\z_1,\hint).
+\]
+The terminal-state, full-consumption, padding, range, and byte-for-byte
+re-encoding checks also make $\sigDecode$ injective on $\mathcal A$.
+Consequently two distinct accepted byte strings cannot represent the same
+triple.  This canonical representation rules out signature aliases, which is
+the encoding property needed by the strong-unforgeability argument.
 
 \subsection{Correctness}
 % 签名算法包含验证算法——明一凡
@@ -1027,7 +1208,7 @@ Before stating correctness, we note that correctness of our scheme is not immedi
 % \end{lemma}
 
 \begin{proof}
-Let $\sigma=(\seedC,\z_1,\hint)$ be a signature output by $\mathsf{Sign}$ on message $M$, and let
+Let $\sigma=(\ch,\z_1,\hint)$ be a signature output by $\mathsf{Sign}$ on message $M$, and let
 \(
 (\z_1,\z_2)\gets \z
 \)
@@ -1035,14 +1216,14 @@ be the decomposition of the response vector computed during signing.
 
 During signing, the signer computes the commitment $\comY$, derives the challenge seed
 \[
-\seedC=\Hash(\comY_h\|\comY_0\|\mu\|\seedA),
-\qquad \mu=\Hash(M),
+\seedC=\Hash(\comY_h\|\comY_0\|\mu),
+\qquad \mu=\Hash(tr\|M),
 \]
 and samples the challenge $\ch=\SampleC(\seedC)$. The hint $\hint$ is generated from $\z_2$ and $\comY$ so that the verifier can recover the same high-order commitment information. By the previous lemma, the verifier reconstructs the same high-order and low-order commitment information, and therefore recomputes the same challenge seed:
 \(
 \seedC'=\seedC.
 \)
-Hence the challenge check in verification always succeeds.
+Consequently $\ch'=\SampleC(\seedC')=\SampleC(\seedC)=\ch$, so the canonical challenge check in verification succeeds.
 
 It remains to prove that the reconstructed response satisfies the verification bound. During signing, after computing $\hint$, the signer computes $\z_2'$ from the modified commitment, the recovered high-order commitment, and the low-order commitment, and outputs a signature only if
 \[
@@ -1108,6 +1289,7 @@ Algo-Level5 & 512-bit & 256-bit & ... & ... \\
 \begin{table}[htbp]
 \centering
 \caption{Parametrizations with SUF and small rejection probability}
+\label{tab:suf-parameters}
 \begin{tabular}{lcccc}
 \hline
 Security & 128 & 256 & 512 & Description \\
