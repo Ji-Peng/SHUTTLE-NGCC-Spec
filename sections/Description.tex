@@ -379,7 +379,7 @@ Next, the response vector $\z$ is computed from $\y$, the challenge $\ch$, and t
 
 \State $\kappa \gets 0$
 \While{\textbf{true}}
-    \State $\seedY \gets \ExpandSeeds(\masterSeed \| rnd \| \mu \| \algcall{proc:integertobytes}{\IntegerToBytes}(\kappa,2), \seedBytes)$
+    \State $\seedY \gets \ExpandSigningSeeds(\masterSeed \| rnd \| \mu \| \algcall{proc:integertobytes}{\IntegerToBytes}(\kappa,2), \seedBytes)$
     \State $\kappa \gets \kappa + 1$
 
     \State $\y \gets \algcall{alg:sampley}{\SampleY}(\seedY)$
