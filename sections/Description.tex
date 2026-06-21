@@ -46,14 +46,11 @@ We work over the polynomial ring $R_q = \mathbb{Z}_q[X]/(X^n + 1)$, where $n$ is
 
 In our algorithms, we frequently concatenate or split vectors of polynomials. Let $\mathbf{v} \in R_q^m$. When we write $(\mathbf{v}_1, \mathbf{v}_2) \gets \mathbf{v}$, where $\mathbf{v}_1$ has dimension $m_1$ and $\mathbf{v}_2$ has dimension $m_2$ (with $m_1 + m_2 = m$), it means $\mathbf{v}_1$ consists of the first $m_1$ polynomials of $\mathbf{v}$, and $\mathbf{v}_2$ consists of the remaining $m_2$ polynomials.
 
-\subsubsection{Modular Arithmetic and Bit Decomposition}
+\subsubsection{Modular Arithmetic}
 To support our compression techniques, we define operations to extract the high-order and low-order bits of elements in $\mathbb{Z}_q$. Let $\alpha_h$ be a chosen compression parameter that divides $2(q-1)$. 
 
-For any element $x \in \mathbb{Z}_q$, its central remainder $x \bmodpm \alpha$ is the unique integer $r_0 \equiv x \pmod{\alpha}$ lying in $[-\alpha/2, \alpha/2)$ when $\alpha$ is even, or in $[-(\alpha+1)/2, (\alpha-1)/2)$ when $\alpha$ is odd. We define the base decomposition functions as follows:
-\begin{itemize}
-    \item \textbf{Low-order part ($\mathsf{LowBits}$):} $x_0 = \mathsf{LowBits}(x, \alpha_h) := x \bmodpm \alpha_h$. In our algebraic structure, the least significant bit is denoted as $\LSB(x)$.
-    \item \textbf{High-order part ($\mathsf{HighBits}$):} $x_h = \mathsf{HighBits}(x, \alpha_h) := (x - x_0)/\alpha_h \pmod q$. In pseudo-code, this is denoted by the rounding operation $\left\lfloor x / \alpha_h \right\rceil$.
-\end{itemize}
+For any element $x \in \mathbb{Z}_q$, its central remainder $x \bmodpm \alpha$ is the unique integer $r_0 \equiv x \pmod{\alpha}$ lying in $[-\alpha/2, \alpha/2)$ when $\alpha$ is even, or in $[-(\alpha+1)/2, (\alpha-1)/2)$ when $\alpha$ is odd.In our algebraic structure, the least significant bit is denoted as $\LSB(x)$.
+
 For polynomials and vectors, these functions are applied coefficient-wise.
 
 \subsubsection{Number Theoretic Transform (NTT)}
@@ -607,7 +604,6 @@ domain-separated $\XOF$ stream with tag $\texttt{0x01}$:
     \ExpandSigningSeeds(S,\ell)
     :=
     \XOF(\texttt{0x01} \parallel S, \ell).
-\end{aligned}
 \]
 During $\mathsf{Sign}$ (Algorithm~\ref{alg:sign-internal}), the ephemeral 
 masking seed $\seedY$ is generated at each iteration by computing:
