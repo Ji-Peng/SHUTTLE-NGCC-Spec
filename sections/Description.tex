@@ -122,15 +122,112 @@ The public-key component is the rounded value
 \]
 and the rounding error $\delta_{\pkb}=\pkb-\pkb_0$ is absorbed into the error vector by replacing $\e$ with $\e+\delta_{\pkb}$. Accordingly, the public key consists of an encoding of $(\seedA,\pkb)$, while the secret key consists of an encoding of the secret material needed for signing, including the adjusted secret vectors and the auxiliary seed $\masterSeed$.
 
-For verification purposes, the public quantities $(\agen,\Agen,\pkb)$ define the derived matrix
+For verification purposes, the public quantities $(\agen,\Agen,\pkb)$ define the
+derived matrix
 \[
-\pkA = [\,2(\agen-\pkb)+q\mathbf{j} \mid 2\Agen \mid 2\mathbf{I}_{\lenE}\,],
+    \pkA
+    =
+    [\,2(\agen-\pkb)+q\mathbf{j}
+    \mid
+    2\Agen
+    \mid
+    2\mathbf{I}_{\lenE}\,].
 \]
-so that, after absorbing the rounding error, the secret vector $[1,\s,\e]^T$ satisfies the shifted public relation
+We now explain why the corresponding secret vector satisfies the shifted public
+relation. Before public-key rounding, the uncompressed public vector is
 \[
-\pkA \circ [1,\s,\e]^T = q\mathbf{j} \pmod{2q}.
+    \pkb_0
+    =
+    \agen+\Agen\circ\s+\e_{0}
+    \pmod q,
 \]
-As is standard practice, generating the public parameters from a seed rather than storing them explicitly significantly reduces the public-key size. Moreover, separating the expanded seeds ensures strict domain separation between public-parameter generation, secret sampling, and signing-time randomness derivation.
+where $\e_0$ denotes the initially sampled error vector. The rounded public-key
+component is
+\[
+    \pkb=\mathsf{RoundB}(\pkb_0,\alpha_b),
+\]
+and the rounding error is defined as
+\[
+    \delta_{\pkb}=\pkb-\pkb_0.
+\]
+In KeyGen, this rounding error is absorbed into the secret error by setting
+\[
+    \e=\e_0+\delta_{\pkb}.
+\]
+Therefore,
+\[
+\begin{aligned}
+    \agen+\Agen\circ\s+\e
+    &=
+    \agen+\Agen\circ\s+\e_0+\delta_{\pkb}  \\
+    &=
+    \pkb_0+\delta_{\pkb}                  \\
+    &=
+    \pkb
+    \pmod q .
+\end{aligned}
+\]
+Equivalently, there exists an integer vector $\mathbf{z}$ such that
+\[
+    \agen+\Agen\circ\s+\e-\pkb
+    =
+    q\mathbf{z}.
+\]
+Multiplying both sides by $2$ gives
+\[
+    2(\agen-\pkb)+2\Agen\circ\s+2\e
+    =
+    2q\mathbf{z}
+    \equiv
+    \mathbf{0}
+    \pmod{2q}.
+\]
+Now, by the definition of $\pkA$, we have
+\[
+\begin{aligned}
+    \pkA\circ[1,\s,\e]^T
+    &=
+    \bigl(2(\agen-\pkb)+q\mathbf{j}\bigr)\cdot 1
+    +
+    2\Agen\circ\s
+    +
+    2\mathbf{I}_{\lenE}\circ\e       \\
+    &=
+    q\mathbf{j}
+    +
+    2(\agen-\pkb)
+    +
+    2\Agen\circ\s
+    +
+    2\e                              \\
+    &=
+    q\mathbf{j}
+    +
+    2(\agen+\Agen\circ\s+\e-\pkb)    \\
+    &\equiv
+    q\mathbf{j}
+    \pmod{2q}.
+\end{aligned}
+\]
+Hence, after absorbing the rounding error into the secret error vector, the
+secret vector $[1,\s,\e]^T$ satisfies
+\[
+    \pkA\circ[1,\s,\e]^T
+    =
+    q\mathbf{j}
+    \pmod{2q}.
+\]
+
+
+% For verification purposes, the public quantities $(\agen,\Agen,\pkb)$ define the derived matrix
+% \[
+% \pkA = [\,2(\agen-\pkb)+q\mathbf{j} \mid 2\Agen \mid 2\mathbf{I}_{\lenE}\,],
+% \]
+% so that, after absorbing the rounding error, the secret vector $[1,\s,\e]^T$ satisfies the shifted public relation
+% \[
+% \pkA \circ [1,\s,\e]^T = q\mathbf{j} \pmod{2q}.
+% \]
+% As is standard practice, generating the public parameters from a seed rather than storing them explicitly significantly reduces the public-key size. Moreover, separating the expanded seeds ensures strict domain separation between public-parameter generation, secret sampling, and signing-time randomness derivation.
 
 \newcommand{\RoundB}{\mathsf{RoundB}}
 
