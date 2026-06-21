@@ -398,7 +398,7 @@ Next, the response vector $\z$ is computed from $\y$, the challenge $\ch$, and t
     \State $\ch \gets \SampleC(\seedC)$
     \Comment{sample the challenge with $\tau$ entries set to $+1$ and the rest to $0$}
 
-    \State $\widetilde{\z} \gets  \algcall{alg:RejectSample}{\IRS}(\ch,\y, \StretchS(\sk))$
+    \State $\widetilde{\z} \gets  \algcall{alg:RejectSample}{\IRS}(\ch,\y, \algcall{alg:stretch-s}{\StretchS}(\sk))$
     \Comment{compute the response vector}
     \State $\z \gets \algcall{alg:RejectSample}{\CompressY}( \widetilde{\z}) $
     
