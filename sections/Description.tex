@@ -161,7 +161,7 @@ and after replacing $\e$ by $\e+\delta_{\pkb}$, we obtain
 \begin{aligned}
     \agen+\Agen\cdot\s+\e'
     &=
-    \pkb_0+\delta_{\pkb} \\
+    \pkb_0+\delta_{\pkb} 
     &=
     \pkb
     \pmod q .
@@ -172,75 +172,68 @@ the secret key consists of an encoding of the secret material needed for
 signing, including the adjusted secret vectors and the auxiliary seed
 $\masterSeed$.
 
-For verification purposes, the public quantities $(\agen,\Agen,\pkb)$ define
+For verification purposes, the public quantities $(\agen, \Agen, \pkb)$ define
 the derived matrix
 \[
-    \pkA
-    =
-    [\,2(\agen-\pkb)+q\mathbf{j}
-    \mid
-    2\Agen
-    \mid
-    2\mathbf{I}_{\lenE}\,].
+\pkA
+=
+[\, 2(\agen - \pkb)+q \mathbf{j}
+\mid
+2 \Agen
+\mid
+2 \mathbf{I}_{\lenE} \, ] .
 \]
 We now derive the shifted public relation. Since, after absorbing the rounding
 error, we have
 \[
-    \pkb
-    =
-    \agen+\Agen\cdot\s+\e'
-    \pmod q,
+\pkb
+=
+\agen + \Agen \cdot \s + \e'
+\pmod q,
 \]
 there exists an integer vector $\mathbf{z}$ such that
 \[
-    \agen+\Agen\cdot\s+\e-\pkb
-    =
-    q\mathbf{z}.
+\agen + \Agen \cdot \s + \e' - \pkb
+=
+q \mathbf{z}.
 \]
 Multiplying by $2$ gives
 \[
-    2(\agen+\Agen\cdot\s+\e'-\pkb)
-    =
-    2q\mathbf{z}
-    \equiv
-    \mathbf{0}
-    \pmod{2q}.
+2(\agen + \Agen \cdot \s + \e' - \pkb)
+=
+2q \mathbf{z}
+\equiv
+\mathbf{0}
+\pmod {2q}.
 \]
 By the definition of $\pkA$, we have
 \[
 \begin{aligned}
-    \pkA\cdot[1,\s,\e]^T
-    &=
-    \bigl(2(\agen-\pkb)+q\mathbf{j}\bigr)\cdot 1
-    +
-    2\Agen\cdot\s
-    +
-    2\mathbf{I}_{\lenE}\cdot\e        \\
-    &=
-    q\mathbf{j}
-    +
-    2(\agen-\pkb)
-    +
-    2\Agen\cdot\s
-    +
-    2\e                               \\
-    &=
-    q\mathbf{j}
-    +
-    2(\agen+\Agen\cdot\s+\e-\pkb)     \\
-    &\equiv
-    q\mathbf{j}
-    \pmod{2q}.
+\pkA \cdot [1, \s, \e']^T
+& =
+\bigl(2(\agen - \pkb)+q \mathbf{j}\bigr) \cdot 1
++
+2 \Agen \cdot \s
++
+2 \mathbf{I}_{\lenE} \cdot \e' \\
+& =
+q \mathbf{j}
++
+2(\agen - \pkb)
++
+2 \Agen \cdot \s
++
+2 \e' \\
+& =
+q \mathbf{j}
++
+2(\agen + \Agen \cdot \s + \e' - \pkb) \\
+& \equiv
+q \mathbf{j}
+\pmod {2q}.
 \end{aligned}
 \]
-Hence the adjusted secret vector $[1,\s,\e]^T$ satisfies the shifted public
-relation
-\[
-    \pkA\cdot[1,\s,\e]^T
-    =
-    q\mathbf{j}
-    \pmod{2q}.
-\]
+
 
 
 After absorbing the rounding error, KeyGen performs a norm-window check on the
@@ -248,7 +241,7 @@ stretched secret vector:
 \[
     \Bk'
     \le
-    \NormTwo{\algcall{alg:stretch-s}{\StretchS}(1,\s,\e)}
+    \NormTwo{\algcall{alg:stretch-s}{\StretchS}(1,\s,\e')}
     \le
     \Bk .
 \]
@@ -336,16 +329,16 @@ concrete distributional-error proof.
 \State $\delta_{\pkb} \gets \pkb - \pkb_0$
 \Comment{lift the rounding error to its centered representative}
 
-\State\label{line:absorb-error} $\e \gets \e + \delta_{\pkb}$
+\State\label{line:absorb-error} $\e' \gets \e + \delta_{\pkb}$
 \Comment{absorb the rounding error into the secret error}
 
-\If{$\NormTwo{\algcall{alg:stretch-s}{\StretchS}(1,\s,\e)} > \Bk$ \text{or} $ \NormTwo{\algcall{alg:stretch-s}{\StretchS}(1,\s,\e)} < \Bk'$}
+\If{$\NormTwo{\algcall{alg:stretch-s}{\StretchS}(1,\s,\e')} > \Bk$ \text{or} $ \NormTwo{\algcall{alg:stretch-s}{\StretchS}(1,\s,\e')} < \Bk'$}
     \State $\mathbf{goto}\ $\ref{key reject}
 \EndIf
 
 \State $tr \gets \Hash(\algcall{proc:pkencode}{\pkEncode}(\seedA, \pkb))$
 \State $pk \gets \algcall{proc:pkencode}{\pkEncode}(\seedA,\pkb)$
-\State $sk \gets \algcall{proc:skencode}{\skEncode}(\seedA,\pkb,\masterSeed,tr,\s,\e)$
+\State $sk \gets \algcall{proc:skencode}{\skEncode}(\seedA,\pkb,\masterSeed,tr,\s,\e')$
 
 \State \Return $(pk,sk)$
 \end{algorithmic}
@@ -368,9 +361,9 @@ Next, the response vector $\z$ is computed from $\y$, the challenge $\ch$, and t
 \State \textbf{Input:} Encoded secret key $sk$, message $M$, optional randomness $rnd$
 \State \textbf{Output:} Signature $\sigma$
 
-\State $(\seedA,\pkb,\masterSeed,tr,\s,\e) \gets \algcall{proc:skdecode}{\skDecode}(sk)$
+\State $(\seedA,\pkb,\masterSeed,tr,\s,\e') \gets \algcall{proc:skdecode}{\skDecode}(sk)$
 \Comment{decode the secret key}
-\State $\sk \gets [1,\s,\e]^T$
+\State $\sk \gets [1,\s,\e']^T$
 \Comment{form the complete secret vector used in rejection sampling}
 
 \State $(\agen,\hAgen) \gets \algcall{alg:expanda}{\ExpandA}(\seedA)$
@@ -993,6 +986,24 @@ comparisons in the secret-dependent loop. The parameter $N$ controls the
 truncation length of the alternating sum, and is chosen so that the resulting
 statistical error is within the overall distributional error budget.
 
+A naive evaluation of the interval bounds would recompute the squared norms
+$\NormTwo{y+mv}^2$ for every shift $m$ inside the loop. We avoid this by
+expanding
+\[
+    \NormTwo{y}^2-\NormTwo{y+mv}^2 \;=\; -2m\,\langle y,v\rangle - m^2\NormTwo{v}^2 ,
+\]
+so that each bound is a closed-form expression in the single inner product
+$t=\langle y,v\rangle$ and the squared shift norm $V=\NormTwo{v}^2$. Thus one
+call to $\R(y,v,V)$ requires only one evaluation of $\langle y,v\rangle$,
+and the whole loop reduces to additions and multiplications by the small
+integers $m=0,1,\dots$. Moreover, every shift has the form $v=\sk\cdot\poly$
+for a monomial $\poly=\pm X^{j}$, and multiplication by such a monomial is an
+isometry of $R=\mathbb{Z}[X]/(X^n+1)$; hence $\NormTwo{v}^2=\NormTwo{\sk\cdot\poly}^2=\NormTwo{\sk}^2=\langle\sk,\sk\rangle$ is the same
+for all monomials of $\ch$. Consequently, a single invocation of
+$\RejectSample$ computes $\langle\sk,\sk\rangle$ exactly once and one inner
+product $\langle y,v\rangle$ per monomial, i.e. $\tau$ inner products in total,
+eliminating all per-iteration norm evaluations.
+
 Before performing the interval test, the sign of $v$ is normalized so that
 $\langle y,v\rangle>0$. This ensures that the Gaussian ratios along the
 sequence $y,y+v,y+2v,\ldots$ have decreasing magnitudes, making the alternating
@@ -1002,21 +1013,25 @@ non-zero monomial of $\ch$ yields the final response $z$ used in the signature.
 
 
 \begin{algorithm}[H]
-\caption{\(\R(y,v)\)}
+\caption{\(\R(y,v,V)\)}
 \label{alg:Ryv}
 \begin{algorithmic}[1]
-\Require Input vector \(y\), shift vector \(v\)
+\Require Input vector \(y\), shift vector \(v\), squared shift norm \(V=\NormTwo{v}^2\)
 \Ensure One of \(y-v\), \(y+v\)
 
 \State $u \gets 2\cdot r^2  \log \mathcal{U}(0,1] $
 \State $\flag \gets -1$
 
-\If{$\langle y,v \rangle \leq 0$}
+\State $t \gets \langle y,v \rangle$
+\Comment{single inner product per transition}
+\If{$t \leq 0$}
 \State $ v \gets -v$
+\State $ t \gets -t$
+\Comment{normalize the sign so that $\langle y,v\rangle>0$}
 \EndIf
 
 \For{$i = 0\ \text{to}\ \lceil \frac{N}{2}\rceil$}
-\If{$ \NormTwo{y}^2 - \NormTwo{y + (2 i + 1) v}^2 < u \leq \NormTwo{y}^2- \NormTwo{y + 2iv}^2$ }
+\If{$ -2(2i+1)\,t - (2i+1)^2 V \;<\; u \;\leq\; -4i\,t - 4i^2 V$ }
 \State $\flag \gets 1$
 \EndIf
 \EndFor
@@ -1034,10 +1049,12 @@ non-zero monomial of $\ch$ yields the final response $z$ used in the signature.
 
 \State \(z_0 \gets y\)
 \State \(k \gets 0\)
+\State \(V \gets \langle \sk,\sk \rangle\)
+\Comment{computed once; $\NormTwo{\sk\cdot\poly}^2=\NormTwo{\sk}^2$ for every monomial $\poly$}
 
 \For{each monomial \(\poly\) in \(\ch\)}
     \State \(k \gets k + 1\)
-    \State \(z_k \gets \algcall{alg:Ryv}{\R}(z_{k-1}, s \cdot \poly)\)
+    \State \(z_k \gets \algcall{alg:Ryv}{\R}(z_{k-1}, \sk \cdot \poly, V)\)
 \EndFor
 
 \State \Return \(z_k\)
