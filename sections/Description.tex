@@ -49,7 +49,7 @@ In our algorithms, we frequently concatenate or split vectors of polynomials. Le
 \subsubsection{Modular Arithmetic and Bit Decomposition}
 To support our compression techniques, we define operations to extract the high-order and low-order bits of elements in $\mathbb{Z}_q$. Let $\alpha_h$ be a chosen compression parameter that divides $2(q-1)$. 
 
-For any element $x \in \mathbb{Z}_q$, its central remainder $x \bmodpm \alpha$ is the unique integer $r_0 \equiv x \pmod{\alpha}$ lying in $[-\alpha/2, \alpha/2)$ when $\alpha$ is even, or in $[-(\alpha+1)/2, (\alpha-1)/2]$ when $\alpha$ is odd. We define the base decomposition functions as follows:
+For any element $x \in \mathbb{Z}_q$, its central remainder $x \bmodpm \alpha$ is the unique integer $r_0 \equiv x \pmod{\alpha}$ lying in $[-\alpha/2, \alpha/2)$ when $\alpha$ is even, or in $[-(\alpha+1)/2, (\alpha-1)/2)$ when $\alpha$ is odd. We define the base decomposition functions as follows:
 \begin{itemize}
     \item \textbf{Low-order part ($\mathsf{LowBits}$):} $x_0 = \mathsf{LowBits}(x, \alpha_h) := x \bmodpm \alpha_h$. In our algebraic structure, the least significant bit is denoted as $\LSB(x)$.
     \item \textbf{High-order part ($\mathsf{HighBits}$):} $x_h = \mathsf{HighBits}(x, \alpha_h) := (x - x_0)/\alpha_h \pmod q$. In pseudo-code, this is denoted by the rounding operation $\left\lfloor x / \alpha_h \right\rceil$.
