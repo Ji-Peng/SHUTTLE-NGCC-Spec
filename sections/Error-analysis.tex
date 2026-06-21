@@ -47,23 +47,255 @@ caused by approximating the probability $p_v(y)$; this additional error
 will be considered separately later.
 
 Assume that the input distribution is the ideal discrete Gaussian
-$\rho_g$. Let $\rho'_v = \mathsf{T}_v(\rho_g)$ be the output distribution
-after one transition step. By definition,
-$\rho'_v(y) = \rho_g(y+v)p_v(y+v) + \rho_g(y-v)\bigl(1-p_v(y-v)\bigr).$
-For the above choice of $p_v$, this output distribution satisfies
+$\rho_g$. Let $\rho'_v=\mathsf T_v(\rho_g)$ be the output distribution
+after one transition step. By definition of the two-output transition,
+the point $y$ can be reached only from the two preimages $y+v$ and
+$y-v$. Hence
+\[
+  \rho'_v(y)
+  =
+  \rho_g(y+v)p_v(y+v)
+  +
+  \rho_g(y-v)\bigl(1-p_v(y-v)\bigr).
+\]
+
+We now expand this expression for the specific choice of $p_v$. Write
+\[
+  V=\|v\|_2^2
+  \qquad\text{and}\qquad
+  t=\langle y,v\rangle .
+\]
+Then
+\[
+  \langle y+v,v\rangle=t+V,
+  \qquad
+  \langle y-v,v\rangle=t-V.
+\]
+Thus the signs of the two inner products, and hence the branch of the
+definition of $p_v$ that is used at the two preimages, depend on whether
+$y$ lies outside or inside the strip
+\[
+  K_v
+  =
+  \{y:-V\le \langle y,v\rangle < V\}.
+\]
+
+First suppose that $t\ge V$. Then both $y+v$ and $y-v$ are on the
+non-negative side:
+\[
+  \langle y+v,v\rangle\ge 0,
+  \qquad
+  \langle y-v,v\rangle\ge 0.
+\]
+Therefore
+\[
+  p_v(y+v)=S_v(y+v),
+  \qquad
+  p_v(y-v)=S_v(y-v).
+\]
+Using the definition of $S_v$, we obtain
+\[
+\begin{aligned}
+  \rho_g(y+v)p_v(y+v)
+  &=
+  \rho_g(y+v)S_v(y+v)                                      \\
+  &=
+  \sum_{i=0}^{\infty}(-1)^i\rho_g(y+(i+1)v)                 \\
+  &=
+  \rho_g(y+v)-\rho_g(y+2v)+\rho_g(y+3v)-\cdots .
+\end{aligned}
+\]
+Similarly,
+\[
+\begin{aligned}
+  \rho_g(y-v)\bigl(1-p_v(y-v)\bigr)
+  &=
+  \rho_g(y-v)\bigl(1-S_v(y-v)\bigr)                         \\
+  &=
+  \rho_g(y-v)
+  -
+  \sum_{i=0}^{\infty}(-1)^i\rho_g(y-v+iv)                   \\
+  &=
+  \rho_g(y-v)
+  -
+  \bigl(
+    \rho_g(y-v)-\rho_g(y)+\rho_g(y+v)-\rho_g(y+2v)+\cdots
+  \bigr)                                                     \\
+  &=
+  \rho_g(y)-\rho_g(y+v)+\rho_g(y+2v)-\rho_g(y+3v)+\cdots .
+\end{aligned}
+\]
+Adding the two contributions gives a telescoping cancellation:
+\[
+\begin{aligned}
+  \rho'_v(y)
+  &=
+  \bigl(\rho_g(y+v)-\rho_g(y+2v)+\rho_g(y+3v)-\cdots\bigr)  \\
+  &\quad+
+  \bigl(\rho_g(y)-\rho_g(y+v)+\rho_g(y+2v)-\rho_g(y+3v)+\cdots\bigr) \\
+  &=
+  \rho_g(y).
+\end{aligned}
+\]
+Hence $\rho'_v(y)=\rho_g(y)$ whenever $\langle y,v\rangle\ge V$.
+
+The case $t<-V$ is symmetric. In this case both $y+v$ and $y-v$ are on
+the negative side:
+\[
+  \langle y+v,v\rangle<0,
+  \qquad
+  \langle y-v,v\rangle<0.
+\]
+Hence
+\[
+  p_v(y+v)=1-S_v(-y-v),
+  \qquad
+  p_v(y-v)=1-S_v(-y+v).
+\]
+Using the symmetry $\rho_g(x)=\rho_g(-x)$, the same telescoping argument
+on the negative ray gives
+\[
+  \rho'_v(y)=\rho_g(y).
+\]
+Therefore the transition preserves the target distribution exactly
+outside the strip $K_v$.
+
+It remains to analyze the middle strip $-V\le t<V$. In this region,
+\[
+  \langle y+v,v\rangle=t+V\ge 0,
+  \qquad
+  \langle y-v,v\rangle=t-V<0.
+\]
+Thus the two preimages use different branches of the definition of
+$p_v$:
+\[
+  p_v(y+v)=S_v(y+v),
+  \qquad
+  p_v(y-v)=1-S_v(v-y).
+\]
+Consequently,
+\[
+\begin{aligned}
+  \rho'_v(y)
+  &=
+  \rho_g(y+v)S_v(y+v)
+  +
+  \rho_g(y-v)S_v(v-y).
+\end{aligned}
+\]
+The first term expands as
+\[
+\begin{aligned}
+  \rho_g(y+v)S_v(y+v)
+  &=
+  \sum_{i=0}^{\infty}(-1)^i\rho_g(y+(i+1)v)                 \\
+  &=
+  \sum_{j=1}^{\infty}(-1)^{j-1}\rho_g(y+jv).
+\end{aligned}
+\]
+For the second term, since $\rho_g(v-y)=\rho_g(y-v)$, we have
+\[
+\begin{aligned}
+  \rho_g(y-v)S_v(v-y)
+  &=
+  \rho_g(v-y)S_v(v-y)                                      \\
+  &=
+  \sum_{i=0}^{\infty}(-1)^i\rho_g(v-y+iv)                  \\
+  &=
+  \sum_{i=0}^{\infty}(-1)^i\rho_g(y-(i+1)v)                \\
+  &=
+  \sum_{j=1}^{\infty}(-1)^{j-1}\rho_g(y-jv).
+\end{aligned}
+\]
+Therefore, for $y\in K_v$,
+\[
+\begin{aligned}
+  \rho'_v(y)
+  &=
+  \sum_{j=1}^{\infty}(-1)^{j-1}\rho_g(y+jv)
+  +
+  \sum_{j=1}^{\infty}(-1)^{j-1}\rho_g(y-jv)                 \\
+  &=
+  \sum_{j\in\mathbb Z\setminus\{0\}}
+  (-1)^{j-1}\rho_g(y+jv).
+\end{aligned}
+\]
+On the other hand,
+\[
+  \sum_{i\in\mathbb Z}(-1)^i\rho_g(y+iv)
+  =
+  \rho_g(y)
+  +
+  \sum_{j=1}^{\infty}(-1)^j
+  \bigl(
+    \rho_g(y+jv)+\rho_g(y-jv)
+  \bigr).
+\]
+Rearranging gives
+\[
+\begin{aligned}
+  \rho_g(y)
+  -
+  \sum_{i\in\mathbb Z}(-1)^i\rho_g(y+iv)
+  &=
+  \sum_{j=1}^{\infty}(-1)^{j-1}
+  \bigl(
+    \rho_g(y+jv)+\rho_g(y-jv)
+  \bigr)                                                     \\
+  &=
+  \rho'_v(y).
+\end{aligned}
+\]
+Thus, in the middle strip,
+\[
+  \rho'_v(y)
+  =
+  \rho_g(y)
+  -
+  \sum_{i\in\mathbb Z}(-1)^i\rho_g(y+iv).
+\]
+
+Combining the three cases, we obtain
 \[
 \rho'_v(y)
 =
 \begin{cases}
 \displaystyle
-\rho_g(y) - \sum_{i\in \mathbb{Z}}(-1)^i\rho_g(y + iv),
-& \text{if } -\NormTwo{v}^2\leq \langle y, v\rangle < \NormTwo{v}^2 ,
+\rho_g(y)
+-
+\sum_{i\in\mathbb Z}(-1)^i\rho_g(y+iv),
+&
+\text{if } -\|v\|_2^2\le \langle y,v\rangle<\|v\|_2^2,
 \\[1.2em]
 \displaystyle
 \rho_g(y),
-& \text{otherwise.}
+&
+\text{otherwise.}
 \end{cases}
 \]
+In particular, the ideal transition differs from the target discrete
+Gaussian only inside the strip $K_v$; outside this strip, the
+alternating sums cancel exactly by telescoping.
+
+
+% Assume that the input distribution is the ideal discrete Gaussian
+% $\rho_g$. Let $\rho'_v = \mathsf{T}_v(\rho_g)$ be the output distribution
+% after one transition step. By definition,
+% $\rho'_v(y) = \rho_g(y+v)p_v(y+v) + \rho_g(y-v)\bigl(1-p_v(y-v)\bigr).$
+% For the above choice of $p_v$, this output distribution satisfies
+% \[
+% \rho'_v(y)
+% =
+% \begin{cases}
+% \displaystyle
+% \rho_g(y) - \sum_{i\in \mathbb{Z}}(-1)^i\rho_g(y + iv),
+% & \text{if } -\NormTwo{v}^2\leq \langle y, v\rangle < \NormTwo{v}^2 ,
+% \\[1.2em]
+% \displaystyle
+% \rho_g(y),
+% & \text{otherwise.}
+% \end{cases}
+% \]
 
 %输出分布在 -\NormTwo{v}^2\leq \langle y, v_i\rangle < \NormTwo{v}^2区域与离散高斯分布不同。
 Thus, the output distribution differs from the target discrete Gaussian
