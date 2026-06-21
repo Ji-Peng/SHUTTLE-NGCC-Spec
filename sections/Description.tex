@@ -918,13 +918,13 @@ Together with the reconstructed least significant bit $\comY'_0$, this yields an
 
 \State $\widetilde{\comY} \gets \algcall{alg:inntt}{\iNTT}(\hat{\pkA_1} \circ \algcall{alg:ntt}{\NTT}(\z_1)) - q\ch \mathbf{j}$
 \Comment{recompute the modified commitment}
-\State $\widetilde{\comY}_h \gets \left\lfloor \widetilde{\comY} / \alpha_h \right\rceil$
+\State $\widetilde{\comY}_h \gets \left\lfloor \widetilde{\comY} / \alpha_h \right\rceil \bmod 2(q-1)/\alpha_h$
 \Comment{extract its high-order part}
 \State $\comY_h \gets \hint + \widetilde{\comY}_h \bmod 2(q-1)/\alpha_h$
 \Comment{recover the high-order part of the original commitment}
 \State $\comY^{\mathrm{app}} \gets \alpha_h \comY_h + \comY'_0$
 \Comment{form an approximate commitment value}
-\State $\z_2' \gets (\comY^{\mathrm{app}} - \widetilde{\comY}\bmod^{\pm} 2q)/2$
+\State $\z_2' \gets (\comY^{\mathrm{app}} - \widetilde{\comY})/2 \bmod^{\pm} q$
 \Comment{recover the omitted response part up to the tolerated short error}
 \State \Return $(\comY_h,\z_2')$
 \end{algorithmic}
