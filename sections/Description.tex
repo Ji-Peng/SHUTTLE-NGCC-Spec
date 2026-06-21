@@ -684,7 +684,7 @@ The function $\RoundB$ compresses the raw public-key component $\pkb_0$ by elimi
 \State $r^{+} \gets r \bmod q$
 \Comment{reduce each coefficient to its representative in $\mathbb{Z}_q$}
 \State $r_0 \gets r^{+} \bmodpm \alpha_b$
-\Comment{extract the centered low-order part (Section~\ref{subsec:preliminaries})}
+\Comment{extract the centered low-order part (Section~\ref{subsec:preliminaries}); $r_0 \in (-\alpha_h/2, \alpha_h/2]$}
 \State \Return $r^{+} - r_0$
 \Comment{zero out the low-order part modulo $\alpha_b$}
 \end{algorithmic}
