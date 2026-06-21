@@ -638,7 +638,7 @@ The public key consists of the $\seedBytes$-byte seed $\seedA$ and the polynomia
 \]
 The $\pkDecode$ function simply reads the first $\seedBytes$ bytes as $\seedA$ and unpacks the remaining bytes into $\pkb$.
 
-\paragraph{Secret Key Encoding ($\skEncode$ / $\skDecode$):}\label{proc:skencode}\label{proc:skdecode}
+\paragraph{Secret Key Encoding ($\skEncode$ / $\skDecode$):}\label{proc:skencode}
 The secret key contains the public key components, the master seed $\masterSeed$, the public-key hash $tr$, and the secret vectors $\s$ and $\e$. Caching $tr = \Hash(\algcall{proc:pkencode}{\pkEncode}(pk))$ in the secret key lets the signer bind the message to the public key without re-encoding and re-hashing $pk$ at every invocation. Since $\s$ and $\e$ are sampled from a narrow distribution bounded by $\eta$, their coefficients are shifted by $+\eta$ to become non-negative and packed using $d_\eta = \lceil \log_2(2\eta + 1) \rceil$ bits.
 \begin{align*}
 \skEncode(\seedA, \pkb, \masterSeed, tr, \s, \e) := {} & \seedA \parallel \mathsf{ByteEncode}_{d_q}(\pkb) \parallel \masterSeed \parallel tr \\
