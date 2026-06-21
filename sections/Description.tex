@@ -400,7 +400,7 @@ Next, the response vector $\z$ is computed from $\y$, the challenge $\ch$, and t
 
     \State $\widetilde{\z} \gets  \algcall{alg:RejectSample}{\IRS}(\ch,\y, \StretchS(\sk))$
     \Comment{compute the response vector}
-    \State $\z \gets \CompressY( \widetilde{\z}) $
+    \State $\z \gets \algcall{alg:RejectSample}{\CompressY}( \widetilde{\z}) $
     
 
     \State $(\z_1,\z_2) \gets \z$ \Comment{Decompose $\z$ into the first $\lenS + 1$ entries and the subsequent $\lenE$ entries.}
