@@ -172,74 +172,66 @@ the secret key consists of an encoding of the secret material needed for
 signing, including the adjusted secret vectors and the auxiliary seed
 $\masterSeed$.
 
-For verification purposes, the public quantities $(\agen,\Agen,\pkb)$ define
+For verification purposes, the public quantities $(\agen, \Agen, \pkb)$ define
 the derived matrix
 \[
-    \pkA
-    =
-    [\,2(\agen-\pkb)+q\mathbf{j}
-    \mid
-    2\Agen
-    \mid
-    2\mathbf{I}_{\lenE}\,].
+\pkA
+=
+[\, 2(\agen - \pkb)+q \mathbf{j}
+\mid
+2 \Agen
+\mid
+2 \mathbf{I}_{\lenE} \, ] .
 \]
 We now derive the shifted public relation. Since, after absorbing the rounding
 error, we have
 \[
-    \pkb
-    =
-    \agen+\Agen\cdot\s+\e'
-    \pmod q,
+\pkb
+=
+\agen + \Agen \cdot \s + \e'
+\pmod q,
 \]
 there exists an integer vector $\mathbf{z}$ such that
 \[
-    \agen+\Agen\cdot\s+\e-\pkb
-    =
-    q\mathbf{z}.
+\agen + \Agen \cdot \s + \e' - \pkb
+=
+q \mathbf{z}.
 \]
 Multiplying by $2$ gives
 \[
-    2(\agen+\Agen\cdot\s+\e'-\pkb)
-    =
-    2q\mathbf{z}
-    \equiv
-    \mathbf{0}
-    \pmod{2q}.
+2(\agen + \Agen \cdot \s + \e' - \pkb)
+=
+2q \mathbf{z}
+\equiv
+\mathbf{0}
+\pmod {2q}.
 \]
 By the definition of $\pkA$, we have
 \[
 \begin{aligned}
-    \pkA\cdot[1,\s,\e]^T
-    &=
-    \bigl(2(\agen-\pkb)+q\mathbf{j}\bigr)\cdot 1
-    +
-    2\Agen\cdot\s
-    +
-    2\mathbf{I}_{\lenE}\cdot\e        \\
-    &=
-    q\mathbf{j}
-    +
-    2(\agen-\pkb)
-    +
-    2\Agen\cdot\s
-    +
-    2\e                               \\
-    &=
-    q\mathbf{j}
-    +
-    2(\agen+\Agen\cdot\s+\e-\pkb)     \\
-    &\equiv
-    q\mathbf{j}
-    \pmod{2q}.
+\pkA \cdot [1, \s, \e']^T
+& =
+\bigl(2(\agen - \pkb)+q \mathbf{j}\bigr) \cdot 1
++
+2 \Agen \cdot \s
++
+2 \mathbf{I}_{\lenE} \cdot \e' \\
+& =
+q \mathbf{j}
++
+2(\agen - \pkb)
++
+2 \Agen \cdot \s
++
+2 \e' \\
+& =
+q \mathbf{j}
++
+2(\agen + \Agen \cdot \s + \e' - \pkb) \\
+& \equiv
+q \mathbf{j}
+\pmod {2q}.
 \end{aligned}
-\]
-Hence the adjusted secret vector $[1,\s,\e]^T$ satisfies the shifted public
-relation
-\[
-    \pkA\cdot[1,\s,\e]^T
-    =
-    q\mathbf{j}
-    \pmod{2q}.
 \]
 
 
