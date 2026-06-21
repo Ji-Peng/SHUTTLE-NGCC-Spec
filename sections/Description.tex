@@ -484,6 +484,109 @@ The primary data type conversion used in our scheme is the conversion of integer
     \item \phantomsection\label{proc:integertobytes} $\IntegerToBytes(x, \ell)$: Takes a non-negative integer $x$ and a desired byte length $\ell$ as input, and outputs an $\ell$-byte array representing $x$ in little-endian byte order. If $x \ge 2^{8\ell}$, the function outputs $\bot$. In our algorithms, this is primarily used to encode the loop counter $\kappa$ and the dimension parameter $\lenE$.
 \end{itemize}
 
+\subsubsection{Hash and XOF Abstraction}
+\label{subsubsec:hash-xof-abstraction}
+
+The specification treats hashing and pseudorandom byte generation through an
+abstract cryptographic interface.  This is necessary because the concrete hash
+primitive used by the evaluation platform may be replaced by the ultimately
+standardized NGCC hash function without changing the core signature algorithm.
+
+Let $\XOF$ denote an extendable-output function satisfying the security
+requirements of the corresponding parameter set.  For a byte string $S$ and an
+integer $\ell\ge 0$, we write
+\[
+    \XOF(S,\ell)
+\]
+for the first $\ell$ bytes output by the XOF when initialized with input $S$.
+The XOF is required to behave as a domain-separated pseudorandom function for
+distinct input strings and to provide collision resistance and preimage
+resistance at the security level associated with the selected parameter set.
+
+All calls to the XOF are domain separated by a one-byte or multi-byte domain
+tag.  The following tags are used:
+\[
+\begin{array}{c|c}
+\text{Tag} & \text{Purpose} \\
+\hline
+\texttt{0x00} & \text{expansion of KeyGen seeds} \\
+\texttt{0x01} & \text{expansion of signing-time masking seed} \\
+\texttt{0x02} & \text{expansion of public matrix and offset vector} \\
+\texttt{0x03} & \text{expansion of secret vectors} \\
+\texttt{0x04} & \text{challenge generation} \\
+\texttt{0x05} & \text{public-key hash} \\
+\texttt{0x06} & \text{message digest} \\
+\end{array}
+\]
+The tags are included in the XOF input before all other data.  This prevents
+cross-protocol collisions between different uses of the same underlying
+primitive.
+
+We define the fixed-length hash function used in the algorithms as
+\[
+    \Hash(S)
+    :=
+    \XOF(\texttt{0x05}\parallel S,\lambda/4),
+\]
+unless a different output length is explicitly specified by the calling
+algorithm.  Here $\lambda$ denotes the classical security parameter in bits,
+and therefore $\lambda/4$ bytes correspond to $\lambda/2$ output bits.  For
+calls that require a longer digest, such as message hashing, the required
+output length is stated explicitly.
+
+The deterministic seed-expansion function
+\[
+    \ExpandSeeds(S,\ell)
+\]
+takes a byte string $S$ and an output length parameter $\ell$ in bytes.  It
+returns the first $\ell$ bytes of the domain-separated XOF stream
+\[
+    \ExpandSeeds(S,\ell)
+    :=
+    \XOF(\texttt{0x00}\parallel S,\ell).
+\]
+When the output is parsed into several seeds, the bytes are split from left to
+right according to the specified lengths.
+
+In KeyGen, the call
+\[
+    (\seedA,\seedsk,\masterSeed)
+    \gets
+    \ExpandSeeds(S,5\lambda/8)
+\]
+means that the byte string $\ExpandSeeds(S,5\lambda/8)$ is parsed as
+\[
+    \seedA \in \{0,1\}^{\lambda},\qquad
+    \seedsk \in \{0,1\}^{2\lambda},\qquad
+    \masterSeed \in \{0,1\}^{2\lambda}.
+\]
+Equivalently, if
+\[
+    T=\ExpandSeeds(S,5\lambda/8),
+\]
+then
+\[
+\begin{aligned}
+    \seedA     &:= T[0\,..\,\lambda/8-1],\\
+    \seedsk    &:= T[\lambda/8\,..\,3\lambda/8-1],\\
+    \masterSeed&:= T[3\lambda/8\,..\,5\lambda/8-1].
+\end{aligned}
+\]
+For signing-time expansion, the call
+\[
+    \seedY\gets \ExpandSeeds(S,\seedBytes)
+\]
+returns a $\seedBytes$-byte seed that is then used by $\SampleY$.
+
+Finally, $\UniformBits(b)$ denotes the next $b$ pseudorandom bits obtained from
+the current domain-separated XOF stream.  In algorithms that sample many
+coefficients from a seed, such as $\ExpandA$, $\ExpandS$, $\SampleY$, and
+$\SampleC$, the XOF input is formed by concatenating the appropriate domain
+tag, the seed, and the little-endian encodings of the relevant indices.  The
+output stream is consumed from left to right.  If rejection sampling discards a
+candidate, the next unused bits of the same stream are used.
+
+
 \subsubsection{Encodings and Decodings}
 Building upon the base $\mathsf{ByteEncode}_d$ and $\mathsf{ByteDecode}_d$ functions defined in Section \ref{subsec:encoding_hash}, we specify the exact byte layouts for the public key, secret key, and signature. Let $\parallel$ denote byte array concatenation.
 
