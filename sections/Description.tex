@@ -57,11 +57,19 @@ For any element $x \in \mathbb{Z}_q$, we define its central remainder $x \bmodpm
 For polynomials and vectors, these functions are applied coefficient-wise.
 
 \subsubsection{Number Theoretic Transform (NTT)}
+\label{subsubsec:ntt}
 To achieve high-performance implementations, polynomial multiplication in $R_q$ is accelerated using the Number Theoretic Transform (NTT). We require $q \equiv 1 \pmod{2n}$, ensuring the existence of a primitive $2n$-th root of unity $\zeta \in \mathbb{Z}_q$.
 
-For a polynomial $a \in R_q$, the forward NTT maps it to an array $\hat{a} \in \mathbb{Z}_q^n$ where $\hat{a}_i = \NTT(a)_i = a(\zeta^{2i+1}) \pmod q$. The inverse transformation is $a_i = \NTTT(\hat{a})_i = n^{-1} \sum_{j=0}^{n-1} \hat{a}_j \zeta^{-(2j+1)i} \pmod q$. 
+Since $q \equiv 1 \pmod{2n}$, the polynomial $X^n+1$ splits into $n$ distinct linear factors over $\mathbb{Z}_q$, so all three parameter sets admit a \emph{complete} NTT decomposition down to point evaluations. For a polynomial $a \in R_q$, the forward NTT evaluates $a$ at the $n$ primitive $2n$-th roots of unity. As is standard for the in-place Cooley--Tukey schedule of Algorithm~\ref{alg:ntt}, the output array $\hat{a} \in \mathbb{Z}_q^n$ is produced in bit-reversed order:
+\[
+\hat{a} = \NTT(a) = \bigl(a(\zeta^{2\,\mathrm{brv}(0)+1}),\, a(\zeta^{2\,\mathrm{brv}(1)+1}),\, \dots,\, a(\zeta^{2\,\mathrm{brv}(n-1)+1})\bigr) \bmod q,
+\]
+where $\mathrm{brv}(\cdot)$ denotes the bit reversal of a $\log_2 n$-bit index. The inverse transform $\iNTT$ recovers $a$ from $\hat{a}$; it is realized by the matching Gentleman--Sande schedule of Algorithm~\ref{alg:inntt} followed by a final multiplication by $n^{-1} \bmod q$. Both the root of unity $\zeta$ and the scaling factor $n^{-1}$ depend on the parameter pair $(n,q)$ in Table~\ref{tab:suf-parameters}; the precomputed twiddle table $\mathsf{zetas}[1\mathinner{\ldotp\ldotp}n-1]$ stores the values $\zeta^{\mathrm{brv}(k)} \bmod q$.
 
-The symbol $\circ$ denotes point-wise multiplication in the NTT domain: $\hat{c} = \hat{a} \circ \hat{b} \implies \hat{c}_i = \hat{a}_i \cdot \hat{b}_i \pmod q$. The standard polynomial multiplication is efficiently computed as $c = \NTTT(\NTT(a) \circ \NTT(b))$. In our scheme, the public matrix $\Agen$ is generated and stored directly in the NTT domain (denoted as $\hAgen$) to minimize computational overhead.
+The symbol $\circ$ denotes point-wise multiplication in the NTT domain: $\hat{c} = \hat{a} \circ \hat{b} \implies \hat{c}_i = \hat{a}_i \cdot \hat{b}_i \pmod q$. The standard polynomial multiplication is efficiently computed as $c = \iNTT(\NTT(a) \circ \NTT(b))$. In our scheme, the public matrix $\Agen$ is generated and stored directly in the NTT domain (denoted as $\hAgen$) to minimize computational overhead.
+
+The in-place algorithms realizing the forward and inverse transforms (Algorithms~\ref{alg:ntt} and~\ref{alg:inntt}) are deferred to the auxiliary functions in Section~\ref{subsubsec:ntt-algs}.
+
 \subsection{Data Encoding and Hash Functions}
 \label{subsec:encoding_hash}
 
@@ -320,7 +328,7 @@ concrete distributional-error proof.
 \State $(\s,\e) \gets \algcall{alg:expands}{\ExpandS}(\seedsk)$
 \Comment{generate $\s$ and $\e$ in coefficient representation}
 
-\State $\pkb_0 \gets \agen + \NTTT(\hAgen \circ \NTT(\s)) + \e \pmod q$
+\State $\pkb_0 \gets \agen + \algcall{alg:inntt}{\iNTT}(\hAgen \circ \algcall{alg:ntt}{\NTT}(\s)) + \e \pmod q$
 \Comment{compute the uncompressed value $\pkb_0$}
 
 \State $\pkb \gets \algcall{proc:roundb}{\RoundB}(\pkb_0,\alpha_b)$
@@ -369,7 +377,7 @@ Next, the response vector $\z$ is computed from $\y$, the challenge $\ch$, and t
 \State $(\agen,\hAgen) \gets \algcall{alg:expanda}{\ExpandA}(\seedA)$
 \Comment{regenerate $\agen$ and $\Agen$ from $\seedA$, with $\Agen$ in NTT representation as $\hAgen$}
 
-\State $\hat{\pkA} \gets [\,\NTT(2(\agen-\pkb)+q\mathbf{j}) \mid 2\hAgen \mid 2\hat{\mathbf{I}}_{\lenE}\,]$
+\State $\hat{\pkA} \gets [\,\algcall{alg:ntt}{\NTT}(2(\agen-\pkb)+q\mathbf{j}) \mid 2\hAgen \mid 2\hat{\mathbf{I}}_{\lenE}\,]$
 \Comment{reconstruct the derived public matrix in NTT representation}
 
 % 
@@ -387,7 +395,7 @@ Next, the response vector $\z$ is computed from $\y$, the challenge $\ch$, and t
 
     \State $\y' \gets \algcall{alg:compress-y}{\CompressY}(y) $
 
-    \State $\comY \gets \NTTT(\hat{\pkA} \circ \NTT(\y')) \bmod 2q$
+    \State $\comY \gets \algcall{alg:inntt}{\iNTT}(\hat{\pkA} \circ \algcall{alg:ntt}{\NTT}(\y')) \bmod 2q$
     \Comment{compute the public commitment}
 
     \State $\comY_0 \gets \LSB(\comY)$
@@ -455,7 +463,7 @@ Finally, the verifier recomputes the challenge seed from the recovered commitmen
 % $\comY'_0 \gets \RecoverLowBits(\z_1, \ch)$
 \Comment{reconstruct the low-bit part of the commitment}
 
-\State $\hat{\pkA_1} \gets [\,\NTT(2(\agen-\pkb)+q\mathbf{j}) \mid 2\hAgen] $
+\State $\hat{\pkA_1} \gets [\,\algcall{alg:ntt}{\NTT}(2(\agen-\pkb)+q\mathbf{j}) \mid 2\hAgen] $
 
 \State $(\comY_h,\z_2') \gets \algcall{alg:usehint}{\UseHint}(\hint,\z_1,\comY'_0,\hat{\pkA_1},\ch) $
 \Comment{recover high-bit commitment and second response component}
@@ -476,6 +484,67 @@ Finally, the verifier recomputes the challenge seed from the recovered commitmen
 \label{sec:aux_funcs}
 
 This section explicitly defines the auxiliary data conversion and serialization functions used in the main protocol algorithms. These definitions ensure strict interoperability and exact reproducibility of the Known Answer Tests (KATs).
+
+\subsubsection{Number Theoretic Transform}
+\label{subsubsec:ntt-algs}
+The forward and inverse transforms introduced in Section~\ref{subsubsec:ntt} are specified in Algorithms~\ref{alg:ntt} and~\ref{alg:inntt}. Both operate in place on an integer array of size $n$ and share the single twiddle table $\mathsf{zetas}[1\mathinner{\ldotp\ldotp}n-1]$. The forward NTT uses a Cooley--Tukey butterfly and walks the table upward ($k = 1,\dots,n-1$); the inverse NTT uses the dual Gentleman--Sande butterfly, walks the table downward with negated twiddles, and finishes by scaling every coefficient by $n^{-1} \bmod q$. With the values of $(n,q)$ and the resulting $\zeta$ fixed per parameter set (Table~\ref{tab:suf-parameters}), the same two algorithms instantiate the transform for $n \in \{256,512,1024\}$. All additions, subtractions, and products below are reduced modulo $q$.
+
+\begin{algorithm}[H]
+\caption{$\NTT(w)$ \textemdash{} forward NTT (complete, Cooley--Tukey, bit-reversed output)}
+\label{alg:ntt}
+\begin{algorithmic}[1]
+\State \textbf{Input:} Polynomial $w = \sum_{j=0}^{n-1} w_j X^j \in R_q$
+\State \textbf{Output:} $\hat{w} = (\hat{w}[0],\dots,\hat{w}[n-1]) \in \mathbb{Z}_q^n$ in NTT representation
+\For{$j = 0$ to $n-1$}
+    \State $\hat{w}[j] \gets w_j$
+\EndFor
+\State $k \gets 0$
+\For{$len = n/2,\, n/4,\, \dots,\, 1$}
+    \For{$start = 0$ to $n-1$ \textbf{step} $2\cdot len$}
+        \State $k \gets k+1$
+        \State $z \gets \mathsf{zetas}[k]$
+        \Comment{$z = \zeta^{\mathrm{brv}(k)} \bmod q$}
+        \For{$j = start$ to $start + len - 1$}
+            \State $t \gets z \cdot \hat{w}[j+len] \bmod q$
+            \State $\hat{w}[j+len] \gets (\hat{w}[j] - t) \bmod q$
+            \State $\hat{w}[j] \gets (\hat{w}[j] + t) \bmod q$
+        \EndFor
+    \EndFor
+\EndFor
+\State \Return $\hat{w}$
+\end{algorithmic}
+\end{algorithm}
+
+\begin{algorithm}[H]
+\caption{$\iNTT(\hat{w})$ \textemdash{} inverse NTT (Gentleman--Sande, with $n^{-1}$ scaling)}
+\label{alg:inntt}
+\begin{algorithmic}[1]
+\State \textbf{Input:} $\hat{w} = (\hat{w}[0],\dots,\hat{w}[n-1]) \in \mathbb{Z}_q^n$
+\State \textbf{Output:} Polynomial $w = \sum_{j=0}^{n-1} w_j X^j \in R_q$ with $\NTT(w) = \hat{w}$
+\For{$j = 0$ to $n-1$}
+    \State $w_j \gets \hat{w}[j]$
+\EndFor
+\State $k \gets n$
+\For{$len = 1,\, 2,\, \dots,\, n/2$}
+    \For{$start = 0$ to $n-1$ \textbf{step} $2\cdot len$}
+        \State $k \gets k-1$
+        \State $z \gets -\mathsf{zetas}[k] \bmod q$
+        \Comment{$z = -\zeta^{\mathrm{brv}(k)} \bmod q$}
+        \For{$j = start$ to $start + len - 1$}
+            \State $t \gets w_j$
+            \State $w_j \gets (t + w_{j+len}) \bmod q$
+            \State $w_{j+len} \gets z \cdot (t - w_{j+len}) \bmod q$
+        \EndFor
+    \EndFor
+\EndFor
+\State $f \gets n^{-1} \bmod q$
+\Comment{mode-dependent; see Table~\ref{tab:suf-parameters}}
+\For{$j = 0$ to $n-1$}
+    \State $w_j \gets f \cdot w_j \bmod q$
+\EndFor
+\State \Return $w$
+\end{algorithmic}
+\end{algorithm}
 
 \subsubsection{Conversion Between Data Types}
 The primary data type conversion used in our scheme is the conversion of integers to fixed-length byte arrays, which is essential for domain separation in deterministic seed expansion.
@@ -558,7 +627,7 @@ The subroutine $\ExpandA$ generates the public vector $\agen \in R_q^{\lenE}$ an
     \EndFor
 \EndFor
 
-\State $\hAgen \gets \NTT(\Agen)$
+\State $\hAgen \gets \algcall{alg:ntt}{\NTT}(\Agen)$
 \Comment{transform $\Agen$ to NTT representation}
 \State \Return $(\agen,\hAgen)$
 \end{algorithmic}
@@ -762,7 +831,7 @@ Together with the reconstructed least significant bit $\comY'_0$, this yields an
 \State \textbf{Input:} $\hint$, $\z_1$, $\comY'_0$, $\hat{\pkA_1}$, $\ch$
 \State \textbf{Output:} $\comY_h$, $\z_2'$
 
-\State $\widetilde{\comY} \gets \NTTT(\hat{\pkA_1} \circ \NTT(\z_1)) - q\ch \mathbf{j}$
+\State $\widetilde{\comY} \gets \algcall{alg:inntt}{\iNTT}(\hat{\pkA_1} \circ \algcall{alg:ntt}{\NTT}(\z_1)) - q\ch \mathbf{j}$
 \Comment{recompute the modified commitment}
 \State $\widetilde{\comY}_h \gets \left\lfloor \widetilde{\comY} / \alpha_h \right\rceil$
 \Comment{extract its high-order part}
