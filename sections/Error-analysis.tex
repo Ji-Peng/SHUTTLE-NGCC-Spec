@@ -697,6 +697,185 @@ changes the transition outcome is bounded by
     \le
     B\cdot \frac{\eta_{\log}}{r^2}.
 \]
+\subsubsection{Multi-Step Composition and R\'enyi Divergence Bound}
+\label{subsubsec:multistep-composition}
+
+We now combine the intrinsic error, the truncation error, and the logarithm
+approximation error into a single-step pointwise relative-error bound, and then
+compose this bound over all iterations.
+
+For a fixed state $y$ and shift $v$, the truncation of the alternating series
+and the finite-precision evaluation of the logarithm induce an absolute
+deviation in the implemented transition probability. More precisely, if
+$\widetilde p_v(y)$ denotes the concrete transition probability and $p_v(y)$
+denotes the ideal one, then
+\[
+    |\widetilde p_v(y)-p_v(y)|
+    \le
+    \varepsilon_S(v,N)+\varepsilon_{\log},
+\]
+where
+\[
+    \varepsilon_{\log}
+    \le
+    B\cdot\frac{\eta_{\log}}{r^2}.
+\]
+The logarithm term is interpreted as a conditional probability bound: for fixed
+$y$ and $v$, the finite-precision interval test differs from the exact interval
+test only when the ideal value $u=2r^2\log U$ lies within distance
+$\eta_{\log}$ of one of the tested interval boundaries.
+
+Let $\widetilde{\rho}'_v=\widetilde{\mathsf T}_v(\rho_g)$ be the output
+distribution of one implemented transition when the input distribution is
+$\rho_g$, and let $\rho'_v=\mathsf T_v(\rho_g)$ be the corresponding ideal
+output distribution. Then
+\[
+    |\widetilde{\rho}'_v(y)-\rho'_v(y)|
+    \le
+    \bigl(\rho_g(y+v)+\rho_g(y-v)\bigr)
+    \bigl(\varepsilon_S(v,N)+\varepsilon_{\log}\bigr).
+\]
+Consequently, on a good set $\mathcal S$ supporting the sampler outputs, define
+\[
+    C_v(\mathcal S)
+    =
+    \max_{y\in\mathcal S}
+    \frac{\rho_g(y+v)+\rho_g(y-v)}{\rho_g(y)} .
+\]
+Combining the above bound with the intrinsic relative error of the ideal
+transition gives the following single-step relative-error bound on $\mathcal S$:
+\[
+    \varepsilon_v
+    =
+    \varepsilon_{\mathrm{int}}(v)
+    +
+    C_v(\mathcal S)
+    \left(
+        \varepsilon_S(v,N)
+        +
+        B\cdot\frac{\eta_{\log}}{r^2}
+    \right).
+\]
+That is, for all $y\in\mathcal S$,
+\[
+    1-\varepsilon_v
+    \le
+    \frac{\widetilde{\mathsf T}_v(\rho_g)(y)}{\rho_g(y)}
+    \le
+    1+\varepsilon_v.
+\]
+
+We next compose this bound over the sequence of transitions. The following
+standard observation uses only the positivity and linearity of the transition
+kernel.
+
+\begin{lemma}[Composition of pointwise relative errors]
+\label{lem:composition-relative-errors}
+Let $\rho$ be a distribution satisfying
+\[
+    (1-\delta)\rho_g(x)
+    \le
+    \rho(x)
+    \le
+    (1+\delta)\rho_g(x)
+\]
+for all $x\in\mathcal S$. Let $\widetilde{\mathsf T}_v$ be a Markov transition
+kernel such that
+\[
+    (1-\varepsilon_v)\rho_g(y)
+    \le
+    \widetilde{\mathsf T}_v(\rho_g)(y)
+    \le
+    (1+\varepsilon_v)\rho_g(y)
+\]
+for all $y\in\mathcal S$. Then
+\[
+    \frac{\widetilde{\mathsf T}_v(\rho)(y)}{\rho_g(y)}
+    \le
+    (1+\delta)(1+\varepsilon_v),
+\]
+and
+\[
+    \frac{\widetilde{\mathsf T}_v(\rho)(y)}{\rho_g(y)}
+    \ge
+    (1-\delta)(1-\varepsilon_v).
+\]
+In particular,
+\[
+    \left|
+    \frac{\widetilde{\mathsf T}_v(\rho)(y)}{\rho_g(y)}-1
+    \right|
+    \le
+    (1+\delta)(1+\varepsilon_v)-1 .
+\]
+\end{lemma}
+
+Applying Lemma~\ref{lem:composition-relative-errors} inductively to the
+sequence of shifts $v_1,\ldots,v_\tau$, the final output distribution
+$\rho_\tau$ satisfies
+\[
+    1-\delta_\tau
+    \le
+    \frac{\rho_\tau(y)}{\rho_g(y)}
+    \le
+    1+\delta_\tau,
+\]
+where
+\[
+    \delta_\tau
+    =
+    \prod_{i=1}^{\tau}(1+\varepsilon_{v_i})-1.
+\]
+If all steps satisfy $\varepsilon_{v_i}\le\varepsilon_{\max}$, then
+\[
+    \delta_\tau
+    \le
+    (1+\varepsilon_{\max})^\tau-1.
+\]
+
+Finally, we apply Lemma~3 of~\cite{prest2017sharper} to convert this accumulated
+pointwise relative-error bound into a R\'enyi divergence bound.
+
+\begin{lemma}[Relative-error bound for R\'enyi divergence~{\cite[Lemma~3]{prest2017sharper}}]
+\label{lem:prest-relative-error}
+Let $P$ and $Q$ be two probability distributions with the same support.
+Assume that there exists some $0<\delta<1$ such that, for every $x$ in their
+common support,
+\[
+    1-\delta
+    \le
+    \frac{P(x)}{Q(x)}
+    \le
+    1+\delta .
+\]
+Then, for every $\alpha>1$,
+\[
+    R_\alpha(P\|Q)
+    \le
+    \left(
+        1+
+        \frac{\alpha(\alpha-1)\delta^2}
+        {2(1-\delta)^{\alpha+1}}
+    \right)^{\frac{1}{\alpha-1}} .
+\]
+\end{lemma}
+
+Setting $P=\rho_\tau$, $Q=\rho_g$, and $\delta=\delta_\tau$, we obtain
+\[
+    R_\alpha(\rho_\tau\|\rho_g)
+    \le
+    \left(
+        1+
+        \frac{\alpha(\alpha-1)\delta_\tau^2}
+        {2(1-\delta_\tau)^{\alpha+1}}
+    \right)^{\frac{1}{\alpha-1}} .
+\]
+For sufficiently small $\delta_\tau$, this behaves as
+\[
+    R_\alpha(\rho_\tau\|\rho_g)
+    =
+    1+\frac{\alpha}{2}\delta_\tau^2+O(\delta_\tau^3).
+\]
 
 \subsubsection{Multi-Step Composition and Rényi Divergence Bound}
 %我们将上述两部分相对误差结合就可以得到迭代采样步骤整体的相对误差。然后我们采用\~{\cite[Lemma~3]{prest2017sharper}的引理3即可得到迭代采样步骤的雷尼差。
