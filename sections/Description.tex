@@ -538,28 +538,41 @@ The forward and inverse transforms introduced in Section~\ref{subsubsec:ntt} are
 \end{algorithmic}
 \end{algorithm}
 
-\subsubsection{Conversion Between Data Types}
-The primary data type conversion used in our scheme is the conversion of integers to fixed-length byte arrays, which is essential for domain separation in deterministic seed expansion.
+\subsubsection{Conversion and Seed Expansion Primitives}
+\label{subsubsec:conversion-seed-expansion}
 
+To ensure strict domain separation and exact interoperability, we define the
+fundamental integer-to-byte conversion and the domain-separated seed expansion
+functions. Let $\mathbb{B} = \{0,1\}$ denote the set of bits, and $\mathbb{B}^*$
+denote the set of arbitrary-length byte strings.
+
+\paragraph{Integer Serialization.}
+The conversion of non-negative integers to fixed-length byte strings is defined
+as follows:
 \begin{itemize}
-    \item \phantomsection\label{proc:integertobytes} $\IntegerToBytes(x, \ell)$: Takes a non-negative integer $x$ and a desired byte length $\ell$ as input, and outputs an $\ell$-byte array representing $x$ in little-endian byte order. If $x \ge 2^{8\ell}$, the function outputs $\bot$. In our algorithms, this is primarily used to encode the loop counter $\kappa$ and the dimension parameter $\lenE$.
+    \item \phantomsection\label{proc:integertobytes} $\IntegerToBytes(x, \ell)$: 
+    Takes a non-negative integer $x \in \mathbb{N}$ and a target byte length 
+    $\ell \in \mathbb{N}^+$ as input. It outputs an $\ell$-byte array representing 
+    $x$ in little-endian byte order. If $x \ge 2^{8\ell}$, the function returns 
+    $\bot$. This primitive is primarily used to serialize loop counters and 
+    dimension parameters to prevent parsing ambiguities in hash inputs.
 \end{itemize}
 
-The deterministic KeyGen seed-expansion function
-\[
-    \ExpandSeeds(S,\ell)
-$ \ExpandSeeds(S,\ell)$
-takes a byte string $S$ and an output length parameter $\ell$ in bytes. This
-function is used only for expanding the initial seed material in KeyGen. It
-returns the first $\ell$ bytes of the KeyGen domain-separated XOF stream:
+\paragraph{KeyGen Seed Expansion.}
+The deterministic seed expansion in KeyGen is governed by the function 
+$\ExpandSeeds(S, \ell)$, which maps a seed string $S \in \mathbb{B}^*$ to an 
+$\ell$-byte output. This function is dedicated exclusively to expanding the 
+initial entropy during key generation and is defined via the domain-separated 
+$\XOF$ stream with tag $\texttt{0x00}$:
 \[
     \ExpandSeeds(S,\ell)
     :=
-    \XOF(\texttt{0x00}\parallel S,\ell).
+    \XOF(\texttt{0x00} \parallel S, \ell).
 \]
-In KeyGen, the call
+During $\mathsf{KeyGen}$ (Algorithm~\ref{alg:keygen-internal}), the joint seed 
+material is derived by invoking:
 \[
-    (\seedA,\seedsk,\masterSeed)
+    T
     \gets
     \ExpandSeeds\left(
         \xi
@@ -567,46 +580,37 @@ In KeyGen, the call
         \algcall{proc:integertobytes}{\IntegerToBytes}(\lenE,1)
         \parallel
         \algcall{proc:integertobytes}{\IntegerToBytes}(\kappa,1),
-        5\lambda/8
-    \right)
+        \frac{5\lambda}{8}
+    \right) ,
 \]
-means that the byte string $T = \ExpandSeeds(\dots, 5\lambda/8)$ is parsed as
-\[
-    \seedA \in \{0,1\}^{\lambda},\qquad
-    \seedsk \in \{0,1\}^{2\lambda},\qquad
-    \masterSeed \in \{0,1\}^{2\lambda}.
-\]
-Equivalently,
+where $T \in \mathbb{B}^{5\lambda/8}$ is partitioned into the public seed 
+$\seedA$, the secret seed $\seedsk$, and the master seed $\masterSeed$ as:
 \[
 \begin{aligned}
-    \seedA
-    &:=
-    T[0\,..\,\lambda/8-1],\\
-    \seedsk
-    &:=
-    T[\lambda/8\,..\,3\lambda/8-1],\\
-    \masterSeed
-    &:=
-    T[3\lambda/8\,..\,5\lambda/8-1].
+    \seedA      &:= T[\,0 \;\dots\; \lambda/8 - 1\,], \\
+    \seedsk     &:= T[\,\lambda/8 \;\dots\; 3\lambda/8 - 1\,], \\
+    \masterSeed &:= T[\,3\lambda/8 \;\dots\; 5\lambda/8 - 1\,].
 \end{aligned}
 \]
-The counter $\kappa$ in this call is local to KeyGen and is included in the XOF
-input so that different KeyGen attempts derived from the same initial seed
-$\xi$ produce distinct expanded seeds.
+The counter $\kappa$ is local to $\mathsf{KeyGen}$ and is incremented upon 
+rejection. Its inclusion in the XOF input guarantees that successive 
+re-sampling attempts derived from the same initial seed $\xi$ yield 
+independent, statistically uncorrelated seed triples.
 
-The deterministic signing-time masking-seed expansion function
-\[
-    \ExpandSigningSeeds(S,\ell)
-\]
-takes a byte string $S$ and an output length parameter $\ell$ in bytes. This
-function is used only for deriving the masking seed $\seedY$ during signing. It
-returns the first $\ell$ bytes of the signing-time domain-separated XOF stream:
+\paragraph{Signing Masking-Seed Expansion.}
+The deterministic derivation of ephemeral randomness during signing is governed 
+by the function $\ExpandSigningSeeds(S, \ell)$, which maps a seed string 
+$S \in \mathbb{B}^*$ to an $\ell$-byte output. This function is dedicated 
+exclusively to deriving the masking seed $\seedY$ and is defined via the 
+domain-separated $\XOF$ stream with tag $\texttt{0x01}$:
 \[
     \ExpandSigningSeeds(S,\ell)
     :=
-    \XOF(\texttt{0x01}\parallel S,\ell).
+    \XOF(\texttt{0x01} \parallel S, \ell).
+\end{aligned}
 \]
-During signing, the call
+During $\mathsf{Sign}$ (Algorithm~\ref{alg:sign-internal}), the ephemeral 
+masking seed $\seedY$ is generated at each iteration by computing:
 \[
     \seedY
     \gets
@@ -619,16 +623,14 @@ During signing, the call
         \parallel
         \algcall{proc:integertobytes}{\IntegerToBytes}(\kappa,2),
         \seedBytes
-    \right)
+    \right) .
 \]
-returns a $\seedBytes$-byte seed that is then used by
-$\algcall{alg:sampley}{\SampleY}$. The counter $\kappa$ in this call is local
-to the signing procedure and is encoded as a two-byte little-endian string.
-Including it in the XOF input ensures that different signing attempts use
-distinct masking seeds even when the same $\masterSeed$, $rnd$, and $\mu$ are
-used.
-
-
+The resulting $\seedBytes$-byte seed $\seedY$ is subsequently consumed by 
+$\algcall{alg:sampley}{\SampleY}$ to sample the masking vector $\y$. The 
+two-byte little-endian encoding of the loop counter $\kappa$ ensures that 
+each rejection-loop iteration in the signing algorithm utilizes a fresh, 
+independent masking vector, even when the master seed $\masterSeed$, optional 
+randomness $rnd$, and message digest $\mu$ remain static.
 
 \subsubsection{Encodings and Decodings}
 Building upon the base $\mathsf{ByteEncode}_d$ and $\mathsf{ByteDecode}_d$ functions defined in Section \ref{subsec:encoding_hash}, we specify the exact byte layouts for the public key, secret key, and signature. Let $\parallel$ denote byte array concatenation.
@@ -640,7 +642,7 @@ The public key consists of the $\seedBytes$-byte seed $\seedA$ and the polynomia
 \]
 The $\pkDecode$ function simply reads the first $\seedBytes$ bytes as $\seedA$ and unpacks the remaining bytes into $\pkb$.
 
-\paragraph{Secret Key Encoding ($\skEncode$ / $\skDecode$):}\label{proc:skencode}\label{proc:skdecode}
+\paragraph{Secret Key Encoding ($\skEncode$ / $\skDecode$):}\label{proc:skencode}
 The secret key contains the public key components, the master seed $\masterSeed$, the public-key hash $tr$, and the secret vectors $\s$ and $\e$. Caching $tr = \Hash(\algcall{proc:pkencode}{\pkEncode}(pk))$ in the secret key lets the signer bind the message to the public key without re-encoding and re-hashing $pk$ at every invocation. Since $\s$ and $\e$ are sampled from a narrow distribution bounded by $\eta$, their coefficients are shifted by $+\eta$ to become non-negative and packed using $d_\eta = \lceil \log_2(2\eta + 1) \rceil$ bits.
 \begin{align*}
 \skEncode(\seedA, \pkb, \masterSeed, tr, \s, \e) := {} & \seedA \parallel \mathsf{ByteEncode}_{d_q}(\pkb) \parallel \masterSeed \parallel tr \\
