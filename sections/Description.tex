@@ -456,7 +456,7 @@ Finally, the verifier recomputes the challenge seed from the recovered commitmen
 
 \State $\hat{\pkA_1} \gets [\,\algcall{alg:ntt}{\NTT}(2(\agen-\pkb)+q\mathbf{j}) \mid 2\hAgen] $
 
-\State $(\comY_h,\z_2') \gets \algcall{alg:usehint}{\UseHint}(\hint,\z_1,\comY'_0,\hat{\pkA_1},\ch) $
+\State $(\comY_h,\z_2') \gets \algcall{alg:usehint}{\UseHint}(\hint,\z_1,\comY'_0,\hat{\pkA_1}) $
 \Comment{recover high-bit commitment and second response component}
 
 \State $\seedC' \gets \Hash( \comY_h \| \comY'_0 \| \mu )$
@@ -916,16 +916,14 @@ Together with the reconstructed least significant bit $\comY'_0$, this yields an
 \State \textbf{Input:} $\hint$, $\z_1$, $\comY'_0$, $\hat{\pkA_1}$, $\ch$
 \State \textbf{Output:} $\comY_h$, $\z_2'$
 
-\State $\widetilde{\comY} \gets \algcall{alg:inntt}{\iNTT}(\hat{\pkA_1} \circ \algcall{alg:ntt}{\NTT}(\z_1)) - q\ch \mathbf{j}$
+\State $\widetilde{\comY} \gets \algcall{alg:inntt}{\iNTT}(\hat{\pkA_1} \circ \algcall{alg:ntt}{\NTT}(\z_1)) - q\ch \mathbf{j} \bmod 2q$
 \Comment{recompute the modified commitment}
-\State $\widetilde{\comY}_h \gets \left\lfloor \widetilde{\comY} / \alpha_h \right\rceil \bmod 2(q-1)/\alpha_h$
-\Comment{extract its high-order part}
-\State $\comY_h \gets \hint + \widetilde{\comY}_h \bmod 2(q-1)/\alpha_h$
-\Comment{recover the high-order part of the original commitment}
-\State $\comY^{\mathrm{app}} \gets \alpha_h \comY_h + \comY'_0$
+\State $\comY_h \gets \hint + \left\lfloor \widetilde{\comY} / \alpha_h \right\rceil \bmod 2(q-1)/\alpha_h$
+\Comment{recover the high-order part}
+\State $\comY^{\mathrm{app}} \gets \alpha_h \comY_h + \comY'_0 \bmod 2(q-1)/\alpha_h $
 \Comment{form an approximate commitment value}
 \State $\z_2' \gets (\comY^{\mathrm{app}} - \widetilde{\comY})/2 \bmod^{\pm} q$
-\Comment{recover the omitted response part up to the tolerated short error}
+\Comment{recover the omitted response part}
 \State \Return $(\comY_h,\z_2')$
 \end{algorithmic}
 \end{algorithm}
