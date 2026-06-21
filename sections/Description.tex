@@ -455,8 +455,11 @@ Finally, the verifier recomputes the challenge seed from the recovered commitmen
 
 \State $\hat{\pkA_1} \gets [\,\algcall{alg:ntt}{\NTT}(2(\agen-\pkb)+q\mathbf{j}) \mid 2\hAgen] $
 
-\State $(\comY_h,\z_2') \gets \algcall{alg:usehint}{\UseHint}(\hint,\z_1,\comY'_0,\hat{\pkA_1}) $
+
+\State $(\comY_h, \z_2') \gets \algcall{alg:usehint}{\UseHint}(\hint, \z_1, \comY_0', \hat{\pkA}_1, \ch)$
 \Comment{recover high-bit commitment and second response component}
+% \State $(\comY_h,\z_2') \gets \algcall{alg:usehint}{\UseHint}(\hint,\z_1,\comY'_0,\hat{\pkA_1}) $
+% \Comment{recover high-bit commitment and second response component}
 
 \State $\seedC' \gets \Hash( \comY_h \| \comY'_0 \| \mu )$
 \Comment{recompute the challenge seed}
@@ -910,23 +913,41 @@ The subroutine $\UseHint$ uses the transmitted hint to recover the high-order co
 Together with the reconstructed least significant bit $\comY'_0$, this yields an approximate version of the original commitment, from which the omitted response part $\z_2$ can be recovered up to the tolerated short error.
 
 \begin{algorithm}[H]
-\caption{$\UseHint(\hint,\z_1,\comY'_0,\hat{\pkA_1},\ch)$}
+\caption{UseHint($\hint, \z_1, \comY_0', \hat{\pkA}_1, \ch$)}
 \label{alg:usehint}
 \begin{algorithmic}[1]
-\State \textbf{Input:} $\hint$, $\z_1$, $\comY'_0$, $\hat{\pkA_1}$, $\ch$
-\State \textbf{Output:} $\comY_h$, $\z_2'$
-
-\State $\widetilde{\comY} \gets \algcall{alg:inntt}{\iNTT}(\hat{\pkA_1} \circ \algcall{alg:ntt}{\NTT}(\z_1)) - q\ch \mathbf{j} \bmod 2q$
+\State \textbf{Input:} $\hint, \z_1, \comY_0', \hat{\pkA}_1, \ch$
+\State \textbf{Output:} $\comY_h, \z_2'$
+\State $\widetilde{\comY} \gets \algcall{alg:inntt}{\iNTT}(\hat{\pkA}_1 \circ \algcall{alg:ntt}{\NTT}(\z_1)) - q\,\ch\,\mathbf{j} \bmod 2q$
 \Comment{recompute the modified commitment}
-\State $\comY_h \gets \hint + \left\lfloor \widetilde{\comY} / \alpha_h \right\rceil \bmod 2(q-1)/\alpha_h$
+\State $\comY_h \gets \hint + \left\lfloor \widetilde{\comY}/\alpha_h \right\rceil \bmod \dfrac{2(q-1)}{\alpha_h}$
 \Comment{recover the high-order part}
-\State $\comY^{\mathrm{app}} \gets \alpha_h \comY_h + \comY'_0 \bmod 2(q-1)/\alpha_h $
-\Comment{form an approximate commitment value}
-\State $\z_2' \gets (\comY^{\mathrm{app}} - \widetilde{\comY})/2 \bmod^{\pm} q$
-\Comment{recover the omitted response part}
-\State \Return $(\comY_h,\z_2')$
+\State $\comY^{\mathrm{app}} \gets \alpha_h \comY_h + \comY_0'$
+\Comment{form an approximate commitment value (no reduction; lies in $[0,2q)$)}
+\State $\z_2' \gets (\comY^{\mathrm{app}} - \widetilde{\comY})/2 \bmodpm q$
+\Comment{recover the omitted response part, centered representative}
+\State \Return $(\comY_h, \z_2')$
 \end{algorithmic}
 \end{algorithm}
+
+% \begin{algorithm}[H]
+% \caption{$\UseHint(\hint,\z_1,\comY'_0,\hat{\pkA_1},\ch)$}
+% \label{alg:usehint}
+% \begin{algorithmic}[1]
+% \State \textbf{Input:} $\hint$, $\z_1$, $\comY'_0$, $\hat{\pkA_1}$, $\ch$
+% \State \textbf{Output:} $\comY_h$, $\z_2'$
+
+% \State $\widetilde{\comY} \gets \algcall{alg:inntt}{\iNTT}(\hat{\pkA_1} \circ \algcall{alg:ntt}{\NTT}(\z_1)) - q\ch \mathbf{j} \bmod 2q$
+% \Comment{recompute the modified commitment}
+% \State $\comY_h \gets \hint + \left\lfloor \widetilde{\comY} / \alpha_h \right\rceil \bmod 2(q-1)/\alpha_h$
+% \Comment{recover the high-order part}
+% \State $\comY^{\mathrm{app}} \gets \alpha_h \comY_h + \comY'_0 \bmod 2(q-1)/\alpha_h $
+% \Comment{form an approximate commitment value}
+% \State $\z_2' \gets (\comY^{\mathrm{app}} - \widetilde{\comY})/2 \bmod^{\pm} q$
+% \Comment{recover the omitted response part}
+% \State \Return $(\comY_h,\z_2')$
+% \end{algorithmic}
+% \end{algorithm}
 
 
 \subsubsection{RejectSampling}
