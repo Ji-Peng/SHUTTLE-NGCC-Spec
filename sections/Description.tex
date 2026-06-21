@@ -545,29 +545,23 @@ The primary data type conversion used in our scheme is the conversion of integer
     \item \phantomsection\label{proc:integertobytes} $\IntegerToBytes(x, \ell)$: Takes a non-negative integer $x$ and a desired byte length $\ell$ as input, and outputs an $\ell$-byte array representing $x$ in little-endian byte order. If $x \ge 2^{8\ell}$, the function outputs $\bot$. In our algorithms, this is primarily used to encode the loop counter $\kappa$ and the dimension parameter $\lenE$.
 \end{itemize}
 
-The deterministic seed-expansion function
+The deterministic KeyGen seed-expansion function
 \[
     \ExpandSeeds(S,\ell)
 \]
-takes a domain-separated byte string $S$ and an output length parameter $\ell$
-in bytes. It returns the first $\ell$ bytes of the XOF stream
+takes a byte string $S$ and an output length parameter $\ell$ in bytes. This
+function is used only for expanding the initial seed material in KeyGen. It
+returns the first $\ell$ bytes of the KeyGen domain-separated XOF stream:
 \[
     \ExpandSeeds(S,\ell)
     :=
-    \XOF(S,\ell).
+    \XOF(\texttt{0x00}\parallel S,\ell).
 \]
-The input $S$ to $\ExpandSeeds$ always starts with a domain tag identifying the
-intended use of the expansion. In particular, KeyGen seed expansion uses the
-domain tag $\texttt{0x00}$, while signing-time masking-seed expansion uses the
-domain tag $\texttt{0x01}$.
-
 In KeyGen, the call
 \[
     (\seedA,\seedsk,\masterSeed)
     \gets
     \ExpandSeeds\left(
-        \texttt{0x00}
-        \parallel
         \xi
         \parallel
         \algcall{proc:integertobytes}{\IntegerToBytes}(\lenE,1)
@@ -576,22 +570,7 @@ In KeyGen, the call
         5\lambda/8
     \right)
 \]
-means that the byte string
-\[
-    T
-    =
-    \ExpandSeeds\left(
-        \texttt{0x00}
-        \parallel
-        \xi
-        \parallel
-        \algcall{proc:integertobytes}{\IntegerToBytes}(\lenE,1)
-        \parallel
-        \algcall{proc:integertobytes}{\IntegerToBytes}(\kappa,1),
-        5\lambda/8
-    \right)
-\]
-is parsed as
+means that the byte string $T = \ExpandSeeds(\dots, 5\lambda/8)$ is parsed as
 \[
     \seedA \in \{0,1\}^{\lambda},\qquad
     \seedsk \in \{0,1\}^{2\lambda},\qquad
@@ -615,14 +594,23 @@ The counter $\kappa$ in this call is local to KeyGen and is included in the XOF
 input so that different KeyGen attempts derived from the same initial seed
 $\xi$ produce distinct expanded seeds.
 
-For signing-time expansion, the same function $\ExpandSeeds$ is used with the
-signing-time domain tag $\texttt{0x01}$. During signing, the call
+The deterministic signing-time masking-seed expansion function
+\[
+    \ExpandSigningSeeds(S,\ell)
+\]
+takes a byte string $S$ and an output length parameter $\ell$ in bytes. This
+function is used only for deriving the masking seed $\seedY$ during signing. It
+returns the first $\ell$ bytes of the signing-time domain-separated XOF stream:
+\[
+    \ExpandSigningSeeds(S,\ell)
+    :=
+    \XOF(\texttt{0x01}\parallel S,\ell).
+\]
+During signing, the call
 \[
     \seedY
     \gets
-    \ExpandSeeds\left(
-        \texttt{0x01}
-        \parallel
+    \ExpandSigningSeeds\left(
         \masterSeed
         \parallel
         rnd
@@ -639,6 +627,8 @@ to the signing procedure and is encoded as a two-byte little-endian string.
 Including it in the XOF input ensures that different signing attempts use
 distinct masking seeds even when the same $\masterSeed$, $rnd$, and $\mu$ are
 used.
+
+
 
 \subsubsection{Encodings and Decodings}
 Building upon the base $\mathsf{ByteEncode}_d$ and $\mathsf{ByteDecode}_d$ functions defined in Section \ref{subsec:encoding_hash}, we specify the exact byte layouts for the public key, secret key, and signature. Let $\parallel$ denote byte array concatenation.
