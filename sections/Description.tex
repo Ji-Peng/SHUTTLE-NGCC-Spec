@@ -138,10 +138,10 @@ $ \delta_{\pkb}
     =
     \pkb-\pkb_0$
 be the rounding error, interpreted as its centered representative. In KeyGen,
-this rounding error is absorbed into the secret error vector by updating $\e
+this rounding error is absorbed into the secret error vector by updating $\e'
     \gets
     \e+\delta_{\pkb}$.
-After this update, the symbol $\e$ denotes the adjusted error vector. Therefore,
+After this update, the symbol $\e'$ denotes the adjusted error vector. Therefore,
 the rounded public-key component satisfies
 \[
     \pkb
@@ -159,7 +159,7 @@ Indeed, before the update we have
 and after replacing $\e$ by $\e+\delta_{\pkb}$, we obtain
 \[
 \begin{aligned}
-    \agen+\Agen\cdot\s+\e
+    \agen+\Agen\cdot\s+\e'
     &=
     \pkb_0+\delta_{\pkb} \\
     &=
@@ -188,7 +188,7 @@ error, we have
 \[
     \pkb
     =
-    \agen+\Agen\cdot\s+\e
+    \agen+\Agen\cdot\s+\e'
     \pmod q,
 \]
 there exists an integer vector $\mathbf{z}$ such that
