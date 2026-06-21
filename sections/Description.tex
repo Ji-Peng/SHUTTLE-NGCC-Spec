@@ -329,16 +329,16 @@ concrete distributional-error proof.
 \State $\delta_{\pkb} \gets \pkb - \pkb_0$
 \Comment{lift the rounding error to its centered representative}
 
-\State\label{line:absorb-error} $\e \gets \e + \delta_{\pkb}$
+\State\label{line:absorb-error} $\e' \gets \e + \delta_{\pkb}$
 \Comment{absorb the rounding error into the secret error}
 
-\If{$\NormTwo{\algcall{alg:stretch-s}{\StretchS}(1,\s,\e)} > \Bk$ \text{or} $ \NormTwo{\algcall{alg:stretch-s}{\StretchS}(1,\s,\e)} < \Bk'$}
+\If{$\NormTwo{\algcall{alg:stretch-s}{\StretchS}(1,\s,\e')} > \Bk$ \text{or} $ \NormTwo{\algcall{alg:stretch-s}{\StretchS}(1,\s,\e')} < \Bk'$}
     \State $\mathbf{goto}\ $\ref{key reject}
 \EndIf
 
 \State $tr \gets \Hash(\algcall{proc:pkencode}{\pkEncode}(\seedA, \pkb))$
 \State $pk \gets \algcall{proc:pkencode}{\pkEncode}(\seedA,\pkb)$
-\State $sk \gets \algcall{proc:skencode}{\skEncode}(\seedA,\pkb,\masterSeed,tr,\s,\e)$
+\State $sk \gets \algcall{proc:skencode}{\skEncode}(\seedA,\pkb,\masterSeed,tr,\s,\e')$
 
 \State \Return $(pk,sk)$
 \end{algorithmic}
@@ -361,9 +361,9 @@ Next, the response vector $\z$ is computed from $\y$, the challenge $\ch$, and t
 \State \textbf{Input:} Encoded secret key $sk$, message $M$, optional randomness $rnd$
 \State \textbf{Output:} Signature $\sigma$
 
-\State $(\seedA,\pkb,\masterSeed,tr,\s,\e) \gets \algcall{proc:skdecode}{\skDecode}(sk)$
+\State $(\seedA,\pkb,\masterSeed,tr,\s,\e') \gets \algcall{proc:skdecode}{\skDecode}(sk)$
 \Comment{decode the secret key}
-\State $\sk \gets [1,\s,\e]^T$
+\State $\sk \gets [1,\s,\e']^T$
 \Comment{form the complete secret vector used in rejection sampling}
 
 \State $(\agen,\hAgen) \gets \algcall{alg:expanda}{\ExpandA}(\seedA)$
