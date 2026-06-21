@@ -625,7 +625,7 @@ The function $\RoundB$ compresses the raw public-key component $\pkb_0$ by elimi
 \noindent The returned value coincides with $\pkb_0$ modulo $\alpha_b$, so the rounding error $\delta_{\pkb} = \pkb - \pkb_0$ is bounded in each coefficient by $\alpha_b/2$. This error is absorbed into the secret error vector $\e$ during key generation (Algorithm~\ref{alg:keygen-internal}, line~\ref{line:absorb-error}), which preserves the shifted public relation $\pkA \circ [1,\s,\e]^T = q\mathbf{j} \pmod{2q}$.
 
 \paragraph{Signature Encoding ($\sigEncode$ / $\sigDecode$):}\label{proc:sigencode}\label{proc:sigdecode}
-A signature canonically encodes the triple $(\ch,\z_1,\hint)$. The response quotients and hint coefficients are entropy-coded with static rANS tables, the low $\lfloor\log_2\Ry\rfloor-1$ bits of every response coefficient are stored verbatim, and the fixed-weight challenge is encoded by its combinatorial rank. The normative byte layout, parameter tables, rejection conditions, and canonical-decoding checks are specified in Section~\ref{subsubsec:rans}. If any component lies outside its allowed support, $\sigEncode$ returns $\bot$, triggering a fresh signing iteration.
+A signature canonically encodes the triple $(\ch,\z_1,\hint)$. The response quotients and hint coefficients are entropy-coded with static rANS models, a block-dependent number of low bits of each response coefficient is stored verbatim, and the fixed-weight challenge is encoded by its combinatorial rank. The normative byte layout, static models, rejection conditions, and canonical-decoding checks are specified in Section~\ref{subsubsec:rans}. If any component lies outside its allowed support, $\sigEncode$ returns $\bot$, triggering a fresh signing iteration.
 \subsubsection{Pseudorandom Sampling}
 
 
@@ -1209,226 +1209,148 @@ $10$ & \texttt{0x0000001D} & \texttt{0x00000000} & \texttt{0x00000000} \\
 \subsubsection{Entropy Coding via Range Asymmetric Numeral Systems (rANS)}
 \label{subsubsec:rans}
 
-This subsection specifies the signature codec, rather than an abstract use of
-rANS.  The parameter set is determined by the public key, so all dimensions,
-alphabets, probability models, and byte lengths below are fixed before a
-signature is parsed.
 
-\paragraph{Source distributions.}
-The iterative sampler makes its output statistically close to the centered
-product Gaussian $D_{\mathbb Z,\Ry}^{1+\lenS+\lenE}$.  After applying
-$\CompressY$, the first part of the transmitted response is
-$\z_1=(z_0,\mathbf z_s)$.  Its coefficients have the rounded-Gaussian laws
+
+\paragraph{Source model.}
+The signature transmits the triple $(\ch,\z_1,\hint)$, and each component is
+coded according to its own statistics, following one principle: split every
+quantity into a near-uniform part that is stored verbatim and a structured part
+that carries the entropy and is rANS-coded, while genuinely uniform objects are
+stored in their information-theoretic minimum.
+
+After $\CompressY$, the response $\z_1=(z_0,\mathbf z_s)$ is statistically close
+to a centered rounded Gaussian.  With the normalizer
+$Z_{\Ry}=\sum_{y\in\mathbb Z}\exp\!\bigl(-y^2/2\Ry^2\bigr)$, the per-coefficient
+laws of the two blocks are
 \begin{align}
- \Pr[z_0=k]
-  &=\frac{1}{Z_{\Ry}}
-    \sum_{y:\,\lfloor y/\alpha_1\rceil=k}
-       \exp\!\left(-\frac{y^2}{2\Ry^2}\right), \\
- \Pr[z_{s,i}=k]
-  &=\frac{1}{Z_{\Ry}}
-    \sum_{y:\,\lfloor y/\alpha_s\rceil=k}
-       \exp\!\left(-\frac{y^2}{2\Ry^2}\right).
+ \Pr[z_0=k]&=\frac{1}{Z_{\Ry}}
+   \sum_{y:\,\lfloor y/\alpha_1\rceil=k}\exp\!\Bigl(-\tfrac{y^2}{2\Ry^2}\Bigr),\\
+ \Pr[z_{s,i}=k]&=\frac{1}{Z_{\Ry}}
+   \sum_{y:\,\lfloor y/\alpha_s\rceil=k}\exp\!\Bigl(-\tfrac{y^2}{2\Ry^2}\Bigr),
 \end{align}
-Thus their effective standard deviations are approximately
-$\Ry/\alpha_1$ and $\Ry/\alpha_s$, respectively.  The omitted block
-$\z_2$ similarly has effective deviation $\Ry/\alpha_e$.
+so their effective standard deviations are $\Ry/\alpha_1$ and $\Ry/\alpha_s$,
+respectively; the omitted block $\z_2$ obeys the same law with divisor
+$\alpha_e$ and effective deviation $\Ry/\alpha_e$.  These deviations differ
+substantially (see Table~\ref{tab:suf-parameters}): $z_0$ is narrow, whereas
+$\mathbf z_s$ and $\z_2$ are wide---the spread the coder exploits.
 
-For one coefficient, let
+For a single coefficient, let $w$ be the corresponding coefficient of the
+commitment $\comY$.  By $\MakeHint$, the canonical hint coefficient is
 \[
- H=\frac{2(q-1)}{\alpha_h},\qquad
- h=\left\lfloor\frac{w}{\alpha_h}\right\rceil-
-   \left\lfloor\frac{w-2z_2}{\alpha_h}\right\rceil\pmod H.
+ h=\left(\left\lfloor\frac{w}{\alpha_h}\right\rceil-
+   \left\lfloor\frac{w-2z_2}{\alpha_h}\right\rceil\right)\bmod H
+ \in[0,H),\qquad H=\frac{2(q-1)}{\alpha_h},
 \]
-The codec always represents $h$ by its canonical integer in $[0,H)$.  To
-construct the static coding model, the phase of $w$ modulo $\alpha_h$ is
-modeled as uniform.  Conditional on $z_2$, put
-$d=2z_2$, $a=\lfloor d/\alpha_h\rfloor$, and
-$\rho=d-a\alpha_h\in[0,\alpha_h)$.  Then
-\begin{align}
- \Pr[h=a\bmod H\mid z_2]&=1-\rho/\alpha_h,\\
- \Pr[h=(a+1)\bmod H\mid z_2]&=\rho/\alpha_h.
-\end{align}
-Combining this conditional law with the rounded Gaussian of $z_2$ gives the
-hint model below.  A model mismatch can affect only the compressed length; it
-does not affect decoding correctness or security.
+which depends on $z_2$ only through $2z_2$.  Modelling the phase $w\bmod\alpha_h$
+as uniform, $h$ takes only the two values $\lfloor 2z_2/\alpha_h\rfloor$ and
+$\lfloor 2z_2/\alpha_h\rfloor+1$, the larger occurring with probability
+$\{2z_2/\alpha_h\}$; that is,
+\[
+ \Pr[h=k\mid z_2]=
+ \begin{cases}
+   1-\{2z_2/\alpha_h\}, & k\equiv\lfloor 2z_2/\alpha_h\rfloor,\\[2pt]
+   \{2z_2/\alpha_h\},   & k\equiv\lfloor 2z_2/\alpha_h\rfloor+1,
+ \end{cases}\pmod H.
+\]
+Averaging over the rounded Gaussian of $z_2$ (divisor $\alpha_e$) gives the
+marginal law
+\[
+ \Pr[h=k]=\sum_{z_2}\Pr[z_2]\,\Pr[h=k\mid z_2],
+\]
+a small integer distribution on $[0,H)$ concentrated near $0$.  A model
+mismatch affects only the compressed length, not decoding correctness or
+security.
 
-Finally, $\ch$ is uniform over
+Finally, $\ch$ is uniform over the fixed-weight set
+$\mathcal C_{n,\tau}=\{c\in\{0,1\}^n:\operatorname{wt}(c)=\tau\}$, so it carries
+no exploitable structure and is encoded by its combinatorial-number-system rank
 \[
- \mathcal C_{n,\tau}=\{c\in\{0,1\}^n:\operatorname{wt}(c)=\tau\},
- \qquad \Pr[\ch=c]=\binom n\tau^{-1}.
+ \operatorname{rank}(\ch)=\sum_{j=1}^{\tau}\binom{i_j}{j}\in\bigl[0,\tbinom{n}{\tau}\bigr),
 \]
-If its nonzero positions are
-$0\le i_1<\cdots<i_\tau<n$, we encode it by the combinatorial-number-system
-rank
-\[
- \operatorname{rank}(\ch)=\sum_{j=1}^{\tau}\binom{i_j}{j}
- \in[0,\binom n\tau).
-\]
-This is a bijection and therefore avoids the multiple-seed representation of
-the same challenge.
+where $0\le i_1<\cdots<i_\tau<n$ are its nonzero positions.  This rank is a
+bijection, storing $\ch$ in the minimum number of bits while avoiding
+multiple-seed aliases of the same challenge.
 
-\paragraph{Response splitting and compression order.}
-Only the low
-\[
- b=\lfloor\log_2\Ry\rfloor-1=8
-\]
-bits of each coefficient of $\z_1$ are stored verbatim.  With $B=2^b=256$,
-each signed coefficient has the unique Euclidean decomposition
-\[
- z_i=BQ_i+R_i,\qquad Q_i=\lfloor z_i/B\rfloor,\qquad
- R_i=z_i\bmod^+B\in[0,B).
-\]
-No additional rounding is performed here.  Coefficients are flattened in
-polynomial-major, then coefficient-major order.  The logical rANS symbol
-sequence is
-\[
- (Q_0[0],\ldots,Q_0[n-1],
-   Q_s[0],\ldots,Q_s[\lenS n-1],
-   h[0],\ldots,h[\lenE n-1]).
-\]
-The rANS encoder pushes this sequence in reverse order, so that the decoder
-recovers it in the displayed order.  The signature packet is
-\[
- \sigma=\mathit{com}\parallel\mathit{uncom},
- \quad
- \mathit{uncom}=R_0\parallel\cdots\parallel R_{N_z-1}
-     \parallel\operatorname{RankBytes}(\ch),
-\]
-where every $R_i$ occupies one byte and the challenge rank occupies its fixed
-mode-dependent number of bytes.  The variable-length part $\mathit{com}$
-contains the final rANS state followed by the renormalization bytes.
+\paragraph{Block-adaptive low-bit splitting.}
+A coefficient of effective standard deviation $\sigma$ is compressed by peeling
+off a number of low bits and entropy-coding only the remainder.  Writing
+$z=2^{b}Q+R$ with $R=z\bmod^+2^{b}\in[0,2^{b})$ and $Q=\lfloor z/2^{b}\rfloor$,
+the low part $R$ is essentially uniform whenever $2^{b}\lesssim\sigma$ and is
+therefore stored verbatim at exactly $b$ bits, while the quotient $Q$ carries
+the Gaussian shape and is rANS-coded.  The total cost is then
+$b+H(Q)\approx H(z)$, but only when $b$ is chosen well:
+\begin{itemize}
+    \item if $b$ is too large ($2^{b}\gg\sigma$) the retained low bits are no
+          longer uniform, so storing them raw wastes space;
+    \item if $b$ is too small ($2^{b}\ll\sigma$) the quotient support---hence
+          the static model and the renormalization overhead---grows needlessly.
+\end{itemize}
+A moderate choice $b\approx\lfloor\log_2\sigma\rfloor-1$ balances the two.
 
-\paragraph{Concrete rANS construction.}
-We use byte renormalization and
+Because the blocks of $\z_1$ have very different effective deviations, they use
+\emph{different} split widths rather than one global value.  The narrow block
+$z_0$ ($\sigma\approx\Ry/\alpha_1$, only a few units) uses a small $b_0$---in
+the limit $b_0=0$ it is rANS-coded in full---whereas the wide secret block
+$\mathbf z_s$ ($\sigma\approx\Ry/\alpha_s$) uses a larger $b_s$.  A single large
+$b$ shared by both would trigger the first failure mode for $z_0$: its low bits
+are far from uniform and must not be stored raw.  The omitted block $\z_2$ is
+never transmitted; its information is carried by the hint $h$, which has a small
+bounded support and is likewise rANS-coded in full (no split).
+
+Coefficients are flattened in polynomial-major then coefficient-major order,
+giving the logical symbol sequence
+$\bigl(Q_0[\cdot],\ \mathbf Q_s[\cdot],\ h[\cdot]\bigr)$, where
+$Q_0,\mathbf Q_s$ are the retained quotients of $z_0,\mathbf z_s$ under their
+respective split widths.  The signature packet is
 \[
- t=12,\qquad M=2^t=4096,\qquad L=\mathsf{RANS\_L}=2^{23}.
+ \sigma=\mathit{com}\parallel\mathit{uncom},\qquad
+ \mathit{uncom}=R\parallel\operatorname{RankBytes}(\ch),
 \]
-For each model, ideal probabilities $p_s$ are evaluated over the
-$12$-standard-deviation support.  We first set
-$f_s=\max(1,\lfloor Mp_s\rfloor)$ and then add to, or subtract from, the
-symbols with largest quantization residual until $\sum_s f_s=M$.  The
-cumulative value is $F_s=\sum_{u<s}f_u$.  The response encoder rejects and
-restarts if a quotient is outside the listed support; the omitted Gaussian
-mass is below $2^{-100}$ per coefficient.
+where $R$ concatenates the raw low bits of all split coefficients and the
+challenge rank occupies its fixed mode-dependent length.  The variable-length
+part $\mathit{com}$ holds the rANS stream together with its explicitly
+serialized final state.
 
-For a symbol $s$, define
+\paragraph{Static rANS codec.}
+Each block is coded by a static byte-renormalized rANS coder sharing a common
+denominator $M$.  Its model is built once from the (truncated) target law of
+that block: the ideal probabilities $p_s$ are quantized to integer frequencies
+$f_s=\max(1,\lfloor Mp_s\rfloor)$, adjusted on the largest-residual symbols
+until $\sum_s f_s=M$, with cumulatives $F_s=\sum_{u<s}f_u$; every in-support
+symbol keeps a nonzero frequency so it stays decodable.  Starting from the fixed
+state $x=L$, the encoder visits symbols in reverse order, renormalizes by
+emitting low bytes of $x$ while $x$ exceeds the symbol-dependent threshold, and
+updates
 \[
- x_{\max}(s)=((L\mathbin{\mathtt{>>}}t)\mathbin{\mathtt{<<}}8)f_s
-             =2^{19}f_s.
+ C(x,s)=\Bigl\lfloor\tfrac{x}{f_s}\Bigr\rfloor M+(x\bmod f_s)+F_s .
 \]
-Starting from $x=L$, the encoder visits symbols in reverse order, emits
-$x\bmod 256$ while $x\ge x_{\max}(s)$ and replaces $x$ by
-$\lfloor x/256\rfloor$, then applies
+The decoder inverts this with $u=x\bmod M$, the unique $s$ such that
+$F_s\le u<F_s+f_s$, and
 \[
- C(x,s)=\left\lfloor\frac{x}{f_s}\right\rfloor M
-       +(x\bmod f_s)+F_s.
+ D(x,s)=f_s\Bigl\lfloor\tfrac{x}{M}\Bigr\rfloor+u-F_s ,
 \]
-The emitted bytes form a stack.  The canonical compressed part is the
-four-byte little-endian final state followed by that stack in reverse emission
-order.  Decoding uses $u=x\bmod M$, selects the unique $s$ with
-$F_s\le u<F_s+f_s$, and applies
-\[
- D(x,s)=f_s\left\lfloor\frac{x}{M}\right\rfloor+u-F_s,
-\]
-reading one byte and setting $x\leftarrow256x+\textsf{byte}$ while $x<L$.
+re-injecting bytes while $x<L$.  The canonical $\mathit{com}$ is the explicitly
+serialized final state followed by the emitted renormalization bytes in reverse,
+so the decoder reproduces the symbol sequence exactly.  The encoder rejects and
+restarts the signing iteration if any quotient falls outside its modelled
+support; the discarded Gaussian tail mass is negligible.
 
-\paragraph{Constants derived from Table~\ref{tab:suf-parameters}.}
-The resulting dimensions, distributions, and coding ranges are as follows.
-Here $N_z=(\lenS+1)n$ and $N_h=\lenE n$.
-\begin{center}
-\noindent\textbf{Derived constants for the signature rANS codec.}\par\smallskip
-\small
-\begin{tabular}{lccc}
-\toprule
- & SUF-128 & SUF-256 & SUF-512 \\
-\midrule
-$\Ry/\alpha_1$ & $9.1667$ & $6.1111$ & $5.7292$ \\
-$\Ry/\alpha_s$ & $82.5$ & $165$ & $275$ \\
-$\Ry/\alpha_e$ & $165$ & $165$ & $275$ \\
-$H=2(q-1)/\alpha_h$ & $30$ & $120$ & $58$ \\
-$N_z$ & $1024$ & $2048$ & $4096$ \\
-$N_h$ & $768$ & $1024$ & $2048$ \\
-$Q_0$ support & $[-1,0]$ & $[-1,0]$ & $[-1,0]$ \\
-$Q_s$ support & $[-4,3]$ & $[-8,7]$ & $[-13,12]$ \\
-$\lceil\log_2\binom n\tau\rceil$ & $161$ & $257$ & $512$ \\
-challenge-rank bytes & $21$ & $33$ & $64$ \\
-\bottomrule
-\end{tabular}
-\end{center}
-
-Numerically, $\log_2\binom{256}{42}=160.9531$,
-$\log_2\binom{512}{58}=256.8140$, and
-$\log_2\binom{1024}{114}=511.3447$, which gives the $161$-, $257$-, and
-$512$-bit rank fields reported above.
-
-The normalized tables below list each symbol together with its
-$(f_s,F_s)$ pair.  Signed response symbols are implemented by adding the
-lower endpoint of the corresponding support when indexing the array.
-\begin{center}
-\noindent\textbf{rANS table for the first response block $Q_0$.}\par\smallskip
-\begin{tabular}{lcc}
-\toprule
-Mode & $-1:(f,F)$ & $0:(f,F)$ \\
-\midrule
-SUF-128 & $(1958,0)$ & $(2138,1958)$ \\
-SUF-256 & $(1914,0)$ & $(2182,1914)$ \\
-SUF-512 & $(1905,0)$ & $(2191,1905)$ \\
-\bottomrule
-\end{tabular}
-\end{center}
-
-\begin{center}
-\noindent\textbf{rANS tables for the $\lenS$ response blocks $Q_s$.}\par
-Each row gives aligned symbol, frequency, and cumulative arrays.\par\smallskip
-\scriptsize
-\begin{tabularx}{\textwidth}{lX}
-\toprule
-Mode & Static table \\
-\midrule
-SUF-128 &
-$s=(-4,-3,-2,-1,0,1,2,3)$;\newline
-$f=(1,1,3,2032,2054,3,1,1)$;\newline
-$F=(0,1,2,5,2037,4091,4094,4095)$.\\[2pt]
-SUF-256 &
-$s=(-8,-7,-6,-5,-4,-3,-2,-1,0,1,2,3,4,5,6,7)$;\newline
-$f=(1,1,1,1,1,2,240,1796,1803,243,2,1,1,1,1,1)$;\newline
-$F=(0,1,2,3,4,5,7,247,2043,3846,4089,4091,4092,4093,4094,4095)$.\\[2pt]
-SUF-512 &
-$s=(-13,-12,-11,-10,-9,-8,-7,-6,-5,-4,-3,-2,-1,0,1,2,3,4,5,6,7,8,9,10,11,12)$;\newline
-$f=(1,1,1,1,1,1,1,1,1,8,115,589,1324,1326,592,116,8,1,1,1,1,1,1,1,1,1)$;\newline
-$F=(0,1,2,3,4,5,6,7,8,9,17,132,721,$\newline
-\hspace*{1em}$2045,3371,3963,4079,4087,4088,4089,4090,4091,4092,4093,4094,4095)$.\\
-\bottomrule
-\end{tabularx}
-\end{center}
-
-For the hint tables, all canonical symbols in $[0,H)$ have nonzero frequency.
-The interior range notation below means that each listed symbol has frequency
-one and the stated affine cumulative value.
-\begin{center}
-\noindent\textbf{rANS tables for canonical hint coefficients.}\par\smallskip
-\small
-\begin{tabularx}{\textwidth}{llXl}
-\toprule
-Mode & $0:(f,F)$ & Interior symbols & $(H-1):(f,F)$ \\
-\midrule
-SUF-128 & $(3035,0)$ & $k=1:(517,3035)$; $2\le k\le28:(1,3550+k)$ & $29:(517,3579)$ \\
-SUF-256 & $(3005,0)$ & $k=1:(487,3005)$; $2\le k\le118:(1,3490+k)$ & $119:(487,3609)$ \\
-SUF-512 & $(3200,0)$ & $k=1:(420,3200)$; $2\le k\le56:(1,3618+k)$ & $57:(421,3675)$ \\
-\bottomrule
-\end{tabularx}
-\end{center}
+The per-mode dimensions, supports, and the concrete frequency/cumulative tables
+for the quotient blocks $Q_0,\mathbf Q_s$ and the hint $h$ are generated
+mechanically from the parameters of Table~\ref{tab:suf-parameters} by the
+quantization procedure above, and are therefore omitted here.
 
 \paragraph{Canonical decoding and strong unforgeability.}
 The decoder rejects before verification unless every one of the following
 conditions holds.
 \begin{enumerate}
  \item The packet has exactly one split $\mathit{com}\parallel\mathit{uncom}$
-       with the fixed $N_z+\lceil\lceil\log_2\binom n\tau\rceil/8\rceil$
-       byte uncompressed suffix; all bytes and all symbols are consumed.
- \item Every response quotient is in its mode- and block-specific support,
-       every residue is in $[0,256)$, and reconstruction uses
-       $z_i=256Q_i+R_i$ without modular reduction.
+       with the fixed-length uncompressed suffix---the raw low bits of all
+       split coefficients followed by the challenge rank; all bytes and all
+       symbols are consumed.
+ \item Every retained quotient lies in its block-specific modelled support,
+       every stored low part lies in $[0,2^{b})$ for that block's split width
+       $b$, and reconstruction uses $z=2^{b}Q+R$ without modular reduction.
  \item Each decoded hint coefficient \emph{must already be} in
        $[0,2(q-1)/\alpha_h)$; reducing an out-of-range integer modulo $H$ is
        forbidden.
@@ -1448,8 +1370,18 @@ bijective challenge rank give
 The terminal-state, full-consumption, padding, range, and byte-for-byte
 re-encoding checks also make $\sigDecode$ injective on $\mathcal A$.
 Consequently two distinct accepted byte strings cannot represent the same
-triple.  This canonical representation rules out signature aliases, which is
-the encoding property needed by the strong-unforgeability argument.
+triple.
+
+In short, strong unforgeability (SUF-CMA) rests on two complementary facts.
+First, the hierarchical hashing of Section~\ref{subsec:encoding_hash} binds the
+challenge seed $\seedC$ to the message, the public key, and the commitment, so
+any forgery that is not a verbatim copy of a queried signature must change at
+least one of $(\ch,\z_1,\hint)$ and is rejected by verification.  Second, the
+canonical, injective encoding above guarantees that the \emph{accepted} triple
+$(\ch,\z_1,\hint)$ has a \emph{unique} valid byte representation, so an
+adversary cannot even produce a fresh, distinct signature string for an already
+queried message.  Together these rule out both new-message and
+re-encoding forgeries, which is exactly what SUF-CMA requires.
 
 \subsection{Correctness}
 % 签名算法包含验证算法——明一凡
