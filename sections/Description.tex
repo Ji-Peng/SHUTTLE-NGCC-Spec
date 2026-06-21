@@ -26,7 +26,7 @@ $\e$ & the third component of the secret key, a vector of $\lenE$ ring elements 
 $\Agen$ & the public matrix of $\lenE \times \lenS$ ring elements generated from $\seedA$ \\
 $\hAgen$ & the matrix $\Agen$ stored in NTT representation \\
 $\agen$ & the public offset vector of $\lenE$ ring elements generated from $\seedA$ \\
-$\pkb$ & the rounded public vector $\pkb=\mathsf{RoundB}(\pkb_0)$, where $\pkb_0=\agen+\Agen\circ\s+\e\pmod q$ \\
+$\pkb$ & the rounded public vector $\pkb=\algcall{proc:roundb}{\RoundB}(\pkb_0)$, where $\pkb_0=\agen+\Agen\cdot\s+\e\pmod q$ \\
 $\mathbf{j}$ & the first unit vector $[1,0,\ldots,0]^T$, with dimension implicit from the context \\
 $\pkA$ & the derived public matrix $\pkA = [\,2(\agen-\pkb)+q\mathbf{j} \mid 2\Agen \mid 2\mathbf{I}_{\lenE}\,]$ \\
 $\seedA, \seedsk, \seedC$ & seeds to generate $\pkA$, $\sk$, and $\ch$ respectively \\
@@ -57,11 +57,19 @@ For any element $x \in \mathbb{Z}_q$, we define its central remainder $x \bmodpm
 For polynomials and vectors, these functions are applied coefficient-wise.
 
 \subsubsection{Number Theoretic Transform (NTT)}
+\label{subsubsec:ntt}
 To achieve high-performance implementations, polynomial multiplication in $R_q$ is accelerated using the Number Theoretic Transform (NTT). We require $q \equiv 1 \pmod{2n}$, ensuring the existence of a primitive $2n$-th root of unity $\zeta \in \mathbb{Z}_q$.
 
-For a polynomial $a \in R_q$, the forward NTT maps it to an array $\hat{a} \in \mathbb{Z}_q^n$ where $\hat{a}_i = \NTT(a)_i = a(\zeta^{2i+1}) \pmod q$. The inverse transformation is $a_i = \NTTT(\hat{a})_i = n^{-1} \sum_{j=0}^{n-1} \hat{a}_j \zeta^{-(2j+1)i} \pmod q$. 
+Since $q \equiv 1 \pmod{2n}$, the polynomial $X^n+1$ splits into $n$ distinct linear factors over $\mathbb{Z}_q$, so all three parameter sets admit a \emph{complete} NTT decomposition down to point evaluations. For a polynomial $a \in R_q$, the forward NTT evaluates $a$ at the $n$ primitive $2n$-th roots of unity. As is standard for the in-place Cooley--Tukey schedule of Algorithm~\ref{alg:ntt}, the output array $\hat{a} \in \mathbb{Z}_q^n$ is produced in bit-reversed order:
+\[
+\hat{a} = \NTT(a) = \bigl(a(\zeta^{2\,\mathrm{brv}(0)+1}),\, a(\zeta^{2\,\mathrm{brv}(1)+1}),\, \dots,\, a(\zeta^{2\,\mathrm{brv}(n-1)+1})\bigr) \bmod q,
+\]
+where $\mathrm{brv}(\cdot)$ denotes the bit reversal of a $\log_2 n$-bit index. The inverse transform $\iNTT$ recovers $a$ from $\hat{a}$; it is realized by the matching Gentleman--Sande schedule of Algorithm~\ref{alg:inntt} followed by a final multiplication by $n^{-1} \bmod q$. Both the root of unity $\zeta$ and the scaling factor $n^{-1}$ depend on the parameter pair $(n,q)$ in Table~\ref{tab:suf-parameters}; the precomputed twiddle table $\mathsf{zetas}[1\mathinner{\ldotp\ldotp}n-1]$ stores the values $\zeta^{\mathrm{brv}(k)} \bmod q$.
 
-The symbol $\circ$ denotes point-wise multiplication in the NTT domain: $\hat{c} = \hat{a} \circ \hat{b} \implies \hat{c}_i = \hat{a}_i \cdot \hat{b}_i \pmod q$. The standard polynomial multiplication is efficiently computed as $c = \NTTT(\NTT(a) \circ \NTT(b))$. In our scheme, the public matrix $\Agen$ is generated and stored directly in the NTT domain (denoted as $\hAgen$) to minimize computational overhead.
+The symbol $\circ$ denotes point-wise multiplication in the NTT domain: $\hat{c} = \hat{a} \circ \hat{b} \implies \hat{c}_i = \hat{a}_i \cdot \hat{b}_i \pmod q$. The standard polynomial multiplication is efficiently computed as $c = \iNTT(\NTT(a) \circ \NTT(b))$. In our scheme, the public matrix $\Agen$ is generated and stored directly in the NTT domain (denoted as $\hAgen$) to minimize computational overhead.
+
+The in-place algorithms realizing the forward and inverse transforms (Algorithms~\ref{alg:ntt} and~\ref{alg:inntt}) are deferred to the auxiliary functions in Section~\ref{subsubsec:ntt-algs}.
+
 \subsection{Data Encoding and Hash Functions}
 \label{subsec:encoding_hash}
 
@@ -116,44 +124,44 @@ The raw public vector is first computed as
 \[
     \pkb_0
     =
-    \agen+\Agen\circ\s+\e
+    \agen+\Agen\cdot\s+\e
     \pmod q .
 \]
 The public-key component is the rounded value
 \[
     \pkb
     =
-    \mathsf{RoundB}(\pkb_0,\alpha_b).
+    \algcall{proc:roundb}{\RoundB}(\pkb_0,\alpha_b).
 \]
 Let
 $ \delta_{\pkb}
     =
     \pkb-\pkb_0$
 be the rounding error, interpreted as its centered representative. In KeyGen,
-this rounding error is absorbed into the secret error vector by updating $\e
+this rounding error is absorbed into the secret error vector by updating $\e'
     \gets
     \e+\delta_{\pkb}$.
-After this update, the symbol $\e$ denotes the adjusted error vector. Therefore,
+After this update, the symbol $\e'$ denotes the adjusted error vector. Therefore,
 the rounded public-key component satisfies
 \[
     \pkb
     =
-    \agen+\Agen\circ\s+\e
+    \agen+\Agen\cdot\s+\e'
     \pmod q .
 \]
 Indeed, before the update we have
 \[
     \pkb_0
     =
-    \agen+\Agen\circ\s+\e
+    \agen+\Agen\cdot\s+\e
     \pmod q,
 \]
 and after replacing $\e$ by $\e+\delta_{\pkb}$, we obtain
 \[
 \begin{aligned}
-    \agen+\Agen\circ\s+\e
+    \agen+\Agen\cdot\s+\e'
     &=
-    \pkb_0+\delta_{\pkb} \\
+    \pkb_0+\delta_{\pkb} 
     &=
     \pkb
     \pmod q .
@@ -164,75 +172,68 @@ the secret key consists of an encoding of the secret material needed for
 signing, including the adjusted secret vectors and the auxiliary seed
 $\masterSeed$.
 
-For verification purposes, the public quantities $(\agen,\Agen,\pkb)$ define
+For verification purposes, the public quantities $(\agen, \Agen, \pkb)$ define
 the derived matrix
 \[
-    \pkA
-    =
-    [\,2(\agen-\pkb)+q\mathbf{j}
-    \mid
-    2\Agen
-    \mid
-    2\mathbf{I}_{\lenE}\,].
+\pkA
+=
+[\, 2(\agen - \pkb)+q \mathbf{j}
+\mid
+2 \Agen
+\mid
+2 \mathbf{I}_{\lenE} \, ] .
 \]
 We now derive the shifted public relation. Since, after absorbing the rounding
 error, we have
 \[
-    \pkb
-    =
-    \agen+\Agen\circ\s+\e
-    \pmod q,
+\pkb
+=
+\agen + \Agen \cdot \s + \e'
+\pmod q,
 \]
 there exists an integer vector $\mathbf{z}$ such that
 \[
-    \agen+\Agen\circ\s+\e-\pkb
-    =
-    q\mathbf{z}.
+\agen + \Agen \cdot \s + \e' - \pkb
+=
+q \mathbf{z}.
 \]
 Multiplying by $2$ gives
 \[
-    2(\agen+\Agen\circ\s+\e-\pkb)
-    =
-    2q\mathbf{z}
-    \equiv
-    \mathbf{0}
-    \pmod{2q}.
+2(\agen + \Agen \cdot \s + \e' - \pkb)
+=
+2q \mathbf{z}
+\equiv
+\mathbf{0}
+\pmod {2q}.
 \]
 By the definition of $\pkA$, we have
 \[
 \begin{aligned}
-    \pkA\circ[1,\s,\e]^T
-    &=
-    \bigl(2(\agen-\pkb)+q\mathbf{j}\bigr)\cdot 1
-    +
-    2\Agen\circ\s
-    +
-    2\mathbf{I}_{\lenE}\circ\e        \\
-    &=
-    q\mathbf{j}
-    +
-    2(\agen-\pkb)
-    +
-    2\Agen\circ\s
-    +
-    2\e                               \\
-    &=
-    q\mathbf{j}
-    +
-    2(\agen+\Agen\circ\s+\e-\pkb)     \\
-    &\equiv
-    q\mathbf{j}
-    \pmod{2q}.
+\pkA \cdot [1, \s, \e']^T
+& =
+\bigl(2(\agen - \pkb)+q \mathbf{j}\bigr) \cdot 1
++
+2 \Agen \cdot \s
++
+2 \mathbf{I}_{\lenE} \cdot \e' \\
+& =
+q \mathbf{j}
++
+2(\agen - \pkb)
++
+2 \Agen \cdot \s
++
+2 \e' \\
+& =
+q \mathbf{j}
++
+2(\agen + \Agen \cdot \s + \e' - \pkb) \\
+& \equiv
+q \mathbf{j}
+\pmod {2q}.
 \end{aligned}
 \]
-Hence the adjusted secret vector $[1,\s,\e]^T$ satisfies the shifted public
-relation
-\[
-    \pkA\circ[1,\s,\e]^T
-    =
-    q\mathbf{j}
-    \pmod{2q}.
-\]
+
 
 
 After absorbing the rounding error, KeyGen performs a norm-window check on the
@@ -240,7 +241,7 @@ stretched secret vector:
 \[
     \Bk'
     \le
-    \NormTwo{\algcall{alg:stretch-s}{\StretchS}(1,\s,\e)}
+    \NormTwo{\algcall{alg:stretch-s}{\StretchS}(1,\s,\e')}
     \le
     \Bk .
 \]
@@ -278,7 +279,7 @@ concrete distributional-error proof.
 
 % The raw public vector is first computed as
 % \[
-% \pkb_0 = \agen + \Agen \circ \s + \e \pmod q.
+% \pkb_0 = \agen + \Agen \cdot \s + \e \pmod q.
 % \]
 % The public-key component is the rounded value
 % \[
@@ -294,11 +295,10 @@ concrete distributional-error proof.
 % \]
 % so that, after absorbing the rounding error, the secret vector $[1,\s,\e]^T$ satisfies the shifted public relation
 % \[
-% \pkA \circ [1,\s,\e]^T = q\mathbf{j} \pmod{2q}.
+% \pkA \cdot [1,\s,\e]^T = q\mathbf{j} \pmod{2q}.
 % \]
 % As is standard practice, generating the public parameters from a seed rather than storing them explicitly significantly reduces the public-key size. Moreover, separating the expanded seeds ensures strict domain separation between public-parameter generation, secret sampling, and signing-time randomness derivation.
 
-\newcommand{\RoundB}{\mathsf{RoundB}}
 
 \begin{algorithm}[H]
 \caption{KeyGen($\xi$)}
@@ -320,7 +320,7 @@ concrete distributional-error proof.
 \State $(\s,\e) \gets \algcall{alg:expands}{\ExpandS}(\seedsk)$
 \Comment{generate $\s$ and $\e$ in coefficient representation}
 
-\State $\pkb_0 \gets \agen + \NTTT(\hAgen \circ \NTT(\s)) + \e \pmod q$
+\State $\pkb_0 \gets \agen + \algcall{alg:inntt}{\iNTT}(\hAgen \cdot \algcall{alg:ntt}{\NTT}(\s)) + \e \pmod q$
 \Comment{compute the uncompressed value $\pkb_0$}
 
 \State $\pkb \gets \algcall{proc:roundb}{\RoundB}(\pkb_0,\alpha_b)$
@@ -329,16 +329,16 @@ concrete distributional-error proof.
 \State $\delta_{\pkb} \gets \pkb - \pkb_0$
 \Comment{lift the rounding error to its centered representative}
 
-\State\label{line:absorb-error} $\e \gets \e + \delta_{\pkb}$
+\State\label{line:absorb-error} $\e' \gets \e + \delta_{\pkb}$
 \Comment{absorb the rounding error into the secret error}
 
-\If{$\NormTwo{\algcall{alg:stretch-s}{\StretchS}(1,\s,\e)} > \Bk$ \text{or} $ \NormTwo{\algcall{alg:stretch-s}{\StretchS}(1,\s,\e)} < \Bk'$}
+\If{$\NormTwo{\algcall{alg:stretch-s}{\StretchS}(1,\s,\e')} > \Bk$ \text{or} $ \NormTwo{\algcall{alg:stretch-s}{\StretchS}(1,\s,\e')} < \Bk'$}
     \State $\mathbf{goto}\ $\ref{key reject}
 \EndIf
 
 \State $tr \gets \Hash(\algcall{proc:pkencode}{\pkEncode}(\seedA, \pkb))$
 \State $pk \gets \algcall{proc:pkencode}{\pkEncode}(\seedA,\pkb)$
-\State $sk \gets \algcall{proc:skencode}{\skEncode}(\seedA,\pkb,\masterSeed,tr,\s,\e)$
+\State $sk \gets \algcall{proc:skencode}{\skEncode}(\seedA,\pkb,\masterSeed,tr,\s,\e')$
 
 \State \Return $(pk,sk)$
 \end{algorithmic}
@@ -361,15 +361,15 @@ Next, the response vector $\z$ is computed from $\y$, the challenge $\ch$, and t
 \State \textbf{Input:} Encoded secret key $sk$, message $M$, optional randomness $rnd$
 \State \textbf{Output:} Signature $\sigma$
 
-\State $(\seedA,\pkb,\masterSeed,tr,\s,\e) \gets \algcall{proc:skdecode}{\skDecode}(sk)$
+\State $(\seedA,\pkb,\masterSeed,tr,\s,\e') \gets \algcall{proc:skdecode}{\skDecode}(sk)$
 \Comment{decode the secret key}
-\State $\sk \gets [1,\s,\e]^T$
+\State $\sk \gets [1,\s,\e']^T$
 \Comment{form the complete secret vector used in rejection sampling}
 
 \State $(\agen,\hAgen) \gets \algcall{alg:expanda}{\ExpandA}(\seedA)$
 \Comment{regenerate $\agen$ and $\Agen$ from $\seedA$, with $\Agen$ in NTT representation as $\hAgen$}
 
-\State $\hat{\pkA} \gets [\,\NTT(2(\agen-\pkb)+q\mathbf{j}) \mid 2\hAgen \mid 2\hat{\mathbf{I}}_{\lenE}\,]$
+\State $\hat{\pkA} \gets [\,\algcall{alg:ntt}{\NTT}(2(\agen-\pkb)+q\mathbf{j}) \mid 2\hAgen \mid 2\hat{\mathbf{I}}_{\lenE}\,]$
 \Comment{reconstruct the derived public matrix in NTT representation}
 
 % 
@@ -379,7 +379,7 @@ Next, the response vector $\z$ is computed from $\y$, the challenge $\ch$, and t
 
 \State $\kappa \gets 0$
 \While{\textbf{true}}
-    \State $\seedY \gets \ExpandSeeds(\masterSeed \| rnd \| \mu \| \algcall{proc:integertobytes}{\IntegerToBytes}(\kappa,2), \seedBytes)$
+    \State $\seedY \gets \ExpandSigningSeeds(\masterSeed \| rnd \| \mu \| \algcall{proc:integertobytes}{\IntegerToBytes}(\kappa,2), \seedBytes)$
     \State $\kappa \gets \kappa + 1$
 
     \State $\y \gets \algcall{alg:sampley}{\SampleY}(\seedY)$
@@ -387,7 +387,7 @@ Next, the response vector $\z$ is computed from $\y$, the challenge $\ch$, and t
 
     \State $\y' \gets \algcall{alg:compress-y}{\CompressY}(y) $
 
-    \State $\comY \gets \NTTT(\hat{\pkA} \circ \NTT(\y')) \bmod 2q$
+    \State $\comY \gets \algcall{alg:inntt}{\iNTT}(\hat{\pkA} \circ \algcall{alg:ntt}{\NTT}(\y')) \bmod 2q$
     \Comment{compute the public commitment}
 
     \State $\comY_0 \gets \LSB(\comY)$
@@ -455,7 +455,7 @@ Finally, the verifier recomputes the challenge seed from the recovered commitmen
 % $\comY'_0 \gets \RecoverLowBits(\z_1, \ch)$
 \Comment{reconstruct the low-bit part of the commitment}
 
-\State $\hat{\pkA_1} \gets [\,\NTT(2(\agen-\pkb)+q\mathbf{j}) \mid 2\hAgen] $
+\State $\hat{\pkA_1} \gets [\,\algcall{alg:ntt}{\NTT}(2(\agen-\pkb)+q\mathbf{j}) \mid 2\hAgen] $
 
 \State $(\comY_h,\z_2') \gets \algcall{alg:usehint}{\UseHint}(\hint,\z_1,\comY'_0,\hat{\pkA_1},\ch) $
 \Comment{recover high-bit commitment and second response component}
@@ -477,6 +477,67 @@ Finally, the verifier recomputes the challenge seed from the recovered commitmen
 
 This section explicitly defines the auxiliary data conversion and serialization functions used in the main protocol algorithms. These definitions ensure strict interoperability and exact reproducibility of the Known Answer Tests (KATs).
 
+\subsubsection{Number Theoretic Transform}
+\label{subsubsec:ntt-algs}
+The forward and inverse transforms introduced in Section~\ref{subsubsec:ntt} are specified in Algorithms~\ref{alg:ntt} and~\ref{alg:inntt}. Both operate in place on an integer array of size $n$ and share the single twiddle table $\mathsf{zetas}[1\mathinner{\ldotp\ldotp}n-1]$. The forward NTT uses a Cooley--Tukey butterfly and walks the table upward ($k = 1,\dots,n-1$); the inverse NTT uses the dual Gentleman--Sande butterfly, walks the table downward with negated twiddles, and finishes by scaling every coefficient by $n^{-1} \bmod q$. With the values of $(n,q)$ and the resulting $\zeta$ fixed per parameter set (Table~\ref{tab:suf-parameters}), the same two algorithms instantiate the transform for $n \in \{256,512,1024\}$. All additions, subtractions, and products below are reduced modulo $q$.
+
+\begin{algorithm}[H]
+\caption{$\NTT(w)$ \textemdash{} forward NTT (complete, Cooley--Tukey, bit-reversed output)}
+\label{alg:ntt}
+\begin{algorithmic}[1]
+\State \textbf{Input:} Polynomial $w = \sum_{j=0}^{n-1} w_j X^j \in R_q$
+\State \textbf{Output:} $\hat{w} = (\hat{w}[0],\dots,\hat{w}[n-1]) \in \mathbb{Z}_q^n$ in NTT representation
+\For{$j = 0$ to $n-1$}
+    \State $\hat{w}[j] \gets w_j$
+\EndFor
+\State $k \gets 0$
+\For{$len = n/2,\, n/4,\, \dots,\, 1$}
+    \For{$start = 0$ to $n-1$ \textbf{step} $2\cdot len$}
+        \State $k \gets k+1$
+        \State $z \gets \mathsf{zetas}[k]$
+        \Comment{$z = \zeta^{\mathrm{brv}(k)} \bmod q$}
+        \For{$j = start$ to $start + len - 1$}
+            \State $t \gets z \cdot \hat{w}[j+len] \bmod q$
+            \State $\hat{w}[j+len] \gets (\hat{w}[j] - t) \bmod q$
+            \State $\hat{w}[j] \gets (\hat{w}[j] + t) \bmod q$
+        \EndFor
+    \EndFor
+\EndFor
+\State \Return $\hat{w}$
+\end{algorithmic}
+\end{algorithm}
+
+\begin{algorithm}[H]
+\caption{$\iNTT(\hat{w})$ \textemdash{} inverse NTT (Gentleman--Sande, with $n^{-1}$ scaling)}
+\label{alg:inntt}
+\begin{algorithmic}[1]
+\State \textbf{Input:} $\hat{w} = (\hat{w}[0],\dots,\hat{w}[n-1]) \in \mathbb{Z}_q^n$
+\State \textbf{Output:} Polynomial $w = \sum_{j=0}^{n-1} w_j X^j \in R_q$ with $\NTT(w) = \hat{w}$
+\For{$j = 0$ to $n-1$}
+    \State $w_j \gets \hat{w}[j]$
+\EndFor
+\State $k \gets n$
+\For{$len = 1,\, 2,\, \dots,\, n/2$}
+    \For{$start = 0$ to $n-1$ \textbf{step} $2\cdot len$}
+        \State $k \gets k-1$
+        \State $z \gets -\mathsf{zetas}[k] \bmod q$
+        \Comment{$z = -\zeta^{\mathrm{brv}(k)} \bmod q$}
+        \For{$j = start$ to $start + len - 1$}
+            \State $t \gets w_j$
+            \State $w_j \gets (t + w_{j+len}) \bmod q$
+            \State $w_{j+len} \gets z \cdot (t - w_{j+len}) \bmod q$
+        \EndFor
+    \EndFor
+\EndFor
+\State $f \gets n^{-1} \bmod q$
+\Comment{mode-dependent; see Table~\ref{tab:suf-parameters}}
+\For{$j = 0$ to $n-1$}
+    \State $w_j \gets f \cdot w_j \bmod q$
+\EndFor
+\State \Return $w$
+\end{algorithmic}
+\end{algorithm}
+
 \subsubsection{Conversion Between Data Types}
 The primary data type conversion used in our scheme is the conversion of integers to fixed-length byte arrays, which is essential for domain separation in deterministic seed expansion.
 
@@ -495,9 +556,7 @@ standardized NGCC hash function without changing the core signature algorithm.
 Let $\XOF$ denote an extendable-output function satisfying the security
 requirements of the corresponding parameter set.  For a byte string $S$ and an
 integer $\ell\ge 0$, we write
-\[
-    \XOF(S,\ell)
-\]
+    $\XOF(S,\ell)$
 for the first $\ell$ bytes output by the XOF when initialized with input $S$.
 The XOF is required to behave as a domain-separated pseudorandom function for
 distinct input strings and to provide collision resistance and preimage
@@ -534,12 +593,13 @@ and therefore $\lambda/4$ bytes correspond to $\lambda/2$ output bits.  For
 calls that require a longer digest, such as message hashing, the required
 output length is stated explicitly.
 
-The deterministic seed-expansion function
+The deterministic KeyGen seed-expansion function
 \[
     \ExpandSeeds(S,\ell)
 \]
-takes a byte string $S$ and an output length parameter $\ell$ in bytes.  It
-returns the first $\ell$ bytes of the domain-separated XOF stream
+takes a byte string $S$ and an output length parameter $\ell$ in bytes.  It is
+used only for expanding the initial KeyGen seed material.  It returns the first
+$\ell$ bytes of the KeyGen domain-separated XOF stream
 \[
     \ExpandSeeds(S,\ell)
     :=
@@ -548,23 +608,41 @@ returns the first $\ell$ bytes of the domain-separated XOF stream
 When the output is parsed into several seeds, the bytes are split from left to
 right according to the specified lengths.
 
-In KeyGen, the call
+In KeyGen, the input to $\ExpandSeeds$ is formed from the initial random seed
+$\xi$, the parameter-dependent length $\lenE$, and the KeyGen counter $\kappa$.
+More precisely, the call
 \[
     (\seedA,\seedsk,\masterSeed)
     \gets
-    \ExpandSeeds(S,5\lambda/8)
+    \ExpandSeeds\left(
+        \xi
+        \parallel
+        \algcall{proc:integertobytes}{\IntegerToBytes}(\lenE,1)
+        \parallel
+        \algcall{proc:integertobytes}{\IntegerToBytes}(\kappa,1),
+        5\lambda/8
+    \right)
 \]
-means that the byte string $\ExpandSeeds(S,5\lambda/8)$ is parsed as
+means that the byte string
+\[
+    T
+    =
+    \ExpandSeeds\left(
+        \xi
+        \parallel
+        \algcall{proc:integertobytes}{\IntegerToBytes}(\lenE,1)
+        \parallel
+        \algcall{proc:integertobytes}{\IntegerToBytes}(\kappa,1),
+        5\lambda/8
+    \right)
+\]
+is parsed as
 \[
     \seedA \in \{0,1\}^{\lambda},\qquad
     \seedsk \in \{0,1\}^{2\lambda},\qquad
     \masterSeed \in \{0,1\}^{2\lambda}.
 \]
-Equivalently, if
-\[
-    T=\ExpandSeeds(S,5\lambda/8),
-\]
-then
+Equivalently,
 \[
 \begin{aligned}
     \seedA     &:= T[0\,..\,\lambda/8-1],\\
@@ -572,11 +650,44 @@ then
     \masterSeed&:= T[3\lambda/8\,..\,5\lambda/8-1].
 \end{aligned}
 \]
-For signing-time expansion, the call
+The counter $\kappa$ is local to KeyGen.  It is included in the XOF input so
+that different KeyGen attempts derived from the same initial seed $\xi$ produce
+distinct expanded seeds.
+
+For signing-time expansion, the specification uses a separate function
 \[
-    \seedY\gets \ExpandSeeds(S,\seedBytes)
+    \ExpandSigningSeed(S,\ell)
 \]
-returns a $\seedBytes$-byte seed that is then used by $\SampleY$.
+instead of $\ExpandSeeds$.  This function is used only for deriving the masking
+seed $\seedY$ during signing.  It returns the first $\ell$ bytes of the
+signing-time domain-separated XOF stream
+\[
+    \ExpandSigningSeed(S,\ell)
+    :=
+    \XOF(\texttt{0x01}\parallel S,\ell).
+\]
+During signing, the input to $\ExpandSigningSeed$ is formed from the secret
+master seed $\masterSeed$, the signing randomness $rnd$, the message digest
+$\mu$, and the signing-loop counter $\kappa$.  More precisely, the call
+\[
+    \seedY
+    \gets
+    \ExpandSigningSeed\left(
+        \masterSeed
+        \parallel
+        rnd
+        \parallel
+        \mu
+        \parallel
+        \algcall{proc:integertobytes}{\IntegerToBytes}(\kappa,2),
+        \seedBytes
+    \right)
+\]
+returns a $\seedBytes$-byte seed that is then used by
+$\algcall{alg:sampley}{\SampleY}$.  The counter $\kappa$ is local to the
+signing procedure and is encoded as a two-byte little-endian string.  Including
+it in the XOF input ensures that different signing attempts use distinct
+masking seeds even when the same $\masterSeed$, $rnd$, and $\mu$ are used.
 
 Finally, $\UniformBits(b)$ denotes the next $b$ pseudorandom bits obtained from
 the current domain-separated XOF stream.  In algorithms that sample many
@@ -585,7 +696,6 @@ $\SampleC$, the XOF input is formed by concatenating the appropriate domain
 tag, the seed, and the little-endian encodings of the relevant indices.  The
 output stream is consumed from left to right.  If rejection sampling discards a
 candidate, the next unused bits of the same stream are used.
-
 
 \subsubsection{Encodings and Decodings}
 Building upon the base $\mathsf{ByteEncode}_d$ and $\mathsf{ByteDecode}_d$ functions defined in Section \ref{subsec:encoding_hash}, we specify the exact byte layouts for the public key, secret key, and signature. Let $\parallel$ denote byte array concatenation.
@@ -598,7 +708,7 @@ The public key consists of the $\seedBytes$-byte seed $\seedA$ and the polynomia
 The $\pkDecode$ function simply reads the first $\seedBytes$ bytes as $\seedA$ and unpacks the remaining bytes into $\pkb$.
 
 \paragraph{Secret Key Encoding ($\skEncode$ / $\skDecode$):}\label{proc:skencode}\label{proc:skdecode}
-The secret key contains the public key components, the master seed $\masterSeed$, the public-key hash $tr$, and the secret vectors $\s$ and $\e$. Caching $tr = \Hash(\pkEncode(pk))$ in the secret key lets the signer bind the message to the public key without re-encoding and re-hashing $pk$ at every invocation. Since $\s$ and $\e$ are sampled from a narrow distribution bounded by $\eta$, their coefficients are shifted by $+\eta$ to become non-negative and packed using $d_\eta = \lceil \log_2(2\eta + 1) \rceil$ bits.
+The secret key contains the public key components, the master seed $\masterSeed$, the public-key hash $tr$, and the secret vectors $\s$ and $\e$. Caching $tr = \Hash(\algcall{proc:pkencode}{\pkEncode}(pk))$ in the secret key lets the signer bind the message to the public key without re-encoding and re-hashing $pk$ at every invocation. Since $\s$ and $\e$ are sampled from a narrow distribution bounded by $\eta$, their coefficients are shifted by $+\eta$ to become non-negative and packed using $d_\eta = \lceil \log_2(2\eta + 1) \rceil$ bits.
 \begin{align*}
 \skEncode(\seedA, \pkb, \masterSeed, tr, \s, \e) := {} & \seedA \parallel \mathsf{ByteEncode}_{d_q}(\pkb) \parallel \masterSeed \parallel tr \\
 & {} \parallel \mathsf{ByteEncode}_{d_\eta}(\s + \eta) \parallel \mathsf{ByteEncode}_{d_\eta}(\e + \eta)
@@ -616,13 +726,13 @@ The function $\RoundB$ compresses the raw public-key component $\pkb_0$ by elimi
 \State $r^{+} \gets r \bmod q$
 \Comment{reduce each coefficient to its representative in $\mathbb{Z}_q$}
 \State $r_0 \gets r^{+} \bmodpm \alpha_b$
-\Comment{extract the centered low-order part (Section~\ref{subsec:preliminaries})}
+\Comment{extract the centered low-order part (Section~\ref{subsec:preliminaries}); $r_0 \in (-\alpha_h/2, \alpha_h/2]$}
 \State \Return $r^{+} - r_0$
 \Comment{zero out the low-order part modulo $\alpha_b$}
 \end{algorithmic}
 \end{algorithm}
 
-\noindent The returned value coincides with $\pkb_0$ modulo $\alpha_b$, so the rounding error $\delta_{\pkb} = \pkb - \pkb_0$ is bounded in each coefficient by $\alpha_b/2$. This error is absorbed into the secret error vector $\e$ during key generation (Algorithm~\ref{alg:keygen-internal}, line~\ref{line:absorb-error}), which preserves the shifted public relation $\pkA \circ [1,\s,\e]^T = q\mathbf{j} \pmod{2q}$.
+\noindent The returned value coincides with $\pkb_0$ modulo $\alpha_b$, so the rounding error $\delta_{\pkb} = \pkb - \pkb_0$ is bounded in each coefficient by $\alpha_b/2$. This error is absorbed into the secret error vector $\e$ during key generation (Algorithm~\ref{alg:keygen-internal}, line~\ref{line:absorb-error}), which preserves the shifted public relation $\pkA \cdot [1,\s,\e]^T = q\mathbf{j} \pmod{2q}$.
 
 \paragraph{Signature Encoding ($\sigEncode$ / $\sigDecode$):}\label{proc:sigencode}\label{proc:sigdecode}
 A signature canonically encodes the triple $(\ch,\z_1,\hint)$. The response quotients and hint coefficients are entropy-coded with static rANS models, a block-dependent number of low bits of each response coefficient is stored verbatim, and the fixed-weight challenge is encoded by its combinatorial rank. The normative byte layout, static models, rejection conditions, and canonical-decoding checks are specified in Section~\ref{subsubsec:rans}. If any component lies outside its allowed support, $\sigEncode$ returns $\bot$, triggering a fresh signing iteration.
@@ -661,7 +771,7 @@ The subroutine $\ExpandA$ generates the public vector $\agen \in R_q^{\lenE}$ an
     \EndFor
 \EndFor
 
-\State $\hAgen \gets \NTT(\Agen)$
+\State $\hAgen \gets \algcall{alg:ntt}{\NTT}(\Agen)$
 \Comment{transform $\Agen$ to NTT representation}
 \State \Return $(\agen,\hAgen)$
 \end{algorithmic}
@@ -865,7 +975,7 @@ Together with the reconstructed least significant bit $\comY'_0$, this yields an
 \State \textbf{Input:} $\hint$, $\z_1$, $\comY'_0$, $\hat{\pkA_1}$, $\ch$
 \State \textbf{Output:} $\comY_h$, $\z_2'$
 
-\State $\widetilde{\comY} \gets \NTTT(\hat{\pkA_1} \circ \NTT(\z_1)) - q\ch \mathbf{j}$
+\State $\widetilde{\comY} \gets \algcall{alg:inntt}{\iNTT}(\hat{\pkA_1} \circ \algcall{alg:ntt}{\NTT}(\z_1)) - q\ch \mathbf{j}$
 \Comment{recompute the modified commitment}
 \State $\widetilde{\comY}_h \gets \left\lfloor \widetilde{\comY} / \alpha_h \right\rceil$
 \Comment{extract its high-order part}
@@ -925,6 +1035,24 @@ comparisons in the secret-dependent loop. The parameter $N$ controls the
 truncation length of the alternating sum, and is chosen so that the resulting
 statistical error is within the overall distributional error budget.
 
+A naive evaluation of the interval bounds would recompute the squared norms
+$\NormTwo{y+mv}^2$ for every shift $m$ inside the loop. We avoid this by
+expanding
+\[
+    \NormTwo{y}^2-\NormTwo{y+mv}^2 \;=\; -2m\,\langle y,v\rangle - m^2\NormTwo{v}^2 ,
+\]
+so that each bound is a closed-form expression in the single inner product
+$t=\langle y,v\rangle$ and the squared shift norm $V=\NormTwo{v}^2$. Thus one
+call to $\R(y,v,V)$ requires only one evaluation of $\langle y,v\rangle$,
+and the whole loop reduces to additions and multiplications by the small
+integers $m=0,1,\dots$. Moreover, every shift has the form $v=\sk\cdot\poly$
+for a monomial $\poly=\pm X^{j}$, and multiplication by such a monomial is an
+isometry of $R=\mathbb{Z}[X]/(X^n+1)$; hence $\NormTwo{v}^2=\NormTwo{\sk\cdot\poly}^2=\NormTwo{\sk}^2=\langle\sk,\sk\rangle$ is the same
+for all monomials of $\ch$. Consequently, a single invocation of
+$\RejectSample$ computes $\langle\sk,\sk\rangle$ exactly once and one inner
+product $\langle y,v\rangle$ per monomial, i.e. $\tau$ inner products in total,
+eliminating all per-iteration norm evaluations.
+
 Before performing the interval test, the sign of $v$ is normalized so that
 $\langle y,v\rangle>0$. This ensures that the Gaussian ratios along the
 sequence $y,y+v,y+2v,\ldots$ have decreasing magnitudes, making the alternating
@@ -934,21 +1062,25 @@ non-zero monomial of $\ch$ yields the final response $z$ used in the signature.
 
 
 \begin{algorithm}[H]
-\caption{\(\R(y,v)\)}
+\caption{\(\R(y,v,V)\)}
 \label{alg:Ryv}
 \begin{algorithmic}[1]
-\Require Input vector \(y\), shift vector \(v\)
+\Require Input vector \(y\), shift vector \(v\), squared shift norm \(V=\NormTwo{v}^2\)
 \Ensure One of \(y-v\), \(y+v\)
 
 \State $u \gets 2\cdot r^2  \log \mathcal{U}(0,1] $
 \State $\flag \gets -1$
 
-\If{$\langle y,v \rangle \leq 0$}
+\State $t \gets \langle y,v \rangle$
+\Comment{single inner product per transition}
+\If{$t \leq 0$}
 \State $ v \gets -v$
+\State $ t \gets -t$
+\Comment{normalize the sign so that $\langle y,v\rangle>0$}
 \EndIf
 
 \For{$i = 0\ \text{to}\ \lceil \frac{N}{2}\rceil$}
-\If{$ \NormTwo{y}^2 - \NormTwo{y + (2 i + 1) v}^2 < u \leq \NormTwo{y}^2- \NormTwo{y + 2iv}^2$ }
+\If{$ -2(2i+1)\,t - (2i+1)^2 V \;<\; u \;\leq\; -4i\,t - 4i^2 V$ }
 \State $\flag \gets 1$
 \EndIf
 \EndFor
@@ -966,10 +1098,12 @@ non-zero monomial of $\ch$ yields the final response $z$ used in the signature.
 
 \State \(z_0 \gets y\)
 \State \(k \gets 0\)
+\State \(V \gets \langle \sk,\sk \rangle\)
+\Comment{computed once; $\NormTwo{\sk\cdot\poly}^2=\NormTwo{\sk}^2$ for every monomial $\poly$}
 
 \For{each monomial \(\poly\) in \(\ch\)}
     \State \(k \gets k + 1\)
-    \State \(z_k \gets \algcall{alg:Ryv}{\R}(z_{k-1}, s \cdot \poly)\)
+    \State \(z_k \gets \algcall{alg:Ryv}{\R}(z_{k-1}, \sk \cdot \poly, V)\)
 \EndFor
 
 \State \Return \(z_k\)
