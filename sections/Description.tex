@@ -235,6 +235,45 @@ relation
 \]
 
 
+After absorbing the rounding error, KeyGen performs a norm-window check on the
+stretched secret vector:
+\[
+    \Bk'
+    \le
+    \NormTwo{\StretchS(1,\s,\e)}
+    \le
+    \Bk .
+\]
+If this condition is not satisfied, the seed expansion is repeated with an
+incremented counter. This check serves two purposes.
+
+First, the upper bound $\Bk$ ensures that every secret-dependent shift vector
+used later in the signing sampler has norm at most the value assumed in the
+distributional analysis. In particular, the concrete R\'enyi-divergence
+estimate uses the conservative lower bound
+\[
+    \beta_{\min}
+    =
+    \frac{R_y}{\Bk},
+\]
+and the Gaussian-input relative-error bound is valid uniformly for all keys
+passing the check. Without this upper-bound check, a rare key with a larger
+secret norm could lead to a smaller effective $\beta$ and hence a larger
+sampling-distribution deviation than claimed in the concrete analysis.
+
+Second, the lower bound $\Bk'$ excludes atypically small stretched secrets.
+Such keys could make the secret-dependent shift too small compared with the
+parameter window used by the iterative sampler, leading to a distributional
+profile that is outside the range covered by the fixed-parameter analysis.
+The lower-bound check therefore keeps all accepted keys in the same norm
+regime and makes the signing distribution depend only on the prescribed
+parameter window rather than on exceptional low-norm keys.
+
+Since the seeds are expanded deterministically together with the counter
+$\kappa$, this rejection step does not introduce any secret-dependent timing
+during signing. It only affects key generation and ensures that all generated
+keys satisfy the norm conditions required by the signing algorithm and by the
+concrete distributional-error proof.
 
 
 % The raw public vector is first computed as
