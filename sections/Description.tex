@@ -26,7 +26,7 @@ $\e$ & the third component of the secret key, a vector of $\lenE$ ring elements 
 $\Agen$ & the public matrix of $\lenE \times \lenS$ ring elements generated from $\seedA$ \\
 $\hAgen$ & the matrix $\Agen$ stored in NTT representation \\
 $\agen$ & the public offset vector of $\lenE$ ring elements generated from $\seedA$ \\
-$\pkb$ & the rounded public vector $\pkb=\mathsf{RoundB}(\pkb_0)$, where $\pkb_0=\agen+\Agen\circ\s+\e\pmod q$ \\
+$\pkb$ & the rounded public vector $\pkb=\algcall{proc:roundb}{\RoundB}(\pkb_0)$, where $\pkb_0=\agen+\Agen\circ\s+\e\pmod q$ \\
 $\mathbf{j}$ & the first unit vector $[1,0,\ldots,0]^T$, with dimension implicit from the context \\
 $\pkA$ & the derived public matrix $\pkA = [\,2(\agen-\pkb)+q\mathbf{j} \mid 2\Agen \mid 2\mathbf{I}_{\lenE}\,]$ \\
 $\seedA, \seedsk, \seedC$ & seeds to generate $\pkA$, $\sk$, and $\ch$ respectively \\
@@ -131,7 +131,7 @@ The public-key component is the rounded value
 \[
     \pkb
     =
-    \mathsf{RoundB}(\pkb_0,\alpha_b).
+    \algcall{proc:roundb}{\RoundB}(\pkb_0,\alpha_b).
 \]
 Let
 $ \delta_{\pkb}
@@ -306,7 +306,6 @@ concrete distributional-error proof.
 % \]
 % As is standard practice, generating the public parameters from a seed rather than storing them explicitly significantly reduces the public-key size. Moreover, separating the expanded seeds ensures strict domain separation between public-parameter generation, secret sampling, and signing-time randomness derivation.
 
-\newcommand{\RoundB}{\mathsf{RoundB}}
 
 \begin{algorithm}[H]
 \caption{KeyGen($\xi$)}
@@ -645,7 +644,7 @@ For signing-time expansion, the call
 \[
     \seedY\gets \ExpandSeeds(S,\seedBytes)
 \]
-returns a $\seedBytes$-byte seed that is then used by $\SampleY$.
+returns a $\seedBytes$-byte seed that is then used by $\algcall{alg:sampley}{\SampleY}$.
 
 Finally, $\UniformBits(b)$ denotes the next $b$ pseudorandom bits obtained from
 the current domain-separated XOF stream.  In algorithms that sample many
@@ -667,7 +666,7 @@ The public key consists of the $\seedBytes$-byte seed $\seedA$ and the polynomia
 The $\pkDecode$ function simply reads the first $\seedBytes$ bytes as $\seedA$ and unpacks the remaining bytes into $\pkb$.
 
 \paragraph{Secret Key Encoding ($\skEncode$ / $\skDecode$):}\label{proc:skencode}\label{proc:skdecode}
-The secret key contains the public key components, the master seed $\masterSeed$, the public-key hash $tr$, and the secret vectors $\s$ and $\e$. Caching $tr = \Hash(\pkEncode(pk))$ in the secret key lets the signer bind the message to the public key without re-encoding and re-hashing $pk$ at every invocation. Since $\s$ and $\e$ are sampled from a narrow distribution bounded by $\eta$, their coefficients are shifted by $+\eta$ to become non-negative and packed using $d_\eta = \lceil \log_2(2\eta + 1) \rceil$ bits.
+The secret key contains the public key components, the master seed $\masterSeed$, the public-key hash $tr$, and the secret vectors $\s$ and $\e$. Caching $tr = \Hash(\algcall{proc:pkencode}{\pkEncode}(pk))$ in the secret key lets the signer bind the message to the public key without re-encoding and re-hashing $pk$ at every invocation. Since $\s$ and $\e$ are sampled from a narrow distribution bounded by $\eta$, their coefficients are shifted by $+\eta$ to become non-negative and packed using $d_\eta = \lceil \log_2(2\eta + 1) \rceil$ bits.
 \begin{align*}
 \skEncode(\seedA, \pkb, \masterSeed, tr, \s, \e) := {} & \seedA \parallel \mathsf{ByteEncode}_{d_q}(\pkb) \parallel \masterSeed \parallel tr \\
 & {} \parallel \mathsf{ByteEncode}_{d_\eta}(\s + \eta) \parallel \mathsf{ByteEncode}_{d_\eta}(\e + \eta)
