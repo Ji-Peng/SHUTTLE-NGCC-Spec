@@ -114,13 +114,138 @@ Using $\seedA$, the public parameters $\agen$ and $\Agen$ are pseudorandomly gen
 
 The raw public vector is first computed as
 \[
-\pkb_0 = \agen + \Agen \circ \s + \e \pmod q.
+    \pkb_0
+    =
+    \agen+\Agen\circ\s+\e
+    \pmod q .
 \]
 The public-key component is the rounded value
 \[
-\pkb = \mathsf{RoundB}(\pkb_0, \alpha_b),
+    \pkb
+    =
+    \mathsf{RoundB}(\pkb_0,\alpha_b).
 \]
-and the rounding error $\delta_{\pkb}=\pkb-\pkb_0$ is absorbed into the error vector by replacing $\e$ with $\e+\delta_{\pkb}$. Accordingly, the public key consists of an encoding of $(\seedA,\pkb)$, while the secret key consists of an encoding of the secret material needed for signing, including the adjusted secret vectors and the auxiliary seed $\masterSeed$.
+Let
+$ \delta_{\pkb}
+    =
+    \pkb-\pkb_0$
+be the rounding error, interpreted as its centered representative. In KeyGen,
+this rounding error is absorbed into the secret error vector by updating $\e
+    \gets
+    \e+\delta_{\pkb}$.
+After this update, the symbol $\e$ denotes the adjusted error vector. Therefore,
+the rounded public-key component satisfies
+\[
+    \pkb
+    =
+    \agen+\Agen\circ\s+\e
+    \pmod q .
+\]
+Indeed, before the update we have
+\[
+    \pkb_0
+    =
+    \agen+\Agen\circ\s+\e
+    \pmod q,
+\]
+and after replacing $\e$ by $\e+\delta_{\pkb}$, we obtain
+\[
+\begin{aligned}
+    \agen+\Agen\circ\s+\e
+    &=
+    \pkb_0+\delta_{\pkb} \\
+    &=
+    \pkb
+    \pmod q .
+\end{aligned}
+\]
+Accordingly, the public key consists of an encoding of $(\seedA,\pkb)$, while
+the secret key consists of an encoding of the secret material needed for
+signing, including the adjusted secret vectors and the auxiliary seed
+$\masterSeed$.
+
+For verification purposes, the public quantities $(\agen,\Agen,\pkb)$ define
+the derived matrix
+\[
+    \pkA
+    =
+    [\,2(\agen-\pkb)+q\mathbf{j}
+    \mid
+    2\Agen
+    \mid
+    2\mathbf{I}_{\lenE}\,].
+\]
+We now derive the shifted public relation. Since, after absorbing the rounding
+error, we have
+\[
+    \pkb
+    =
+    \agen+\Agen\circ\s+\e
+    \pmod q,
+\]
+there exists an integer vector $\mathbf{z}$ such that
+\[
+    \agen+\Agen\circ\s+\e-\pkb
+    =
+    q\mathbf{z}.
+\]
+Multiplying by $2$ gives
+\[
+    2(\agen+\Agen\circ\s+\e-\pkb)
+    =
+    2q\mathbf{z}
+    \equiv
+    \mathbf{0}
+    \pmod{2q}.
+\]
+By the definition of $\pkA$, we have
+\[
+\begin{aligned}
+    \pkA\circ[1,\s,\e]^T
+    &=
+    \bigl(2(\agen-\pkb)+q\mathbf{j}\bigr)\cdot 1
+    +
+    2\Agen\circ\s
+    +
+    2\mathbf{I}_{\lenE}\circ\e        \\
+    &=
+    q\mathbf{j}
+    +
+    2(\agen-\pkb)
+    +
+    2\Agen\circ\s
+    +
+    2\e                               \\
+    &=
+    q\mathbf{j}
+    +
+    2(\agen+\Agen\circ\s+\e-\pkb)     \\
+    &\equiv
+    q\mathbf{j}
+    \pmod{2q}.
+\end{aligned}
+\]
+Hence the adjusted secret vector $[1,\s,\e]^T$ satisfies the shifted public
+relation
+\[
+    \pkA\circ[1,\s,\e]^T
+    =
+    q\mathbf{j}
+    \pmod{2q}.
+\]
+
+
+
+
+% The raw public vector is first computed as
+% \[
+% \pkb_0 = \agen + \Agen \circ \s + \e \pmod q.
+% \]
+% The public-key component is the rounded value
+% \[
+% \pkb = \mathsf{RoundB}(\pkb_0, \alpha_b),
+% \]
+% and the rounding error $\delta_{\pkb}=\pkb-\pkb_0$ is absorbed into the error vector by replacing $\e$ with $\e+\delta_{\pkb}$. Accordingly, the public key consists of an encoding of $(\seedA,\pkb)$, while the secret key consists of an encoding of the secret material needed for signing, including the adjusted secret vectors and the auxiliary seed $\masterSeed$.
 
 
 
