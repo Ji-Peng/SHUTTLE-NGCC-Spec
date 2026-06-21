@@ -1,56 +1,51 @@
-\subsection{Error analysis}
-
+\subsection{Distributional Deviation of Approximate Iterative Rejection Sampling}
+\label{subsec:distributional-deviation-airs}
 %迭代采样的相对误差
-\subsubsection{R\'enyi divergence of the iterative sampler}
-%\log technique ideal distribution
-
 We control the R\'enyi divergence introduced by the iterative sampling
 procedure through pointwise relative-error bounds. Since pointwise
 relative errors compose multiplicatively, we analyze and bound separately
-the error contributed by each component, including the intrinsic error of
-the sampling distribution, the truncation error, and the error arising
-from the approximate evaluation of the logarithm. We then combine these
-componentwise bounds to obtain an upper bound on the overall relative
-error, from which the final R\'enyi-divergence bound follows.
+the error contributed by each component. 
 
-%我们将沿用 Gärtner的记号
-We first assume that all computations are performed exactly and analyze
-the intrinsic relative error introduced by a single iteration of the
-sampling procedure. We follow the notation of G\"artner~\cite{gartner2025compact} and define
-\[S_v(y) = \sum_{i=0}^{\infty} (-1)^i \frac{\rho_g(y+iv)}{\rho_g(y)}.\]
+Our roadmap is as follows:
+\begin{enumerate}
+    \item We first analyze the \emph{intrinsic error} $\varepsilon_{\mathrm{int}}$ of the ideal mathematical transition, assuming all calculations are performed with infinite precision.
+    \item We then bound the \emph{implementation errors} arising from two practical sources: the \emph{truncation error} $\varepsilon_{\mathrm{tr}}$ from evaluating a finite number of terms in $S_v(y)$, and the \emph{approximation error} $\varepsilon_{\mathrm{approx}}$ from evaluating transcendental functions (such as the logarithm and exponential) in finite precision.
+    \item Finally, we compose these error components over all $\tau$ iterative steps to establish the final R\'enyi divergence bound of the sampler.
+\end{enumerate}
+\subsubsection{Intrinsic Error of the Ideal Transition}
+\label{subsubsec:intrinsic-error}
+
+We first analyze the ideal relative error introduced by a single iteration of
+the sampling procedure under the assumption that all computations are performed
+exactly. We follow the notation of G\"artner~\cite{gartner2025compact} and define
+the infinite alternating series
+\[
+  S_v(y) = \sum_{i=0}^{\infty} (-1)^i \frac{\rho_g(y+iv)}{\rho_g(y)},
+\]
 where
 \[
-\rho_g(y) = \exp\left(-\frac{\NormTwo{y}^2}{2r^2}\right)
+  \rho_g(y) = \exp\left(-\frac{\|y\|_2^2}{2r^2}\right).
 \]
-Here $v$ denotes the shift used in one iteration. In the full iterative
-sampler, $v$ will be instantiated as one of the cyclic shifts of the
-secret vector.
-
-%我们取
-We set\[
-p_v(y)=
-\begin{cases}
-S_v(y),
-& \text{if } \langle y, v \rangle \ge 0, \\[0.6em]
-1 - S_v(-y),
-& \text{if } \langle y, v \rangle < 0
-\end{cases} .
+Here, $v$ denotes the secret shift vector used in a single iteration. In the
+full iterative sampler, $v$ is instantiated as a cyclic shift of the secret
+key vector. We define the ideal transition probability $p_v(y)$ as
+\[
+  p_v(y)=
+  \begin{cases}
+    S_v(y), & \text{if } \langle y, v \rangle \ge 0, \\[0.6em]
+    1 - S_v(-y), & \text{if } \langle y, v \rangle < 0.
+  \end{cases}
 \]
-This is a valid probability. Indeed, when $\langle y,v\rangle\ge 0$,
-the terms in the alternating sum defining $S_v(y)$ have decreasing
-absolute values, and therefore $0\le S_v(y)\le 1$. The case
-$\langle y,v\rangle<0$ follows by applying the same argument to $-y$.
+This definition yields a valid probability. Indeed, when $\langle y,v\rangle\ge 0$,
+the terms in the alternating sum defining $S_v(y)$ have strictly decreasing
+absolute values, which guarantees $0\le S_v(y)\le 1$. The case
+$\langle y,v\rangle<0$ follows symmetrically by applying the same argument to $-y$.
 
-We first analyze the ideal relative error of our mathematical transition.
-In this subsection, we do not yet account for the implementation error
-caused by approximating the probability $p_v(y)$; this additional error
-will be considered separately later.
-
-Assume that the input distribution is the ideal discrete Gaussian
-$\rho_g$. Let $\rho'_v=\mathsf T_v(\rho_g)$ be the output distribution
-after one transition step. By definition of the two-output transition,
-the point $y$ can be reached only from the two preimages $y+v$ and
-$y-v$. Hence
+Let the input distribution to this transition step be the ideal discrete Gaussian
+$\rho_g$. Let $\rho'_v = \mathsf T_v(\rho_g)$ denote the output distribution
+after one ideal transition step. By the definition of our two-output transition,
+any point $y$ in the support can be reached only from the two preimages $y+v$ and
+$y-v$. Hence, the output probability density at $y$ is given by
 \[
   \rho'_v(y)
   =
@@ -59,278 +54,460 @@ $y-v$. Hence
   \rho_g(y-v)\bigl(1-p_v(y-v)\bigr).
 \]
 
-We now expand this expression for the specific choice of $p_v$. Write
+To analyze this output distribution, we write $V=\|v\|_2^2$ and $t=\langle y,v\rangle$.
+The signs of the inner products at the preimages are
+$\langle y+v,v\rangle = t+V$ and $\langle y-v,v\rangle = t-V$.
+Consequently, the active branch of $p_v$ evaluated at these preimages depends
+solely on whether $y$ lies inside or outside the middle strip
 \[
-  V=\|v\|_2^2
-  \qquad\text{and}\qquad
-  t=\langle y,v\rangle .
+  K_v = \{y : -V \le \langle y,v\rangle < V\}.
 \]
-Then
-\[
-  \langle y+v,v\rangle=t+V,
-  \qquad
-  \langle y-v,v\rangle=t-V.
-\]
-Thus the signs of the two inner products, and hence the branch of the
-definition of $p_v$ that is used at the two preimages, depend on whether
-$y$ lies outside or inside the strip
-\[
-  K_v
-  =
-  \{y:-V\le \langle y,v\rangle < V\}.
-\]
+We analyze the resulting distribution by distinguishing these two cases.
 
-First suppose that $t\ge V$. Then both $y+v$ and $y-v$ are on the
-non-negative side:
+\paragraph{Case 1: Outside the strip ($t \ge V$ or $t < -V$).}
+First, suppose $t \ge V$. This implies both preimages lie on the non-negative side,
+i.e., $\langle y+v,v\rangle \ge 0$ and $\langle y-v,v\rangle \ge 0$. Thus, we have
+$p_v(y+v)=S_v(y+v)$ and $p_v(y-v)=S_v(y-v)$. Expanding these terms via the
+definition of $S_v$ yields
 \[
-  \langle y+v,v\rangle\ge 0,
-  \qquad
-  \langle y-v,v\rangle\ge 0.
-\]
-Therefore
-\[
-  p_v(y+v)=S_v(y+v),
-  \qquad
-  p_v(y-v)=S_v(y-v).
-\]
-Using the definition of $S_v$, we obtain
-\[
-\begin{aligned}
   \rho_g(y+v)p_v(y+v)
-  &=
-  \rho_g(y+v)S_v(y+v)                                      \\
-  &=
-  \sum_{i=0}^{\infty}(-1)^i\rho_g(y+(i+1)v)                 \\
-  &=
-  \rho_g(y+v)-\rho_g(y+2v)+\rho_g(y+3v)-\cdots .
-\end{aligned}
+  =
+  \sum_{i=0}^{\infty}(-1)^i\rho_g(y+(i+1)v),
 \]
-Similarly,
+and
 \[
 \begin{aligned}
   \rho_g(y-v)\bigl(1-p_v(y-v)\bigr)
   &=
-  \rho_g(y-v)\bigl(1-S_v(y-v)\bigr)                         \\
+  \rho_g(y-v)\bigl(1-S_v(y-v)\bigr) \\
   &=
-  \rho_g(y-v)
-  -
-  \sum_{i=0}^{\infty}(-1)^i\rho_g(y-v+iv)                   \\
+  \rho_g(y-v) - \sum_{i=0}^{\infty}(-1)^i\rho_g(y-v+iv) \\
   &=
-  \rho_g(y-v)
-  -
-  \bigl(
-    \rho_g(y-v)-\rho_g(y)+\rho_g(y+v)-\rho_g(y+2v)+\cdots
-  \bigr)                                                     \\
-  &=
-  \rho_g(y)-\rho_g(y+v)+\rho_g(y+2v)-\rho_g(y+3v)+\cdots .
+  \rho_g(y) - \sum_{i=0}^{\infty}(-1)^i\rho_g(y+(i+1)v).
 \end{aligned}
 \]
-Adding the two contributions gives a telescoping cancellation:
+Summing these two contributions leads to an exact telescoping cancellation:
 \[
-\begin{aligned}
   \rho'_v(y)
-  &=
-  \bigl(\rho_g(y+v)-\rho_g(y+2v)+\rho_g(y+3v)-\cdots\bigr)  \\
-  &\quad+
-  \bigl(\rho_g(y)-\rho_g(y+v)+\rho_g(y+2v)-\rho_g(y+3v)+\cdots\bigr) \\
-  &=
+  =
+  \sum_{i=0}^{\infty}(-1)^i\rho_g(y+(i+1)v)
+  + \rho_g(y) - \sum_{i=0}^{\infty}(-1)^i\rho_g(y+(i+1)v)
+  =
   \rho_g(y).
-\end{aligned}
 \]
-Hence $\rho'_v(y)=\rho_g(y)$ whenever $\langle y,v\rangle\ge V$.
+By symmetry, applying the same argument to the negative ray $t < -V$ yields
+$\rho'_v(y)=\rho_g(y)$. Therefore, the ideal transition preserves the target
+discrete Gaussian distribution exactly outside the strip $K_v$.
 
-The case $t<-V$ is symmetric. In this case both $y+v$ and $y-v$ are on
-the negative side:
+\paragraph{Case 2: Inside the strip ($-V \le t < V$).}
+In this region, the preimages lie on opposite sides of the boundary, namely
+$\langle y+v,v\rangle \ge 0$ and $\langle y-v,v\rangle < 0$. This triggers
+different branches of the probability function:
+$p_v(y+v)=S_v(y+v)$ and $p_v(y-v)=1-S_v(v-y)$. The output distribution is
 \[
-  \langle y+v,v\rangle<0,
-  \qquad
-  \langle y-v,v\rangle<0.
-\]
-Hence
-\[
-  p_v(y+v)=1-S_v(-y-v),
-  \qquad
-  p_v(y-v)=1-S_v(-y+v).
-\]
-Using the symmetry $\rho_g(x)=\rho_g(-x)$, the same telescoping argument
-on the negative ray gives
-\[
-  \rho'_v(y)=\rho_g(y).
-\]
-Therefore the transition preserves the target distribution exactly
-outside the strip $K_v$.
-
-It remains to analyze the middle strip $-V\le t<V$. In this region,
-\[
-  \langle y+v,v\rangle=t+V\ge 0,
-  \qquad
-  \langle y-v,v\rangle=t-V<0.
-\]
-Thus the two preimages use different branches of the definition of
-$p_v$:
-\[
-  p_v(y+v)=S_v(y+v),
-  \qquad
-  p_v(y-v)=1-S_v(v-y).
-\]
-Consequently,
-\[
-\begin{aligned}
   \rho'_v(y)
-  &=
+  =
   \rho_g(y+v)S_v(y+v)
   +
   \rho_g(y-v)S_v(v-y).
-\end{aligned}
 \]
-The first term expands as
+Expanding the two terms using the symmetry $\rho_g(x)=\rho_g(-x)$ gives
 \[
-\begin{aligned}
   \rho_g(y+v)S_v(y+v)
-  &=
-  \sum_{i=0}^{\infty}(-1)^i\rho_g(y+(i+1)v)                 \\
-  &=
-  \sum_{j=1}^{\infty}(-1)^{j-1}\rho_g(y+jv).
-\end{aligned}
+  =
+  \sum_{j=1}^{\infty}(-1)^{j-1}\rho_g(y+jv),
 \]
-For the second term, since $\rho_g(v-y)=\rho_g(y-v)$, we have
+and
 \[
-\begin{aligned}
   \rho_g(y-v)S_v(v-y)
-  &=
-  \rho_g(v-y)S_v(v-y)                                      \\
-  &=
-  \sum_{i=0}^{\infty}(-1)^i\rho_g(v-y+iv)                  \\
-  &=
-  \sum_{i=0}^{\infty}(-1)^i\rho_g(y-(i+1)v)                \\
-  &=
+  =
   \sum_{j=1}^{\infty}(-1)^{j-1}\rho_g(y-jv).
-\end{aligned}
 \]
-Therefore, for $y\in K_v$,
-\[
-\begin{aligned}
-  \rho'_v(y)
-  &=
-  \sum_{j=1}^{\infty}(-1)^{j-1}\rho_g(y+jv)
-  +
-  \sum_{j=1}^{\infty}(-1)^{j-1}\rho_g(y-jv)                 \\
-  &=
-  \sum_{j\in\mathbb Z\setminus\{0\}}
-  (-1)^{j-1}\rho_g(y+jv).
-\end{aligned}
-\]
-On the other hand,
-\[
-  \sum_{i\in\mathbb Z}(-1)^i\rho_g(y+iv)
-  =
-  \rho_g(y)
-  +
-  \sum_{j=1}^{\infty}(-1)^j
-  \bigl(
-    \rho_g(y+jv)+\rho_g(y-jv)
-  \bigr).
-\]
-Rearranging gives
-\[
-\begin{aligned}
-  \rho_g(y)
-  -
-  \sum_{i\in\mathbb Z}(-1)^i\rho_g(y+iv)
-  &=
-  \sum_{j=1}^{\infty}(-1)^{j-1}
-  \bigl(
-    \rho_g(y+jv)+\rho_g(y-jv)
-  \bigr)                                                     \\
-  &=
-  \rho'_v(y).
-\end{aligned}
-\]
-Thus, in the middle strip,
+Combining these two sums, we write the non-zero terms compactly as
 \[
   \rho'_v(y)
   =
-  \rho_g(y)
-  -
-  \sum_{i\in\mathbb Z}(-1)^i\rho_g(y+iv).
+  \sum_{j\in\mathbb Z\setminus\{0\}} (-1)^{j-1}\rho_g(y+jv).
+\]
+Using the identity $\sum_{i\in\mathbb Z}(-1)^i\rho_g(y+iv) = \rho_g(y) - \sum_{j\in\mathbb Z\setminus\{0\}} (-1)^{j-1}\rho_g(y+jv)$, we obtain
+\[
+  \rho'_v(y)
+  =
+  \rho_g(y) - \sum_{i\in\mathbb Z}(-1)^i\rho_g(y+iv).
 \]
 
-Combining the three cases, we obtain
+By combining the two cases, the output distribution of the ideal transition is
+fully characterized as
 \[
 \rho'_v(y)
 =
 \begin{cases}
-\displaystyle
-\rho_g(y)
--
-\sum_{i\in\mathbb Z}(-1)^i\rho_g(y+iv),
-&
-\text{if } -\|v\|_2^2\le \langle y,v\rangle<\|v\|_2^2,
-\\[1.2em]
-\displaystyle
-\rho_g(y),
-&
-\text{otherwise.}
+  \displaystyle
+  \rho_g(y) - \sum_{i\in\mathbb Z}(-1)^i\rho_g(y+iv), & \text{if } -\|v\|_2^2\le \langle y,v\rangle<\|v\|_2^2, \\[1.2em]
+  \displaystyle
+  \rho_g(y), & \text{otherwise.}
 \end{cases}
 \]
-In particular, the ideal transition differs from the target discrete
-Gaussian only inside the strip $K_v$; outside this strip, the
-alternating sums cancel exactly by telescoping.
 
+This explicit form confirms that the output distribution deviates from the target
+discrete Gaussian only within the middle strip $K_v$. To control this deviation,
+it suffices to bound the intrinsic pointwise relative error over $K_v$:
+\[
+  \varepsilon_{\mathrm{int}}(v)
+  =
+  \max_{y\in K_v} \left| \frac{\rho'_v(y)}{\rho_g(y)}-1 \right|
+  =
+  \max_{y\in K_v} \left| \frac{\sum_{i\in\mathbb{Z}}(-1)^i\rho_g(y+iv)}{\rho_g(y)} \right|.
+\]
+Using a Poisson-summation argument, G\"artner~\cite{gartner2025compact} established
+a tight upper bound on this ratio. Since the normalization factor of the discrete
+Gaussian cancels out in the relative ratio, the bound applies directly to our
+setting.
+
+\begin{lemma}[Lemma~3 of~\cite{gartner2025compact}]
+\label{lem:gaussian-relative-error}
+Let $v\ne 0$ be the shift vector and let $\beta=r/\|v\|_2$. The intrinsic
+pointwise relative error of the ideal transition satisfies
+\[
+  \varepsilon_{\mathrm{int}}(v)
+  \le
+  \frac{2\beta\sqrt{2\pi}\,\exp\left(-\frac{\pi^2\beta^2}{2}\right)}{\exp\left(-\frac{1}{2\beta^2}\right) \left(1-\exp\left(-2\pi^2\beta^2\right)\right)}.
+\]
+\end{lemma}
+
+
+% \subsubsection{Intrinsic Error of the Ideal Transition}
+% \label{subsubsec:intrinsic-error}
+
+
+% We control the R\'enyi divergence introduced by the iterative sampling
+% procedure through pointwise relative-error bounds. Since pointwise
+% relative errors compose multiplicatively, we analyze and bound separately
+% the error contributed by each component, including the intrinsic error of
+% the sampling distribution, the truncation error, and the error arising
+% from the approximate evaluation of the logarithm. We then combine these
+% componentwise bounds to obtain an upper bound on the overall relative
+% error, from which the final R\'enyi-divergence bound follows.
+
+% %我们将沿用 Gärtner的记号
+% We first assume that all computations are performed exactly and analyze
+% the intrinsic relative error introduced by a single iteration of the
+% sampling procedure. We follow the notation of G\"artner~\cite{gartner2025compact} and define
+% \[S_v(y) = \sum_{i=0}^{\infty} (-1)^i \frac{\rho_g(y+iv)}{\rho_g(y)}.\]
+% where
+% \[
+% \rho_g(y) = \exp\left(-\frac{\NormTwo{y}^2}{2r^2}\right)
+% \]
+% Here $v$ denotes the shift used in one iteration. In the full iterative
+% sampler, $v$ will be instantiated as one of the cyclic shifts of the
+% secret vector.
+
+% %我们取
+% We set\[
+% p_v(y)=
+% \begin{cases}
+% S_v(y),
+% & \text{if } \langle y, v \rangle \ge 0, \\[0.6em]
+% 1 - S_v(-y),
+% & \text{if } \langle y, v \rangle < 0
+% \end{cases} .
+% \]
+% This is a valid probability. Indeed, when $\langle y,v\rangle\ge 0$,
+% the terms in the alternating sum defining $S_v(y)$ have decreasing
+% absolute values, and therefore $0\le S_v(y)\le 1$. The case
+% $\langle y,v\rangle<0$ follows by applying the same argument to $-y$.
+
+% We first analyze the ideal relative error of our mathematical transition.
+% In this subsection, we do not yet account for the implementation error
+% caused by approximating the probability $p_v(y)$; this additional error
+% will be considered separately later.
 
 % Assume that the input distribution is the ideal discrete Gaussian
-% $\rho_g$. Let $\rho'_v = \mathsf{T}_v(\rho_g)$ be the output distribution
-% after one transition step. By definition,
-% $\rho'_v(y) = \rho_g(y+v)p_v(y+v) + \rho_g(y-v)\bigl(1-p_v(y-v)\bigr).$
-% For the above choice of $p_v$, this output distribution satisfies
+% $\rho_g$. Let $\rho'_v=\mathsf T_v(\rho_g)$ be the output distribution
+% after one transition step. By definition of the two-output transition,
+% the point $y$ can be reached only from the two preimages $y+v$ and
+% $y-v$. Hence
+% \[
+%   \rho'_v(y)
+%   =
+%   \rho_g(y+v)p_v(y+v)
+%   +
+%   \rho_g(y-v)\bigl(1-p_v(y-v)\bigr).
+% \]
+
+% We now expand this expression for the specific choice of $p_v$. Write
+% \[
+%   V=\|v\|_2^2
+%   \qquad\text{and}\qquad
+%   t=\langle y,v\rangle .
+% \]
+% Then
+% \[
+%   \langle y+v,v\rangle=t+V,
+%   \qquad
+%   \langle y-v,v\rangle=t-V.
+% \]
+% Thus the signs of the two inner products, and hence the branch of the
+% definition of $p_v$ that is used at the two preimages, depend on whether
+% $y$ lies outside or inside the strip
+% \[
+%   K_v
+%   =
+%   \{y:-V\le \langle y,v\rangle < V\}.
+% \]
+
+% First suppose that $t\ge V$. Then both $y+v$ and $y-v$ are on the
+% non-negative side:
+% \[
+%   \langle y+v,v\rangle\ge 0,
+%   \qquad
+%   \langle y-v,v\rangle\ge 0.
+% \]
+% Therefore
+% \[
+%   p_v(y+v)=S_v(y+v),
+%   \qquad
+%   p_v(y-v)=S_v(y-v).
+% \]
+% Using the definition of $S_v$, we obtain
+% \[
+% \begin{aligned}
+%   \rho_g(y+v)p_v(y+v)
+%   &=
+%   \rho_g(y+v)S_v(y+v)                                      \\
+%   &=
+%   \sum_{i=0}^{\infty}(-1)^i\rho_g(y+(i+1)v)                 \\
+%   &=
+%   \rho_g(y+v)-\rho_g(y+2v)+\rho_g(y+3v)-\cdots .
+% \end{aligned}
+% \]
+% Similarly,
+% \[
+% \begin{aligned}
+%   \rho_g(y-v)\bigl(1-p_v(y-v)\bigr)
+%   &=
+%   \rho_g(y-v)\bigl(1-S_v(y-v)\bigr)                         \\
+%   &=
+%   \rho_g(y-v)
+%   -
+%   \sum_{i=0}^{\infty}(-1)^i\rho_g(y-v+iv)                   \\
+%   &=
+%   \rho_g(y-v)
+%   -
+%   \bigl(
+%     \rho_g(y-v)-\rho_g(y)+\rho_g(y+v)-\rho_g(y+2v)+\cdots
+%   \bigr)                                                     \\
+%   &=
+%   \rho_g(y)-\rho_g(y+v)+\rho_g(y+2v)-\rho_g(y+3v)+\cdots .
+% \end{aligned}
+% \]
+% Adding the two contributions gives a telescoping cancellation:
+% \[
+% \begin{aligned}
+%   \rho'_v(y)
+%   &=
+%   \bigl(\rho_g(y+v)-\rho_g(y+2v)+\rho_g(y+3v)-\cdots\bigr)  \\
+%   &\quad+
+%   \bigl(\rho_g(y)-\rho_g(y+v)+\rho_g(y+2v)-\rho_g(y+3v)+\cdots\bigr) \\
+%   &=
+%   \rho_g(y).
+% \end{aligned}
+% \]
+% Hence $\rho'_v(y)=\rho_g(y)$ whenever $\langle y,v\rangle\ge V$.
+
+% The case $t<-V$ is symmetric. In this case both $y+v$ and $y-v$ are on
+% the negative side:
+% \[
+%   \langle y+v,v\rangle<0,
+%   \qquad
+%   \langle y-v,v\rangle<0.
+% \]
+% Hence
+% \[
+%   p_v(y+v)=1-S_v(-y-v),
+%   \qquad
+%   p_v(y-v)=1-S_v(-y+v).
+% \]
+% Using the symmetry $\rho_g(x)=\rho_g(-x)$, the same telescoping argument
+% on the negative ray gives
+% \[
+%   \rho'_v(y)=\rho_g(y).
+% \]
+% Therefore the transition preserves the target distribution exactly
+% outside the strip $K_v$.
+
+% It remains to analyze the middle strip $-V\le t<V$. In this region,
+% \[
+%   \langle y+v,v\rangle=t+V\ge 0,
+%   \qquad
+%   \langle y-v,v\rangle=t-V<0.
+% \]
+% Thus the two preimages use different branches of the definition of
+% $p_v$:
+% \[
+%   p_v(y+v)=S_v(y+v),
+%   \qquad
+%   p_v(y-v)=1-S_v(v-y).
+% \]
+% Consequently,
+% \[
+% \begin{aligned}
+%   \rho'_v(y)
+%   &=
+%   \rho_g(y+v)S_v(y+v)
+%   +
+%   \rho_g(y-v)S_v(v-y).
+% \end{aligned}
+% \]
+% The first term expands as
+% \[
+% \begin{aligned}
+%   \rho_g(y+v)S_v(y+v)
+%   &=
+%   \sum_{i=0}^{\infty}(-1)^i\rho_g(y+(i+1)v)                 \\
+%   &=
+%   \sum_{j=1}^{\infty}(-1)^{j-1}\rho_g(y+jv).
+% \end{aligned}
+% \]
+% For the second term, since $\rho_g(v-y)=\rho_g(y-v)$, we have
+% \[
+% \begin{aligned}
+%   \rho_g(y-v)S_v(v-y)
+%   &=
+%   \rho_g(v-y)S_v(v-y)                                      \\
+%   &=
+%   \sum_{i=0}^{\infty}(-1)^i\rho_g(v-y+iv)                  \\
+%   &=
+%   \sum_{i=0}^{\infty}(-1)^i\rho_g(y-(i+1)v)                \\
+%   &=
+%   \sum_{j=1}^{\infty}(-1)^{j-1}\rho_g(y-jv).
+% \end{aligned}
+% \]
+% Therefore, for $y\in K_v$,
+% \[
+% \begin{aligned}
+%   \rho'_v(y)
+%   &=
+%   \sum_{j=1}^{\infty}(-1)^{j-1}\rho_g(y+jv)
+%   +
+%   \sum_{j=1}^{\infty}(-1)^{j-1}\rho_g(y-jv)                 \\
+%   &=
+%   \sum_{j\in\mathbb Z\setminus\{0\}}
+%   (-1)^{j-1}\rho_g(y+jv).
+% \end{aligned}
+% \]
+% On the other hand,
+% \[
+%   \sum_{i\in\mathbb Z}(-1)^i\rho_g(y+iv)
+%   =
+%   \rho_g(y)
+%   +
+%   \sum_{j=1}^{\infty}(-1)^j
+%   \bigl(
+%     \rho_g(y+jv)+\rho_g(y-jv)
+%   \bigr).
+% \]
+% Rearranging gives
+% \[
+% \begin{aligned}
+%   \rho_g(y)
+%   -
+%   \sum_{i\in\mathbb Z}(-1)^i\rho_g(y+iv)
+%   &=
+%   \sum_{j=1}^{\infty}(-1)^{j-1}
+%   \bigl(
+%     \rho_g(y+jv)+\rho_g(y-jv)
+%   \bigr)                                                     \\
+%   &=
+%   \rho'_v(y).
+% \end{aligned}
+% \]
+% Thus, in the middle strip,
+% \[
+%   \rho'_v(y)
+%   =
+%   \rho_g(y)
+%   -
+%   \sum_{i\in\mathbb Z}(-1)^i\rho_g(y+iv).
+% \]
+
+% Combining the three cases, we obtain
 % \[
 % \rho'_v(y)
 % =
 % \begin{cases}
 % \displaystyle
-% \rho_g(y) - \sum_{i\in \mathbb{Z}}(-1)^i\rho_g(y + iv),
-% & \text{if } -\NormTwo{v}^2\leq \langle y, v\rangle < \NormTwo{v}^2 ,
+% \rho_g(y)
+% -
+% \sum_{i\in\mathbb Z}(-1)^i\rho_g(y+iv),
+% &
+% \text{if } -\|v\|_2^2\le \langle y,v\rangle<\|v\|_2^2,
 % \\[1.2em]
 % \displaystyle
 % \rho_g(y),
-% & \text{otherwise.}
+% &
+% \text{otherwise.}
 % \end{cases}
 % \]
-
-%输出分布在 -\NormTwo{v}^2\leq \langle y, v_i\rangle < \NormTwo{v}^2区域与离散高斯分布不同。
-Thus, the output distribution differs from the target discrete Gaussian
-only in the middle strip
-$K_v=\{y:-\NormTwo{v}^2\le \langle y,v\rangle<\NormTwo{v}^2\}$; outside
-this region, the transition preserves the ideal discrete Gaussian
-distribution exactly.  Hence it suffices to bound the relative error on
-$K_v$, namely
-\[
-    \RelError(v)
-    =
-    \max_{y\in K_v}
-    \left|
-        \frac{\rho'_v(y)}{\rho_g(y)}-1
-    \right|
-    =
-    \max_{y\in K_v}
-    \left|
-        \frac{\sum_{i\in\mathbb{Z}}(-1)^i\rho_g(y+iv)}
-             {\rho_g(y)}
-    \right|.
-\]
-The following bound is obtained from the Poisson-summation argument used
-in Lemma~3 of~\cite{gartner2025compact}. Since the normalizing factor of
-$\rho_g$ cancels in all ratios above, the same bound applies directly
-to our notation.
-\begin{lemma}[Lemma~3 of~\cite{gartner2025compact}]
-\label{lem:gaussian-relative-error}
-Let $v\ne 0$ and let $\beta=r/\NormTwo{v}$.
-Then
-
-\[\RelError(v) \le \frac{2\beta\sqrt{2\pi}\, \exp\!\left(-\frac{\pi^2\beta^2}{2}\right)}{\exp\!\left(-\frac{1}{2\beta^2}\right) \left(1-\exp(-2\pi^2\beta^2)\right)}.\]
-\end{lemma}
+% In particular, the ideal transition differs from the target discrete
+% Gaussian only inside the strip $K_v$; outside this strip, the
+% alternating sums cancel exactly by telescoping.
 
 
+% % Assume that the input distribution is the ideal discrete Gaussian
+% % $\rho_g$. Let $\rho'_v = \mathsf{T}_v(\rho_g)$ be the output distribution
+% % after one transition step. By definition,
+% % $\rho'_v(y) = \rho_g(y+v)p_v(y+v) + \rho_g(y-v)\bigl(1-p_v(y-v)\bigr).$
+% % For the above choice of $p_v$, this output distribution satisfies
+% % \[
+% % \rho'_v(y)
+% % =
+% % \begin{cases}
+% % \displaystyle
+% % \rho_g(y) - \sum_{i\in \mathbb{Z}}(-1)^i\rho_g(y + iv),
+% % & \text{if } -\NormTwo{v}^2\leq \langle y, v\rangle < \NormTwo{v}^2 ,
+% % \\[1.2em]
+% % \displaystyle
+% % \rho_g(y),
+% % & \text{otherwise.}
+% % \end{cases}
+% % \]
+
+% %输出分布在 -\NormTwo{v}^2\leq \langle y, v_i\rangle < \NormTwo{v}^2区域与离散高斯分布不同。
+% Thus, the output distribution differs from the target discrete Gaussian
+% only in the middle strip
+% $K_v=\{y:-\NormTwo{v}^2\le \langle y,v\rangle<\NormTwo{v}^2\}$; outside
+% this region, the transition preserves the ideal discrete Gaussian
+% distribution exactly.  Hence it suffices to bound the relative error on
+% $K_v$, namely
+% \[
+%     \RelError(v)
+%     =
+%     \max_{y\in K_v}
+%     \left|
+%         \frac{\rho'_v(y)}{\rho_g(y)}-1
+%     \right|
+%     =
+%     \max_{y\in K_v}
+%     \left|
+%         \frac{\sum_{i\in\mathbb{Z}}(-1)^i\rho_g(y+iv)}
+%              {\rho_g(y)}
+%     \right|.
+% \]
+% The following bound is obtained from the Poisson-summation argument used
+% in Lemma~3 of~\cite{gartner2025compact}. Since the normalizing factor of
+% $\rho_g$ cancels in all ratios above, the same bound applies directly
+% to our notation.
+% \begin{lemma}[Lemma~3 of~\cite{gartner2025compact}]
+% \label{lem:gaussian-relative-error}
+% Let $v\ne 0$ and let $\beta=r/\NormTwo{v}$.
+% Then
+
+% \[\RelError(v) \le \frac{2\beta\sqrt{2\pi}\, \exp\!\left(-\frac{\pi^2\beta^2}{2}\right)}{\exp\!\left(-\frac{1}{2\beta^2}\right) \left(1-\exp(-2\pi^2\beta^2)\right)}.\]
+% \end{lemma}
+
+\subsubsection{Implementation Errors}
+\label{subsec:implementation-errors}
 %接下来我们分析具体实现过程中产生的相对误差，主要分为以下部分：首先我们设计的输出概率包含一个无穷级数S_v(y)，而实际中需要对其进行截断，我们需要约束舍弃尾项带来的相对误差。其次输出概率涉及到近似计算超越函数，我们也只能近似计算，我们同样需要约束实际输出分布和理论值的相对误差。
 
 We next analyze the relative errors introduced by the concrete
@@ -345,9 +522,203 @@ distribution produced by the concrete implementation and its ideal
 counterpart.
 
 %对于第一部分截断误差我们可以用lemma2 of ~\cite{gartner2025compact}来约束。
-For the truncation error, we use Lemma~2 of~\cite{gartner2025compact} to obtain the required bound.
+\paragraph{Truncation Error.}
+For the truncation error, we use Lemma~2 of~\cite{gartner2025compact}
+to bound the tail of the alternating series defining $S_v$.  Recall that
+\[
+  S_v(y)
+  =
+  \sum_{i=0}^{\infty}
+  (-1)^i
+  \frac{\rho_r(y+iv)}{\rho_r(y)}.
+\]
+In the implementation, we replace $S_v$ by the truncated sum
+\[
+  S_{v,N}(y)
+  =
+  \sum_{i=0}^{N-1}
+  (-1)^i
+  \frac{\rho_r(y+iv)}{\rho_r(y)}.
+\]
+Equivalently, this corresponds to Lemma~2 of~\cite{gartner2025compact}
+with truncation parameter $t=N-1$.
+
+By Lemma~2, for any $y$ satisfying
+$\langle y,v\rangle\ge -\|v\|_2^2$, we have
+\[
+  \left|
+  S_v(y)-S_{v,N}(y)
+  \right|
+  \le
+  \frac{\rho_r((N-1)v)}
+       {\rho_r(v)-\rho_r(2v)}.
+\]
+Writing $V=\|v\|_2^2$, this bound is equal to
+\[
+  \varepsilon_S(v,N)
+  :=
+  \frac{
+    \exp\left(-\frac{(N-1)^2V}{2r^2}\right)
+  }{
+    \exp\left(-\frac{V}{2r^2}\right)
+    -
+    \exp\left(-\frac{4V}{2r^2}\right)
+  }.
+\]
+Equivalently,
+\[
+  \varepsilon_S(v,N)
+  =
+  \frac{
+    \exp\left(-\frac{((N-1)^2-1)V}{2r^2}\right)
+  }{
+    1-\exp\left(-\frac{3V}{2r^2}\right)
+  }.
+\]
+
+We define the implemented transition probability $p_{v,N}$ by replacing
+$S_v$ with $S_{v,N}$ in the definition of $p_v$.  Since both branches of
+$p_v$ use either $S_v(y)$ or $S_v(-y)$ in a region where Lemma~2 applies,
+we obtain the uniform probability-error bound
+\[
+  |p_v(y)-p_{v,N}(y)|
+  \le
+  \varepsilon_S(v,N)
+\]
+for every input $y$ relevant to the transition.
+
+Let $T_v$ denote the ideal transition and $T_{v,N}$ the transition using
+$p_{v,N}$.  For Gaussian input $\rho_r$, their one-step output
+distributions satisfy
+\[
+  T_v(\rho_r)(y)
+  =
+  \rho_r(y+v)p_v(y+v)
+  +
+  \rho_r(y-v)(1-p_v(y-v)),
+\]
+and
+\[
+  T_{v,N}(\rho_r)(y)
+  =
+  \rho_r(y+v)p_{v,N}(y+v)
+  +
+  \rho_r(y-v)(1-p_{v,N}(y-v)).
+\]
+Therefore,
+\[
+\begin{aligned}
+  \left|
+  T_{v,N}(\rho_r)(y)-T_v(\rho_r)(y)
+  \right|
+  &\le
+  \rho_r(y+v)|p_{v,N}(y+v)-p_v(y+v)| \\
+  &\quad+
+  \rho_r(y-v)|p_{v,N}(y-v)-p_v(y-v)| \\
+  &\le
+  \varepsilon_S(v,N)
+  \bigl(\rho_r(y+v)+\rho_r(y-v)\bigr).
+\end{aligned}
+\]
+Consequently, the relative one-step truncation error is bounded by
+\[
+  \varepsilon_{\mathrm{tr}}(v,N)
+  \le
+  \varepsilon_S(v,N)
+  \cdot
+  \max_y
+  \frac{\rho_r(y+v)+\rho_r(y-v)}{\rho_r(y)}.
+\]
+
+In the actual analysis, this maximization is only needed over the
+verification-relevant support, or over the set of points that can be
+reached during signing.  If the analysis is restricted to a bounded
+region $\mathcal B$, then the bound becomes
+\[
+  \varepsilon_{\mathrm{tr}}(v,N;\mathcal B)
+  \le
+  \varepsilon_S(v,N)
+  \cdot
+  \max_{y\in\mathcal B}
+  \frac{\rho_r(y+v)+\rho_r(y-v)}{\rho_r(y)}.
+\]
+This is the truncation-error term that is included in the implementation
+error budget.
+
+\paragraph{RejectSampling}
+\label{subsubsec:rejectsampling}
+
+Our rejection-sampling procedure follows an iterative, rejection-free design.
+Let the challenge be a sparse polynomial with non-zero monomials. Instead of
+forming the full secret-dependent shift $s\ch$ at once, we process the monomials
+one by one. For a monomial $\poly$ appearing in $\ch$, the corresponding shift is
+$v=s\cdot \poly$. At each iteration, the transition procedure $\R(y,v)$ decides
+whether the current state should be shifted in the positive or negative direction
+of $v$. Hence, after all non-zero monomials have been processed, the output has
+the form
+\[
+    z = y + s\ch',
+\]
+where $\ch'$ differs from $\ch$ only in the signs of its non-zero coefficients.
+
+The main point of this design is that the transition $\R(y,v)$ never outputs an
+abort symbol. It always returns one of the two neighbouring candidates $y-v$ and
+$y+v$. Therefore, the sampler runs for a fixed number of iterations, equal to
+the weight of the challenge, and avoids the variable-time accept/reject loop
+used in traditional Fiat--Shamir-with-aborts signatures. The purpose of the
+probabilistic choice in $\R(y,v)$ is not to preserve the input distribution
+exactly after each individual step. Instead, each transition is chosen so that
+the accumulated output distribution remains close to a public target discrete
+Gaussian distribution, independent of the secret key.
+
+The probability implemented by $\R(y,v)$ is derived from the alternating series
+of Gaussian ratios along the one-dimensional lattice generated by the shift
+$v$. Directly evaluating this probability would require several Gaussian
+ratio computations involving exponential terms. We instead use an equivalent
+logarithmic interval test. More precisely, if $U$ is uniformly sampled from
+$(0,1]$, then comparing $U$ with a Gaussian ratio of the form
+$\exp(-\Delta/(2r^2))$ is equivalent to comparing
+\[
+    2r^2 \log U
+\]
+with the corresponding squared-norm difference $-\Delta$. Therefore, the
+transition can be implemented by sampling
+\[
+    u = 2r^2 \log U
+\]
+and checking whether this value lies between consecutive squared-norm
+differences
+\[
+    \|y\|^2-\|y+(2i+1)v\|^2
+    \quad\text{and}\quad
+    \|y\|^2-\|y+2iv\|^2 .
+\]
+This realizes the truncated transition probability using only arithmetic
+comparisons once $u$ has been computed. The parameter $N$ controls the
+truncation length of the alternating sum and is chosen so that the resulting
+statistical error is within the overall distributional error budget.
+
+This log-domain formulation avoids evaluating several exponential functions in
+the secret-dependent loop. The only transcendental operation required by each
+transition is the computation of $\log U$. In a concrete implementation, this
+logarithm is evaluated with finite precision, for instance by a fixed-point
+approximation or a table-assisted polynomial approximation. Let $\widetilde{u}$
+denote the implemented value of $2r^2\log U$. Then $\widetilde{u}$ may differ
+from the ideal value $u$ by a small additive error. Such an error can affect the
+transition outcome only when the ideal value $u$ lies close to one of the
+interval boundaries. We account for this effect separately in the
+implementation-error analysis by bounding the probability mass of these boundary
+regions.
+
+Before performing the interval test, the sign of $v$ is normalized so that
+$\langle y,v\rangle>0$. This ensures that the Gaussian ratios along the sequence
+$y,y+v,y+2v,\ldots$ have decreasing magnitudes, making the alternating interval
+representation valid. The flag computed by $\R(y,v)$ then determines which of
+the two signed shifts is applied. Repeating this transition for every non-zero
+monomial of $\ch$ yields the final response $z$ used in the signature.
 
 
+\subsubsection{Multi-Step Composition and Rényi Divergence Bound}
 %我们将上述两部分相对误差结合就可以得到迭代采样步骤整体的相对误差。然后我们采用\~{\cite[Lemma~3]{prest2017sharper}的引理3即可得到迭代采样步骤的雷尼差。
 Combining the two relative-error bounds above yields an upper bound on
 the overall relative error of the iterative sampling step. We then apply
@@ -386,6 +757,8 @@ In particular, when $\delta$ is sufficiently small,
 Hence, a pointwise relative error of order $\delta$ induces a R\'enyi
 divergence of order $\delta^2$.
 \end{lemma}
+
+
 
 \subsubsection{Logarithm and truncation error real implemenation}
 \paragraph{The gap between the ideal logarithm and real implementation }
