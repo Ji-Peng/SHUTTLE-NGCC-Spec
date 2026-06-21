@@ -175,6 +175,32 @@ pointwise relative error of the ideal transition satisfies
 \]
 \end{lemma}
 
+\begin{lemma}[Intrinsic error from Lemma~3 of~\cite{gartner2025compact}]
+\label{lem:gaussian-relative-error}
+Let $v\ne 0$ be the shift vector and let $\beta=r/\|v\|_2$. Define
+\[
+  \varepsilon_{\mathrm{int}}(v)
+  :=
+  \frac{
+    2\beta\sqrt{2\pi}\,
+    \exp\left(-\frac{\pi^2\beta^2}{2}\right)
+  }{
+    \exp\left(-\frac{1}{2\beta^2}\right)
+    \left(
+      1-\exp\left(-2\pi^2\beta^2\right)
+    \right)
+  } .
+\]
+Then the ideal transition satisfies the one-step multiplicative bound
+\[
+  \frac{\rho'_v(y)}{\rho_g(y)}
+  \le
+  1+\varepsilon_{\mathrm{int}}(v)
+\]
+for all $y\in K_v$. We use the same quantity as the intrinsic error
+parameter in the subsequent symmetric relative-error analysis.
+\end{lemma}
+
 
 % \subsubsection{Intrinsic Error of the Ideal Transition}
 % \label{subsubsec:intrinsic-error}
