@@ -26,7 +26,7 @@ $\e$ & the third component of the secret key, a vector of $\lenE$ ring elements 
 $\Agen$ & the public matrix of $\lenE \times \lenS$ ring elements generated from $\seedA$ \\
 $\hAgen$ & the matrix $\Agen$ stored in NTT representation \\
 $\agen$ & the public offset vector of $\lenE$ ring elements generated from $\seedA$ \\
-$\pkb$ & the rounded public vector $\pkb=\mathsf{RoundB}(\pkb_0)$, where $\pkb_0=\agen+\Agen\circ\s+\e\pmod q$ \\
+$\pkb$ & the rounded public vector $\pkb=\mathsf{RoundB}(\pkb_0)$, where $\pkb_0=\agen+\Agen\cdo\s+\e\pmod q$ \\
 $\mathbf{j}$ & the first unit vector $[1,0,\ldots,0]^T$, with dimension implicit from the context \\
 $\pkA$ & the derived public matrix $\pkA = [\,2(\agen-\pkb)+q\mathbf{j} \mid 2\Agen \mid 2\mathbf{I}_{\lenE}\,]$ \\
 $\seedA, \seedsk, \seedC$ & seeds to generate $\pkA$, $\sk$, and $\ch$ respectively \\
@@ -124,7 +124,7 @@ The raw public vector is first computed as
 \[
     \pkb_0
     =
-    \agen+\Agen\circ\s+\e
+    \agen+\Agen\cdot\s+\e
     \pmod q .
 \]
 The public-key component is the rounded value
@@ -146,14 +146,14 @@ the rounded public-key component satisfies
 \[
     \pkb
     =
-    \agen+\Agen\circ\s+\e
+    \agen+\Agen\cdot\s+\e
     \pmod q .
 \]
 Indeed, before the update we have
 \[
     \pkb_0
     =
-    \agen+\Agen\circ\s+\e
+    \agen+\Agen\cdot\s+\e
     \pmod q,
 \]
 and after replacing $\e$ by $\e+\delta_{\pkb}$, we obtain
