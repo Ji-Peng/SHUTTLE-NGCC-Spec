@@ -1100,46 +1100,323 @@ For a sufficiently small accumulated error $\delta_\tau$, this bound behaves asy
     1+\frac{\alpha}{2}\delta_\tau^2+O(\delta_\tau^3).
 \]
 
+\subsubsection{Concrete R\'enyi-Divergence Estimate}
+\label{subsubsec:concrete-renyi-estimate}
 
-\subsubsection{Multi-Step Composition and Rényi Divergence Bound}
-%我们将上述两部分相对误差结合就可以得到迭代采样步骤整体的相对误差。然后我们采用\~{\cite[Lemma~3]{prest2017sharper}的引理3即可得到迭代采样步骤的雷尼差。
-Combining the two relative-error bounds above yields an upper bound on
-the overall relative error of the iterative sampling step. We then apply
-Lemma~3 of~\cite{prest2017sharper} to convert this bound into a R\'enyi
-divergence bound for the iterative sampling step.
+We now instantiate the preceding bounds with the concrete parameters from
+Table~\ref{tab:parameters}. The purpose of this subsection is to verify that
+the accumulated distributional loss of the iterative sampler remains below the
+target R\'enyi-loss budget for the allowed number of signing queries.
 
-\begin{lemma}[Relative-error bound for R\'enyi divergence~{\cite[Lemma~3]{prest2017sharper}}]
-\label{lem:prest-relative-error}
-Let $P$ and $Q$ be two probability distributions with the same support.
-Assume that there exists some $0<\delta<1$ such that, for every $x$ in
-their common support,
+\paragraph{Target R\'enyi-loss budget.}
+Following the practical use of Prest's relative-error lemma, we measure the
+sampling loss through the R\'enyi divergence
+$R_{2\lambda}(D_{\mathrm{out}}\|D_{\mathrm{tar}})$. If the final output
+distribution satisfies a pointwise relative-error bound with parameter
+$\delta_\tau$, then Lemma~\ref{lem:prest-relative-error} gives
 \[
-    1-\delta
-    \le
-    \frac{P(x)}{Q(x)}
-    \le
-    1+\delta .
-\]
-Then, for every $\alpha>1$, their R\'enyi divergence satisfies
-\[
-    R_\alpha(P\|Q)
+    R_{2\lambda}(D_{\mathrm{out}}\|D_{\mathrm{tar}})
     \le
     \left(
         1+
-        \frac{\alpha(\alpha-1)\delta^2}
-        {2(1-\delta)^{\alpha+1}}
-    \right)^{\frac{1}{\alpha-1}} .
+        \frac{(2\lambda)(2\lambda-1)\delta_\tau^2}
+        {2(1-\delta_\tau)^{2\lambda+1}}
+    \right)^{\frac{1}{2\lambda-1}} .
 \]
-In particular, when $\delta$ is sufficiently small,
+For small $\delta_\tau$, this behaves as
 \[
-    R_\alpha(P\|Q)
+    R_{2\lambda}(D_{\mathrm{out}}\|D_{\mathrm{tar}})
     =
-    1+\frac{\alpha}{2}\delta^2
-    +O(\delta^3).
+    1+\lambda\delta_\tau^2+O(\lambda\delta_\tau^3).
 \]
-Hence, a pointwise relative error of order $\delta$ induces a R\'enyi
-divergence of order $\delta^2$.
-\end{lemma}
+Since our signing algorithm allows at most $q_s<2^{80}$ signing queries, we
+target the concrete bound
+\[
+    R_{2\lambda}(D_{\mathrm{out}}\|D_{\mathrm{tar}})
+    \le
+    1+2^{-82}.
+\]
+This follows the same rule of thumb as the practical Prest-style analysis: the
+R\'enyi-loss slack is chosen slightly below the inverse of the maximum number
+of signing queries. Ignoring the negligible factor
+$(1-\delta_\tau)^{-(2\lambda+1)}$, it suffices to require
+\[
+    \lambda\delta_\tau^2\le 2^{-82}.
+\]
+For $\lambda\le 256$, this condition is implied by
+\[
+    2^8\delta_\tau^2\le 2^{-82},
+\]
+or equivalently
+\[
+    \delta_\tau\le 2^{-45}.
+\]
+Thus, in the concrete analysis below, it is sufficient to show that the final
+accumulated relative error satisfies $\delta_\tau\le 2^{-45}$.
+
+\paragraph{Concrete intrinsic error.}
+For each parameter set, the intrinsic error is maximized when the shift vector
+has the largest allowed norm. Since each iterative transition uses a shift
+vector satisfying $\|v\|_2\le B_k$, we use the conservative lower bound
+\[
+    \beta_{\min}
+    =
+    \frac{R_y}{B_k}.
+\]
+By Lemma~\ref{lem:gaussian-relative-error}, the one-step intrinsic relative
+error is bounded by
+\[
+    \varepsilon_{\mathrm{int}}
+    \le
+    \frac{
+        2\beta_{\min}\sqrt{2\pi}
+        \exp\left(-\frac{\pi^2\beta_{\min}^2}{2}\right)
+    }{
+        \exp\left(-\frac{1}{2\beta_{\min}^2}\right)
+        \left(
+            1-\exp\left(-2\pi^2\beta_{\min}^2\right)
+        \right)
+    } .
+\]
+Equivalently, in logarithmic form,
+\[
+    \log_2 \varepsilon_{\mathrm{int}}
+    =
+    \log_2(2\beta_{\min}\sqrt{2\pi})
+    -
+    \frac{\pi^2\beta_{\min}^2}{2\ln 2}
+    +
+    \frac{1}{2\beta_{\min}^2\ln 2}
+    -
+    \log_2\left(1-\exp(-2\pi^2\beta_{\min}^2)\right).
+\]
+For the proposed parameter sets, $R_y=825$ and the values of $B_k$ are given in
+Table~\ref{tab:parameters}. Substituting these values gives
+\[
+\begin{array}{c|c|c|c}
+\text{Security} & R_y & B_k & \beta_{\min}=R_y/B_k \\
+\hline
+128 & 825 & 295.06 & 2.796 \\
+256 & 825 & 296.19 & 2.785 \\
+512 & 825 & 292.76 & 2.818
+\end{array}
+\]
+and hence
+\[
+\begin{array}{c|c|c}
+\text{Security} & \beta_{\min} & \log_2 \varepsilon_{\mathrm{int}} \\
+\hline
+128 & 2.796 & -51.80 \\
+256 & 2.785 & -51.36 \\
+512 & 2.818 & -52.72
+\end{array}
+\]
+Thus, the intrinsic one-step relative error is approximately $2^{-51}$ for all
+parameter sets.
+
+\paragraph{Accumulated relative error.}
+Let $\tau$ denote the maximum number of iterative transition steps. Considering
+only the intrinsic error, the accumulated relative error is
+\[
+    \delta_\tau^{\mathrm{int}}
+    =
+    (1+\varepsilon_{\mathrm{int}})^\tau-1.
+\]
+Since $\varepsilon_{\mathrm{int}}$ is very small, we use the standard
+approximation
+\[
+    \delta_\tau^{\mathrm{int}}
+    =
+    \tau\varepsilon_{\mathrm{int}}
+    +
+    O(\tau^2\varepsilon_{\mathrm{int}}^2).
+\]
+In base-$2$ logarithmic form, this gives
+\[
+    \log_2 \delta_\tau^{\mathrm{int}}
+    \approx
+    \log_2 \tau
+    +
+    \log_2 \varepsilon_{\mathrm{int}} .
+\]
+Substituting the concrete values of $\tau$ from Table~\ref{tab:parameters}, we
+obtain
+\[
+\begin{array}{c|c|c|c}
+\text{Security} & \tau & \log_2 \varepsilon_{\mathrm{int}}
+& \log_2 \delta_\tau^{\mathrm{int}} \\
+\hline
+128 & 42  & -51.80 & -46.40 \\
+256 & 58  & -51.36 & -45.50 \\
+512 & 114 & -52.72 & -45.89
+\end{array}
+\]
+where we used
+\[
+    \log_2 42 \approx 5.39,\qquad
+    \log_2 58 \approx 5.86,\qquad
+    \log_2 114 \approx 6.83.
+\]
+Therefore, all three parameter sets satisfy the target
+$\delta_\tau\le 2^{-45}$ at the intrinsic-error level.
+
+\paragraph{Concrete R\'enyi-divergence values.}
+We next compute the corresponding R\'enyi-divergence increment. We instantiate
+the bound with R\'enyi order
+\[
+    \alpha=2\lambda=512,
+\]
+which corresponds to $\lambda=256$. For small $\delta_\tau$, Lemma~\ref{lem:prest-relative-error}
+gives
+\[
+    R_{512}(\rho_\tau\|\rho_g)-1
+    \approx
+    \frac{512}{2}\left(\delta_\tau^{\mathrm{int}}\right)^2
+    =
+    2^8\left(\delta_\tau^{\mathrm{int}}\right)^2 .
+\]
+Taking base-$2$ logarithms, we get
+\[
+    \log_2\left(R_{512}(\rho_\tau\|\rho_g)-1\right)
+    \approx
+    8+2\log_2\delta_\tau^{\mathrm{int}} .
+\]
+Substituting the values above gives
+\[
+\begin{array}{c|c|c}
+\text{Security} & \log_2 \delta_\tau^{\mathrm{int}}
+& \log_2\left(R_{512}(\rho_\tau\|\rho_g)-1\right) \\
+\hline
+128 & -46.40 & -84.80 \\
+256 & -45.50 & -83.00 \\
+512 & -45.89 & -83.78
+\end{array}
+\]
+Consequently, for every proposed parameter set, the intrinsic contribution to
+the R\'enyi-divergence increment satisfies
+\[
+    R_{512}(\rho_\tau\|\rho_g)-1
+    <
+    2^{-82}.
+\]
+This meets the target R\'enyi-loss budget for $q_s<2^{80}$ signing queries.
+
+\paragraph{Budget for implementation errors.}
+The implemented sampler also contains truncation and logarithm approximation
+errors. Recall that the single-step relative-error bound for the implemented
+transition is
+\[
+    \varepsilon_v
+    =
+    \varepsilon_{\mathrm{int}}(v)
+    +
+    C_v(\mathcal S)
+    \left(
+        \varepsilon_S(v,N)
+        +
+        B_{\mathrm{bdry}}\frac{\eta_{\log}}{R_y^2}
+    \right),
+\]
+where $B_{\mathrm{bdry}}$ denotes the number of interval boundaries tested in
+one transition step. Since the intrinsic estimates above leave only a small
+margin, especially for the middle parameter set, we choose the implementation
+precision so that the implementation-induced part is at most one quarter of
+the intrinsic error:
+\[
+    C_v(\mathcal S)
+    \left(
+        \varepsilon_S(v,N)
+        +
+        B_{\mathrm{bdry}}\frac{\eta_{\log}}{R_y^2}
+    \right)
+    \le
+    \frac{1}{4}\varepsilon_{\mathrm{int}}(v).
+\]
+Under this condition,
+\[
+    \varepsilon_v
+    \le
+    \frac{5}{4}\varepsilon_{\mathrm{int}}(v).
+\]
+Consequently,
+\[
+    \delta_\tau
+    \le
+    \left(1+\frac{5}{4}\varepsilon_{\mathrm{int}}\right)^\tau-1
+    \approx
+    \frac{5}{4}\delta_\tau^{\mathrm{int}}.
+\]
+The R\'enyi-divergence increment is quadratic in $\delta_\tau$, so the loss
+increases by a factor of approximately
+\[
+    \left(\frac{5}{4}\right)^2
+    =
+    \frac{25}{16}
+    <
+    2^{0.65}.
+\]
+Hence, imposing the one-quarter implementation-error budget increases the
+R\'enyi-loss estimate by less than one bit. In particular, the implemented
+sampler remains within the intended R\'enyi-loss budget, provided the
+truncation parameter $N$ and the logarithm precision $\eta_{\log}$ are chosen
+to satisfy the above inequality.
+
+\paragraph{Conclusion.}
+For $q_s<2^{80}$ signing queries, we target
+\[
+    R_{2\lambda}(D_{\mathrm{out}}\|D_{\mathrm{tar}})
+    \le
+    1+2^{-82}.
+\]
+For $\lambda\le 256$, this reduces to the sufficient condition
+$\delta_\tau\le 2^{-45}$. Substituting the concrete parameters gives
+$\delta_\tau^{\mathrm{int}}\approx 2^{-45.5}$ to $2^{-46.4}$ and
+$R_{512}-1\approx 2^{-83}$ to $2^{-85}$ at the intrinsic-error level. Therefore,
+the proposed parameters meet the target R\'enyi-loss budget. The additional
+truncation and logarithm approximation errors are required to be below one
+quarter of the intrinsic error, which keeps the full implementation loss within
+the same concrete security budget.
+
+
+% \subsubsection{Multi-Step Composition and Rényi Divergence Bound}
+% %我们将上述两部分相对误差结合就可以得到迭代采样步骤整体的相对误差。然后我们采用\~{\cite[Lemma~3]{prest2017sharper}的引理3即可得到迭代采样步骤的雷尼差。
+% Combining the two relative-error bounds above yields an upper bound on
+% the overall relative error of the iterative sampling step. We then apply
+% Lemma~3 of~\cite{prest2017sharper} to convert this bound into a R\'enyi
+% divergence bound for the iterative sampling step.
+
+% \begin{lemma}[Relative-error bound for R\'enyi divergence~{\cite[Lemma~3]{prest2017sharper}}]
+% \label{lem:prest-relative-error}
+% Let $P$ and $Q$ be two probability distributions with the same support.
+% Assume that there exists some $0<\delta<1$ such that, for every $x$ in
+% their common support,
+% \[
+%     1-\delta
+%     \le
+%     \frac{P(x)}{Q(x)}
+%     \le
+%     1+\delta .
+% \]
+% Then, for every $\alpha>1$, their R\'enyi divergence satisfies
+% \[
+%     R_\alpha(P\|Q)
+%     \le
+%     \left(
+%         1+
+%         \frac{\alpha(\alpha-1)\delta^2}
+%         {2(1-\delta)^{\alpha+1}}
+%     \right)^{\frac{1}{\alpha-1}} .
+% \]
+% In particular, when $\delta$ is sufficiently small,
+% \[
+%     R_\alpha(P\|Q)
+%     =
+%     1+\frac{\alpha}{2}\delta^2
+%     +O(\delta^3).
+% \]
+% Hence, a pointwise relative error of order $\delta$ induces a R\'enyi
+% divergence of order $\delta^2$.
+% \end{lemma}
 
 
 
