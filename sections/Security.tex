@@ -568,7 +568,7 @@ The identification scheme corresponding to our signature algorithm and its zero-
         \begin{flushleft}
             \begin{enumerate}
 
-                \item[$1:$] $\widetilde{\z} \leftarrow \mathcal{D}_{\mathcal{R},r}^{\lenS+\lenE+1}$ \quad {\footnotesize(centered discrete Gaussian of width $r=\Ry$, as sampled by $\SampleY$)}
+                \item[$1:$] $\widetilde{\z} \leftarrow \mathcal{D}_{\mathcal{R},r}^{\lenS+\lenE+1}$ \quad {\footnotesize(centered discrete Gaussian of width $r=\Ry$)}
                 \item[$2:$] $c \leftarrow \mathcal{U}(\mathcal{C})$
                 \item[$3:$] $\z \gets \CompressY(\widetilde{\z})$
                 \item[$4:$] $\comY = \mathbf{A}\z - qc\mathbf{j} \bmod 2q$,\ $\comY_0 \gets \LSB(\comY)$,\ $\comY_h \gets \lfloor \comY/\alpha_h \rceil$
