@@ -865,7 +865,7 @@ For convenience, define
         \NormTwo{\mathbf y}^{2}
         -
         \NormTwo{\mathbf y+k\mathbf v}^{2}
-    }{r^{2}},
+    }{2r^{2}},
 \]
 and
 \[
@@ -906,9 +906,9 @@ We further define the parameter-dependent constant
     C_{\mathbf v,r}
     :=
     \frac{
-        1+\exp\left(-\NormTwo{\mathbf v}^{2}/r^{2}\right)
+        1+\exp\left(-\NormTwo{\mathbf v}^{2}/2r^{2}\right)
     }{
-        1-\exp\left(-\NormTwo{\mathbf v}^{2}/r^{2}\right)
+        1-\exp\left(-\NormTwo{\mathbf v}^{2}/2r^{2}\right)
     }.
 \]
 
@@ -955,7 +955,7 @@ compares $\mathsf{log}_{\mathrm{rel}}(u)$ with
         \NormTwo{\mathbf y}^{2}
         -
         \NormTwo{\mathbf y+k\mathbf v}^{2}
-    }{r^{2}}.
+    }{2r^{2}}.
 \]
 
 Since $\mathsf{log}_{\mathrm{rel}}$ is strictly increasing, the $k$-th
@@ -1027,7 +1027,7 @@ Moreover,
     -\frac{
         2\langle\mathbf y,\mathbf v\rangle
         +(2k+1)\NormTwo{\mathbf v}^{2}
-    }{r^{2}}
+    }{2r^{2}}
     <0.
 \end{aligned}
 \]
@@ -1080,11 +1080,11 @@ For every $k\geq0$,
         -\frac{
             2\langle\mathbf y,\mathbf v\rangle
             +(2k+1)\NormTwo{\mathbf v}^{2}
-        }{r^{2}}
+        }{2r^{2}}
     \right)\\
     &\leq
     \exp\left(
-        -\frac{\NormTwo{\mathbf v}^{2}}{r^{2}}
+        -\frac{\NormTwo{\mathbf v}^{2}}{2r^{2}}
     \right).
 \end{aligned}
 \]
@@ -1093,7 +1093,7 @@ Let
     \rho_{\mathbf v,r}
     :=
     \exp\left(
-        -\frac{\NormTwo{\mathbf v}^{2}}{r^{2}}
+        -\frac{\NormTwo{\mathbf v}^{2}}{2r^{2}}
     \right).
 \]
 Since $\mathbf v\neq\mathbf 0$, we have
@@ -1238,7 +1238,7 @@ and the proposed parameters ensure that
 \]
 It follows that
 \[
-    C_{\mathbf v,r}<2^{4.02}.
+    C_{\mathbf v,r}<2^{5.02}.
 \]
 The iterative sampler performs at most
 \[
@@ -1248,7 +1248,7 @@ transition steps. Given an overall relative-error budget of $2^{-45}$,
 it is therefore sufficient to require the pointwise absolute error of
 the logarithm approximation to satisfy
 \[
-    \delta_{\log}\leq2^{-56}.
+    \delta_{\log}\leq2^{-57}.
 \]
 Indeed, using
 \[
@@ -1258,7 +1258,7 @@ in this small-error regime, the accumulated error is bounded by
 \[
     \tau C_{\mathbf v,r}\delta_{\log}
     <
-    114\cdot 2^{4.02}\cdot2^{-56}
+    114\cdot 2^{5.02}\cdot2^{-57}
     <
     2^{-45}.
 \]
