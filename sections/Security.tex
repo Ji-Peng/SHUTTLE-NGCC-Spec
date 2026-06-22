@@ -566,7 +566,7 @@ The identification scheme corresponding to our signature algorithm and its zero-
             $\comY_0 \gets \LSB(\comY)$ & & \\
             $\comY_h \gets \lfloor \comY/\alpha_h \rceil$ & $\xrightarrow{\ (\comY_h,\comY_0)\ }$ & $c \leftarrow \mathcal{U}(\mathcal{C})$ \\
              & $\xleftarrow{\quad c \quad}$ & \\
-            $\widetilde{\z} \gets \IRS(c,\y,\StretchS(\sk))$ & & \\
+            $\widetilde{\z} \gets \IRS(\y,c,\StretchS(\sk))$ & & \\
             $\z = \CompressY(\widetilde{\z})$ & & \\
             $(\z_1, \z_2) \leftarrow \z$ & & \\
             $\hint \leftarrow \MakeHint(\z_2, \comY)$ & & \\
