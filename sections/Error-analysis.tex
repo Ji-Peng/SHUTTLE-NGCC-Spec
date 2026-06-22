@@ -842,6 +842,426 @@ error budget.
 
 \paragraph{Logarithm Approximation Error.}
 
+Our final goal is to bound the relative error between the implemented
+single-step transition probabilities and their ideal counterparts.
+The following theorem shows that it suffices to control the pointwise
+absolute error of the logarithm component
+$\mathsf{log}_{\mathrm{rel}}$ in order to obtain a uniform relative-error
+bound on the single-step transition probabilities.
+
+For fixed $\mathbf y$ and a nonzero vector $\mathbf v$, it suffices to
+consider the case
+\[
+    \langle\mathbf y,\mathbf v\rangle\geq 0.
+\]
+The other case is handled in Algorithm $R$ in the same way by replacing
+$\mathbf y$ with $-\mathbf y$.
+
+For convenience, define
+\[
+    A_k(\mathbf y,\mathbf v)
+    :=
+    \frac{
+        \NormTwo{\mathbf y}^{2}
+        -
+        \NormTwo{\mathbf y+k\mathbf v}^{2}
+    }{r^{2}},
+\]
+and
+\[
+    a_k(\mathbf y,\mathbf v)
+    :=
+    \exp\bigl(A_k(\mathbf y,\mathbf v)\bigr).
+\]
+When no ambiguity arises, we simply write $A_k$ and $a_k$.
+
+Assume that the truncation parameter $N$ is odd. The ideal truncated
+transition probability is
+\[
+    S_{\mathrm{trunc}}(\mathbf y,\mathbf v)
+    :=
+    \sum_{k=0}^{N}(-1)^k a_k.
+\]
+Accordingly, the ideal probabilities of the two outputs are defined as
+\[
+    p_{+}
+    :=
+    S_{\mathrm{trunc}}(\mathbf y,\mathbf v)
+    =
+    \sum_{k=0}^{N}(-1)^k a_k,
+\]
+and
+\[
+    p_{-}
+    :=
+    1-p_{+}
+    =
+    \sum_{k=1}^{N}(-1)^{k+1}a_k.
+\]
+Let $\widetilde p_{+}$ and $\widetilde p_{-}$ denote the corresponding
+output probabilities induced by the approximate logarithm component.
+
+We further define the parameter-dependent constant
+\[
+    C_{\mathbf v,r}
+    :=
+    \frac{
+        1+\exp\left(-\NormTwo{\mathbf v}^{2}/r^{2}\right)
+    }{
+        1-\exp\left(-\NormTwo{\mathbf v}^{2}/r^{2}\right)
+    }.
+\]
+
+\begin{theorem}[From absolute logarithm error to relative transition error]
+\label{thm:log-approximation-relative-error}
+Let $\mathsf{log}_{\mathrm{rel}}$ be the logarithm component used by the
+implementation, and define
+\[
+    \Delta_u
+    :=
+    \log u-\mathsf{log}_{\mathrm{rel}}(u).
+\]
+Assume that $\mathsf{log}_{\mathrm{rel}}$ is strictly increasing over its
+valid input interval, satisfies
+\[
+    \mathsf{log}_{\mathrm{rel}}(1)=0,
+\]
+and that every comparison threshold $A_k$ lies in the image of
+$\mathsf{log}_{\mathrm{rel}}$.
+
+If
+\[
+    |\Delta_u|\leq\delta_{\log}
+\]
+for every valid input $u\in(0,1]$, then, for both outputs
+$b\in\{+,-\}$,
+\[
+    \left|
+    \frac{\widetilde p_b}{p_b}-1
+    \right|
+    \leq
+    C_{\mathbf v,r}
+    \bigl(e^{\delta_{\log}}-1\bigr).
+\]
+\end{theorem}
+
+\begin{proof}
+In the computation of the transition probability, the implementation
+compares $\mathsf{log}_{\mathrm{rel}}(u)$ with
+\[
+    A_k(\mathbf y,\mathbf v)
+    =
+    \frac{
+        \NormTwo{\mathbf y}^{2}
+        -
+        \NormTwo{\mathbf y+k\mathbf v}^{2}
+    }{r^{2}}.
+\]
+
+Since $\mathsf{log}_{\mathrm{rel}}$ is strictly increasing, the $k$-th
+comparison has a unique implemented threshold $u_k'$ satisfying
+\[
+    \mathsf{log}_{\mathrm{rel}}(u_k')
+    =
+    A_k(\mathbf y,\mathbf v).
+\]
+By the definition of $\Delta_u$,
+\[
+\begin{aligned}
+    \log u_k'
+    &=
+    \mathsf{log}_{\mathrm{rel}}(u_k')
+    +
+    \Delta_{u_k'}\\
+    &=
+    A_k(\mathbf y,\mathbf v)
+    +
+    \Delta_{u_k'}.
+\end{aligned}
+\]
+It follows that
+\[
+\begin{aligned}
+    u_k'
+    &=
+    \exp\bigl(A_k(\mathbf y,\mathbf v)\bigr)
+    \exp(\Delta_{u_k'})\\
+    &=
+    a_k\exp(\Delta_{u_k'}).
+\end{aligned}
+\]
+Let
+\[
+    \widetilde a_k:=u_k'.
+\]
+Since $|\Delta_{u_k'}|\leq\delta_{\log}$, we have
+\[
+    e^{-\delta_{\log}}a_k
+    \leq
+    \widetilde a_k
+    \leq
+    e^{\delta_{\log}}a_k,
+\]
+and hence
+\[
+    |\widetilde a_k-a_k|
+    \leq
+    \bigl(e^{\delta_{\log}}-1\bigr)a_k.
+\]
+In particular, since
+\[
+    A_0=0
+    \qquad\text{and}\qquad
+    \mathsf{log}_{\mathrm{rel}}(1)=0,
+\]
+we have
+\[
+    a_0=\widetilde a_0=1.
+\]
+
+Moreover,
+\[
+\begin{aligned}
+    A_{k+1}-A_k
+    &=
+    -\frac{
+        2\langle\mathbf y,\mathbf v\rangle
+        +(2k+1)\NormTwo{\mathbf v}^{2}
+    }{r^{2}}
+    <0.
+\end{aligned}
+\]
+Thus, $(A_k)_{k\geq0}$ is strictly decreasing. Together with the strict
+monotonicity of $\mathsf{log}_{\mathrm{rel}}$, this implies that the
+implemented thresholds $\widetilde a_k$ preserve the same ordering as
+the ideal thresholds. Therefore,
+\[
+    \widetilde p_{+}
+    =
+    \sum_{k=0}^{N}(-1)^k\widetilde a_k.
+\]
+Since $N$ is odd and $\widetilde a_0=1$, we also have
+\[
+    \widetilde p_{-}
+    =
+    1-\widetilde p_{+}
+    =
+    \sum_{k=1}^{N}(-1)^{k+1}\widetilde a_k.
+\]
+
+We first consider the output $+$. By the triangle inequality,
+\[
+\begin{aligned}
+    |\widetilde p_{+}-p_{+}|
+    &=
+    \left|
+    \sum_{k=0}^{N}
+    (-1)^k(\widetilde a_k-a_k)
+    \right|\\
+    &\leq
+    \sum_{k=0}^{N}
+    |\widetilde a_k-a_k|\\
+    &\leq
+    \bigl(e^{\delta_{\log}}-1\bigr)
+    \sum_{k=0}^{N}a_k.
+\end{aligned}
+\]
+Define
+\[
+    T_{+}:=\sum_{k=0}^{N}a_k.
+\]
+
+For every $k\geq0$,
+\[
+\begin{aligned}
+    \frac{a_{k+1}}{a_k}
+    &=
+    \exp\left(
+        -\frac{
+            2\langle\mathbf y,\mathbf v\rangle
+            +(2k+1)\NormTwo{\mathbf v}^{2}
+        }{r^{2}}
+    \right)\\
+    &\leq
+    \exp\left(
+        -\frac{\NormTwo{\mathbf v}^{2}}{r^{2}}
+    \right).
+\end{aligned}
+\]
+Let
+\[
+    \rho_{\mathbf v,r}
+    :=
+    \exp\left(
+        -\frac{\NormTwo{\mathbf v}^{2}}{r^{2}}
+    \right).
+\]
+Since $\mathbf v\neq\mathbf 0$, we have
+\[
+    0<\rho_{\mathbf v,r}<1.
+\]
+
+Pairing adjacent terms in $p_{+}$ gives
+\[
+    p_{+}
+    =
+    (a_0-a_1)+(a_2-a_3)+\cdots+(a_{N-1}-a_N).
+\]
+For every pair,
+\[
+    a_{2j+1}\leq\rho_{\mathbf v,r}a_{2j},
+\]
+and therefore
+\[
+    a_{2j}+a_{2j+1}
+    \leq
+    \frac{1+\rho_{\mathbf v,r}}
+         {1-\rho_{\mathbf v,r}}
+    (a_{2j}-a_{2j+1}).
+\]
+Summing over all pairs yields
+\[
+    T_{+}
+    \leq
+    C_{\mathbf v,r}p_{+},
+\]
+where
+\[
+    C_{\mathbf v,r}
+    =
+    \frac{1+\rho_{\mathbf v,r}}
+         {1-\rho_{\mathbf v,r}}.
+\]
+Consequently,
+\[
+    |\widetilde p_{+}-p_{+}|
+    \leq
+    C_{\mathbf v,r}
+    \bigl(e^{\delta_{\log}}-1\bigr)p_{+},
+\]
+and hence
+\[
+    \left|
+    \frac{\widetilde p_{+}}{p_{+}}-1
+    \right|
+    \leq
+    C_{\mathbf v,r}
+    \bigl(e^{\delta_{\log}}-1\bigr).
+\]
+
+We next consider the output $-$. Similarly,
+\[
+\begin{aligned}
+    |\widetilde p_{-}-p_{-}|
+    &=
+    \left|
+    \sum_{k=1}^{N}
+    (-1)^{k+1}(\widetilde a_k-a_k)
+    \right|\\
+    &\leq
+    \bigl(e^{\delta_{\log}}-1\bigr)
+    \sum_{k=1}^{N}a_k.
+\end{aligned}
+\]
+Define
+\[
+    T_{-}:=\sum_{k=1}^{N}a_k.
+\]
+At the same time,
+\[
+    p_{-}
+    =
+    (a_1-a_2)+(a_3-a_4)+\cdots+a_N.
+\]
+For every complete pair,
+\[
+    a_{2j+2}
+    \leq
+    \rho_{\mathbf v,r}a_{2j+1},
+\]
+and therefore
+\[
+    a_{2j+1}+a_{2j+2}
+    \leq
+    C_{\mathbf v,r}
+    (a_{2j+1}-a_{2j+2}).
+\]
+If the final term $a_N$ is unpaired, then
+\[
+    a_N\leq C_{\mathbf v,r}a_N
+\]
+because $C_{\mathbf v,r}\geq1$. Summing over all complete pairs and the
+final unpaired term gives
+\[
+    T_{-}
+    \leq
+    C_{\mathbf v,r}p_{-}.
+\]
+Therefore,
+\[
+    |\widetilde p_{-}-p_{-}|
+    \leq
+    C_{\mathbf v,r}
+    \bigl(e^{\delta_{\log}}-1\bigr)p_{-},
+\]
+and hence
+\[
+    \left|
+    \frac{\widetilde p_{-}}{p_{-}}-1
+    \right|
+    \leq
+    C_{\mathbf v,r}
+    \bigl(e^{\delta_{\log}}-1\bigr).
+\]
+
+Thus, for both outputs $b\in\{+,-\}$,
+\[
+    \left|
+    \frac{\widetilde p_b}{p_b}-1
+    \right|
+    \leq
+    C_{\mathbf v,r}
+    \bigl(e^{\delta_{\log}}-1\bigr).
+\]
+\end{proof}
+
+For all proposed parameter sets, we use $r=825$. Moreover, since
+$\mathbf v$ is a cyclic shift of $\mathbf s$, it satisfies
+\[
+    \NormTwo{\mathbf v}
+    =
+    \NormTwo{\mathbf s},
+\]
+and the proposed parameters ensure that
+\[
+    290<\NormTwo{\mathbf v}\leq296.
+\]
+It follows that
+\[
+    C_{\mathbf v,r}<2^{4.02}.
+\]
+The iterative sampler performs at most
+\[
+    \tau\leq114
+\]
+transition steps. Given an overall relative-error budget of $2^{-45}$,
+it is therefore sufficient to require the pointwise absolute error of
+the logarithm approximation to satisfy
+\[
+    \delta_{\log}\leq2^{-56}.
+\]
+Indeed, using
+\[
+    e^{\delta_{\log}}-1\approx\delta_{\log}
+\]
+in this small-error regime, the accumulated error is bounded by
+\[
+    \tau C_{\mathbf v,r}\delta_{\log}
+    <
+    114\cdot 2^{4.02}\cdot2^{-56}
+    <
+    2^{-45}.
+\]
 
 
 \subsubsection{Multi-Step Composition and R\'enyi Divergence Bound}
