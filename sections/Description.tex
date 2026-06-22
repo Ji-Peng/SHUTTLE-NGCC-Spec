@@ -513,7 +513,7 @@ Next, the response vector $\z$ is computed from $\y$, the challenge $\ch$, and t
 
     \State $\widetilde{\sk} \gets \algcall{alg:stretch-s}{\StretchS}(\sk)$
     \Comment{stretch the full secret vector}
-    \State $\widetilde{\z} \gets  \algcall{alg:RejectSample}{\IRS}(\y, \seedC, \widetilde{\sk})$
+    \State $\widetilde{\z} \gets  \algcall{alg:RejectSample}{\IRS}(\y, \ch, \widetilde{\sk})$
     \Comment{compute the response vector (argument order matches Algorithm~\ref{alg:RejectSample})}
     \State $\z \gets \algcall{alg:compress-y}{\CompressY}( \widetilde{\z}) $
     
