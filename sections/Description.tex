@@ -1345,7 +1345,8 @@ non-zero monomial of $\ch$ yields the final response $z$ used in the signature.
 \Require Input vector \(y\), shift vector \(v\), squared shift norm \(V=\NormTwo{v}^2\)
 \Ensure One of \(y-v\), \(y+v\)
 
-\State $u \gets 2\Ry^2  \log \mathcal{U}(0,1] $
+\State $u \gets 2\Ry^2 \ \SamplerU (\kappa_a,\kappa_b))$ 
+\Comment{sample $u \gets \log\ \mathcal{U}(0,1] $ }
 \State $\flag \gets -1$
 
 \State $t \gets \langle y,v \rangle$
@@ -1431,7 +1432,7 @@ Section~\ref{subsubsec:rans}---rather than encoding $\seedC$.
 \end{algorithm}
 
 
-\subsection{Uniform Sampling and Logarithm Approximation}
+\subsubsection{Uniform Sampling and Logarithm Approximation}
 \label{subsec:uniform-log-approximation}
 
 To avoid explicitly representing a uniform random value that may be
