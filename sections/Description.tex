@@ -54,7 +54,11 @@ To support our compression techniques, we define operations to extract the high-
 \]
 for the corresponding number of high-order buckets. All high-bit reductions performed by $\MakeHint$ and $\UseHint$ are taken modulo $\Hh$.
 
-For any element $x \in \mathbb{Z}_q$, its central remainder $x \bmodpm \alpha$ is the unique integer $r_0 \equiv x \pmod{\alpha}$ lying in $[-\alpha/2, \alpha/2)$ when $\alpha$ is even, or in $[-(\alpha-1)/2, (\alpha-1)/2]$ when $\alpha$ is odd. In our algebraic structure, the least significant bit is denoted as $\LSB(x)$\label{alg:LSB}.
+For any element $x \in \mathbb{Z}_q$, its central remainder $x \bmodpm \alpha$ is the unique integer $r_0 \equiv x \pmod{\alpha}$ lying in $[-\alpha/2, \alpha/2)$ when $\alpha$ is even, or in $[-(\alpha-1)/2, (\alpha-1)/2]$ when $\alpha$ is odd. For any integer $x$, the least significant bit is
+\[
+    \LSB(x) := (x \bmod 2q) \bmod 2 \in \{0,1\},
+\]
+applied coefficient-wise to polynomials in $R$\label{alg:LSB}.
 
 Unless it is written as $\bmodpm$, a reduction $\bmod\, q$ (respectively $\bmod\, 2q$) returns the \emph{non-negative} representative in $\{0,\ldots,q-1\}$ (respectively $\{0,\ldots,2q-1\}$); the centered representative is used only where $\bmodpm$ is written explicitly. In particular, the forward/inverse NTT outputs, the raw public vector $\pkb_0$, and the commitments computed in $\mathsf{Sign}$ and $\UseHint$ all use the non-negative representative, which is precisely the input convention required by $\LiftToModTwoQ$ below.
 
@@ -503,7 +507,7 @@ Next, the response vector $\z$ is computed from $\y$, the challenge $\ch$, and t
     \Comment{stretch the full secret vector}
     \State $\widetilde{\z} \gets  \algcall{alg:RejectSample}{\IRS}(\y, \ch, \widetilde{\sk})$
     \Comment{compute the response vector (argument order matches Algorithm~\ref{alg:RejectSample})}
-    \State $\z \gets \algcall{alg:RejectSample}{\CompressY}( \widetilde{\z}) $
+    \State $\z \gets \algcall{alg:compress-y}{\CompressY}( \widetilde{\z}) $
     
 
     \State $(\z_1,\z_2) \gets \z$ \Comment{Decompose $\z$ into the first $\lenS + 1$ entries and the subsequent $\lenE$ entries.}
@@ -1058,11 +1062,11 @@ $\mathbf{x}=(x_0,\mathbf{x}_s,\mathbf{x}_e)
 \State \textbf{Output:}
 $\mathbf{x}'\in R^{1+\lenS+\lenE}$
 
-\State $x_0' \gets \left\lfloor x_0/\alpha_1 \right\rceil $
+\State $x_0' \gets \left\lfloor x_0/\alpha_1 \right\rceil \bmodpm q$
 \State $\mathbf{x}_s'
-    \gets \left\lfloor \mathbf{x}_s/\alpha_s \right\rceil $
+    \gets \left\lfloor \mathbf{x}_s/\alpha_s \right\rceil \bmodpm q$
 \State $\mathbf{x}_e'
-    \gets \left\lfloor \mathbf{x}_e/\alpha_e \right\rceil$
+    \gets \left\lfloor \mathbf{x}_e/\alpha_e \right\rceil \bmodpm q$
 \State \Return
 $\mathbf{x}'=(x_0',\mathbf{x}_s',\mathbf{x}_e')$
 \end{algorithmic}
@@ -1078,9 +1082,9 @@ $\mathbf{x}=(x_0,\mathbf{x}_s,\mathbf{x}_e)
 \State \textbf{Output:}
 $\widetilde{\mathbf{x}}\in R^{1+\lenS+\lenE}$
 
-\State $\widetilde{x}_0 \gets \alpha_1x_0 $
-\State $\widetilde{\mathbf{x}}_s \gets \alpha_s\mathbf{x}_s $
-\State $\widetilde{\mathbf{x}}_e \gets \alpha_e\mathbf{x}_e $
+\State $\widetilde{x}_0 \gets \alpha_1x_0 \bmodpm q$
+\State $\widetilde{\mathbf{x}}_s \gets \alpha_s\mathbf{x}_s \bmodpm q$
+\State $\widetilde{\mathbf{x}}_e \gets \alpha_e\mathbf{x}_e \bmodpm q$
 \State \Return
 $\widetilde{\mathbf{x}}
 =
@@ -1606,9 +1610,14 @@ The full sampler $\algcall{alg:samplegauss}{\SampleDGauss}$ is given in Algorith
     \State $(\mathit{ctx}, B) \gets \XOFSqueeze(\mathit{ctx}, 1)$;\quad $y \gets \BytesToInteger(B, 1)$
     \Comment{$k = 256 \Rightarrow$ one byte}
     \State $z \gets k \cdot x + y$
-    \State $p \gets \exp\!\left(-\,y\,(y + 2kx)\,/\,(2\Ry^2)\right)$
-    \State \textbf{with probability} $1 - p$ \textbf{restart the loop}
-    \Comment{rejection decision drawn from $\mathit{ctx}$}
+    \State $p \gets -y\,(y + 2kx)\,/\,(2\Ry^2)$
+    \Comment{log-domain exponent; $p\le 0$}
+    \State $\widehat p \gets \mathsf{ApproxExp}_f(p)$
+    \Comment{fixed-point accept probability in $\{0,\ldots,2^f-1\}$; see below}
+    \State $(\mathit{ctx}, B) \gets \XOFSqueeze(\mathit{ctx}, \lceil f/8\rceil)$;\quad
+           $u \gets \BytesToInteger(B, \lceil f/8\rceil) \bmod 2^f$
+    \State \textbf{if} $u \ge \widehat p$ \textbf{restart the loop}
+    \Comment{Bernoulli rejection with scale $2^f$}
     \If{$z = 0$}
         \State $(\mathit{ctx}, B) \gets \XOFSqueeze(\mathit{ctx}, 1)$;\quad $t \gets \BytesToInteger(B,1) \mathbin{\&} \texttt{0x01}$
         \State \textbf{if} $t = 1$ \textbf{restart the loop}
@@ -1620,7 +1629,19 @@ The full sampler $\algcall{alg:samplegauss}{\SampleDGauss}$ is given in Algorith
 \end{algorithmic}
 \end{algorithm}
 
-The exponential in line $5$ is evaluated with the integer-only routine $\mathsf{ApproxExp}$ that we instantiate with the GALACTICS toolkit; its precision parameters are chosen so that the rejection test introduces no statistically observable bias relative to the exact target. The accept/reject decision of line $6$ compares this fixed-point probability against uniform randomness squeezed from $\mathit{ctx}$, so that all randomness consumed by $\SampleDGauss$ originates from the $\seedY$-seeded XOF lane $\mathit{ctx}$ threaded in from $\SampleY$.
+\paragraph{ApproxExp (implementation specification; coefficients pending).}
+The exponential rejection in Algorithm~\ref{alg:samplegauss} is evaluated by an
+integer-only routine $\mathsf{ApproxExp}_f(p)$ that approximates
+$2^f\cdot\exp(p)$ for $p\le 0$. The scale $f$, polynomial degree, coefficient
+set, and range-reduction rule are normative once frozen for KAT; they are
+\emph{pending final pin-down} and will be supplied in a companion appendix
+before reference implementation. The rejection test is fully deterministic:
+draw $f$ uniform bits $u$ from $\mathit{ctx}$, set
+$\widehat p := \mathsf{ApproxExp}_f(p)\in\{0,\ldots,2^f-1\}$, and restart the
+loop if $u\ge\widehat p$ (accept otherwise). This consumes exactly
+$\lceil f/8\rceil$ bytes per rejection trial and removes any ambiguity in the
+Bernoulli comparison. Condition~\eqref{eq:hprr-c1} will be verified against the
+pinned $\mathsf{ApproxExp}_f$ once coefficients are fixed.
 
 \paragraph{Distribution quality.}
 The output of Algorithm \ref{alg:samplegauss} differs from the ideal distribution $D_{\mathbb{Z},\Ry}$ only through (i) the truncation of $\mathrm{RCDT}$, (ii) the $\theta$-bit rounding of the table entries, and (iii) the finite-precision evaluation of the rejection probability. We bound this gap using the analysis framework of \cite[Section 5]{HPRR20}. Concretely, replacing the ideal sampler by the concrete BaseSampler-based implementation costs at most one bit of security for the underlying search problem, provided the following two conditions hold. Let $\lambda$ denote the targeted bit-security level, $Q_{\exp}$ the number of $\mathsf{ApproxExp}$ evaluations, and $Q_{\mathrm{bs}}$ the number of $\mathsf{BaseSampler}$ invocations made over the lifetime of the key.
@@ -1651,11 +1672,11 @@ SHUTTLE-SUF-$512$ & $523$ & $1024\cdot 6$ & $2^{92.91}$ & $2^{-94.91}$ & $2^{-51
 \end{tabular}
 \end{table}
 
-\emph{Verification of condition~\eqref{eq:hprr-c2}.} Because the wide standard deviation $\Ry = 825$ is shared by all three modes, the wide sampler must meet the strictest (smallest) threshold in Table~\ref{tab:gauss-querybudget}, namely $1 + 2^{-94.91}$ at the SUF-$512$ security level. The corresponding R\'enyi order is $a = 1045$, of magnitude $\approx 2\lambda$ for the SUF-$512$ level $\lambda \approx 523$. For the precomputed table of Table~\ref{tab:rcdt-wide} at $\theta = 96$ bits, a direct numerical evaluation gives
+\emph{Verification of condition~\eqref{eq:hprr-c2}.} Because the wide standard deviation $\Ry = 825$ is shared by all three modes, the wide sampler must meet the strictest (smallest) threshold in Table~\ref{tab:gauss-querybudget}, namely $1 + 2^{-94.91}$ at the SUF-$512$ security level. The R\'enyi order in condition~\eqref{eq:hprr-c2} is $a = 2\lambda+1$ (for SUF-$512$, $\lambda \approx 523$ so $a = 1047$). For the precomputed table of Table~\ref{tab:rcdt-wide} at $\theta = 96$ bits, a direct numerical evaluation at this order gives
 \[
-    R_{1045}\bigl(\mathsf{BaseSampler}_{\sigma_s = 3.22265625} \,\big\Vert\, D_{\mathbb{Z}^+,\sigma_s}\bigr) \;=\; 1 + 2^{-95.40} \;<\; 1 + 2^{-94.91},
+    R_{2\lambda+1}\bigl(\mathsf{BaseSampler}_{\sigma_s = 3.22265625} \,\big\Vert\, D_{\mathbb{Z}^+,\sigma_s}\bigr) \;=\; 1 + 2^{-95.40} \;<\; 1 + 2^{-94.91},
 \]
-so condition~\eqref{eq:hprr-c2} holds with roughly half a bit of margin (the order-$\infty$ divergence is $1 + 2^{-89.55}$). Condition~\eqref{eq:hprr-c1} is met by the integer-only $\mathsf{ApproxExp}$ routine (instantiated with the GALACTICS toolkit, as noted above), whose relative error is below the per-mode thresholds in the last column of Table~\ref{tab:gauss-querybudget}. Consequently the concrete wide sampler can replace the ideal $D_{\mathbb{Z},\Ry}$ in the security reduction at a cost of at most one bit for the search problem.
+so condition~\eqref{eq:hprr-c2} holds with roughly half a bit of margin (the order-$\infty$ divergence is $1 + 2^{-89.55}$). Condition~\eqref{eq:hprr-c1} will be verified against the pinned $\mathsf{ApproxExp}_f$ once its coefficients are fixed; the per-mode thresholds in the last column of Table~\ref{tab:gauss-querybudget} bound the required relative error. Consequently the concrete wide sampler can replace the ideal $D_{\mathbb{Z},\Ry}$ in the security reduction at a cost of at most one bit for the search problem.
 
 \begin{table}[htbp]
 \centering
@@ -1689,11 +1710,15 @@ $17$ & \texttt{0x030C33B1} & \texttt{0x9BDF6112} & \texttt{0x000000BE} & $35$ & 
 \end{table}
 
 \paragraph{Secret-key RCDT tables.}
-As described in Section~\ref{subsec:preliminaries}, the secret vectors $\s$ and $\e$ are sampled directly via $\mathsf{BaseSampler}$ with the small standard deviations $\sigma_1$ and $\sigma_2$ listed in Table~\ref{tab:suf-parameters}; across the three modes these take the three distinct values $\sigma \in \{0.85,\, 0.9,\, 1\}$, for each of which a separate RCDT table ($\theta = 96$, $3 \times 32$-bit limbs, matching the precision and limb format of the wide sampler) is precomputed. Unlike the wide signing sampler, the secret-key sampler is invoked only at key generation, and its output never feeds the per-signature R\'enyi-divergence argument of condition~\eqref{eq:hprr-c2}. The relevant quality metric is therefore not the R\'enyi divergence but the closeness of the \emph{induced} standard deviation to its target, since the MLWE hardness depends on the secret distribution essentially through its width. Accordingly we measure quality by the absolute deviation of the induced standard deviation from the ideal value (after the sign flip and zero-fold correction). As reported in the captions below, these deviations are only $2^{-15.98}$, $2^{-18.22}$, and $2^{-23.17}$ for $\sigma = 0.85$, $0.9$, and $1$ respectively---far too small to have any measurable effect on the MLWE security estimates of Table~\ref{tab:suf-parameters}.
+As described in Section~\ref{subsec:preliminaries}, the secret vectors $\s$ and $\e$ are sampled directly via $\mathsf{BaseSampler}$ with the small standard deviations $\sigma_1$ and $\sigma_2$ listed in Table~\ref{tab:suf-parameters}; across the three modes these take the three distinct values $\sigma \in \{0.85,\, 0.9,\, 1\}$, for each of which a separate RCDT table is precomputed at precision $\theta = 93$ with $3 \times 31$-bit limbs:
+\[
+    \mathrm{RCDT}[i] = \mathrm{lo} + \mathrm{mid}\cdot 2^{31} + \mathrm{hi}\cdot 2^{62}.
+\]
+This packing \emph{differs} from the wide signing table (Table~\ref{tab:rcdt-wide}), which uses $\theta = 96$ and $32$-bit limbs; implementers must not reuse the wide-table reconstruction formula on the secret-key tables. The hex values in Tables~\ref{tab:rcdt-sk-085}--\ref{tab:rcdt-sk-1} are normative. Unlike the wide signing sampler, the secret-key sampler is invoked only at key generation, and its output never feeds the per-signature R\'enyi-divergence argument of condition~\eqref{eq:hprr-c2}. The relevant quality metric is therefore not the R\'enyi divergence but the closeness of the \emph{induced} standard deviation to its target, since the MLWE hardness depends on the secret distribution essentially through its width. Accordingly we measure quality by the absolute deviation of the induced standard deviation from the ideal value (after the sign flip and zero-fold correction). As reported in the captions below, these deviations are only $2^{-15.98}$, $2^{-18.22}$, and $2^{-23.17}$ for $\sigma = 0.85$, $0.9$, and $1$ respectively---far too small to have any measurable effect on the MLWE security estimates of Table~\ref{tab:suf-parameters}.
 
 \begin{table}[htbp]
 \centering
-\caption{RCDT for $\sigma = 0.85$ ($\theta=96$, $L=9$). Induced $\sigma_{\text{actual}} = 0.849984$, $|\sigma_{\text{actual}} - \sigma| = 2^{-15.98}$.}
+\caption{RCDT for $\sigma = 0.85$ ($\theta=93$, $L=9$; $\mathrm{RCDT}[i]=\mathrm{lo}+\mathrm{mid}\cdot 2^{31}+\mathrm{hi}\cdot 2^{62}$). Induced $\sigma_{\text{actual}} = 0.849984$, $|\sigma_{\text{actual}} - \sigma| = 2^{-15.98}$.}
 \label{tab:rcdt-sk-085}
 \small
 \begin{tabular}{rrrr}
@@ -1715,7 +1740,7 @@ $8$ & \texttt{0x0000596F} & \texttt{0x00000000} & \texttt{0x00000000} \\
 
 \begin{table}[htbp]
 \centering
-\caption{RCDT for $\sigma = 0.9$ ($\theta=96$, $L=10$). Induced $\sigma_{\text{actual}} = 0.899997$, $|\sigma_{\text{actual}} - \sigma| = 2^{-18.22}$.}
+\caption{RCDT for $\sigma = 0.9$ ($\theta=93$, $L=10$; $\mathrm{RCDT}[i]=\mathrm{lo}+\mathrm{mid}\cdot 2^{31}+\mathrm{hi}\cdot 2^{62}$). Induced $\sigma_{\text{actual}} = 0.899997$, $|\sigma_{\text{actual}} - \sigma| = 2^{-18.22}$.}
 \label{tab:rcdt-sk-09}
 \small
 \begin{tabular}{rrrr}
@@ -1738,7 +1763,7 @@ $9$ & \texttt{0x0000004B} & \texttt{0x00000000} & \texttt{0x00000000} \\
 
 \begin{table}[htbp]
 \centering
-\caption{RCDT for $\sigma = 1$ ($\theta=96$, $L=11$). Induced $\sigma_{\text{actual}} = 0.9999999$, $|\sigma_{\text{actual}} - \sigma| = 2^{-23.17}$.}
+\caption{RCDT for $\sigma = 1$ ($\theta=93$, $L=11$; $\mathrm{RCDT}[i]=\mathrm{lo}+\mathrm{mid}\cdot 2^{31}+\mathrm{hi}\cdot 2^{62}$). Induced $\sigma_{\text{actual}} = 0.9999999$, $|\sigma_{\text{actual}} - \sigma| = 2^{-23.17}$.}
 \label{tab:rcdt-sk-1}
 \small
 \begin{tabular}{rrrr}
@@ -2011,54 +2036,6 @@ Because verification applies the same deterministic formulas through $\UseHint$ 
 % NGCC Requirement 2(1): 必须支持 128/256/512 经典安全强度，对应 80/128/256 量子安全强度。
 Table \ref{tab:suf-parameters} lists the proposed parameter sets targeting the required security categories.
 
-% \begin{table}[htbp]
-% \centering
-% \caption{Proposed Parameter Sets and Security Levels}
-% \label{tab:params}
-% \begin{tabular}{lcccc}
-% \toprule
-% \textbf{Instance} & \textbf{Classical Security} & \textbf{Quantum Security} & \textbf{Lattice Dim $$ n $$} & \textbf{Modulus $$ q $$} \\
-% \midrule
-% Algo-Level1 & 128-bit & 80-bit & ... & ... \\
-% Algo-Level3 & 256-bit & 128-bit & ... & ... \\
-% Algo-Level5 & 512-bit & 256-bit & ... & ... \\
-% \bottomrule
-% \end{tabular}
-% \end{table}
-
-
-%\begin{table}[htbp]
-%\centering
-%\caption{Parametrizations with small rejection probability}
-%\begin{tabular}{lcccc}
-%\hline
-%Security & 128 & 256 & 512 & Description \\
-%\hline
-%$n$ & 256 & 512 & 1024 & Ring dimension \\
-%$q$ & 15361 & 32257 & 32257 & Modulus \\
-%$l$ & 3 & 3 & 3 & Number of polynomial components in $s_1$ \\
-%$m$ & 2 & 2 & 2 & Number of polynomial components in $s_2$ \\
-%$\sigma_1$ & 0.8 & 0.8 & 0.8 & Gaussian parameter for $s_1$ \\
-%$\sigma_2$ & 0.81 & 0.8 & 0.8 & Gaussian parameter for $s_2$ \\
-%alpha_h$ & 1024 & 4096 & 4096 & Compression parameter for $h$ \\
-%$\alpha_b$ & 4 & 8 & 8 & Compression parameter for $b$ \\
-%$\sigma_b$ & 1.5 & 5.5 & 5.5 & Gaussian parameter for $b$ \\
-%$\alpha_1$ & 18.80 & 44.85 & 63.43 & Gaussian-width divisor for the first block of $y$ \\
-%$\alpha_s$ & 1.47 & 2.48 & 2.48 & Gaussian-width divisor for the $s$-block of $y$ \\
-%$\alpha_e$ & 0.8 & 0.8 & 0.8 & Gaussian-width divisor for the $e$-block of $y$ \\
-%$\Bk$ & 40.35 & 92.02 & 130.13 & Secret-key rejection bound \\
-%5$\Bv$ & 4786.88 & 15480.81 & 26592.56 & Verification bound \\
-%$M$ & $2^{-30}$ & $2^{-30}$ & $2^{-30}$ & Rejection rate \\
-%pk size & 784 & 1568 & 3136 & Public key size \\
-%Sign size & 965 & 2002 & 4204 & Signature size \\
-%Combined & 1749 & 3570 & 7340 & Total size \\
-%MLWE & 134.7 & 270.4 & 679.19 & Estimated MLWE security \\
-%MSIS-UF & 132.57 & 266.30 & 567.06 & Estimated MSIS-UF security \\
-%MSIS-sUF & 106.29 & 221.04 & 479.76 & Estimated MSIS-sUF security \\
-%\hline
-%\end{tabular}
-%\end{table}
-
 \begin{table}[htbp]
 \centering
 \caption{Parametrizations with SUF and small rejection probability}
@@ -2075,7 +2052,7 @@ $\lenE$ & 3 & 2 & 2 & Number of polynomial components in $\e$ \\
 $\sigma_1$ & 0.85 & 0.9 & 0.9 & Gaussian parameter for $\s$ \\
 $\sigma_2$ & 0.85 & 1 & 0.9 & Gaussian parameter for $\e$ \\
 $\Ry$ & 825 & 825 & 825 & Parameter of $y$ \\
-$\tau$ & 42 & 58 & 114 & Parameter of $y$ \\
+$\tau$ & 42 & 58 & 114 & Hamming weight of the challenge $\ch$ \\
 $\alpha_h$ & 1024 & 1024 & 2048 & Compression parameter for $h$ \\
 $\alpha_b$ & 2 & 2 & 4 & Compression parameter for $b$ \\
 $\alpha_1$ & 90 & 135 & 144 & Gaussian-width divisor for the first block of $y$ \\
@@ -2084,7 +2061,6 @@ $\alpha_e$ & 5 & 5 & 3 & Gaussian-width divisor for the $e$-block of $y$ \\
 $\Bk$ & 295.06 & 296.19 & 292.76 & Secret-key rejection bound \\
 $\Bk'$ & 293.06 & 294.19 & 290.76 & Secret-key rejection bound \\
 $\Bv$ & 7356.68 & 10358.53 & 25194.90 & Verification bound \\
-$M$ & $2^{-30}$ & $2^{-30}$ & $2^{-30}$ & Rejection rate \\
 pk size & 1264 & 1952 & 3648 & Public key size \\
 Sign size & 1005 & 2155 & 4552 & Signature size \\
 Combined & 2269 & 4107 & 8200 & Total size \\
