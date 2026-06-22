@@ -83,6 +83,18 @@ The fundamental building blocks for serialization are the generic bit-packing an
 
 For a polynomial in $R_q$, $\mathsf{ByteEncode}_d$ is applied to its $n$ coefficients. For vectors of polynomials, it is applied sequentially to each component and the results are concatenated.
 
+\subsubsection{Extendable-Output Function Interface}
+\label{subsubsec:xof}
+Several subroutines of \algname---the seed expansions in key generation and signing, the secret-vector and masking-vector samplers, and the challenge sampler---require a stream of pseudorandom bytes derived deterministically from a seed. We abstract this stream through an \emph{extendable-output function} (XOF) exposing the incremental, sponge-style interface below. It mirrors the absorb/squeeze API of the SHAKE functions built on the Keccak sponge construction of FIPS~202~\cite{FIPS202}: a seed is absorbed once, after which an arbitrary number of output bytes can be squeezed off a single deterministic stream.
+\begin{itemize}
+    \item \phantomsection\label{proc:xofinit} $\mathit{ctx} \gets \XOFInit()$: initialize a fresh XOF context $\mathit{ctx}$.
+    \item \phantomsection\label{proc:xofabsorb} $\mathit{ctx} \gets \XOFAbsorb(\mathit{ctx}, \mathit{str})$: absorb the byte string $\mathit{str}$ into the context.
+    \item \phantomsection\label{proc:xofsqueeze} $(\mathit{ctx}, B) \gets \XOFSqueeze(\mathit{ctx}, \ell)$: extract $\ell$ output bytes $B$ from the squeezing phase and update the context $\mathit{ctx}$, so that a subsequent $\XOFSqueeze$ continues the same byte stream.
+\end{itemize}
+As with the unified hash $\Hash$ of the following subsection, this XOF is treated as a black-box primitive instantiated by the unified cryptographic API provided by the institute (via \texttt{API\_PKC.zip}); the sponge interface above is the only structural property our algorithms rely on.
+
+Regarding the security level required of the XOF, the subroutines split into two classes. $\ExpandA$ expands only \emph{public} material---the matrix $\Agen$ and the vector $\agen$ of the public key---so its XOF need only behave as a public random function strong enough to preclude structured public keys; for the analogous expansion ML-DSA instantiates the XOF with $\mathsf{SHAKE128}$~\cite{FIPS204}. All remaining XOF-driven subroutines---$\ExpandSeeds$ and $\ExpandSigningSeeds$ (Section~\ref{subsubsec:conversion-seed-expansion}), $\ExpandS$, $\SampleY$ (hence the underlying $\SampleDGauss$ and $\mathsf{BaseSampler}$), and $\algcall{alg:samplec}{\SampleC}$---process secret-key or signature-dependent material, so their XOF must provide pseudorandomness commensurate with the full signature security level; ML-DSA correspondingly uses $\mathsf{SHAKE256}$ for the analogous routines.
+
 \subsubsection{Message Hashing and Challenge Generation}
 In the Fiat-Shamir with aborts paradigm, the signature must cryptographically bind the message $M$, the public key $pk$, and the prover's commitment $\comY$. To ensure domain separation and mitigate multi-target attacks, we define a robust hashing mechanism. 
 
@@ -101,7 +113,7 @@ The process of binding the message into a fixed-length challenge seed $\seedC$ i
     $$\seedC \leftarrow \Hash(\mu \parallel \mathsf{ByteEncode}(\comY))$$
 \end{enumerate}
 
-The fixed-length seed $\seedC$ is subsequently used to deterministically sample the challenge polynomial $\ch$ via the $\SampleC$ function. This hierarchical hashing structure ensures that any modification to the message, the public key, or the commitment will result in a completely different challenge, thereby guaranteeing the Strong Existential Unforgeability under Chosen Message Attacks (SUF-CMA).
+The fixed-length seed $\seedC$ is subsequently used to deterministically sample the challenge polynomial $\ch$ via the $\algcall{alg:samplec}{\SampleC}$ function. This hierarchical hashing structure ensures that any modification to the message, the public key, or the commitment will result in a completely different challenge, thereby guaranteeing the Strong Existential Unforgeability under Chosen Message Attacks (SUF-CMA).
 
 % Please add this macro to your main.tex preamble if not already there:
 % \newcommand{\RecoverLowBits}{\mathsf{RecoverLowBits}}
@@ -394,7 +406,7 @@ Next, the response vector $\z$ is computed from $\y$, the challenge $\ch$, and t
     \State $\seedC \gets \Hash( \comY_h \| \comY_0 \| \mu )$
     \Comment{derive the challenge seed}
 
-    \State $\ch \gets \SampleC(\seedC)$
+    \State $\ch \gets \algcall{alg:samplec}{\SampleC}(\seedC)$
     \Comment{sample the challenge with $\tau$ entries set to $+1$ and the rest to $0$}
 
     \State $\widetilde{\z} \gets  \algcall{alg:RejectSample}{\IRS}(\ch,\y, \algcall{alg:stretch-s}{\StretchS}(\sk))$
@@ -427,7 +439,7 @@ The verification algorithm $\mathsf{Verify}$ takes as input an encoded public ke
 
 Using $\seedA$, the public parameters are regenerated as needed. The verifier recomputes the message digest $\mu$ and reconstructs the low-bit part $\comY'_0$ of the commitment from $\z_1$ and $\ch$. It then reconstructs the relevant derived public matrix and uses the auxiliary information $\hint$ to recover the high-bit commitment information $\comY_h$ together with the reconstructed second response component $\z_2'$.
 
-Finally, the verifier recomputes the challenge seed from the recovered commitment information, expands it to $\ch'=\SampleC(\seedC')$, and accepts if and only if $\ch'=\ch$ and the reconstructed response vector $(\z_1,\z_2')$ satisfies the verification bound $\Bv$. The signer applies this same reconstructed-response bound before outputting a signature, so the value checked during verification is already guaranteed to be short for honestly generated signatures.
+Finally, the verifier recomputes the challenge seed from the recovered commitment information, expands it to $\ch'=\algcall{alg:samplec}{\SampleC}(\seedC')$, and accepts if and only if $\ch'=\ch$ and the reconstructed response vector $(\z_1,\z_2')$ satisfies the verification bound $\Bv$. The signer applies this same reconstructed-response bound before outputting a signature, so the value checked during verification is already guaranteed to be short for honestly generated signatures.
 
 \begin{algorithm}[H]
 \caption{Verify($pk, M, \sigma$)}
@@ -463,7 +475,7 @@ Finally, the verifier recomputes the challenge seed from the recovered commitmen
 
 \State $\seedC' \gets \Hash( \comY_h \| \comY'_0 \| \mu )$
 \Comment{recompute the challenge seed}
-\State $\ch' \gets \SampleC(\seedC')$
+\State $\ch' \gets \algcall{alg:samplec}{\SampleC}(\seedC')$
 \Comment{recompute the canonical fixed-weight challenge}
 
 \If{$\ch = \ch'\ \mathsf{and}\ \NormTwo{(\z_1,\z_2')} \le \Bv  $}
@@ -542,33 +554,48 @@ The forward and inverse transforms introduced in Section~\ref{subsubsec:ntt} are
 \subsubsection{Conversion and Seed Expansion Primitives}
 \label{subsubsec:conversion-seed-expansion}
 
-To ensure strict domain separation and exact interoperability, we define the
-fundamental integer-to-byte conversion and the domain-separated seed expansion
-functions. Let $\mathbb{B} = \{0,1\}$ denote the set of bits, and $\mathbb{B}^*$
+To ensure exact interoperability, we define the fundamental integer/byte
+conversion primitives and the seed expansion functions used throughout
+\algname. Let $\mathbb{B} = \{0,1\}$ denote the set of bits, and $\mathbb{B}^*$
 denote the set of arbitrary-length byte strings.
 
 \paragraph{Integer Serialization.}
-The conversion of non-negative integers to fixed-length byte strings is defined
-as follows:
+The conversion between non-negative integers and fixed-length byte strings is
+defined by the following mutually inverse primitives:
 \begin{itemize}
-    \item \phantomsection\label{proc:integertobytes} $\IntegerToBytes(x, \ell)$: 
-    Takes a non-negative integer $x \in \mathbb{N}$ and a target byte length 
-    $\ell \in \mathbb{N}^+$ as input. It outputs an $\ell$-byte array representing 
-    $x$ in little-endian byte order. If $x \ge 2^{8\ell}$, the function returns 
-    $\bot$. This primitive is primarily used to serialize loop counters and 
+    \item \phantomsection\label{proc:integertobytes} $\IntegerToBytes(x, \ell)$:
+    Takes a non-negative integer $x \in \mathbb{N}$ and a target byte length
+    $\ell \in \mathbb{N}^+$ as input. It outputs an $\ell$-byte array representing
+    $x$ in little-endian byte order. If $x \ge 2^{8\ell}$, the function returns
+    $\bot$. This primitive is primarily used to serialize loop counters and
     dimension parameters to prevent parsing ambiguities in hash inputs.
+
+    \item \phantomsection\label{proc:bytestointeger} $\BytesToInteger(B, \ell)$:
+    Takes an $\ell$-byte string $B = (B[0], \dots, B[\ell-1]) \in \mathbb{B}^{8\ell}$
+    and the byte length $\ell \in \mathbb{N}^+$ as input, and outputs the
+    non-negative integer obtained by reading $B$ in little-endian byte order,
+    \[
+        \BytesToInteger(B, \ell) \;:=\; \sum_{i=0}^{\ell-1} B[i]\cdot 2^{8 i}
+        \;\in\; \bigl[0,\,2^{8\ell}\bigr).
+    \]
+    It is the exact inverse of $\IntegerToBytes$ on $[0, 2^{8\ell})$ and is used
+    to assemble integers from freshly squeezed XOF output before the
+    rejection or masking logic of the samplers is applied.
 \end{itemize}
 
 \paragraph{KeyGen Seed Expansion.}
-The deterministic seed expansion in KeyGen is governed by the function 
-$\ExpandSeeds(S, \ell)$, which maps a seed string $S \in \mathbb{B}^*$ to an 
-$\ell$-byte output. This function is dedicated exclusively to expanding the 
-initial entropy during key generation and is defined via the domain-separated 
-$\XOF$ stream with tag $\texttt{0x00}$:
+The deterministic seed expansion in KeyGen is governed by the function
+$\ExpandSeeds(S, \ell)$, which maps a seed string $S \in \mathbb{B}^*$ to an
+$\ell$-byte output. This function is dedicated exclusively to expanding the
+initial entropy during key generation; it absorbs $S$ into a fresh XOF context
+and squeezes the requested $\ell$ output bytes:
 \[
     \ExpandSeeds(S,\ell)
     :=
-    \XOF(\texttt{0x00} \parallel S, \ell).
+    T,\qquad\text{where}\quad
+    \mathit{ctx} \gets \XOFInit();\;\;
+    \mathit{ctx} \gets \XOFAbsorb(\mathit{ctx}, S);\;\;
+    (\mathit{ctx}, T) \gets \XOFSqueeze(\mathit{ctx}, \ell).
 \]
 During $\mathsf{KeyGen}$ (Algorithm~\ref{alg:keygen-internal}), the joint seed 
 material is derived by invoking:
@@ -599,17 +626,25 @@ re-sampling attempts derived from the same initial seed $\xi$ yield
 independent, statistically uncorrelated seed triples.
 
 \paragraph{Signing Masking-Seed Expansion.}
-The deterministic derivation of ephemeral randomness during signing is governed 
-by the function $\ExpandSigningSeeds(S, \ell)$, which maps a seed string 
-$S \in \mathbb{B}^*$ to an $\ell$-byte output. This function is dedicated 
-exclusively to deriving the masking seed $\seedY$ and is defined via the 
-domain-separated $\XOF$ stream with tag $\texttt{0x01}$:
+The deterministic derivation of ephemeral randomness during signing is governed
+by the function $\ExpandSigningSeeds(S, \ell)$, which maps a seed string
+$S \in \mathbb{B}^*$ to an $\ell$-byte output. This function is dedicated
+exclusively to deriving the masking seed $\seedY$; like $\ExpandSeeds$, it
+absorbs $S$ into a fresh XOF context and squeezes the requested $\ell$ bytes:
 \phantomsection\label{proc:expandsigning}
 \[
     \ExpandSigningSeeds(S,\ell)
     :=
-    \XOF(\texttt{0x01} \parallel S, \ell).
+    \seedY,\qquad\text{where}\quad
+    \mathit{ctx} \gets \XOFInit();\;\;
+    \mathit{ctx} \gets \XOFAbsorb(\mathit{ctx}, S);\;\;
+    (\mathit{ctx}, \seedY) \gets \XOFSqueeze(\mathit{ctx}, \ell).
 \]
+Although $\ExpandSeeds$ and $\ExpandSigningSeeds$ invoke the same XOF, they are
+always evaluated on disjoint inputs---key generation feeds the master keygen
+seed $\xi$, whereas signing feeds the secret master seed $\masterSeed$ together
+with the per-signature randomness, message digest, and loop counter---so their
+output streams are independent.
 During $\mathsf{Sign}$ (Algorithm~\ref{alg:sign-internal}), the ephemeral
 masking seed $\seedY$ is generated at each iteration by computing:
 \[
@@ -684,7 +719,7 @@ A signature canonically encodes the triple $(\ch,\z_1,\hint)$. The response quot
 
 
 \paragraph{Expansion of the public matrix.}
-The subroutine $\ExpandA$ generates the public vector $\agen \in R_q^{\lenE}$ and the public matrix $\Agen \in R_q^{\lenE \times \lenS}$ from the seed $\seedA$. Each coefficient of both $\agen$ and $\Agen$ is sampled independently and uniformly from $\mathbb{Z}_q$, by drawing $\lceil\log_2 q\rceil$ pseudorandom bits via $\mathsf{UniformBits}$ and rejecting the sample if it exceeds or equals $q$. The matrix $\Agen$ is then transformed to its NTT representation $\hAgen$ for efficient downstream arithmetic.
+The subroutine $\ExpandA$ generates the public vector $\agen \in R_q^{\lenE}$ and the public matrix $\Agen \in R_q^{\lenE \times \lenS}$ from the seed $\seedA$ via a single XOF stream. Each coefficient of both $\agen$ and $\Agen$ is sampled independently and uniformly from $\mathbb{Z}_q$ by rejection sampling: writing $d_q := \lceil\log_2 q\rceil$ for the coefficient bit-length and $b_q := \lceil d_q / 8\rceil$ for the number of bytes that hold it, the sampler squeezes $b_q$ bytes off the stream, converts them to an integer with $\BytesToInteger$, masks off the low $d_q$ bits, and rejects the candidate if it is not below $q$. The matrix $\Agen$ is then transformed to its NTT representation $\hAgen$ for efficient downstream arithmetic.
 
 \begin{algorithm}[H]
 \caption{$\ExpandA(\seedA)$}
@@ -692,11 +727,17 @@ The subroutine $\ExpandA$ generates the public vector $\agen \in R_q^{\lenE}$ an
 \begin{algorithmic}[1]
 \State \textbf{Input:} Seed $\seedA$
 \State \textbf{Output:} $\agen \in R_q^{\lenE}$ and $\hAgen \in R_q^{\lenE \times \lenS}$ in NTT representation
+\State $d_q \gets \lceil\log_2 q\rceil$, \quad $b_q \gets \lceil d_q / 8\rceil$
+\Comment{coefficient bit-length and byte-length}
+\State $\mathit{ctx} \gets \XOFInit()$
+\State $\mathit{ctx} \gets \XOFAbsorb(\mathit{ctx}, \seedA)$
 
 \For{$i = 0$ to $\lenE-1$}
     \For{$j = 0$ to $n-1$}
         \Repeat
-            \State $a \gets \mathsf{UniformBits}(\lceil\log_2 q\rceil)$
+            \State $(\mathit{ctx}, B) \gets \XOFSqueeze(\mathit{ctx}, b_q)$
+            \State $a \gets \algcall{proc:bytestointeger}{\BytesToInteger}(B, b_q) \mathbin{\&} (2^{d_q} - 1)$
+            \Comment{keep the low $d_q$ bits}
         \Until{$a < q$}
         \State $\agen[i][j] \gets a$
         \Comment{sample uniformly from $\mathbb{Z}_q$}
@@ -707,7 +748,9 @@ The subroutine $\ExpandA$ generates the public vector $\agen \in R_q^{\lenE}$ an
     \For{$c = 0$ to $\lenS-1$}
         \For{$j = 0$ to $n-1$}
             \Repeat
-                \State $a \gets \mathsf{UniformBits}(\lceil\log_2 q\rceil)$
+                \State $(\mathit{ctx}, B) \gets \XOFSqueeze(\mathit{ctx}, b_q)$
+                \State $a \gets \algcall{proc:bytestointeger}{\BytesToInteger}(B, b_q) \mathbin{\&} (2^{d_q} - 1)$
+                \Comment{keep the low $d_q$ bits}
             \Until{$a < q$}
             \State $\Agen[r][c][j] \gets a$
             \Comment{sample uniformly from $\mathbb{Z}_q$}
@@ -723,7 +766,7 @@ The subroutine $\ExpandA$ generates the public vector $\agen \in R_q^{\lenE}$ an
 
 
 \paragraph{Expansion of the secret key.}
-The subroutine $\ExpandS$ deterministically derives the secret vectors $\s$ and $\e$ from the seed $\seedsk$. Since the standard deviations $\sigma_1$ and $\sigma_2$ are small (see Table~\ref{tab:suf-parameters}), the convolution and exponential rejection steps of $\SampleDGauss$ are unnecessary; instead, each coefficient of $\s$ and $\e$ is sampled by a direct call to $\mathsf{BaseSampler}$ (Algorithm~\ref{alg:basesampler}) with the mode-dependent RCDT table for the corresponding $\sigma$, followed by a sign flip to lift the one-sided distribution $D_{\mathbb{Z}^+,\sigma}$ to the two-sided $D_{\mathbb{Z},\sigma}$. At $x=0$, where the $+0$ and $-0$ branches collapse to the same point, a fold correction rejects the sample with probability $1/2$ to restore the correct two-sided density.
+The subroutine $\ExpandS$ deterministically derives the secret vectors $\s$ and $\e$ from the seed $\seedsk$ via a single XOF stream. Since the standard deviations $\sigma_1$ and $\sigma_2$ are small (see Table~\ref{tab:suf-parameters}), the convolution and exponential rejection steps of $\SampleDGauss$ are unnecessary; instead, each coefficient of $\s$ and $\e$ is sampled by a direct call to $\mathsf{BaseSampler}$ (Algorithm~\ref{alg:basesampler}) with the mode-dependent RCDT table $\mathrm{RCDT}_{\sigma}$ for the corresponding $\sigma$, fed with $96$ freshly squeezed bits, followed by a sign flip to lift the one-sided distribution $D_{\mathbb{Z}^+,\sigma}$ to the two-sided $D_{\mathbb{Z},\sigma}$. At $x=0$, where the $+0$ and $-0$ branches collapse to the same point, a fold correction rejects the sample with probability $1/2$ to restore the correct two-sided density. The single fold-correction bit and the single sign bit are each obtained by squeezing one byte and keeping its least-significant bit (i.e.\ $\BytesToInteger(\cdot,1) \mathbin{\&}\, \texttt{0x01}$); this is mildly wasteful but is optimized in the implementation.
 
 \begin{algorithm}[H]
 \caption{$\ExpandS(\seedsk)$}
@@ -731,15 +774,20 @@ The subroutine $\ExpandS$ deterministically derives the secret vectors $\s$ and 
 \begin{algorithmic}[1]
 \State \textbf{Input:} Seed $\seedsk$
 \State \textbf{Output:} $\s$ and $\e$
+\State $\mathit{ctx} \gets \XOFInit()$
+\State $\mathit{ctx} \gets \XOFAbsorb(\mathit{ctx}, \seedsk)$
 
 \For{$i = 0$ to $\lenS-1$}
     \For{$j = 0$ to $n-1$}
         \Repeat
-            \State $x \gets \algcall{alg:basesampler}{\mathsf{BaseSampler}}(\sigma_1)$
+            \State $(\mathit{ctx}, \rho_u) \gets \XOFSqueeze(\mathit{ctx}, 12)$
+            \Comment{$96$-bit uniform input}
+            \State $x \gets \algcall{alg:basesampler}{\mathsf{BaseSampler}}(\mathrm{RCDT}_{\sigma_1}, \rho_u)$
             \Comment{$x \sim D_{\mathbb{Z}^+,\sigma_1}$}
-        \Until{$x \neq 0$ \textbf{or} $\mathsf{UniformBits}(1) = 1$}
+            \State $(\mathit{ctx}, B) \gets \XOFSqueeze(\mathit{ctx}, 1)$;\quad $t \gets \BytesToInteger(B,1) \mathbin{\&} \texttt{0x01}$
+        \Until{$x \neq 0$ \textbf{or} $t = 1$}
         \Comment{fold correction at $x=0$}
-        \State $b \gets \mathsf{UniformBits}(1)$
+        \State $(\mathit{ctx}, B) \gets \XOFSqueeze(\mathit{ctx}, 1)$;\quad $b \gets \BytesToInteger(B,1) \mathbin{\&} \texttt{0x01}$
         \State $s^{(i)}_j \gets (-1)^b \cdot x$
         \Comment{lift to two-sided $D_{\mathbb{Z},\sigma_1}$}
     \EndFor
@@ -748,11 +796,14 @@ The subroutine $\ExpandS$ deterministically derives the secret vectors $\s$ and 
 \For{$i = 0$ to $\lenE-1$}
     \For{$j = 0$ to $n-1$}
         \Repeat
-            \State $x \gets \algcall{alg:basesampler}{\mathsf{BaseSampler}}(\sigma_2)$
+            \State $(\mathit{ctx}, \rho_u) \gets \XOFSqueeze(\mathit{ctx}, 12)$
+            \Comment{$96$-bit uniform input}
+            \State $x \gets \algcall{alg:basesampler}{\mathsf{BaseSampler}}(\mathrm{RCDT}_{\sigma_2}, \rho_u)$
             \Comment{$x \sim D_{\mathbb{Z}^+,\sigma_2}$}
-        \Until{$x \neq 0$ \textbf{or} $\mathsf{UniformBits}(1) = 1$}
+            \State $(\mathit{ctx}, B) \gets \XOFSqueeze(\mathit{ctx}, 1)$;\quad $t \gets \BytesToInteger(B,1) \mathbin{\&} \texttt{0x01}$
+        \Until{$x \neq 0$ \textbf{or} $t = 1$}
         \Comment{fold correction at $x=0$}
-        \State $b \gets \mathsf{UniformBits}(1)$
+        \State $(\mathit{ctx}, B) \gets \XOFSqueeze(\mathit{ctx}, 1)$;\quad $b \gets \BytesToInteger(B,1) \mathbin{\&} \texttt{0x01}$
         \State $e^{(i)}_j \gets (-1)^b \cdot x$
         \Comment{lift to two-sided $D_{\mathbb{Z},\sigma_2}$}
     \EndFor
@@ -767,8 +818,9 @@ The subroutine $\ExpandS$ deterministically derives the secret vectors $\s$ and 
 
 \paragraph{$\SampleY$}
 The internal sampling algorithm $\SampleY$ takes as input a seed $\seedY$
-and outputs a masking vector $\y \in R^{\lenS+\lenE+1}$. It deterministically
-derives each coefficient of $\y$ from $\seedY$ by calling $\SampleDGauss$
+and outputs a masking vector $\y \in R^{\lenS+\lenE+1}$. It absorbs $\seedY$ into
+a single XOF context and then derives every coefficient of $\y$ from that one
+deterministic stream by successive calls to $\SampleDGauss$
 (Algorithm~\ref{alg:samplegauss}) with the rate parameter $\Ry$, so that the
 masking randomness used during signing can be reproduced from the seed alone.
 
@@ -779,10 +831,12 @@ masking randomness used during signing can be reproduced from the seed alone.
 \begin{algorithmic}[1]
 \State \textbf{Input:} Seed $\seedY$
 \State \textbf{Output:} $\y \in R^{\lenS+\lenE+1}$
+\State $\mathit{ctx} \gets \XOFInit()$
+\State $\mathit{ctx} \gets \XOFAbsorb(\mathit{ctx}, \seedY)$
 
 \For{$i = 0$ to $\lenS+\lenE$}
     \For{$j = 0$ to $n-1$}
-            \State $y_{i,j} \gets \algcall{alg:samplegauss}{\SampleDGauss}(\seedY,i,j,\Ry)$
+            \State $(\mathit{ctx}, y_{i,j}) \gets \algcall{alg:samplegauss}{\SampleDGauss}(\mathit{ctx},\Ry)$
     \EndFor
 \EndFor
 
@@ -1076,9 +1130,9 @@ $\seedC$ into a binary polynomial $\ch \in \{0,1\}^n$ of fixed Hamming weight
 $\tau$. It follows the in-ball construction of Dilithium, specialized to the
 unsigned setting of \algname: since the transmitted challenge uses only $+1$
 entries (the signs are recovered later by the iterative sampler), no sign bits
-are drawn. The partial Fisher--Yates shuffle in lines 5--9 places exactly $\tau$
+are drawn. The partial Fisher--Yates shuffle in lines 7--11 places exactly $\tau$
 nonzero coefficients, so the output is uniform over the weight-$\tau$ subset of
-positions; together with the combinatorial-rank encoding of Section\ref{subsubsec:gaussian_sampler} this
+positions; together with the combinatorial-rank encoding of Section~\ref{subsubsec:rans} this
 gives a canonical, alias-free challenge representation.
 
 
@@ -1088,12 +1142,17 @@ gives a canonical, alias-free challenge representation.
 \begin{algorithmic}[1]
 \State \textbf{Input:} Challenge seed $\seedC$
 \State \textbf{Output:} Challenge polynomial $\ch \in \{0,1\}^n$ of Hamming weight $\tau$
-\State initialize a domain-separated $\XOF$ stream seeded by $\seedC$
+\State $d_n \gets \lceil \log_2 n \rceil$, \quad $b_n \gets \lceil d_n / 8\rceil$
+\Comment{index bit-length and byte-length}
+\State $\mathit{ctx} \gets \XOFInit()$
+\State $\mathit{ctx} \gets \XOFAbsorb(\mathit{ctx}, \seedC)$
 \State $\ch \gets (0,0,\dots,0) \in \{0,1\}^n$
 \Comment{$n$ coefficients, all zero}
 \For{$i = n - \tau$ \textbf{to} $n - 1$}
     \Repeat
-        \State $j \gets \UniformBits(\lceil \log_2 n \rceil)$
+        \State $(\mathit{ctx}, B) \gets \XOFSqueeze(\mathit{ctx}, b_n)$
+        \State $j \gets \algcall{proc:bytestointeger}{\BytesToInteger}(B, b_n) \mathbin{\&} (2^{d_n} - 1)$
+        \Comment{keep the low $d_n$ bits}
     \Until{$j \le i$}
     \Comment{rejection sampling of a uniform index $j \in \{0,\dots,i\}$}
     \State $\ch_i \gets \ch_j$
@@ -1122,51 +1181,58 @@ We precompute a single reverse cumulative distribution table $\mathrm{RCDT}$ of 
 The values are listed in Table~\ref{tab:rcdt-wide} as triples of $32$-bit limbs, so that the $\theta$-bit number is recovered as $\mathrm{RCDT}[i] = \sum_{j=0}^{2} \mathrm{limb}_j \cdot 2^{32 j}$.
 
 \paragraph{Base sampler.}
-Algorithm \ref{alg:basesampler} samples a non-negative integer $x$ approximately distributed as $D_{\mathbb{Z}^+,\sigma_s}$ by a constant-time scan over the precomputed $\mathrm{RCDT}$. The construction is the natural transposition of the BaseSampler of \cite{Ros20,HPRR20} (and Algorithm 12 of \cite[Section 3.9]{HPRR20}-style Falcon documentation) to the $\theta$-bit precision fixed above ($\theta = 96$ for the wide sampler, $\theta = 93$ for the secret-key samplers). The scan compares a single $\theta$-bit uniform integer $u$ to every table entry and counts the indices for which $u < \mathrm{RCDT}[i]$; the count is the returned sample. To guarantee constant-time execution, the comparison is implemented via three branchless limb comparisons that propagate a carry across the limb boundary.
+Algorithm \ref{alg:basesampler} samples a non-negative integer $x$ approximately distributed as $D_{\mathbb{Z}^+,\sigma_s}$ by a constant-time scan over the precomputed $\mathrm{RCDT}$. The construction is the natural transposition of the BaseSampler of \cite{Ros20,HPRR20} (and Algorithm 12 of \cite[Section 3.9]{HPRR20}-style Falcon documentation) to the $\theta$-bit precision fixed above; we use $\theta = 96$ uniformly for both the wide signing sampler and the secret-key samplers (Table~\ref{tab:rcdt-wide} and Tables~\ref{tab:rcdt-sk-085}--\ref{tab:rcdt-sk-1}). Rather than drawing its own randomness, the base sampler receives the $\theta = 96$ uniform bits as a $12$-byte string $\rho_u$ supplied by the caller; it converts $\rho_u$ to the integer $u$ with $\BytesToInteger$, compares $u$ against every table entry, and counts the indices for which $u < \mathrm{RCDT}[i]$; the count is the returned sample. To guarantee constant-time execution, the comparison is implemented via three branchless limb comparisons that propagate a carry across the limb boundary.
 
 \begin{algorithm}[H]
-\caption{$\mathsf{BaseSampler}(\sigma_s)$}
+\caption{$\mathsf{BaseSampler}(\mathrm{RCDT}, \rho_u)$}
 \label{alg:basesampler}
 \begin{algorithmic}[1]
-\State \textbf{Input:} The table $\mathrm{RCDT}$ of length $L$ and precision parameter $\theta$ associated with $\sigma_s$.
+\State \textbf{Input:} The table $\mathrm{RCDT}$ of length $L$ at precision $\theta = 96$, and a $12$-byte uniform string $\rho_u \in \mathbb{B}^{96}$ supplied by the caller.
 \State \textbf{Output:} An integer $x \in \{0,\dots,L\}$ approximately distributed as $D_{\mathbb{Z}^+,\sigma_s}$.
 
-\State $u \gets \mathsf{UniformBits}(\theta)$
+\State $u \gets \algcall{proc:bytestointeger}{\BytesToInteger}(\rho_u, 12)$
+\Comment{$96$-bit uniform integer}
 \State $x \gets 0$
 \For{$i = 0$ to $L-1$}
     \State $x \gets x + \llbracket u < \mathrm{RCDT}[i] \rrbracket$
-    \Comment{constant-time $\theta$-bit comparison}
+    \Comment{constant-time $96$-bit comparison}
 \EndFor
 \State \Return $x$
 \end{algorithmic}
 \end{algorithm}
 
 \paragraph{Discrete Gaussian sampler.}
-The full sampler $\algcall{alg:samplegauss}{\SampleDGauss}$ is given in Algorithm \ref{alg:samplegauss}. It follows the BLISS-style convolution \cite[Algorithm 12]{Ros20}: it draws a small one-sided Gaussian $x$ via $\algcall{alg:basesampler}{\mathsf{BaseSampler}}$, a uniform low part $y \in \{0,\dots,k-1\}$, sets the candidate $z = k\cdot x + y$, and accepts it with the conditional probability $\exp\!\left(-y(y+2kx)/(2\Ry^2)\right)$. The exponential rejection compensates exactly for the difference between the convolved candidate distribution and the target $D_{\mathbb{Z}^+,\Ry}$. A folded-distribution correction halves the acceptance probability on the singular event $z = 0$ to restore the correct two-sided density. A final uniform sign is applied to lift the half-line distribution to $D_{\mathbb{Z},\Ry}$.
+The full sampler $\algcall{alg:samplegauss}{\SampleDGauss}$ is given in Algorithm \ref{alg:samplegauss}. It draws all of its randomness from the XOF context $\mathit{ctx}$ threaded in from $\SampleY$, and returns the updated context alongside the sample. It follows the BLISS-style convolution \cite[Algorithm 12]{Ros20}: it draws a small one-sided Gaussian $x$ via $\algcall{alg:basesampler}{\mathsf{BaseSampler}}$ (feeding it $12$ freshly squeezed bytes), a uniform low part $y \in \{0,\dots,k-1\}$, sets the candidate $z = k\cdot x + y$, and accepts it with the conditional probability $\exp\!\left(-y(y+2kx)/(2\Ry^2)\right)$. Since $k = 256$, the low part $y$ is exactly one squeezed byte. The exponential rejection compensates exactly for the difference between the convolved candidate distribution and the target $D_{\mathbb{Z}^+,\Ry}$. A folded-distribution correction halves the acceptance probability on the singular event $z = 0$ to restore the correct two-sided density. A final uniform sign is applied to lift the half-line distribution to $D_{\mathbb{Z},\Ry}$.
 
 \begin{algorithm}[H]
-\caption{$\SampleDGauss(\Ry)$}
+\caption{$\SampleDGauss(\mathit{ctx}, \Ry)$}
 \label{alg:samplegauss}
 \begin{algorithmic}[1]
-\State \textbf{Input:} Standard deviation $\Ry$, with $k = 256$ and $\sigma_s = \Ry/k$.
-\State \textbf{Output:} A sample $z \sim D_{\mathbb{Z},\Ry}$.
+\State \textbf{Input:} XOF context $\mathit{ctx}$ (seeded by $\seedY$) and standard deviation $\Ry$, with $k = 256$ and $\sigma_s = \Ry/k$.
+\State \textbf{Output:} The updated context $\mathit{ctx}$ and a sample $z \sim D_{\mathbb{Z},\Ry}$.
 
 \Loop
-    \State $x \gets \algcall{alg:basesampler}{\mathsf{BaseSampler}}(\sigma_s)$ \Comment{$x \sim D_{\mathbb{Z}^+,\sigma_s}$}
-    \State $y \gets \mathsf{UniformBits}(\log_2 k)$
+    \State $(\mathit{ctx}, \rho_u) \gets \XOFSqueeze(\mathit{ctx}, 12)$
+    \Comment{$96$-bit uniform input}
+    \State $x \gets \algcall{alg:basesampler}{\mathsf{BaseSampler}}(\mathrm{RCDT}_{\sigma_s}, \rho_u)$ \Comment{$x \sim D_{\mathbb{Z}^+,\sigma_s}$}
+    \State $(\mathit{ctx}, B) \gets \XOFSqueeze(\mathit{ctx}, 1)$;\quad $y \gets \BytesToInteger(B, 1)$
+    \Comment{$k = 256 \Rightarrow$ one byte}
     \State $z \gets k \cdot x + y$
     \State $p \gets \exp\!\left(-\,y\,(y + 2kx)\,/\,(2\Ry^2)\right)$
     \State \textbf{with probability} $1 - p$ \textbf{restart the loop}
+    \Comment{rejection decision drawn from $\mathit{ctx}$}
     \If{$z = 0$}
-        \State \textbf{with probability} $1/2$ \textbf{restart the loop}
+        \State $(\mathit{ctx}, B) \gets \XOFSqueeze(\mathit{ctx}, 1)$;\quad $t \gets \BytesToInteger(B,1) \mathbin{\&} \texttt{0x01}$
+        \State \textbf{if} $t = 1$ \textbf{restart the loop}
+        \Comment{fold correction, probability $1/2$}
     \EndIf
-    \State $b \gets \mathsf{UniformBits}(1)$
-    \State \Return $(-1)^b \cdot z$
+    \State $(\mathit{ctx}, B) \gets \XOFSqueeze(\mathit{ctx}, 1)$;\quad $b \gets \BytesToInteger(B,1) \mathbin{\&} \texttt{0x01}$
+    \State \Return $(\mathit{ctx},\; (-1)^b \cdot z)$
 \EndLoop
 \end{algorithmic}
 \end{algorithm}
 
-The exponential in line $7$ is evaluated with the integer-only routine $\mathsf{ApproxExp}$ that we instantiate with the GALACTICS toolkit; its precision parameters are chosen so that the rejection test introduces no statistically observable bias relative to the exact target.
+The exponential in line $5$ is evaluated with the integer-only routine $\mathsf{ApproxExp}$ that we instantiate with the GALACTICS toolkit; its precision parameters are chosen so that the rejection test introduces no statistically observable bias relative to the exact target. The accept/reject decision of line $6$ compares this fixed-point probability against uniform randomness squeezed from $\mathit{ctx}$, so that all randomness consumed by $\SampleDGauss$ originates from the single $\seedY$-seeded XOF stream.
 
 \paragraph{Distribution quality.}
 The output of Algorithm \ref{alg:samplegauss} differs from the ideal distribution $D_{\mathbb{Z},\Ry}$ only through (i) the truncation of $\mathrm{RCDT}$, (ii) the $\theta$-bit rounding of the table entries, and (iii) the finite-precision evaluation of the rejection probability. We bound this gap using the analysis framework of \cite[Section 5]{HPRR20}. Concretely, replacing the ideal sampler by the concrete BaseSampler-based implementation costs at most one bit of security for the underlying search problem, provided the following two conditions hold. Let $\lambda$ denote the targeted bit-security level, $Q_{\exp}$ the number of $\mathsf{ApproxExp}$ evaluations, and $Q_{\mathrm{bs}}$ the number of $\mathsf{BaseSampler}$ invocations made over the lifetime of the key.
@@ -1253,73 +1319,73 @@ $35$ & \texttt{0x0000000D} & \texttt{0x00000000} & \texttt{0x00000000} \\
 \end{table}
 
 \paragraph{Secret-key RCDT tables.}
-As described in Section~\ref{subsec:preliminaries}, the secret vectors $\s$ and $\e$ are sampled directly via $\mathsf{BaseSampler}$ with the small standard deviations $\sigma_1$ and $\sigma_2$ listed in Table~\ref{tab:suf-parameters}; across the three modes these take the three distinct values $\sigma \in \{0.85,\, 0.9,\, 1\}$, for each of which a separate RCDT table ($\theta = 93$, $3 \times 31$-bit limbs) is precomputed. Unlike the wide signing sampler, the secret-key sampler is invoked only at key generation, and its output never feeds the per-signature R\'enyi-divergence argument of condition~\eqref{eq:hprr-c2}. The relevant quality metric is therefore not the R\'enyi divergence but the closeness of the \emph{induced} standard deviation to its target, since the MLWE hardness depends on the secret distribution essentially through its width. Accordingly we measure quality by the absolute deviation of the induced standard deviation from the ideal value (after the sign flip and zero-fold correction). As reported in the captions below, these deviations are only $2^{-15.98}$, $2^{-18.22}$, and $2^{-23.17}$ for $\sigma = 0.85$, $0.9$, and $1$ respectively---far too small to have any measurable effect on the MLWE security estimates of Table~\ref{tab:suf-parameters}.
+As described in Section~\ref{subsec:preliminaries}, the secret vectors $\s$ and $\e$ are sampled directly via $\mathsf{BaseSampler}$ with the small standard deviations $\sigma_1$ and $\sigma_2$ listed in Table~\ref{tab:suf-parameters}; across the three modes these take the three distinct values $\sigma \in \{0.85,\, 0.9,\, 1\}$, for each of which a separate RCDT table ($\theta = 96$, $3 \times 32$-bit limbs, matching the precision and limb format of the wide sampler) is precomputed. Unlike the wide signing sampler, the secret-key sampler is invoked only at key generation, and its output never feeds the per-signature R\'enyi-divergence argument of condition~\eqref{eq:hprr-c2}. The relevant quality metric is therefore not the R\'enyi divergence but the closeness of the \emph{induced} standard deviation to its target, since the MLWE hardness depends on the secret distribution essentially through its width. Accordingly we measure quality by the absolute deviation of the induced standard deviation from the ideal value (after the sign flip and zero-fold correction). As reported in the captions below, these deviations are only $2^{-15.98}$, $2^{-18.22}$, and $2^{-23.17}$ for $\sigma = 0.85$, $0.9$, and $1$ respectively---far too small to have any measurable effect on the MLWE security estimates of Table~\ref{tab:suf-parameters}.
 
 \begin{table}[h]
 \centering
-\caption{RCDT for $\sigma = 0.85$ ($\theta=93$, $L=9$). Induced $\sigma_{\text{actual}} = 0.849984$, $|\sigma_{\text{actual}} - \sigma| = 2^{-15.98}$.}
+\caption{RCDT for $\sigma = 0.85$ ($\theta=96$, $L=9$). Induced $\sigma_{\text{actual}} = 0.849984$, $|\sigma_{\text{actual}} - \sigma| = 2^{-15.98}$.}
 \label{tab:rcdt-sk-085}
 \small
 \begin{tabular}{rrrr}
 \toprule
 $i$ & $\mathrm{lo}$ (hex) & $\mathrm{mid}$ (hex) & $\mathrm{hi}$ (hex) \\
 \midrule
-$0$ & \texttt{0x38796E74} & \texttt{0x3D9EF323} & \texttt{0x2E3A3D53} \\
-$1$ & \texttt{0x022191EC} & \texttt{0x30A8170A} & \texttt{0x054BC7B7} \\
-$2$ & \texttt{0x5356FC2D} & \texttt{0x4B773242} & \texttt{0x00299EF3} \\
-$3$ & \texttt{0x17936651} & \texttt{0x38084E94} & \texttt{0x00005365} \\
-$4$ & \texttt{0x360495B4} & \texttt{0x06C6FF44} & \texttt{0x0000002A} \\
-$5$ & \texttt{0x7808379A} & \texttt{0x02A8D408} & \texttt{0x00000000} \\
-$6$ & \texttt{0x7BA70C5A} & \texttt{0x00001594} & \texttt{0x00000000} \\
-$7$ & \texttt{0x15F13AF5} & \texttt{0x00000000} & \texttt{0x00000000} \\
-$8$ & \texttt{0x00000B2D} & \texttt{0x00000000} & \texttt{0x00000000} \\
+$0$ & \texttt{0xC3CB73B8} & \texttt{0xF67BCC8D} & \texttt{0x5C747AA6} \\
+$1$ & \texttt{0x110C8F76} & \texttt{0xC2A05C28} & \texttt{0x0A978F6E} \\
+$2$ & \texttt{0x9AB7E17D} & \texttt{0x2DDCC90A} & \texttt{0x00533DE7} \\
+$3$ & \texttt{0xBC9B329A} & \texttt{0xE0213A50} & \texttt{0x0000A6CA} \\
+$4$ & \texttt{0xB024ADB1} & \texttt{0x1B1BFD11} & \texttt{0x00000054} \\
+$5$ & \texttt{0xC041BCDF} & \texttt{0x0AA35023} & \texttt{0x00000000} \\
+$6$ & \texttt{0xDD3862DD} & \texttt{0x00005653} & \texttt{0x00000000} \\
+$7$ & \texttt{0xAF89D7B3} & \texttt{0x00000000} & \texttt{0x00000000} \\
+$8$ & \texttt{0x0000596F} & \texttt{0x00000000} & \texttt{0x00000000} \\
 \bottomrule
 \end{tabular}
 \end{table}
 
 \begin{table}[h]
 \centering
-\caption{RCDT for $\sigma = 0.9$ ($\theta=93$, $L=10$). Induced $\sigma_{\text{actual}} = 0.899997$, $|\sigma_{\text{actual}} - \sigma| = 2^{-18.22}$.}
+\caption{RCDT for $\sigma = 0.9$ ($\theta=96$, $L=10$). Induced $\sigma_{\text{actual}} = 0.899997$, $|\sigma_{\text{actual}} - \sigma| = 2^{-18.22}$.}
 \label{tab:rcdt-sk-09}
 \small
 \begin{tabular}{rrrr}
 \toprule
 $i$ & $\mathrm{lo}$ (hex) & $\mathrm{mid}$ (hex) & $\mathrm{hi}$ (hex) \\
 \midrule
-$0$ & \texttt{0x2C78751E} & \texttt{0x5CF42326} & \texttt{0x31600683} \\
-$1$ & \texttt{0x27C71D62} & \texttt{0x258975C5} & \texttt{0x06F6D849} \\
-$2$ & \texttt{0x4A7F9678} & \texttt{0x79CFEC62} & \texttt{0x004ED9DC} \\
-$3$ & \texttt{0x4399D042} & \texttt{0x6EBCBE3E} & \texttt{0x000109B2} \\
-$4$ & \texttt{0x5032416F} & \texttt{0x1E440CCD} & \texttt{0x00000106} \\
-$5$ & \texttt{0x6E7B80FC} & \texttt{0x25B9EB62} & \texttt{0x00000000} \\
-$6$ & \texttt{0x537BE300} & \texttt{0x000328FD} & \texttt{0x00000000} \\
-$7$ & \texttt{0x5C2C2045} & \texttt{0x00000013} & \texttt{0x00000000} \\
-$8$ & \texttt{0x0011E74E} & \texttt{0x00000000} & \texttt{0x00000000} \\
-$9$ & \texttt{0x00000009} & \texttt{0x00000000} & \texttt{0x00000000} \\
+$0$ & \texttt{0x63C3A91B} & \texttt{0x73D08C99} & \texttt{0x62C00D07} \\
+$1$ & \texttt{0x3E38EB38} & \texttt{0x9625D715} & \texttt{0x0DEDB092} \\
+$2$ & \texttt{0x53FCB3E2} & \texttt{0xE73FB18A} & \texttt{0x009DB3B9} \\
+$3$ & \texttt{0x1CCE8231} & \texttt{0xBAF2F8FA} & \texttt{0x00021365} \\
+$4$ & \texttt{0x81920B96} & \texttt{0x79103336} & \texttt{0x0000020C} \\
+$5$ & \texttt{0x73DC07FB} & \texttt{0x96E7AD8B} & \texttt{0x00000000} \\
+$6$ & \texttt{0x9BDF1816} & \texttt{0x000CA3F6} & \texttt{0x00000000} \\
+$7$ & \texttt{0xE1610238} & \texttt{0x0000004E} & \texttt{0x00000000} \\
+$8$ & \texttt{0x008F3A79} & \texttt{0x00000000} & \texttt{0x00000000} \\
+$9$ & \texttt{0x0000004B} & \texttt{0x00000000} & \texttt{0x00000000} \\
 \bottomrule
 \end{tabular}
 \end{table}
 
 \begin{table}[h]
 \centering
-\caption{RCDT for $\sigma = 1$ ($\theta=93$, $L=11$). Induced $\sigma_{\text{actual}} = 0.9999999$, $|\sigma_{\text{actual}} - \sigma| = 2^{-23.17}$.}
+\caption{RCDT for $\sigma = 1$ ($\theta=96$, $L=11$). Induced $\sigma_{\text{actual}} = 0.9999999$, $|\sigma_{\text{actual}} - \sigma| = 2^{-23.17}$.}
 \label{tab:rcdt-sk-1}
 \small
 \begin{tabular}{rrrr}
 \toprule
 $i$ & $\mathrm{lo}$ (hex) & $\mathrm{mid}$ (hex) & $\mathrm{hi}$ (hex) \\
 \midrule
-$0$  & \texttt{0x057FB7BB} & \texttt{0x2DF4C635} & \texttt{0x36FED273} \\
-$1$  & \texttt{0x055455FC} & \texttt{0x2E17C41B} & \texttt{0x0AB7433D} \\
-$2$  & \texttt{0x22A8A988} & \texttt{0x45896D14} & \texttt{0x00D5F51C} \\
-$3$  & \texttt{0x44D9085C} & \texttt{0x399BDCFB} & \texttt{0x000656E6} \\
-$4$  & \texttt{0x36EE777E} & \texttt{0x11C429AF} & \texttt{0x000011E7} \\
-$5$  & \texttt{0x61F25513} & \texttt{0x574A372E} & \texttt{0x00000012} \\
-$6$  & \texttt{0x7B1A38D9} & \texttt{0x03977C96} & \texttt{0x00000000} \\
-$7$  & \texttt{0x76A6C520} & \texttt{0x00008224} & \texttt{0x00000000} \\
-$8$  & \texttt{0x6397C3C8} & \texttt{0x00000006} & \texttt{0x00000000} \\
-$9$  & \texttt{0x00109FC3} & \texttt{0x00000000} & \texttt{0x00000000} \\
-$10$ & \texttt{0x0000001D} & \texttt{0x00000000} & \texttt{0x00000000} \\
+$0$  & \texttt{0x2BFDBDFC} & \texttt{0xB7D318D4} & \texttt{0x6DFDA4E6} \\
+$1$  & \texttt{0x2AA2B001} & \texttt{0xB85F106C} & \texttt{0x156E867A} \\
+$2$  & \texttt{0x15454C5F} & \texttt{0x1625B451} & \texttt{0x01ABEA39} \\
+$3$  & \texttt{0x26C842F8} & \texttt{0xE66F73EE} & \texttt{0x000CADCC} \\
+$4$  & \texttt{0xB773BC08} & \texttt{0x4710A6BD} & \texttt{0x000023CE} \\
+$5$  & \texttt{0x0F92A8AD} & \texttt{0x5D28DCBB} & \texttt{0x00000025} \\
+$6$  & \texttt{0xD8D1C6D8} & \texttt{0x0E5DF25B} & \texttt{0x00000000} \\
+$7$  & \texttt{0xB536290E} & \texttt{0x00020893} & \texttt{0x00000000} \\
+$8$  & \texttt{0x1CBE1E4D} & \texttt{0x0000001B} & \texttt{0x00000000} \\
+$9$  & \texttt{0x0084FE20} & \texttt{0x00000000} & \texttt{0x00000000} \\
+$10$ & \texttt{0x000000EF} & \texttt{0x00000000} & \texttt{0x00000000} \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -1538,11 +1604,11 @@ During signing, the signer computes the commitment $\comY$, derives the challeng
 \seedC=\Hash(\comY_h\|\comY_0\|\mu),
 \qquad \mu=\Hash(tr\|M),
 \]
-and samples the challenge $\ch=\SampleC(\seedC)$. The hint $\hint$ is generated from $\z_2$ and $\comY$ so that the verifier can recover the same high-order commitment information. By the previous lemma, the verifier reconstructs the same high-order and low-order commitment information, and therefore recomputes the same challenge seed:
+and samples the challenge $\ch=\algcall{alg:samplec}{\SampleC}(\seedC)$. The hint $\hint$ is generated from $\z_2$ and $\comY$ so that the verifier can recover the same high-order commitment information. By the previous lemma, the verifier reconstructs the same high-order and low-order commitment information, and therefore recomputes the same challenge seed:
 \(
 \seedC'=\seedC.
 \)
-Consequently $\ch'=\SampleC(\seedC')=\SampleC(\seedC)=\ch$, so the canonical challenge check in verification succeeds.
+Consequently $\ch'=\algcall{alg:samplec}{\SampleC}(\seedC')=\algcall{alg:samplec}{\SampleC}(\seedC)=\ch$, so the canonical challenge check in verification succeeds.
 
 It remains to prove that the reconstructed response satisfies the verification bound. During signing, after computing $\hint$, the signer computes $\z_2'$ from the modified commitment, the recovered high-order commitment, and the low-order commitment, and outputs a signature only if
 \[

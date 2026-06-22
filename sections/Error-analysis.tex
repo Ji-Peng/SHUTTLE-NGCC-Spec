@@ -1104,7 +1104,7 @@ For a sufficiently small accumulated error $\delta_\tau$, this bound behaves asy
 \label{subsubsec:concrete-renyi-estimate}
 
 We now instantiate the preceding bounds with the concrete parameters from
-Table~\ref{tab:parameters}. The purpose of this subsection is to verify that
+Table~\ref{tab:suf-parameters}. The purpose of this subsection is to verify that
 the accumulated distributional loss of the iterative sampler remains below the
 target R\'enyi-loss budget for the allowed number of signing queries.
 
@@ -1191,7 +1191,7 @@ Equivalently, in logarithmic form,
     \log_2\left(1-\exp(-2\pi^2\beta_{\min}^2)\right).
 \]
 For the proposed parameter sets, $R_y=825$ and the values of $B_k$ are given in
-Table~\ref{tab:parameters}. Substituting these values gives
+Table~\ref{tab:suf-parameters}. Substituting these values gives
 \[
 \begin{array}{c|c|c|c}
 \text{Security} & R_y & B_k & \beta_{\min}=R_y/B_k \\
@@ -1239,7 +1239,7 @@ In base-$2$ logarithmic form, this gives
     +
     \log_2 \varepsilon_{\mathrm{int}} .
 \]
-Substituting the concrete values of $\tau$ from Table~\ref{tab:parameters}, we
+Substituting the concrete values of $\tau$ from Table~\ref{tab:suf-parameters}, we
 obtain
 \[
 \begin{array}{c|c|c|c}
