@@ -1110,11 +1110,11 @@ $\mathbf{x}=(x_0,\mathbf{x}_s,\mathbf{x}_e)
 \State \textbf{Output:}
 $\mathbf{x}'\in R^{1+\lenS+\lenE}$
 
-\State $x_0' \gets \left\lfloor x_0/\alpha_1 \right\rceil \bmodpm q$
+\State $x_0' \gets \left\lfloor x_0/\alpha_1 \right\rceil $
 \State $\mathbf{x}_s'
-    \gets \left\lfloor \mathbf{x}_s/\alpha_s \right\rceil \bmodpm q$
+    \gets \left\lfloor \mathbf{x}_s/\alpha_s \right\rceil $
 \State $\mathbf{x}_e'
-    \gets \left\lfloor \mathbf{x}_e/\alpha_e \right\rceil \bmodpm q$
+    \gets \left\lfloor \mathbf{x}_e/\alpha_e \right\rceil $
 \State \Return
 $\mathbf{x}'=(x_0',\mathbf{x}_s',\mathbf{x}_e')$
 \end{algorithmic}
@@ -1130,9 +1130,9 @@ $\mathbf{x}=(x_0,\mathbf{x}_s,\mathbf{x}_e)
 \State \textbf{Output:}
 $\widetilde{\mathbf{x}}\in R^{1+\lenS+\lenE}$
 
-\State $\widetilde{x}_0 \gets \alpha_1x_0 \bmodpm q$
-\State $\widetilde{\mathbf{x}}_s \gets \alpha_s\mathbf{x}_s \bmodpm q$
-\State $\widetilde{\mathbf{x}}_e \gets \alpha_e\mathbf{x}_e \bmodpm q$
+\State $\widetilde{x}_0 \gets \alpha_1x_0 $
+\State $\widetilde{\mathbf{x}}_s \gets \alpha_s\mathbf{x}_s $
+\State $\widetilde{\mathbf{x}}_e \gets \alpha_e\mathbf{x}_e $
 \State \Return
 $\widetilde{\mathbf{x}}
 =
