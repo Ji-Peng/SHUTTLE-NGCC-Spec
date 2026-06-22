@@ -35,7 +35,7 @@ $\masterSeed, \seedY$ & master seed and ephemeral seed to generate the masking v
 $\y$ & the ephemeral masking vector in $R^{\lenS+\lenE+1}$ \\
 $\z$ & the response vector, typically split into $(\z_1, \z_2)$ \\
 $\hint$ & the boolean verification hint vector \\
-$\circ$ & point-wise (Hadamard) multiplication of polynomials or vectors in the NTT domain \\
+$\circ$ & point-wise (Hadamard) multiplication of polynomials or vectors in the NTT domain; also matrix--vector/matrix products evaluated in the NTT domain (Section~\ref{subsubsec:ntt}) \\
 $\mu$ & message digest used for challenge generation \\
 $\comY$ & commitment vector computed from the ephemeral vector $\y$ \\
 $\ch$ & challenge polynomial with fixed Hamming weight $\tau$ \\
@@ -101,6 +101,8 @@ Both the root of unity $\zeta$ and the scaling factor $n^{-1}$ are determined by
 where the entries are visited in increasing $k$ by the forward transform and in decreasing $k$ by the inverse transform. Entry $\mathsf{zetas}[0] = \zeta^{0} = 1$ is never consumed by a butterfly, so the schedules only index $\mathsf{zetas}[1\mathinner{\ldotp\ldotp}n-1]$. A Montgomery-arithmetic implementation stores the table in Montgomery form, i.e.\ as $\zeta^{\mathrm{brv}(k)}\cdot 2^{16} \bmod q$.
 
 The symbol $\circ$ denotes point-wise multiplication in the NTT domain: $\hat{c} = \hat{a} \circ \hat{b} \implies \hat{c}_i = \hat{a}_i \cdot \hat{b}_i \pmod q$. The standard polynomial multiplication is efficiently computed as $c = \iNTT(\NTT(a) \circ \NTT(b))$. In our scheme, the public matrix $\Agen$ is generated and stored directly in the NTT domain (denoted as $\hAgen$) to minimize computational overhead.
+
+We further overload $\circ$ to matrix--vector and matrix--matrix products evaluated entirely in the NTT domain. When $\hat{\mathbf{M}}$ and $\hat{\mathbf{v}}$ are an NTT-domain matrix and vector of compatible dimensions, $\hat{\mathbf{M}} \circ \hat{\mathbf{v}}$ is the ordinary matrix--vector product in which every scalar-entry multiplication is the point-wise product above and the partial products are summed coefficient-wise modulo $q$; that is, $(\hat{\mathbf{M}} \circ \hat{\mathbf{v}})_i = \sum_j \hat{\mathbf{M}}_{i,j} \circ \hat{\mathbf{v}}_j$. Because the NTT is a ring isomorphism, this agrees with the schoolbook product after transforming back, $\iNTT(\hAgen \circ \NTT(\s)) = \Agen \cdot \s$; this is exactly how the matrix--vector products $\Agen \cdot \s$ in KeyGen (Algorithm~\ref{alg:keygen-internal}) and the analogous products in signing and verification are evaluated.
 
 The in-place algorithms realizing the forward and inverse transforms (Algorithms~\ref{alg:ntt} and~\ref{alg:inntt}) are deferred to the auxiliary functions in Section~\ref{subsubsec:ntt-algs}.
 
