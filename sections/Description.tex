@@ -187,7 +187,7 @@ The public-key hash $tr$, the message digest $\mu$, and the challenge seed $\see
 where $pk$ is the \emph{already-encoded} public key (so no further $\pkEncode$ is applied), and $\EncodeCom$ is the canonical commitment encoding of Eq.~\eqref{eq:encodecom}. Here $\comY_h$ is the high-order part of the commitment and $\comY_0$ its least significant bit, reduced as specified by $\MakeHint$/$\UseHint$. The arbitrary-length message $M\in\{0,1\}^*$ enters only through $\HashMsg$; since $tr$ has fixed length, $\mu$ may be precomputed for large or streamed messages. The resulting challenge seed has the fixed length $\seedC\in\mathbb{B}^{2\lambdacat}$, i.e.\ $\challengeSeedBytes$ bytes.
 
 \paragraph{Why $\HashCh$ is sized as a collision-resistant transcript hash.}
-Although $\seedC$ is consumed only as the seed of $\SampleC$, it is simultaneously the Fiat--Shamir hash that binds the transcript $(\comY_h,\comY_0,\mu)$ to the challenge; we therefore size it as a collision-resistant transcript hash---$2\lambdacat$ bits, matching the choice of the challenge seed $\widetilde{c}$ in ML-DSA/FIPS~204~\cite{FIPS204}---rather than as a mere $\lambdacat$-bit seed. For plain EUF-CMA the directly exploitable event is a \emph{second preimage} (finding $\mu_2\neq\mu_1$ with $\HashCh(\cdot\parallel\mu_2)=\HashCh(\cdot\parallel\mu_1)$ for an already-signed commitment), which already costs $2^{\lambdacat}$ even at $\lambdacat$-bit output. The stronger guarantees that Shuttle targets---strong unforgeability (SUF-CMA), the BUFF-style message-binding and exclusive-ownership properties, and a clean Self-Target-MSIS reduction---instead incur an explicit transcript-\emph{collision} term; only a $2\lambdacat$-bit digest keeps this birthday term at $Q^2/2^{2\lambdacat}\le 2^{-\lambdacat}$ for up to $Q\le 2^{\lambdacat/2}$ signing queries. Because Shuttle transmits the challenge $\ch$ by its combinatorial rank rather than the seed $\seedC$ (Section~\ref{subsubsec:rans}), enlarging $\HashCh$ to $\challengeSeedBytes$ has \emph{zero} signature-size cost; it merely squeezes a few extra bytes internally.
+Although $\seedC$ is consumed only as the seed of $\SampleC$, it is simultaneously the Fiat--Shamir hash that binds the transcript $(\comY_h,\comY_0,\mu)$ to the challenge; we therefore size it as a collision-resistant transcript hash---$2\lambdacat$ bits, matching the choice of the challenge seed $\widetilde{c}$ in ML-DSA/FIPS~204~\cite{FIPS204}---rather than as a mere $\lambdacat$-bit seed. For plain EUF-CMA the directly exploitable event is a \emph{second preimage} (finding $\mu_2\neq\mu_1$ with $\HashCh(\cdot\parallel\mu_2)=\HashCh(\cdot\parallel\mu_1)$ for an already-signed commitment), which already costs $2^{\lambdacat}$ even at $\lambdacat$-bit output. The stronger guarantees that Shuttle targets---strong unforgeability (SUF-CMA), the BUFF-style message-binding and exclusive-ownership properties, and a clean Self-Target-MSIS reduction---instead incur an explicit transcript-\emph{collision} term; only a $2\lambdacat$-bit digest keeps this birthday term at $Q^2/2^{2\lambdacat}\le 2^{-\lambdacat}$ for up to $Q\le 2^{\lambdacat/2}$ signing queries. Since Shuttle transmits the challenge seed $\seedC$ verbatim (Section~\ref{subsubsec:rans}), this $2\lambdacat$-bit digest is exactly the $\challengeSeedBytes$-byte seed field carried in each signature, so the larger transcript hash contributes its full length to the signature---the deliberate cost of binding the transcript at the $2\lambdacat$-bit collision level.
 
 % These two effects are governed by different parameters and must be kept separate. A \emph{seed collision} $\HashCh(T)=\HashCh(T')$ for distinct transcripts $T\neq T'$ is controlled by the \emph{output length} of $\HashCh$, and the $2\lambdacat$-bit digest bounds it by $Q^2/2^{2\lambdacat}$. A \emph{challenge collision} $\SampleC(\seedC)=\SampleC(\seedC')$ for distinct seeds is the (unavoidable) many-to-one behaviour of $\SampleC$ and is \emph{not} affected by the length of $\HashCh$; it is controlled instead by the size of the challenge space $\mathcal{C}_{n,\tau}=\binom{n}{\tau}$ (the requirement $\binom{n}{\tau}\ge 2^{\lambdacat}$ of the parameter selection). The two terms appear separately in the security argument and are not merged.
 
@@ -464,7 +464,7 @@ To ensure strong unforgeability and mitigate multi-target attacks, the message i
 
 
 
-Next, the response vector $\z$ is computed from $\y$, the challenge $\ch$, and the secret key material through the internal rejection-free sampling procedure. The response is written as $\z=(\z_1,\z_2)$, and auxiliary information $\hint$ is generated from $\z_2$ and $\comY$ to support verification. The signer then explicitly reconstructs the verifier-side value $\z_2'$ from $\hint$, $\z_1$, and the low-order commitment, and repeats the process unless the reconstructed response $(\z_1,\z_2')$ satisfies the verification bound $\Bv$. The final signature contains the canonical encoding of $(\ch,\z_1,\hint)$. Encoding the fixed-weight challenge itself, rather than an arbitrary seed that expands to it, removes challenge-seed aliases required for strong unforgeability. If encoding fails, the signer starts a fresh iteration.
+Next, the response vector $\z$ is computed from $\y$, the challenge $\ch$, and the secret key material through the internal rejection-free sampling procedure. The response is written as $\z=(\z_1,\z_2)$, and auxiliary information $\hint$ is generated from $\z_2$ and $\comY$ to support verification. The signer then explicitly reconstructs the verifier-side value $\z_2'$ from $\hint$, $\z_1$, and the low-order commitment, and repeats the process unless the reconstructed response $(\z_1,\z_2')$ satisfies the verification bound $\Bv$. The final signature contains the canonical encoding of $(\seedC,\z_1,\hint)$. The challenge seed $\seedC$ is transmitted verbatim; seed aliases are precluded not by the encoding but by the verifier's check $\seedC'=\seedC$ against the seed recomputed from the reconstructed commitment, which pins $\seedC$ to a unique value as required for strong unforgeability. If encoding fails, the signer starts a fresh iteration.
 
 \begin{algorithm}[htp!]
 \caption{Sign($sk, M, rnd$)}
@@ -531,7 +531,7 @@ Next, the response vector $\z$ is computed from $\y$, the challenge $\ch$, and t
         \State \textbf{continue}
     \EndIf
 
-    \State $\sigma \gets \algcall{proc:sigencode}{\sigEncode}(\ch,\z_1,\hint)$
+    \State $\sigma \gets \algcall{proc:sigencode}{\sigEncode}(\seedC,\z_1,\hint)$
     \If{$\sigma \neq \bot$}
         \State \Return $\sigma$
     \EndIf
@@ -541,11 +541,11 @@ Next, the response vector $\z$ is computed from $\y$, the challenge $\ch$, and t
 
 \subsubsection{Verifying}
 
-The verification algorithm $\mathsf{Verify}$ takes as input an encoded public key $pk$, a message $M$, and a signature $\sigma$, and outputs either \textsf{accept} or \textsf{reject}. The public key is first decoded to recover the public seed $\seedA$ and the public vector $\pkb$, while the signature is decoded to recover the canonical fixed-weight challenge $\ch$, the first component $\z_1$ of the compressed response, and the auxiliary information $\hint$.
+The verification algorithm $\mathsf{Verify}$ takes as input an encoded public key $pk$, a message $M$, and a signature $\sigma$, and outputs either \textsf{accept} or \textsf{reject}. The public key is first decoded to recover the public seed $\seedA$ and the public vector $\pkb$, while the signature is decoded to recover the challenge seed $\seedC$---from which the challenge $\ch=\SampleC(\seedC)$ is recomputed---together with the first component $\z_1$ of the compressed response and the auxiliary information $\hint$.
 
 Using $\seedA$, the public parameters are regenerated as needed. The verifier recomputes the message digest $\mu$ and reconstructs the low-bit part $\comY'_0$ of the commitment from $\z_1$ and $\ch$. It then reconstructs the relevant derived public matrix and uses the auxiliary information $\hint$ to recover the high-bit commitment information $\comY_h$ together with the reconstructed second response component $\z_2'$.
 
-Finally, the verifier recomputes the challenge seed from the recovered commitment information, expands it to $\ch'=\algcall{alg:samplec}{\SampleC}(\seedC')$, and accepts if and only if $\ch'=\ch$ and the reconstructed response vector $(\z_1,\z_2')$ satisfies the verification bound $\Bv$. The signer applies this same reconstructed-response bound before outputting a signature, so the value checked during verification is already guaranteed to be short for honestly generated signatures.
+Finally, the verifier recomputes the challenge seed $\seedC'$ from the recovered commitment information and accepts if and only if $\seedC'=\seedC$ and the reconstructed response vector $(\z_1,\z_2')$ satisfies the verification bound $\Bv$. The signer applies this same reconstructed-response bound before outputting a signature, so the value checked during verification is already guaranteed to be short for honestly generated signatures.
 
 \begin{algorithm}[H]
 \caption{Verify($pk, M, \sigma$)}
@@ -562,8 +562,10 @@ Finally, the verifier recomputes the challenge seed from the recovered commitmen
 \State $\mu \gets \HashMsg(tr \parallel M)$
 \Comment{message digest (domain tag \texttt{0x06})}
 
-\State $(\ch,\z_1,\hint) \gets \algcall{proc:sigdecode}{\sigDecode}(\sigma)$
+\State $(\seedC,\z_1,\hint) \gets \algcall{proc:sigdecode}{\sigDecode}(\sigma)$
 \Comment{decode the signature}
+\State $\ch \gets \algcall{alg:samplec}{\SampleC}(\seedC)$
+\Comment{recompute the challenge from the transmitted seed}
     
 \State $(\agen,\hAgen) \gets \algcall{alg:expanda}{\ExpandA}(\seedA)$
 
@@ -582,10 +584,8 @@ Finally, the verifier recomputes the challenge seed from the recovered commitmen
 
 \State $\seedC' \gets \HashCh( \algcall{eq:encodecom}{\EncodeCom}(\comY_h, \comY'_0) \| \mu )$
 \Comment{recompute the challenge seed (domain tag \texttt{0x04})}
-\State $\ch' \gets \algcall{alg:samplec}{\SampleC}(\seedC')$
-\Comment{recompute the canonical fixed-weight challenge}
 
-\If{$\ch = \ch'\ \mathsf{and}\ \NormTwo{(\z_1,\z_2')} \le \Bv  $}
+\If{$\seedC = \seedC'\ \mathsf{and}\ \NormTwo{(\z_1,\z_2')} \le \Bv  $}
     \State \Return \textsf{accept}
 \Else
     \State \Return \textsf{reject}
@@ -1024,7 +1024,7 @@ The function $\RoundB$ takes the raw public vector $\pkb_0 \in R^{\lenE}$ and co
 \noindent The returned value coincides with $\pkb_0$ modulo $\alpha_b$, so the rounding error $\delta_{\pkb} = \pkb - \pkb_0$ is bounded in each coefficient by $\alpha_b/2$. This error is absorbed into the secret error vector $\e$ during key generation (Algorithm~\ref{alg:keygen-internal}, line~\ref{line:absorb-error}), which preserves the shifted public relation $\pkA \cdot [1,\s,\e']^T = q\mathbf{j} \pmod{2q}$.
 
 \paragraph{Signature Encoding ($\sigEncode$ / $\sigDecode$):}\label{proc:sigencode}\label{proc:sigdecode}
-A signature canonically encodes the triple $(\ch,\z_1,\hint)$. The response quotients and hint coefficients are entropy-coded with static rANS models, a block-dependent number of low bits of each response coefficient is stored verbatim, and the fixed-weight challenge is encoded by its combinatorial rank. The normative byte layout, static models, rejection conditions, and canonical-decoding checks are specified in Section~\ref{subsubsec:rans}. If any component lies outside its allowed support, $\sigEncode$ returns $\bot$, triggering a fresh signing iteration.
+A signature canonically encodes the triple $(\seedC,\z_1,\hint)$. The response quotients and hint coefficients are entropy-coded with static rANS models, a block-dependent number of low bits of each response coefficient is stored verbatim, and the challenge seed $\seedC$---an incompressible fixed-length hash output---is copied in verbatim without compression. The normative byte layout, static models, rejection conditions, and canonical-decoding checks are specified in Section~\ref{subsubsec:rans}. If any component lies outside its allowed support, $\sigEncode$ returns $\bot$, triggering a fresh signing iteration.
 \subsubsection{Pseudorandom Sampling}
 
 
@@ -1498,10 +1498,11 @@ are drawn. The partial Fisher--Yates shuffle in lines 7--11 places exactly $\tau
 nonzero coefficients, so the output is uniform over the weight-$\tau$ subset of
 positions; the rejection condition in the repeat-until loop makes each drawn
 index $j$ uniform over $\{0,\dots,i\}$. The sampler itself is deterministic given
-$\seedC$, and different seeds may map to the same challenge. To avoid signature
-aliases, the signature therefore encodes the challenge polynomial $\ch$
-canonically---by the combinatorial-rank encoding of
-Section~\ref{subsubsec:rans}---rather than encoding $\seedC$.
+$\seedC$, and different seeds may map to the same challenge. The signature
+transmits the challenge seed $\seedC$ itself, stored verbatim
+(Section~\ref{subsubsec:rans}); signature aliases are precluded because the
+verifier recomputes $\seedC'$ from the reconstructed commitment and accepts only
+when $\seedC'=\seedC$, pinning the seed to a unique value.
 
 
 \begin{algorithm}[H]
@@ -2084,9 +2085,9 @@ A moderate choice $b\approx\lfloor\log_2\sigma\rfloor-1$ balances the two.
 
 Because the blocks of $\z_1$ have very different effective deviations, they use
 \emph{different} split widths rather than one global value.  The narrow block
-$z_0$ ($\sigma\approx\Ry/\alpha_1$, only a few units) uses a small $b_0$---in
+$z_0$ ($\sigma\approx r/\alpha_1$, only a few units) uses a small $b_0$---in
 the limit $b_0=0$ it is rANS-coded in full---whereas the wide secret block
-$\mathbf z_s$ ($\sigma\approx\Ry/\alpha_s$) uses a larger $b_s$.  A single large
+$\mathbf z_s$ ($\sigma\approx r/\alpha_s$) uses a larger $b_s$.  A single large
 $b$ shared by both would trigger the first failure mode for $z_0$: its low bits
 are far from uniform and must not be stored raw.  The omitted block $\z_2$ is
 never transmitted; its information is carried by the hint $h$, which has a small
@@ -2096,13 +2097,16 @@ Coefficients are flattened in polynomial-major then coefficient-major order,
 giving the logical symbol sequence
 $\bigl(Q_0[\cdot],\ \mathbf Q_s[\cdot],\ h[\cdot]\bigr)$, where
 $Q_0,\mathbf Q_s$ are the retained quotients of $z_0,\mathbf z_s$ under their
-respective split widths.  The signature packet is
+respective split widths.  The challenge is transmitted as its seed $\seedC$,
+a uniformly random fixed-length hash output that is incompressible; it is
+therefore stored verbatim and never entered into the rANS stream.  The
+signature packet is
 \[
  \sigma=\mathit{com}\parallel\mathit{uncom},\qquad
- \mathit{uncom}=R\parallel\operatorname{RankBytes}(\ch),
+ \mathit{uncom}=R\parallel\seedC,
 \]
-where $R$ concatenates the raw low bits of all split coefficients and the
-challenge rank occupies its fixed mode-dependent length.  The variable-length
+where $R$ concatenates the raw low bits of all split coefficients and $\seedC$
+occupies its fixed $\challengeSeedBytes$-byte length.  The variable-length
 part $\mathit{com}$ holds the rANS stream together with its explicitly
 serialized final state.
 
@@ -2141,26 +2145,26 @@ conditions holds.
 \begin{enumerate}
  \item The packet has exactly one split $\mathit{com}\parallel\mathit{uncom}$
        with the fixed-length uncompressed suffix---the raw low bits of all
-       split coefficients followed by the challenge rank; all bytes and all
-       symbols are consumed.
+       split coefficients followed by the $\challengeSeedBytes$-byte challenge
+       seed $\seedC$; all bytes and all symbols are consumed.
  \item Every retained quotient lies in its block-specific modelled support,
        every stored low part lies in $[0,2^{b})$ for that block's split width
        $b$, and reconstruction uses $z=2^{b}Q+R$ without modular reduction.
  \item Each decoded hint coefficient \emph{must already be} in
        $[0,2(q-1)/\alpha_h)$; reducing an out-of-range integer modulo $H$ is
        forbidden.
- \item The challenge rank is less than $\binom n\tau$, all unused high bits
-       of its final byte are zero, and unranking gives a binary vector of
-       weight exactly $\tau$.
+ \item The challenge-seed field has exactly $\challengeSeedBytes$ bytes and is
+       read verbatim as $\seedC$; its consistency is enforced by the verifier's
+       recomputation check $\seedC'=\seedC$.
  \item After the prescribed number of symbols, no compressed byte remains,
        the state is exactly $L$, and re-encoding the recovered
-       $(\z_1,\hint,\ch)$ reproduces the input byte-for-byte.
+       $(\z_1,\hint,\seedC)$ reproduces the input byte-for-byte.
 \end{enumerate}
 These checks define the accepted-packet set $\mathcal A$.  Deterministic rANS
 transitions, the fixed symbol order, Euclidean response splitting, and the
-bijective challenge rank give
+fixed-length verbatim seed give
 \[
- \sigDecode(\sigEncode(\ch,\z_1,\hint))=(\ch,\z_1,\hint).
+ \sigDecode(\sigEncode(\seedC,\z_1,\hint))=(\seedC,\z_1,\hint).
 \]
 The terminal-state, full-consumption, padding, range, and byte-for-byte
 re-encoding checks also make $\sigDecode$ injective on $\mathcal A$.
@@ -2168,15 +2172,21 @@ Consequently two distinct accepted byte strings cannot represent the same
 triple.
 
 In short, strong unforgeability (SUF-CMA) rests on two complementary facts.
-First, the hierarchical hashing of Section~\ref{subsec:encoding_hash} binds the
-challenge seed $\seedC$ to the message, the public key, and the commitment, so
-any forgery that is not a verbatim copy of a queried signature must change at
-least one of $(\ch,\z_1,\hint)$ and is rejected by verification.  Second, the
-canonical, injective encoding above guarantees that the \emph{accepted} triple
-$(\ch,\z_1,\hint)$ has a \emph{unique} valid byte representation, so an
-adversary cannot even produce a fresh, distinct signature string for an already
-queried message.  Together these rule out both new-message and
-re-encoding forgeries, which is exactly what SUF-CMA requires.
+First, the hierarchical hashing of Section~\ref{subsec:encoding_hash} fixes the
+challenge seed as $\seedC=\HashCh(\EncodeCom(\comY_h,\comY_0)\parallel\mu)$,
+binding it to the message, the public key, and the commitment.  Although
+distinct seeds may sample to the same challenge, the verifier recomputes
+$\seedC'$ from the reconstructed commitment and accepts only when
+$\seedC'=\seedC$; this pins the transmitted seed to a single hash value, so it
+cannot be replaced by an aliasing seed without breaking $\HashCh$.  Hence a
+forgery that is not a verbatim copy of a queried signature must change at least
+one of $(\seedC,\z_1,\hint)$ and is rejected by verification.  Second, the
+canonical, injective encoding above---rANS for $\z_1,\hint$ together with a
+fixed-length verbatim $\seedC$---guarantees that the accepted triple has a
+\emph{unique} valid byte representation, so an adversary cannot produce a fresh,
+distinct signature string for an already queried message.  Together these rule
+out both new-message and re-encoding forgeries, which is exactly what SUF-CMA
+requires.
 
 \subsection{Correctness}
 % 签名算法包含验证算法——明一凡
@@ -2222,7 +2232,7 @@ $\seedC'=\HashCh(\EncodeCom(\comY_h,\comY_0)\|\mu)=\seedC$.
 \end{proof}
 
 \begin{proof}
-Let $\sigma=(\ch,\z_1,\hint)$ be a signature output by $\mathsf{Sign}$ on message $M$, and let
+Let $\sigma=(\seedC,\z_1,\hint)$ be a signature output by $\mathsf{Sign}$ on message $M$, and let
 \(
 (\z_1,\z_2)\gets \z
 \)
@@ -2237,7 +2247,7 @@ and samples the challenge $\ch=\algcall{alg:samplec}{\SampleC}(\seedC)$. The hin
 \(
 \seedC'=\seedC.
 \)
-Consequently $\ch'=\algcall{alg:samplec}{\SampleC}(\seedC')=\algcall{alg:samplec}{\SampleC}(\seedC)=\ch$, so the canonical challenge check in verification succeeds.
+Consequently $\seedC'=\seedC$, so the seed check in verification succeeds (and the challenge $\ch=\algcall{alg:samplec}{\SampleC}(\seedC)$ recomputed by the verifier coincides with the one used in signing).
 
 It remains to prove that the reconstructed response satisfies the verification bound. During signing, after computing $\hint$, the signer computes $\z_2'$ from the modified commitment, the recovered high-order commitment, and the low-order commitment, and outputs a signature only if
 \[
@@ -2267,7 +2277,8 @@ $\lenS$ & 3 & 3 & 3 & Number of polynomial components in $\s$ \\
 $\lenE$ & 3 & 2 & 2 & Number of polynomial components in $\e$ \\
 $\sigma_1$ & 0.85 & 0.9 & 0.9 & Gaussian parameter for $\s$ \\
 $\sigma_2$ & 0.85 & 1 & 0.9 & Gaussian parameter for $\e$ \\
-$\Ry$ & 825 & 825 & 825 & Parameter of $y$ \\
+$r
+$ & 825 & 825 & 825 & Parameter of $y$ \\
 $\tau$ & 42 & 58 & 114 & Hamming weight of the challenge $\ch$ \\
 $\alpha_h$ & 1024 & 1024 & 2048 & Compression parameter for $h$ \\
 $\alpha_b$ & 2 & 2 & 4 & Compression parameter for $b$ \\
