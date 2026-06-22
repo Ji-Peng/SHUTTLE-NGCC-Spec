@@ -637,7 +637,7 @@ For integers $m, \ell$, and a probability distribution $\mathcal{D}$, we say tha
 \end{aligned}
 \end{equation*}
 \end{definition}
-This \textbf{BimodalSelfTargetMSIS} problem is parametrized by a size bound $B_v > 0$ and integers $q, m, \ell > 0$. Furthermore, it depends on a hash function $\mathsf{H}$ from $\mathcal{R}_{2q}^m \times \mathcal{M}$ to $\mathcal{C}$ where $\mathcal{M} \subseteq \{0, 1\}^*$ is a message space and $\mathcal{C} \subseteq \mathcal{R}_2$ is a challenge space.
+This \textbf{BimodalSelfTargetMSIS} problem is parametrized by a size bound $B_v > 0$ and integers $q, m, \ell > 0$. Furthermore, it depends on a hash function $\mathsf{H}_0$ from $\mathcal{R}_{2q}^m \times \mathcal{M}$ to $\mathcal{C}$ where $\mathcal{M} \subseteq \{0, 1\}^*$ is a message space and $\mathcal{C} \subseteq \mathcal{R}_2$ is a challenge space.
 \begin{definition}[\textsf{BimodalSelfTargetMSIS}$_{\mathsf{H}, q, m, \ell, B_v}$ problem] Given $\mathbf{A}_0 \in \mathcal{R}_q^{m \times \ell}$ and $\mathbf{b} \in \mathcal{R}_q^m$ with elements sampled uniformly at random in $\mathcal{R}_q$,  an adversary $\mathcal{A}$ against the $\mathsf{BimodalSelfTargetMSIS}_{\mathsf{H}_0, q, m, \ell, B_v}$ problem is to produce $(\mathbf{z}, c, \mu) \in (\mathcal{R}^{m+\ell+1}, \mathcal{C}, \mathcal{M})$ such that $\mathbf{z} \neq \mathbf{0}$, $\|\mathbf{z}\|_2 < B_v$ and
     \[
     \mathsf{H}_0(\mathbf{A}\mathbf{z} - q c \mathbf{j} \pmod{2q}, \mu) = c
