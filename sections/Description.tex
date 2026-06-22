@@ -505,7 +505,7 @@ Next, the response vector $\z$ is computed from $\y$, the challenge $\ch$, and t
 
     \State $\widetilde{\sk} \gets \algcall{alg:stretch-s}{\StretchS}(\sk)$
     \Comment{stretch the full secret vector}
-    \State $\widetilde{\z} \gets  \algcall{alg:RejectSample}{\IRS}(\y, \ch, \widetilde{\sk})$
+    \State $\widetilde{\z} \gets  \algcall{alg:RejectSample}{\IRS}(\y, \seedC, \widetilde{\sk})$
     \Comment{compute the response vector (argument order matches Algorithm~\ref{alg:RejectSample})}
     \State $\z \gets \algcall{alg:compress-y}{\CompressY}( \widetilde{\z}) $
     
@@ -1918,7 +1918,7 @@ $10$ & \texttt{0x000000EF} & \texttt{0x00000000} & \texttt{0x00000000} \\
 
 
 \paragraph{Source model.}
-The signature transmits the triple $(\ch,\z_1,\hint)$, and each component is
+The signature transmits the triple $(\seedC,\z_1,\hint)$, and each component is
 coded according to its own statistics, following one principle: split every
 quantity into a near-uniform part that is stored verbatim and a structured part
 that carries the entropy and is rANS-coded, while genuinely uniform objects are
@@ -1926,17 +1926,17 @@ stored in their information-theoretic minimum.
 
 After $\CompressY$, the response $\z_1=(z_0,\mathbf z_s)$ is statistically close
 to a centered rounded Gaussian.  With the normalizer
-$Z_{\Ry}=\sum_{y\in\mathbb Z}\exp\!\bigl(-y^2/2\Ry^2\bigr)$, the per-coefficient
+$Z_{r}=\sum_{y\in\mathbb Z}\exp\!\bigl(-y^2/2r^2\bigr)$, the per-coefficient
 laws of the two blocks are
 \begin{align}
- \Pr[z_0=k]&=\frac{1}{Z_{\Ry}}
-   \sum_{y:\,\lfloor y/\alpha_1\rceil=k}\exp\!\Bigl(-\tfrac{y^2}{2\Ry^2}\Bigr),\\
- \Pr[z_{s,i}=k]&=\frac{1}{Z_{\Ry}}
-   \sum_{y:\,\lfloor y/\alpha_s\rceil=k}\exp\!\Bigl(-\tfrac{y^2}{2\Ry^2}\Bigr),
+ \Pr[z_0=k]&=\frac{1}{Z_{r}}
+   \sum_{y:\,\lfloor y/\alpha_1\rceil=k}\exp\!\Bigl(-\tfrac{y^2}{2r^2}\Bigr),\\
+ \Pr[z_{s,i}=k]&=\frac{1}{Z_{r}}
+   \sum_{y:\,\lfloor y/\alpha_s\rceil=k}\exp\!\Bigl(-\tfrac{y^2}{2r^2}\Bigr),
 \end{align}
-so their effective standard deviations are $\Ry/\alpha_1$ and $\Ry/\alpha_s$,
+so their effective standard deviations are $r/\alpha_1$ and $r/\alpha_s$,
 respectively; the omitted block $\z_2$ obeys the same law with divisor
-$\alpha_e$ and effective deviation $\Ry/\alpha_e$.  These deviations differ
+$\alpha_e$ and effective deviation $r/\alpha_e$.  These deviations differ
 substantially (see Table~\ref{tab:suf-parameters}): $z_0$ is narrow, whereas
 $\mathbf z_s$ and $\z_2$ are wide---the spread the coder exploits.
 
@@ -1966,16 +1966,6 @@ marginal law
 a small integer distribution on $[0,H)$ concentrated near $0$.  A model
 mismatch affects only the compressed length, not decoding correctness or
 security.
-
-Finally, $\ch$ is uniform over the fixed-weight set
-$\mathcal C_{n,\tau}=\{c\in\{0,1\}^n:\operatorname{wt}(c)=\tau\}$, so it carries
-no exploitable structure and is encoded by its combinatorial-number-system rank
-\[
- \operatorname{rank}(\ch)=\sum_{j=1}^{\tau}\binom{i_j}{j}\in\bigl[0,\tbinom{n}{\tau}\bigr),
-\]
-where $0\le i_1<\cdots<i_\tau<n$ are its nonzero positions.  This rank is a
-bijection, storing $\ch$ in the minimum number of bits while avoiding
-multiple-seed aliases of the same challenge.
 
 \paragraph{Block-adaptive low-bit splitting.}
 A coefficient of effective standard deviation $\sigma$ is compressed by peeling
