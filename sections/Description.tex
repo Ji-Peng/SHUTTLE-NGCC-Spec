@@ -492,7 +492,7 @@ Next, the response vector $\z$ is computed from $\y$, the challenge $\ch$, and t
     \State $\overline{\comY} \gets \algcall{alg:inntt}{\iNTT}(\hat{\pkA} \cdot \algcall{alg:ntt}{\NTT}(\y')) \bmod q$
     \Comment{commitment modulo $q$ via the mod-$q$ NTT (matrix--vector product); the non-negative representative in $\{0,\dots,q-1\}$ is used}
 
-    \State $\comY \gets \algcall{alg:lift22Q}{\LiftToModTwoQ}(\overline{\comY},\, \LSB(\y'_0)\,\mathbf{j})$
+    \State $\comY \gets \algcall{alg:lift22Q}{\LiftToModTwoQ}(\overline{\comY},\, \algcall{alg:LSB}{\LSB}(\y'_0)\,\mathbf{j})$
     \Comment{lift to $[0,2q)$ using the known low bit (Lemma~\ref{lem:commitment-parity})}
 
     \State $\comY_0 \gets \algcall{alg:LSB}{\LSB}(\comY)$
