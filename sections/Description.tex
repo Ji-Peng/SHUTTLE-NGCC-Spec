@@ -862,7 +862,11 @@ A signature canonically encodes the triple $(\ch,\z_1,\hint)$. The response quot
 
 
 \paragraph{Expansion of the public matrix.}
-The subroutine $\ExpandA$ generates the public vector $\agen \in R_q^{\lenE}$ and the public matrix $\Agen \in R_q^{\lenE \times \lenS}$ from the seed $\seedA$ via a single XOF stream initialized by absorbing $\texttt{0x02}\parallel\seedA$. Each coefficient of both $\agen$ and $\Agen$ is sampled independently and uniformly from $\mathbb{Z}_q$ by rejection sampling: writing $d_q := \lceil\log_2 q\rceil$ for the coefficient bit-length and $b_q := \lceil d_q / 8\rceil$ for the number of bytes that hold it, the sampler squeezes $b_q$ bytes off the stream, converts them to an integer with $\BytesToInteger$, masks off the low $d_q$ bits, and rejects the candidate if it is not below $q$. To make the output reproducible, the sampling order is fixed: the stream first fills $\agen$ by increasing vector index $i$ and, within each entry, by increasing coefficient index $j$, and then fills $\Agen$ in row-major order (increasing row $r$, then column $c$, then coefficient index $j$). Rejected candidates are discarded and the stream continues from the next unused $b_q$-byte block. The matrix $\Agen$ is then transformed to its NTT representation $\hAgen$ for efficient downstream arithmetic.
+The subroutine $\ExpandA$ generates the public vector $\agen \in R_q^{\lenE}$ and the public matrix $\hAgen \in R_q^{\lenE \times \lenS}$, the latter directly in NTT representation, from the seed $\seedA$. Every coefficient of both objects is sampled independently and uniformly from $\mathbb{Z}_q$ by rejection sampling: writing $d_q := \lceil\log_2 q\rceil$ for the coefficient bit-length and $b_q := \lceil d_q / 8\rceil$ for the number of bytes that hold it, the sampler squeezes $b_q$ bytes off its stream, converts them to an integer with $\BytesToInteger$, masks off the low $d_q$ bits, and rejects the candidate if it is not below $q$.
+
+Because the NTT is a bijection on $R_q$, sampling each coefficient of $\hAgen$ uniformly and treating the result \emph{directly} as the NTT representation yields exactly the same distribution as sampling a uniform $\Agen$ and applying $\NTT$; the implicitly defined $\Agen := \iNTT(\hAgen)$ is then uniform over $R_q^{\lenE \times \lenS}$, matching its specification. Consequently $\ExpandA$ performs \emph{no} NTT internally and emits $\hAgen$ as it is produced. The narrow public offset vector $\agen$ is only ever used in the coefficient domain (Algorithm~\ref{alg:keygen-internal}), so it is sampled in the coefficient domain.
+
+To expose sufficient parallelism for a vectorized XOF implementation, the output is produced by $P = 16$ independent XOF contexts: context $t$ (for $0 \le t < 16$) is initialized by absorbing $\texttt{0x02}\parallel\seedA\parallel\IntegerToBytes(t,2)$, where the one-byte tag $\texttt{0x02}$ separates $\ExpandA$ from the other subroutines and the two-byte index separates the $16$ contexts from one another. The vector $\agen$ is flattened into a one-dimensional array of $\lenE\, n$ coefficients and split into $16$ equal contiguous chunks, chunk $t$ being filled from context $t$; the matrix $\hAgen$ is partitioned in the same way over its $\lenE\,\lenS\, n$ coefficients. Both flattenings are zero-cost in the implementation, since each object is already laid out as a single contiguous memory block.
 
 \begin{algorithm}[H]
 \caption{$\ExpandA(\seedA)$}
@@ -870,90 +874,99 @@ The subroutine $\ExpandA$ generates the public vector $\agen \in R_q^{\lenE}$ an
 \begin{algorithmic}[1]
 \State \textbf{Input:} Seed $\seedA$
 \State \textbf{Output:} $\agen \in R_q^{\lenE}$ and $\hAgen \in R_q^{\lenE \times \lenS}$ in NTT representation
-\State $d_q \gets \lceil\log_2 q\rceil$, \quad $b_q \gets \lceil d_q / 8\rceil$
-\Comment{coefficient bit-length and byte-length}
-\State $\mathit{ctx} \gets \XOFInit()$
-\State $\mathit{ctx} \gets \XOFAbsorb(\mathit{ctx}, \texttt{0x02}\parallel\seedA)$
-
-\For{$i = 0$ to $\lenE-1$}
-    \For{$j = 0$ to $n-1$}
+\State $d_q \gets \lceil\log_2 q\rceil$, \quad $b_q \gets \lceil d_q / 8\rceil$, \quad $P \gets 16$
+\Comment{coeff.\ bit/byte length; $P$ parallel lanes for the vectorized XOF}
+\For{$t = 0$ to $P-1$}
+    \State $\mathit{ctx}_t \gets \XOFInit()$
+    \State $\mathit{ctx}_t \gets \XOFAbsorb(\mathit{ctx}_t,\ \texttt{0x02}\parallel\seedA\parallel\algcall{proc:integertobytes}{\IntegerToBytes}(t,2))$
+\EndFor
+\Statex
+\State view $\agen$ as the flat array $\bar a[\,0\,..\,\lenE\,n - 1\,]$;\quad $w_a \gets \lenE\, n / P$
+\Comment{flattening is zero-cost: one contiguous block}
+\For{$t = 0$ to $P-1$}
+    \For{$k = t\,w_a$ to $(t{+}1)\,w_a - 1$}
         \Repeat
-            \State $(\mathit{ctx}, B) \gets \XOFSqueeze(\mathit{ctx}, b_q)$
+            \State $(\mathit{ctx}_t, B) \gets \XOFSqueeze(\mathit{ctx}_t, b_q)$
             \State $a \gets \algcall{proc:bytestointeger}{\BytesToInteger}(B, b_q) \mathbin{\&} (2^{d_q} - 1)$
             \Comment{keep the low $d_q$ bits}
         \Until{$a < q$}
-        \State $\agen[i][j] \gets a$
-        \Comment{sample uniformly from $\mathbb{Z}_q$}
+        \State $\bar a[k] \gets a$
+        \Comment{uniform in $\mathbb{Z}_q$}
     \EndFor
 \EndFor
-
-\For{$r = 0$ to $\lenE-1$}
-    \For{$c = 0$ to $\lenS-1$}
-        \For{$j = 0$ to $n-1$}
-            \Repeat
-                \State $(\mathit{ctx}, B) \gets \XOFSqueeze(\mathit{ctx}, b_q)$
-                \State $a \gets \algcall{proc:bytestointeger}{\BytesToInteger}(B, b_q) \mathbin{\&} (2^{d_q} - 1)$
-                \Comment{keep the low $d_q$ bits}
-            \Until{$a < q$}
-            \State $\Agen[r][c][j] \gets a$
-            \Comment{sample uniformly from $\mathbb{Z}_q$}
-        \EndFor
+\Statex
+\State view $\hAgen$ as the flat array $\bar h[\,0\,..\,\lenE\,\lenS\,n - 1\,]$;\quad $w_h \gets \lenE\,\lenS\, n / P$
+\Comment{flattening is zero-cost: one contiguous block}
+\For{$t = 0$ to $P-1$}
+    \For{$k = t\,w_h$ to $(t{+}1)\,w_h - 1$}
+        \Repeat
+            \State $(\mathit{ctx}_t, B) \gets \XOFSqueeze(\mathit{ctx}_t, b_q)$
+            \State $a \gets \algcall{proc:bytestointeger}{\BytesToInteger}(B, b_q) \mathbin{\&} (2^{d_q} - 1)$
+            \Comment{keep the low $d_q$ bits}
+        \Until{$a < q$}
+        \State $\bar h[k] \gets a$
+        \Comment{uniform in $\mathbb{Z}_q$: directly a valid NTT-domain coefficient}
     \EndFor
 \EndFor
-
-\State $\hAgen \gets \algcall{alg:ntt}{\NTT}(\Agen)$
-\Comment{transform $\Agen$ to NTT representation}
 \State \Return $(\agen,\hAgen)$
+\Comment{$\hAgen$ already in NTT representation; no NTT performed}
 \end{algorithmic}
 \end{algorithm}
 
 
 \paragraph{Expansion of the secret key.}
-The subroutine $\ExpandS$ deterministically derives the secret vectors $\s$ and $\e$ from the seed $\seedsk$ via a single XOF stream. Since the standard deviations $\sigma_1$ and $\sigma_2$ are small (see Table~\ref{tab:suf-parameters}), the convolution and exponential rejection steps of $\SampleDGauss$ are unnecessary; instead, each coefficient of $\s$ and $\e$ is sampled by a direct call to $\mathsf{BaseSampler}$ (Algorithm~\ref{alg:basesampler}) with the mode-dependent RCDT table $\mathrm{RCDT}_{\sigma}$ for the corresponding $\sigma$, fed with $96$ freshly squeezed bits, followed by a sign flip to lift the one-sided distribution $D_{\mathbb{Z}^+,\sigma}$ to the two-sided $D_{\mathbb{Z},\sigma}$. At $x=0$, where the $+0$ and $-0$ branches collapse to the same point, a fold correction rejects the sample with probability $1/2$ to restore the correct two-sided density. The single fold-correction bit and the single sign bit are each obtained by squeezing one byte and keeping its least-significant bit (i.e.\ $\BytesToInteger(\cdot,1) \mathbin{\&}\, \texttt{0x01}$); this is mildly wasteful but is optimized in the implementation.
+The subroutine $\ExpandS$ deterministically derives the secret vectors $\s$ and $\e$ from the seed $\seedsk$. Since the standard deviations $\sigma_1$ and $\sigma_2$ are small (see Table~\ref{tab:suf-parameters}), the convolution and exponential rejection steps of $\SampleDGauss$ are unnecessary; instead, each coefficient of $\s$ and $\e$ is sampled by a direct call to $\mathsf{BaseSampler}$ (Algorithm~\ref{alg:basesampler}) with the mode-dependent RCDT table $\mathrm{RCDT}_{\sigma}$ for the corresponding $\sigma$, fed with $96$ freshly squeezed bits, followed by a sign flip to lift the one-sided distribution $D_{\mathbb{Z}^+,\sigma}$ to the two-sided $D_{\mathbb{Z},\sigma}$. At $x=0$, where the $+0$ and $-0$ branches collapse to the same point, a fold correction rejects the sample with probability $1/2$ to restore the correct two-sided density. The single fold-correction bit and the single sign bit are each obtained by squeezing one byte and keeping its least-significant bit (i.e.\ $\BytesToInteger(\cdot,1) \mathbin{\&}\, \texttt{0x01}$); this is mildly wasteful but is optimized in the implementation.
+
+As in $\ExpandA$, and to expose sufficient parallelism for a vectorized XOF implementation, the randomness is drawn from $P = 16$ independent XOF contexts: context $t$ (for $0 \le t < 16$) is initialized by absorbing $\texttt{0x03}\parallel\seedsk\parallel\IntegerToBytes(t,2)$, where the one-byte tag $\texttt{0x03}$ separates $\ExpandS$ from the other subroutines and the two-byte index separates the $16$ contexts. The vector $\s$ is flattened into a one-dimensional array of $\lenS\, n$ coefficients and split into $16$ equal contiguous chunks, chunk $t$ being filled from context $t$; the vector $\e$ is partitioned in the same way over its $\lenE\, n$ coefficients. Both flattenings are zero-cost in the implementation, since each vector is already laid out as a single contiguous memory block.
 
 \begin{algorithm}[H]
 \caption{$\ExpandS(\seedsk)$}
 \label{alg:expands}
 \begin{algorithmic}[1]
 \State \textbf{Input:} Seed $\seedsk$
-\State \textbf{Output:} $\s$ and $\e$
-\State $\mathit{ctx} \gets \XOFInit()$
-\State $\mathit{ctx} \gets \XOFAbsorb(\mathit{ctx}, \texttt{0x03}\parallel\seedsk)$
-
-\For{$i = 0$ to $\lenS-1$}
-    \For{$j = 0$ to $n-1$}
+\State \textbf{Output:} $\s \in R^{\lenS}$ and $\e \in R^{\lenE}$
+\State $P \gets 16$
+\Comment{parallel lanes for the vectorized XOF}
+\For{$t = 0$ to $P-1$}
+    \State $\mathit{ctx}_t \gets \XOFInit()$
+    \State $\mathit{ctx}_t \gets \XOFAbsorb(\mathit{ctx}_t,\ \texttt{0x03}\parallel\seedsk\parallel\algcall{proc:integertobytes}{\IntegerToBytes}(t,2))$
+\EndFor
+\Statex
+\State view $\s$ as the flat array $\bar s[\,0\,..\,\lenS\,n - 1\,]$;\quad $w_s \gets \lenS\, n / P$
+\Comment{flattening is zero-cost: one contiguous block}
+\For{$t = 0$ to $P-1$}
+    \For{$k = t\,w_s$ to $(t{+}1)\,w_s - 1$}
         \Repeat
-            \State $(\mathit{ctx}, \rho_u) \gets \XOFSqueeze(\mathit{ctx}, 12)$
+            \State $(\mathit{ctx}_t, \rho_u) \gets \XOFSqueeze(\mathit{ctx}_t, 12)$
             \Comment{$96$-bit uniform input}
             \State $x \gets \algcall{alg:basesampler}{\mathsf{BaseSampler}}(\mathrm{RCDT}_{\sigma_1}, \rho_u)$
             \Comment{$x \sim D_{\mathbb{Z}^+,\sigma_1}$}
-            \State $(\mathit{ctx}, B) \gets \XOFSqueeze(\mathit{ctx}, 1)$;\quad $t \gets \BytesToInteger(B,1) \mathbin{\&} \texttt{0x01}$
-        \Until{$x \neq 0$ \textbf{or} $t = 1$}
+            \State $(\mathit{ctx}_t, B) \gets \XOFSqueeze(\mathit{ctx}_t, 1)$;\quad $f \gets \BytesToInteger(B,1) \mathbin{\&} \texttt{0x01}$
+        \Until{$x \neq 0$ \textbf{or} $f = 1$}
         \Comment{fold correction at $x=0$}
-        \State $(\mathit{ctx}, B) \gets \XOFSqueeze(\mathit{ctx}, 1)$;\quad $b \gets \BytesToInteger(B,1) \mathbin{\&} \texttt{0x01}$
-        \State $s^{(i)}_j \gets (-1)^b \cdot x$
+        \State $(\mathit{ctx}_t, B) \gets \XOFSqueeze(\mathit{ctx}_t, 1)$;\quad $b \gets \BytesToInteger(B,1) \mathbin{\&} \texttt{0x01}$
+        \State $\bar s[k] \gets (-1)^b \cdot x$
         \Comment{lift to two-sided $D_{\mathbb{Z},\sigma_1}$}
     \EndFor
 \EndFor
-
-\For{$i = 0$ to $\lenE-1$}
-    \For{$j = 0$ to $n-1$}
+\Statex
+\State view $\e$ as the flat array $\bar e[\,0\,..\,\lenE\,n - 1\,]$;\quad $w_e \gets \lenE\, n / P$
+\Comment{flattening is zero-cost: one contiguous block}
+\For{$t = 0$ to $P-1$}
+    \For{$k = t\,w_e$ to $(t{+}1)\,w_e - 1$}
         \Repeat
-            \State $(\mathit{ctx}, \rho_u) \gets \XOFSqueeze(\mathit{ctx}, 12)$
+            \State $(\mathit{ctx}_t, \rho_u) \gets \XOFSqueeze(\mathit{ctx}_t, 12)$
             \Comment{$96$-bit uniform input}
             \State $x \gets \algcall{alg:basesampler}{\mathsf{BaseSampler}}(\mathrm{RCDT}_{\sigma_2}, \rho_u)$
             \Comment{$x \sim D_{\mathbb{Z}^+,\sigma_2}$}
-            \State $(\mathit{ctx}, B) \gets \XOFSqueeze(\mathit{ctx}, 1)$;\quad $t \gets \BytesToInteger(B,1) \mathbin{\&} \texttt{0x01}$
-        \Until{$x \neq 0$ \textbf{or} $t = 1$}
+            \State $(\mathit{ctx}_t, B) \gets \XOFSqueeze(\mathit{ctx}_t, 1)$;\quad $f \gets \BytesToInteger(B,1) \mathbin{\&} \texttt{0x01}$
+        \Until{$x \neq 0$ \textbf{or} $f = 1$}
         \Comment{fold correction at $x=0$}
-        \State $(\mathit{ctx}, B) \gets \XOFSqueeze(\mathit{ctx}, 1)$;\quad $b \gets \BytesToInteger(B,1) \mathbin{\&} \texttt{0x01}$
-        \State $e^{(i)}_j \gets (-1)^b \cdot x$
+        \State $(\mathit{ctx}_t, B) \gets \XOFSqueeze(\mathit{ctx}_t, 1)$;\quad $b \gets \BytesToInteger(B,1) \mathbin{\&} \texttt{0x01}$
+        \State $\bar e[k] \gets (-1)^b \cdot x$
         \Comment{lift to two-sided $D_{\mathbb{Z},\sigma_2}$}
     \EndFor
 \EndFor
-
-\State $\s \gets (s^{(0)},\dots,s^{(\lenS-1)})$
-\State $\e \gets (e^{(0)},\dots,e^{(\lenE-1)})$
 \State \Return $(\s,\e)$
 \end{algorithmic}
 \end{algorithm}
