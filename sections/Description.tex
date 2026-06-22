@@ -18,6 +18,7 @@ This section defines the mathematical spaces, rings, basic notations, and fundam
 \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.22\textwidth} >{\raggedright\arraybackslash}X@{}}
 $\mathbb{N}$ & the set of nonnegative integers \\
 $\mathbb{Z}$ & the ring of integers \\
+$\lambdacat$ & the category parameter $\lambdacat\in\{128,256,512\}$ (Table~\ref{tab:suf-parameters}) that fixes all seed, hash, and digest byte-lengths (e.g.\ $\seedBytes=\lambdacat/8$); distinct from the estimated security level $\lambda_{\mathsf{sec}}$ of Section~\ref{sec:security} \\
 $\NormTwo{\mathbf{x}}$ & the Euclidean norm of vector $\mathbf{x}$ \\
 $\langle \mathbf{x_1}, \mathbf{x_2} \rangle$ & the inner product of vectors $\mathbf{x_1}$ and $\mathbf{x_2}$ \\
 $\Pr[\mathcal{E}]$ & the probability that event $\mathcal{E}$ occurs \\
@@ -1852,6 +1853,7 @@ Table \ref{tab:suf-parameters} lists the proposed parameter sets targeting the r
 \hline
 Security & 128 & 256 & 512 & Description \\
 \hline
+$\lambdacat$ & 128 & 256 & 512 & Category parameter (seed/hash/digest byte-lengths) \\
 $n$ & 256 & 512 & 1024 & Ring dimension \\
 $q$ & 15361 & 61441 & 59393 & Modulus \\
 $\lenS$ & 3 & 3 & 3 & Number of polynomial components in $\s$ \\
