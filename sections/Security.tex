@@ -733,8 +733,6 @@ The unforgeability of \algname\ ultimately rests on the $\mathsf{BimodalSelfTarg
 \]
 Such a $\mathbf{z}$, together with the unit coefficient on the $\mathbf{w}$-column, is precisely a solution of $\mathsf{MSIS}_{q,m,\ell+1,\sqrt{B_v^2+1}}$ for the augmented matrix $[\,\mathbf{w}\mid\mathbf{A}\,]$. We therefore estimate the cost of $\mathsf{BimodalSelfTargetMSIS}$ as that of $\mathsf{MSIS}$ with norm bound $\sqrt{B_v^2+1}\approx B_v$, evaluated with the two-step lattice-reduction-and-sieving method and the lattice-estimator described in the \emph{Cost of MSIS} subsection above.
 
-For strong unforgeability (sUF-CMA), the computational-unique-response argument turns two distinct accepting transcripts that share a commitment into a single short vector of norm at most $2B_v$; we therefore additionally evaluate $\mathsf{MSIS}$ with the looser bound $2B_v$ and report the resulting (smaller) bit-security as the $\mathsf{MSIS}$-sUF entry of Table~\ref{tab:suf-parameters}.
-
 \subsection{Side-Channel Resistance and Implementation Security}
 Discuss resistance to side-channel attacks.
 
