@@ -136,6 +136,7 @@ Tag & Subroutine \\
 \texttt{0x05} & $\HashPK$ (public-key hash) \\
 \texttt{0x06} & $\HashMsg$ (message digest) \\
 \texttt{0x07} & $\SampleC$ (in-ball challenge sampler) \\
+\texttt{0x08} & $\SampleY$ (masking-vector sampler) \\
 \bottomrule
 \end{tabular}
 \end{center}
@@ -144,11 +145,14 @@ Tag & Subroutine \\
 \label{subsubsec:hashing}
 In the Fiat--Shamir with aborts paradigm, the signature must cryptographically bind the message $M$, the public key $pk$, and the prover's commitment $\comY$. All hashing is performed through the single extendable-output function $\XOF$ of Section~\ref{subsubsec:xof}, invoked with the disjoint one-byte domain tags fixed there. \textbf{In strict accordance with the NGCC submission guidelines}, $\XOF$ is treated as a black-box primitive instantiated by the unified cryptographic API provided by the institute (via \texttt{API\_PKC.zip}); it can be replaced by the ultimately standardized NGCC primitive without any change to the signature logic.
 
-We define three domain-separated hashes, each producing a fixed $\seedBytes$-byte output:
+We define three domain-separated hashes. The public-key hash and the message
+digest are taken at the double length $\lambdacat/4$ bytes (i.e.\ $2\lambdacat$
+bits) for collision resistance, whereas the challenge seed needs only
+$\seedBytes = \lambdacat/8$ bytes of pseudorandomness:
 \[
 \begin{aligned}
-    \HashPK(S)  &:= \XOF(\texttt{0x05}\parallel S,\ \seedBytes),\\
-    \HashMsg(S) &:= \XOF(\texttt{0x06}\parallel S,\ \seedBytes),\\
+    \HashPK(S)  &:= \XOF(\texttt{0x05}\parallel S,\ \lambdacat/4),\\
+    \HashMsg(S) &:= \XOF(\texttt{0x06}\parallel S,\ \lambdacat/4),\\
     \HashCh(S)  &:= \XOF(\texttt{0x04}\parallel S,\ \seedBytes).
 \end{aligned}
 \]
@@ -292,7 +296,29 @@ q \mathbf{j}
 \end{aligned}
 \]
 
+The same structure of $\pkA$ also fixes the parity of any product $\pkA\mathbf u$,
+a fact used by both $\mathsf{Sign}$ and $\UseHint$ to lift a commitment computed
+modulo $q$ to its representative modulo $2q$.
 
+\begin{lemma}[Commitment parity]
+\label{lem:commitment-parity}
+Let $q$ be odd. For any vector $\mathbf u=(u_0,\mathbf u_s,\mathbf u_e)\in
+R^{1+\lenS+\lenE}$,
+\[
+    \pkA\,\mathbf u \equiv u_0\,\mathbf{j} \pmod 2,
+\]
+so in particular the commitment $\comY=\pkA\y'$ satisfies
+$\LSB(\comY)=\LSB(\y'_0)\,\mathbf{j}$, where $\y'_0$ is the first component of
+$\y'$.
+\end{lemma}
+\begin{proof}
+By definition $\pkA=[\,2(\agen-\pkb)+q\mathbf{j}\mid 2\Agen\mid 2\mathbf I_{\lenE}\,]$,
+so $\pkA\mathbf u=(2(\agen-\pkb)+q\mathbf{j})u_0+2\Agen\mathbf u_s+2\mathbf u_e$.
+Reducing modulo $2$, every block carrying an explicit factor $2$ vanishes, leaving
+$\pkA\mathbf u\equiv q\mathbf{j}\,u_0\equiv u_0\mathbf{j}\pmod 2$ because $q$ is
+odd. Applying this coefficient-wise to $\mathbf u=\y'$ gives
+$\LSB(\comY)=\LSB(\y'_0)\mathbf{j}$.
+\end{proof}
 
 After absorbing the rounding error, KeyGen performs a norm-window check on the
 stretched secret vector:
@@ -369,8 +395,8 @@ concrete distributional-error proof.
 
 \State\label{key reject}$\kappa \gets \kappa +1$
 
-\State $(\seedA,\seedsk,\masterSeed) \gets \algcall{proc:expandseeds}{\ExpandSeeds}(\xi \| \algcall{proc:integertobytes}{\IntegerToBytes}(\lenE,1)\| \algcall{proc:integertobytes}{\IntegerToBytes}(\kappa,1), \frac{5\lambda}{8})$
-\Comment{expand the input seed: $\seedA \in \{0,1\}^{\lambda}, \seedsk \in \{0,1\}^{2   \lambda}, \masterSeed \in \{0,1\}^{2\lambda}$}
+\State $(\seedA,\seedsk,\masterSeed) \gets \algcall{proc:expandseeds}{\ExpandSeeds}(\xi \| \algcall{proc:integertobytes}{\IntegerToBytes}(\lenE,2)\| \algcall{proc:integertobytes}{\IntegerToBytes}(\kappa,4), \frac{5\lambdacat}{8})$
+\Comment{expand the input seed: $\seedA \in \{0,1\}^{\lambdacat}, \seedsk \in \{0,1\}^{2\lambdacat}, \masterSeed \in \{0,1\}^{2\lambdacat}$}
 
 \State $(\agen,\hAgen) \gets \algcall{alg:expanda}{\ExpandA}(\seedA)$
 \Comment{generate $\hAgen$ in NTT representation and $\agen$}
@@ -384,8 +410,8 @@ concrete distributional-error proof.
 \State $\pkb \gets \algcall{proc:roundb}{\RoundB}(\pkb_0,\alpha_b)$
 \Comment{round $\pkb_0$ to obtain the compressed public-key component}
 
-\State $\delta_{\pkb} \gets \pkb - \pkb_0$
-\Comment{lift the rounding error to its centered representative}
+\State $\delta_{\pkb} \gets (\pkb - \pkb_0) \bmodpm q$
+\Comment{rounding error as its unique centered representative modulo $q$}
 
 \State\label{line:absorb-error} $\e' \gets \e + \delta_{\pkb}$
 \Comment{absorb the rounding error into the secret error}
@@ -394,8 +420,9 @@ concrete distributional-error proof.
     \State $\mathbf{goto}\ $\ref{key reject}
 \EndIf
 
-\State $tr \gets \Hash(\algcall{proc:pkencode}{\pkEncode}(\seedA, \pkb))$
 \State $pk \gets \algcall{proc:pkencode}{\pkEncode}(\seedA,\pkb)$
+\State $tr \gets \HashPK(pk)$
+\Comment{public-key hash with domain tag \texttt{0x05}}
 \State $sk \gets \algcall{proc:skencode}{\skEncode}(\seedA,\pkb,\masterSeed,tr,\s,\e')$
 
 \State \Return $(pk,sk)$
@@ -432,14 +459,12 @@ Next, the response vector $\z$ is computed from $\y$, the challenge $\ch$, and t
 \State $\hat{\pkA} \gets [\,\algcall{alg:ntt}{\NTT}(2(\agen-\pkb)+q\mathbf{j}) \mid 2\hAgen \mid 2\hat{\mathbf{I}}_{\lenE}\,]$
 \Comment{reconstruct the derived public matrix in NTT representation}
 
-% 
-\Comment{hash the public key for domain separation}
-\State $\mu \gets \Hash(tr \parallel M )$
-\Comment{compute the message digest bound to the public key}
+\State $\mu \gets \HashMsg(tr \parallel M )$
+\Comment{message digest bound to the public key (domain tag \texttt{0x06})}
 
 \State $\kappa \gets 0$
 \While{\textbf{true}}
-    \State $\seedY \gets \algcall{proc:expandsigning}{\ExpandSigningSeeds}(\masterSeed \| rnd \| \mu \| \algcall{proc:integertobytes}{\IntegerToBytes}(\kappa,2), \seedBytes)$
+    \State $\seedY \gets \algcall{proc:expandsigning}{\ExpandSigningSeeds}(\masterSeed \| rnd \| \mu \| \algcall{proc:integertobytes}{\IntegerToBytes}(\kappa,4), \seedBytes)$
     \State $\kappa \gets \kappa + 1$
 
     \State $\y \gets \algcall{alg:sampley}{\SampleY}(\seedY)$
@@ -447,16 +472,16 @@ Next, the response vector $\z$ is computed from $\y$, the challenge $\ch$, and t
 
     \State $\y' \gets \algcall{alg:compress-y}{\CompressY}(y) $
 
-    \State $\overline{\comY} \gets \algcall{alg:inntt}{\iNTT}(\hat{\pkA} \circ \algcall{alg:ntt}{\NTT}(\y')) \bmod q$
-    \Comment{commitment modulo $q$ via the mod-$q$ NTT}
+    \State $\overline{\comY} \gets \algcall{alg:inntt}{\iNTT}(\hat{\pkA} \cdot \algcall{alg:ntt}{\NTT}(\y')) \bmod q$
+    \Comment{commitment modulo $q$ via the mod-$q$ NTT (matrix--vector product)}
 
     \State $\comY \gets \LiftToModTwoQ(\overline{\comY},\, \LSB(\y'_0)\,\mathbf{j})$
-    \Comment{lift to the unique representative in $[0,2q)$ using the known low bit $\comY \bmod 2 = (\y'_0 \bmod 2)\mathbf{j}$}
+    \Comment{lift to $[0,2q)$ using the known low bit (Lemma~\ref{lem:commitment-parity})}
 
     \State $\comY_0 \gets \LSB(\comY)$
   \State $\comY_h \gets \left\lfloor \comY / \alpha_h \right\rceil \bmod \Hh$
-    \State $\seedC \gets \Hash( \comY_h \| \comY_0 \| \mu )$
-    \Comment{derive the challenge seed}
+    \State $\seedC \gets \HashCh( \EncodeCom(\comY_h, \comY_0) \| \mu )$
+    \Comment{derive the challenge seed (domain tag \texttt{0x04})}
 
     \State $\ch \gets \algcall{alg:samplec}{\SampleC}(\seedC)$
     \Comment{sample the challenge with $\tau$ entries set to $+1$ and the rest to $0$}
@@ -473,8 +498,10 @@ Next, the response vector $\z$ is computed from $\y$, the challenge $\ch$, and t
     \State $\hint \gets \algcall{alg:makehint}{\MakeHint}(\z_2,\comY)$
     \Comment{generate auxiliary information for verification}
 
-   \State $\z_2' \gets \bigl((\alpha_h\comY_h+\comY_0-\comY+2\z_2) \bmodpm 2q\bigr)/2$
-    \Comment{verifier-side omitted response, centered representative mod $2q$}
+   \State $\comY^{\mathrm{app}} \gets \alpha_h\comY_h+\comY_0$
+   \Comment{approximate commitment value in $[0,2q)$}
+   \State $\z_2' \gets \bigl((\comY^{\mathrm{app}}-\comY+2\z_2) \bmodpm 2q\bigr)/2$
+    \Comment{verifier-side omitted response; the bracket is even by parity, so $\z_2'$ is integral}
     \If{$\NormTwo{(\z_1,\z_2')} > \Bv$}
         \State \textbf{continue}
     \EndIf
@@ -505,19 +532,20 @@ Finally, the verifier recomputes the challenge seed from the recovered commitmen
 \State $(\seedA,\pkb) \gets \algcall{proc:pkdecode}{\pkDecode}(pk)$
 \Comment{decode the public key}
 
-\State $tr \gets \Hash(pk)$
-\Comment{hash the public key}
-\State $\mu \gets \Hash(tr \parallel M)$
-\Comment{compute the message digest}
+\State $tr \gets \HashPK(pk)$
+\Comment{public-key hash (domain tag \texttt{0x05})}
+\State $\mu \gets \HashMsg(tr \parallel M)$
+\Comment{message digest (domain tag \texttt{0x06})}
 
 \State $(\ch,\z_1,\hint) \gets \algcall{proc:sigdecode}{\sigDecode}(\sigma)$
 \Comment{decode the signature}
     
 \State $(\agen,\hAgen) \gets \algcall{alg:expanda}{\ExpandA}(\seedA)$
 
-\State $\comY'_0\gets \LSB(z_0-\ch)\mathbf{j}$
+\State $\z_0 \gets$ the first polynomial component of $\z_1$
+\State $\comY'_0\gets \LSB(\z_0-\ch)\,\mathbf{j}$
 % $\comY'_0 \gets \RecoverLowBits(\z_1, \ch)$
-\Comment{reconstruct the low-bit part of the commitment}
+\Comment{reconstruct the low-bit part of the commitment (coefficient-wise $\LSB$)}
 
 \State $\hat{\pkA_1} \gets [\,\algcall{alg:ntt}{\NTT}(2(\agen-\pkb)+q\mathbf{j}) \mid 2\hAgen] $
 
@@ -527,8 +555,8 @@ Finally, the verifier recomputes the challenge seed from the recovered commitmen
 % \State $(\comY_h,\z_2') \gets \algcall{alg:usehint}{\UseHint}(\hint,\z_1,\comY'_0,\hat{\pkA_1}) $
 % \Comment{recover high-bit commitment and second response component}
 
-\State $\seedC' \gets \Hash( \comY_h \| \comY'_0 \| \mu )$
-\Comment{recompute the challenge seed}
+\State $\seedC' \gets \HashCh( \EncodeCom(\comY_h, \comY'_0) \| \mu )$
+\Comment{recompute the challenge seed (domain tag \texttt{0x04})}
 \State $\ch' \gets \algcall{alg:samplec}{\SampleC}(\seedC')$
 \Comment{recompute the canonical fixed-weight challenge}
 
@@ -672,16 +700,40 @@ samplers is applied.
 \end{algorithmic}
 \end{algorithm}
 
+\paragraph{Commitment Encoding.}
+The challenge seed binds the high-order commitment $\comY_h$ together with its
+least significant bit $\comY_0$. With
+\[
+    \Hh = \frac{2(q-1)}{\alpha_h},
+    \qquad
+    d_h = \lceil \log_2 \Hh \rceil,
+\]
+(the parameters of Table~\ref{tab:suf-parameters} are chosen so that $\Hh$ is a
+positive integer), the canonical commitment encoding is
+\begin{equation}
+    \EncodeCom(\comY_h,\comY_0)
+    :=
+    \ByteEncode_{d_h}(\comY_h)
+    \parallel
+    \ByteEncode_{1}(\comY_0).
+    \label{eq:encodecom}
+\end{equation}
+Every coefficient of $\comY_h$ must lie in $[0,\Hh)$ and every coefficient of
+$\comY_0$ in $\{0,1\}$; the coefficients are serialized in the polynomial-major,
+coefficient-major order of $\ByteEncode$. Inputs violating these ranges are
+rejected as non-canonical.
+
 \paragraph{KeyGen Seed Expansion.}
 The deterministic seed expansion in KeyGen is governed by the function
 $\ExpandSeeds(S, \ell)$, which maps a seed string $S \in \mathbb{B}^*$ to an
 $\ell$-byte output. This function is dedicated exclusively to expanding the
-initial entropy during key generation; it absorbs $S$ into a fresh XOF context
-and squeezes the requested $\ell$ output bytes:
+initial entropy during key generation; it prepends the domain tag \texttt{0x00}
+to $S$, absorbs the result into a fresh XOF context, and squeezes the requested
+$\ell$ output bytes:
 \[
     \ExpandSeeds(S,\ell) := T,
 \]
-where $\mathit{ctx} \gets \XOFInit()$;\; $\mathit{ctx} \gets \XOFAbsorb(\mathit{ctx}, S)$;\;
+where $\mathit{ctx} \gets \XOFInit()$;\; $\mathit{ctx} \gets \XOFAbsorb(\mathit{ctx}, \texttt{0x00}\parallel S)$;\;
 and $(\mathit{ctx}, T) \gets \XOFSqueeze(\mathit{ctx}, \ell)$.
 During $\mathsf{KeyGen}$ (Algorithm~\ref{alg:keygen-internal}), the joint seed 
 material is derived by invoking:
@@ -691,19 +743,19 @@ material is derived by invoking:
     \ExpandSeeds\left(
         \xi
         \parallel
-        \algcall{proc:integertobytes}{\IntegerToBytes}(\lenE,1)
+        \algcall{proc:integertobytes}{\IntegerToBytes}(\lenE,2)
         \parallel
-        \algcall{proc:integertobytes}{\IntegerToBytes}(\kappa,1),
-        \frac{5\lambda}{8}
+        \algcall{proc:integertobytes}{\IntegerToBytes}(\kappa,4),
+        \frac{5\lambdacat}{8}
     \right) ,\label{proc:expandseeds}
 \]
-where $T \in \mathbb{B}^{5\lambda/8}$ is partitioned into the public seed 
+where $T \in \mathbb{B}^{5\lambdacat/8}$ is partitioned into the public seed 
 $\seedA$, the secret seed $\seedsk$, and the master seed $\masterSeed$ as:
 \[
 \begin{aligned}
-    \seedA      &:= T[\,0 \;\dots\; \lambda/8 - 1\,], \\
-    \seedsk     &:= T[\,\lambda/8 \;\dots\; 3\lambda/8 - 1\,], \\
-    \masterSeed &:= T[\,3\lambda/8 \;\dots\; 5\lambda/8 - 1\,].
+    \seedA      &:= T[\,0 \;\dots\; \lambdacat/8 - 1\,], \\
+    \seedsk     &:= T[\,\lambdacat/8 \;\dots\; 3\lambdacat/8 - 1\,], \\
+    \masterSeed &:= T[\,3\lambdacat/8 \;\dots\; 5\lambdacat/8 - 1\,].
 \end{aligned}
 \]
 The counter $\kappa$ is local to $\mathsf{KeyGen}$ and is incremented upon 
@@ -716,18 +768,19 @@ The deterministic derivation of ephemeral randomness during signing is governed
 by the function $\ExpandSigningSeeds(S, \ell)$, which maps a seed string
 $S \in \mathbb{B}^*$ to an $\ell$-byte output. This function is dedicated
 exclusively to deriving the masking seed $\seedY$; like $\ExpandSeeds$, it
-absorbs $S$ into a fresh XOF context and squeezes the requested $\ell$ bytes:
+prepends its domain tag \texttt{0x01} to $S$, absorbs the result into a fresh XOF
+context, and squeezes the requested $\ell$ bytes:
 \phantomsection\label{proc:expandsigning}
 \[
     \ExpandSigningSeeds(S,\ell) := \seedY,
 \]
-where $\mathit{ctx} \gets \XOFInit()$;\; $\mathit{ctx} \gets \XOFAbsorb(\mathit{ctx}, S)$;\;
+where $\mathit{ctx} \gets \XOFInit()$;\; $\mathit{ctx} \gets \XOFAbsorb(\mathit{ctx}, \texttt{0x01}\parallel S)$;\;
 and $(\mathit{ctx}, \seedY) \gets \XOFSqueeze(\mathit{ctx}, \ell)$.
-Although $\ExpandSeeds$ and $\ExpandSigningSeeds$ invoke the same XOF, they are
-always evaluated on disjoint inputs---key generation feeds the master keygen
-seed $\xi$, whereas signing feeds the secret master seed $\masterSeed$ together
-with the per-signature randomness, message digest, and loop counter---so their
-output streams are independent.
+Although $\ExpandSeeds$ and $\ExpandSigningSeeds$ invoke the same underlying XOF,
+their distinct domain tags \texttt{0x00} and \texttt{0x01} place the two streams
+in separate domains, so their outputs are independent even on related inputs;
+this separation is enforced by the tags rather than by any assumption that the
+inputs differ.
 During $\mathsf{Sign}$ (Algorithm~\ref{alg:sign-internal}), the ephemeral
 masking seed $\seedY$ is generated at each iteration by computing:
 \[
@@ -740,13 +793,13 @@ masking seed $\seedY$ is generated at each iteration by computing:
         \parallel
         \mu
         \parallel
-        \algcall{proc:integertobytes}{\IntegerToBytes}(\kappa,2),
+        \algcall{proc:integertobytes}{\IntegerToBytes}(\kappa,4),
         \seedBytes
     \right) .
 \]
 The resulting $\seedBytes$-byte seed $\seedY$ is subsequently consumed by 
 $\algcall{alg:sampley}{\SampleY}$ to sample the masking vector $\y$. The 
-two-byte little-endian encoding of the loop counter $\kappa$ ensures that 
+four-byte little-endian encoding of the loop counter $\kappa$ ensures that 
 each rejection-loop iteration in the signing algorithm utilizes a fresh, 
 independent masking vector, even when the master seed $\masterSeed$, optional 
 randomness $rnd$, and message digest $\mu$ remain static.
@@ -762,19 +815,26 @@ The public key consists of the $\seedBytes$-byte seed $\seedA$ and the polynomia
 The $\pkDecode$ function simply reads the first $\seedBytes$ bytes as $\seedA$ and unpacks the remaining bytes into $\pkb$.
 
 \paragraph{Secret Key Encoding ($\skEncode$ / $\skDecode$):}\label{proc:skencode}\label{proc:skdecode}
-The secret key contains the public key components, the master seed $\masterSeed$, the public-key hash $tr$, and the secret vectors $\s$ and $\e$. Caching $tr = \Hash(\algcall{proc:pkencode}{\pkEncode}(pk))$ in the secret key lets the signer bind the message to the public key without re-encoding and re-hashing $pk$ at every invocation. Since $\s$ and $\e$ are sampled from a narrow distribution bounded by $\eta$, their coefficients are shifted by $+\eta$ to become non-negative and packed using $d_\eta = \lceil \log_2(2\eta + 1) \rceil$ bits.
+The secret key contains the public key components, the master seed $\masterSeed$, the public-key hash $tr$, and the secret vectors $\s$ and the \emph{adjusted} error vector $\e'$ (which, after the rounding-error absorption of KeyGen, is the vector actually used in signing). Caching $tr$ in the secret key lets the signer bind the message to the public key without re-encoding and re-hashing $pk$ at every invocation. The two secret vectors are packed with \emph{separate} bit-widths, because they have different dimensions ($\s\in R^{\lenS}$, $\e'\in R^{\lenE}$) and different coefficient ranges---in particular $\e'=\e+\delta_{\pkb}$ absorbs the rounding error and is therefore wider than the raw $\e$. Let $\Bsenc$ and $\Beenc$ be the per-coefficient encoding bounds, i.e.\ the smallest integers such that every coefficient of $\s$ lies in $[-\Bsenc,\Bsenc]$ and every coefficient of $\e'$ lies in $[-\Beenc,\Beenc]$ for all keys accepted by KeyGen ($\Bsenc$ is determined by the truncation length of the $\sigma_1$ sampler, and $\Beenc$ by that of the $\sigma_2$ sampler enlarged by the absorbed rounding-error bound $\lceil\alpha_b/2\rceil$; their values are listed in Table~\ref{tab:suf-parameters}). Set
+\[
+    d_s = \lceil \log_2(2\Bsenc+1)\rceil,
+    \qquad
+    d_e = \lceil \log_2(2\Beenc+1)\rceil,
+\]
+and shift coefficients by the respective bound to make them non-negative:
 \begin{align*}
-\skEncode(\seedA, \pkb, \masterSeed, tr, \s, \e) := {} & \seedA \parallel \mathsf{ByteEncode}_{d_q}(\pkb) \parallel \masterSeed \parallel tr \\
-& {} \parallel \mathsf{ByteEncode}_{d_\eta}(\s + \eta) \parallel \mathsf{ByteEncode}_{d_\eta}(\e + \eta)
+\skEncode(\seedA, \pkb, \masterSeed, tr, \s, \e') := {} & \seedA \parallel \ByteEncode_{d_q}(\pkb) \parallel \masterSeed \parallel tr \\
+& {} \parallel \ByteEncode_{d_s}(\s + \Bsenc) \parallel \ByteEncode_{d_e}(\e' + \Beenc) .
 \end{align*}
-The $\skDecode$ function reverses this process. Given a byte array representing the secret key, it parses the segments from left to right according to their respective lengths:
+The $\skDecode$ function reverses this process by parsing fixed-length segments from left to right:
 \begin{enumerate}
     \item The first $\seedBytes$ bytes are read as the public seed $\seedA$.
-    \item The next segment of packed coefficients is decoded using $\mathsf{ByteDecode}_{d_q}$ to reconstruct the public polynomial vector $\pkb$.
-    \item The subsequent $2\lambda$ bits (or corresponding bytes) are read as the master seed $\masterSeed$.
-    \item The next $\lambda/4$ bytes are read as the public-key hash $tr$.
-    \item The remaining bytes are split into two equal segments, which are decoded using $\mathsf{ByteDecode}_{d_\eta}$ to obtain the non-negative shifted vectors. Finally, the secret vectors are reconstructed by subtracting $\eta$ from each coefficient, yielding $\s$ and $\e$.
+    \item The next $\lceil \lenE\, n\, d_q/8\rceil$ bytes are decoded with $\ByteDecode_{d_q}$ to reconstruct the public polynomial vector $\pkb$.
+    \item The subsequent $\lambdacat/4$ bytes are read as the master seed $\masterSeed$.
+    \item The next $\lambdacat/4$ bytes are read as the public-key hash $tr$.
+    \item The next $\lenS\, n\, d_s$ bits are decoded with $\ByteDecode_{d_s}$ and shifted by $-\Bsenc$ to recover $\s$, and the final $\lenE\, n\, d_e$ bits are decoded with $\ByteDecode_{d_e}$ and shifted by $-\Beenc$ to recover $\e'$.
 \end{enumerate}
+The two secret segments are therefore \emph{not} of equal length in general, since $\lenS\neq\lenE$ and $d_s\neq d_e$ are both possible.
 
 \paragraph{Public-Key Rounding ($\RoundB$):}\label{proc:roundb}
 The function $\RoundB$ compresses the raw public-key component $\pkb_0$ by eliminating the low-order bits of each coefficient. It depends only on the compression parameter $\alpha_b$ (see Table~\ref{tab:suf-parameters}), and is applied coefficient-wise to the ring elements of $\pkb_0$.
@@ -788,7 +848,7 @@ The function $\RoundB$ compresses the raw public-key component $\pkb_0$ by elimi
 \State $r^{+} \gets r \bmod q$
 \Comment{reduce each coefficient to its representative in $\mathbb{Z}_q$}
 \State $r_0 \gets r^{+} \bmodpm \alpha_b$
-\Comment{extract the centered low-order part (Section~\ref{subsec:preliminaries}); $r_0 \in (-\alpha_h/2, \alpha_h/2]$}
+\Comment{extract the centered low-order part (Section~\ref{subsec:preliminaries}); $r_0 \in [-\alpha_b/2, \alpha_b/2)$}
 \State \Return $r^{+} - r_0$
 \Comment{zero out the low-order part modulo $\alpha_b$}
 \end{algorithmic}
@@ -802,7 +862,7 @@ A signature canonically encodes the triple $(\ch,\z_1,\hint)$. The response quot
 
 
 \paragraph{Expansion of the public matrix.}
-The subroutine $\ExpandA$ generates the public vector $\agen \in R_q^{\lenE}$ and the public matrix $\Agen \in R_q^{\lenE \times \lenS}$ from the seed $\seedA$ via a single XOF stream. Each coefficient of both $\agen$ and $\Agen$ is sampled independently and uniformly from $\mathbb{Z}_q$ by rejection sampling: writing $d_q := \lceil\log_2 q\rceil$ for the coefficient bit-length and $b_q := \lceil d_q / 8\rceil$ for the number of bytes that hold it, the sampler squeezes $b_q$ bytes off the stream, converts them to an integer with $\BytesToInteger$, masks off the low $d_q$ bits, and rejects the candidate if it is not below $q$. The matrix $\Agen$ is then transformed to its NTT representation $\hAgen$ for efficient downstream arithmetic.
+The subroutine $\ExpandA$ generates the public vector $\agen \in R_q^{\lenE}$ and the public matrix $\Agen \in R_q^{\lenE \times \lenS}$ from the seed $\seedA$ via a single XOF stream initialized by absorbing $\texttt{0x02}\parallel\seedA$. Each coefficient of both $\agen$ and $\Agen$ is sampled independently and uniformly from $\mathbb{Z}_q$ by rejection sampling: writing $d_q := \lceil\log_2 q\rceil$ for the coefficient bit-length and $b_q := \lceil d_q / 8\rceil$ for the number of bytes that hold it, the sampler squeezes $b_q$ bytes off the stream, converts them to an integer with $\BytesToInteger$, masks off the low $d_q$ bits, and rejects the candidate if it is not below $q$. To make the output reproducible, the sampling order is fixed: the stream first fills $\agen$ by increasing vector index $i$ and, within each entry, by increasing coefficient index $j$, and then fills $\Agen$ in row-major order (increasing row $r$, then column $c$, then coefficient index $j$). Rejected candidates are discarded and the stream continues from the next unused $b_q$-byte block. The matrix $\Agen$ is then transformed to its NTT representation $\hAgen$ for efficient downstream arithmetic.
 
 \begin{algorithm}[H]
 \caption{$\ExpandA(\seedA)$}
@@ -813,7 +873,7 @@ The subroutine $\ExpandA$ generates the public vector $\agen \in R_q^{\lenE}$ an
 \State $d_q \gets \lceil\log_2 q\rceil$, \quad $b_q \gets \lceil d_q / 8\rceil$
 \Comment{coefficient bit-length and byte-length}
 \State $\mathit{ctx} \gets \XOFInit()$
-\State $\mathit{ctx} \gets \XOFAbsorb(\mathit{ctx}, \seedA)$
+\State $\mathit{ctx} \gets \XOFAbsorb(\mathit{ctx}, \texttt{0x02}\parallel\seedA)$
 
 \For{$i = 0$ to $\lenE-1$}
     \For{$j = 0$ to $n-1$}
@@ -858,7 +918,7 @@ The subroutine $\ExpandS$ deterministically derives the secret vectors $\s$ and 
 \State \textbf{Input:} Seed $\seedsk$
 \State \textbf{Output:} $\s$ and $\e$
 \State $\mathit{ctx} \gets \XOFInit()$
-\State $\mathit{ctx} \gets \XOFAbsorb(\mathit{ctx}, \seedsk)$
+\State $\mathit{ctx} \gets \XOFAbsorb(\mathit{ctx}, \texttt{0x03}\parallel\seedsk)$
 
 \For{$i = 0$ to $\lenS-1$}
     \For{$j = 0$ to $n-1$}
@@ -915,7 +975,7 @@ masking randomness used during signing can be reproduced from the seed alone.
 \State \textbf{Input:} Seed $\seedY$
 \State \textbf{Output:} $\y \in R^{\lenS+\lenE+1}$
 \State $\mathit{ctx} \gets \XOFInit()$
-\State $\mathit{ctx} \gets \XOFAbsorb(\mathit{ctx}, \seedY)$
+\State $\mathit{ctx} \gets \XOFAbsorb(\mathit{ctx}, \texttt{0x08}\parallel\seedY)$
 
 \For{$i = 0$ to $\lenS+\lenE$}
     \For{$j = 0$ to $n-1$}
@@ -1055,8 +1115,8 @@ Together with the reconstructed least significant bit $\comY'_0$, this yields an
 \begin{algorithmic}[1]
 \State \textbf{Input:} $\hint, \z_1, \comY_0', \hat{\pkA}_1, \ch$
 \State \textbf{Output:} $\comY_h, \z_2'$
-\State $\overline{\comY} \gets \bigl(\algcall{alg:inntt}{\iNTT}(\hat{\pkA}_1 \circ \algcall{alg:ntt}{\NTT}(\z_1)) - q\,\ch\,\mathbf{j}\bigr) \bmod q$
-\Comment{recompute the modified commitment modulo $q$}
+\State $\overline{\comY} \gets \bigl(\algcall{alg:inntt}{\iNTT}(\hat{\pkA}_1 \cdot \algcall{alg:ntt}{\NTT}(\z_1)) - q\,\ch\,\mathbf{j}\bigr) \bmod q$
+\Comment{recompute the modified commitment modulo $q$ (matrix--vector product)}
 \State $\widetilde{\comY} \gets \LiftToModTwoQ(\overline{\comY},\, \comY_0')$
 \Comment{lift to the representative in $[0,2q)$ using the reconstructed low bit}
 \State $\comY_h \gets \hint + \left\lfloor \widetilde{\comY}/\alpha_h \right\rceil \bmod \Hh$
@@ -1246,7 +1306,7 @@ Section~\ref{subsubsec:rans}---rather than encoding $\seedC$.
 \State $d_n \gets \lceil \log_2 n \rceil$, \quad $b_n \gets \lceil d_n / 8\rceil$
 \Comment{index bit-length and byte-length}
 \State $\mathit{ctx} \gets \XOFInit()$
-\State $\mathit{ctx} \gets \XOFAbsorb(\mathit{ctx}, \seedC)$
+\State $\mathit{ctx} \gets \XOFAbsorb(\mathit{ctx}, \texttt{0x07}\parallel\seedC)$
 \State $\ch \gets (0,0,\dots,0) \in \{0,1\}^n$
 \Comment{$n$ coefficients, all zero}
 \For{$i = n - \tau$ \textbf{to} $n - 1$}
@@ -1702,8 +1762,8 @@ be the decomposition of the response vector computed during signing.
 
 During signing, the signer computes the commitment $\comY$, derives the challenge seed
 \[
-\seedC=\Hash(\comY_h\|\comY_0\|\mu),
-\qquad \mu=\Hash(tr\|M),
+\seedC=\HashCh(\EncodeCom(\comY_h,\comY_0)\|\mu),
+\qquad \mu=\HashMsg(tr\|M),
 \]
 and samples the challenge $\ch=\algcall{alg:samplec}{\SampleC}(\seedC)$. The hint $\hint$ is generated from $\z_2$ and $\comY$ so that the verifier can recover the same high-order commitment information. By the previous lemma, the verifier reconstructs the same high-order and low-order commitment information, and therefore recomputes the same challenge seed:
 \(
