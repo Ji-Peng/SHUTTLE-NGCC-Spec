@@ -55,6 +55,8 @@ for the corresponding number of high-order buckets. All high-bit reductions perf
 
 For any element $x \in \mathbb{Z}_q$, its central remainder $x \bmodpm \alpha$ is the unique integer $r_0 \equiv x \pmod{\alpha}$ lying in $[-\alpha/2, \alpha/2)$ when $\alpha$ is even, or in $[-(\alpha-1)/2, (\alpha-1)/2]$ when $\alpha$ is odd. In our algebraic structure, the least significant bit is denoted as $\LSB(x)$.
 
+Unless it is written as $\bmodpm$, a reduction $\bmod\, q$ (respectively $\bmod\, 2q$) returns the \emph{non-negative} representative in $\{0,\ldots,q-1\}$ (respectively $\{0,\ldots,2q-1\}$); the centered representative is used only where $\bmodpm$ is written explicitly. In particular, the forward/inverse NTT outputs, the raw public vector $\pkb_0$, and the commitments computed in $\mathsf{Sign}$ and $\UseHint$ all use the non-negative representative, which is precisely the input convention required by $\LiftToModTwoQ$ below.
+
 We write $\lfloor x \rceil$ for rounding to the nearest integer, with ties rounded away from zero:
 \[
     \lfloor x \rceil =
@@ -473,7 +475,7 @@ Next, the response vector $\z$ is computed from $\y$, the challenge $\ch$, and t
     \State $\y' \gets \algcall{alg:compress-y}{\CompressY}(y) $
 
     \State $\overline{\comY} \gets \algcall{alg:inntt}{\iNTT}(\hat{\pkA} \cdot \algcall{alg:ntt}{\NTT}(\y')) \bmod q$
-    \Comment{commitment modulo $q$ via the mod-$q$ NTT (matrix--vector product)}
+    \Comment{commitment modulo $q$ via the mod-$q$ NTT (matrix--vector product); the non-negative representative in $\{0,\dots,q-1\}$ is used}
 
     \State $\comY \gets \LiftToModTwoQ(\overline{\comY},\, \LSB(\y'_0)\,\mathbf{j})$
     \Comment{lift to $[0,2q)$ using the known low bit (Lemma~\ref{lem:commitment-parity})}
@@ -1139,7 +1141,7 @@ Together with the reconstructed least significant bit $\comY'_0$, this yields an
 \State \textbf{Input:} $\hint, \z_1, \comY_0', \hat{\pkA}_1, \ch$
 \State \textbf{Output:} $\comY_h, \z_2'$
 \State $\overline{\comY} \gets \bigl(\algcall{alg:inntt}{\iNTT}(\hat{\pkA}_1 \cdot \algcall{alg:ntt}{\NTT}(\z_1)) - q\,\ch\,\mathbf{j}\bigr) \bmod q$
-\Comment{recompute the modified commitment modulo $q$ (matrix--vector product)}
+\Comment{recompute the modified commitment modulo $q$ (matrix--vector product); non-negative representative in $\{0,\dots,q-1\}$}
 \State $\widetilde{\comY} \gets \LiftToModTwoQ(\overline{\comY},\, \comY_0')$
 \Comment{lift to the representative in $[0,2q)$ using the reconstructed low bit}
 \State $\comY_h \gets \hint + \left\lfloor \widetilde{\comY}/\alpha_h \right\rceil \bmod \Hh$
