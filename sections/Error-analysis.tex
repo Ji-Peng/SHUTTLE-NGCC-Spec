@@ -841,56 +841,9 @@ error budget.
 
 
 \paragraph{Logarithm Approximation Error.}
-The interval test in Algorithm~\ref{alg:Ryv} uses the value
-$u=2r^2\log U$, where $U$ is uniform over $(0,1]$. In the ideal sampler this
-quantity is computed exactly. In the concrete implementation, we instead use an
-approximation $\widetilde{u}$ satisfying
-\[
-    |\widetilde{u}-u|\le \eta_{\log}.
-\]
-This additive error may change the output of the interval test only if $u$ lies
-within distance $\eta_{\log}$ of one of the interval boundaries
-\[
-    b_k=\|y\|^2-\|y+kv\|^2 .
-\]
-Thus, for a fixed boundary $b_k$, the dangerous region is
-\[
-    [b_k-\eta_{\log}, b_k+\eta_{\log}]\cap (-\infty,0].
-\]
-Since $u=2r^2\log U$ has density
-\[
-    f(u)=\frac{1}{2r^2}\exp\left(\frac{u}{2r^2}\right),
-    \qquad u\le 0,
-\]
-the density is maximized at the endpoint $u=0$, where
-$f(0)=1/(2r^2)$. Hence, for any boundary $b_k\le 0$, the probability mass of
-its dangerous region is bounded by
-\[
-    \Pr\bigl[u\in [b_k-\eta_{\log}, b_k+\eta_{\log}]\cap (-\infty,0]\bigr]
-    \le
-    \frac{2\eta_{\log}}{2r^2}
-    =
-    \frac{\eta_{\log}}{r^2}.
-\]
-This bound also covers the endpoint case $b_k=0$. In fact, when $b_k=0$, the
-dangerous region is only one-sided, namely $[-\eta_{\log},0]$, and its exact
-mass is
-\[
-    \Pr[-\eta_{\log}\le u\le 0]
-    =
-    1-\exp\left(-\frac{\eta_{\log}}{2r^2}\right)
-    \le
-    \frac{\eta_{\log}}{2r^2}.
-\]
-Therefore, the endpoint at zero is already covered by the above conservative
-bound. Taking a union bound over all tested boundaries, if the interval test
-uses at most $B$ boundaries, the probability that the logarithm approximation
-changes the transition outcome is bounded by
-\[
-    \varepsilon_{\log}
-    \le
-    B\cdot \frac{\eta_{\log}}{r^2}.
-\]
+
+
+
 \subsubsection{Multi-Step Composition and R\'enyi Divergence Bound}
 \label{subsubsec:multistep-composition}
 
