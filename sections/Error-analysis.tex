@@ -839,6 +839,271 @@ region $\mathcal B$, then the bound becomes
 This is the truncation-error term that is included in the implementation
 error budget.
 
+The support-dependent maximization above can be avoided by exploiting the
+alternating structure of the transition probabilities. After applying the
+sign normalization used by the transition algorithm, assume that
+\[
+    \langle y,v\rangle\geq 0
+\]
+and define
+\[
+    a_i
+    :=
+    \frac{\rho_r(y+iv)}{\rho_r(y)}.
+\]
+Then
+\[
+    a_0=1
+\]
+and
+\[
+\begin{aligned}
+    \frac{a_{i+1}}{a_i}
+    &=
+    \exp\left(
+        -\frac{
+            2\langle y,v\rangle
+            +(2i+1)\|v\|_2^2
+        }{2r^2}
+    \right)\\
+    &\leq
+    \exp\left(
+        -\frac{\|v\|_2^2}{2r^2}
+    \right).
+\end{aligned}
+\]
+Define
+\[
+    \rho_{v,r}
+    :=
+    \exp\left(
+        -\frac{\|v\|_2^2}{2r^2}
+    \right)
+\]
+and
+\[
+    C_{v,r}
+    :=
+    \frac{1+\rho_{v,r}}{1-\rho_{v,r}}
+    =
+    \frac{
+        1+\exp\left(-\|v\|_2^2/(2r^2)\right)
+    }{
+        1-\exp\left(-\|v\|_2^2/(2r^2)\right)
+    }.
+\]
+
+The probabilities of the two ideal outputs can be written as
+\[
+    p_{+}
+    =
+    \sum_{i=0}^{\infty}(-1)^i a_i
+\]
+and
+\[
+    p_{-}
+    =
+    1-p_{+}
+    =
+    \sum_{i=1}^{\infty}(-1)^{i+1}a_i.
+\]
+Pairing adjacent terms and using
+$a_{i+1}\leq\rho_{v,r}a_i$ gives
+\[
+    \sum_{i=0}^{\infty}a_i
+    \leq
+    C_{v,r}p_{+}
+\]
+and
+\[
+    \sum_{i=1}^{\infty}a_i
+    \leq
+    C_{v,r}p_{-}.
+\]
+In particular,
+\[
+    p_{+}\geq\frac{1}{C_{v,r}}
+    \qquad\text{and}\qquad
+    p_{-}\geq\frac{a_1}{C_{v,r}}.
+\]
+
+We now convert the absolute tail bound of
+Lemma~2 of~\cite{gartner2025compact} into a relative error bound.
+For convenience, define
+\[
+    B_t(v,r)
+    :=
+    \frac{\rho_r(tv)}
+         {\rho_r(v)-\rho_r(2v)}
+    =
+    \frac{
+        \exp\left(
+            -\frac{(t^2-1)\|v\|_2^2}{2r^2}
+        \right)
+    }{
+        1-\exp\left(
+            -\frac{3\|v\|_2^2}{2r^2}
+        \right)
+    }.
+\]
+
+Suppose that $N$ terms are retained, namely the terms indexed by
+$i=0,\ldots,N-1$. For the positive output, Lemma~2 directly gives
+\[
+    |p_{+}-p_{+,N}|
+    \leq
+    B_{N-1}(v,r).
+\]
+Since $p_{+}\geq1/C_{v,r}$, it follows that
+\[
+    \left|
+    \frac{p_{+,N}}{p_{+}}-1
+    \right|
+    \leq
+    C_{v,r}B_{N-1}(v,r).
+\]
+
+For the negative output, factor out the first term and reindex the series:
+\[
+\begin{aligned}
+    p_{-}
+    &=
+    a_1
+    \sum_{j=0}^{\infty}
+    (-1)^j
+    \frac{a_{j+1}}{a_1},\\
+    p_{-,N}
+    &=
+    a_1
+    \sum_{j=0}^{N-2}
+    (-1)^j
+    \frac{a_{j+1}}{a_1}.
+\end{aligned}
+\]
+The normalized series is of the same form as $S_v$, with base point
+$y+v$. Applying Lemma~2 with truncation parameter $t=N-2$ gives
+\[
+    |p_{-}-p_{-,N}|
+    \leq
+    a_1 B_{N-2}(v,r).
+\]
+Since $p_{-}\geq a_1/C_{v,r}$, we obtain
+\[
+    \left|
+    \frac{p_{-,N}}{p_{-}}-1
+    \right|
+    \leq
+    C_{v,r}B_{N-2}(v,r).
+\]
+
+Because $B_t(v,r)$ decreases with $t$, both outputs satisfy the uniform
+relative-error bound
+\[
+    \max_{b\in\{+,-\}}
+    \left|
+    \frac{p_{b,N}}{p_b}-1
+    \right|
+    \leq
+    C_{v,r}B_{N-2}(v,r).
+\]
+Equivalently,
+\[
+\boxed{
+    \max_{b\in\{+,-\}}
+    \left|
+    \frac{p_{b,N}}{p_b}-1
+    \right|
+    \leq
+    C_{v,r}
+    \frac{
+        \exp\left(
+            -\frac{((N-2)^2-1)\|v\|_2^2}{2r^2}
+        \right)
+    }{
+        1-\exp\left(
+            -\frac{3\|v\|_2^2}{2r^2}
+        \right)
+    }.
+}
+\]
+
+For all proposed parameter sets, we have
+\[
+    r=825
+    \qquad\text{and}\qquad
+    290<\|v\|_2\leq296.
+\]
+The worst-case bound is obtained at the smallest admissible norm. We
+therefore conservatively evaluate the bound at $\|v\|_2=290$. Let
+\[
+    q
+    :=
+    \frac{290^2}{2\cdot825^2}
+    \approx 0.0617815.
+\]
+Then
+\[
+    C_{v,r}
+    \leq
+    \frac{1+e^{-q}}{1-e^{-q}}
+    \approx 32.3825
+    <
+    2^{5.02}.
+\]
+
+The sampler performs at most
+\[
+    \tau\leq114
+\]
+transition steps. To ensure that the accumulated truncation error is at
+most $2^{-45}$, it suffices to require
+\[
+    C_{v,r}B_{N-2}(v,r)
+    \leq
+    \frac{2^{-45}}{114}.
+\]
+
+Retaining $N=28$ terms is already sufficient. Indeed, the relevant
+Lemma~2 parameter for the negative output is $t=N-2=26$, for which
+\[
+    C_{v,r}B_{26}(v,r)
+    \approx
+    2^{-52.58}.
+\]
+Consequently,
+\[
+    114\,C_{v,r}B_{26}(v,r)
+    \approx
+    2^{-45.75}
+    <
+    2^{-45}.
+\]
+However, this choice leaves less than one bit of margin with respect to
+the allocated truncation-error budget. We therefore retain one
+additional term and choose
+\[
+    \boxed{N=29}.
+\]
+The retained indices are thus $i=0,\ldots,28$. For the negative output,
+the corresponding Lemma~2 parameter is $t=N-2=27$, and
+\[
+    C_{v,r}B_{27}(v,r)
+    \approx
+    2^{-57.31}.
+\]
+Hence, after at most $114$ transition steps, the accumulated truncation
+error is bounded by
+\[
+    114\,C_{v,r}B_{27}(v,r)
+    \approx
+    2^{-50.47}
+    <
+    2^{-45}.
+\]
+Thus, retaining $29$ terms provides more than five bits of additional
+margin beyond the required truncation-error target.
+
+
 
 \paragraph{Logarithm Approximation Error.}
 
