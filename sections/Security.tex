@@ -641,7 +641,7 @@ which is only possible if
 h_a \equiv h_b \pmod{2(q - 1)}.
 \]
 To ensure computational uniqueness of the response, the hint is encoded as its canonical
-representative modulo $2(q-1)$: the encoding $\mathsf{ByteEncode}_{d_h}$ packs each hint
+representative modulo $2(q-1)$: the encoding $\mathsf{PolyToBytes}(\cdot, d_h)$ packs each hint
 coefficient in the canonical range $[0, 2(q-1)/\alpha_h)$, and $\sigDecode$ returns $\bot$
 on any out-of-range coefficient, so that a signature carrying a non-canonical hint is
 rejected already at decoding. Consequently the map $(z_1,h)\mapsto z'$ is injective, and

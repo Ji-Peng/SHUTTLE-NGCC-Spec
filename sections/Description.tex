@@ -104,15 +104,49 @@ The in-place algorithms realizing the forward and inverse transforms (Algorithms
 To ensure interoperability and exact reproducibility of test vectors, we strictly define the base encoding primitives and the cryptographic hashing mechanisms used to process arbitrary-length messages. The specific serialization formats for the public key, secret key, and signature will be detailed alongside their respective algorithms in Section \ref{sec:description}.
 
 \subsubsection{Base Bit Packing and Unpacking}
-The fundamental building blocks for serialization are the generic bit-packing and unpacking functions, assuming a little-endian byte order convention.
+The fundamental building blocks for serialization are the generic polynomial-to-byte packing and unpacking functions, assuming a little-endian byte- and bit-order convention. Both take the per-coefficient bit length $d$ as an explicit second argument.
 
 \begin{itemize}
-    \item \textbf{$\mathsf{ByteEncode}_d(f)$:} Let $f$ be an array of $n$ integers, where each integer $f_i \in [0, 2^d - 1]$. This function converts each integer $f_i$ into its $d$-bit binary representation (least significant bit first). These $n \times d$ bits are concatenated and grouped into blocks of 8 bits to form a byte array. If $n \cdot d$ is not a multiple of 8, the final byte is padded with zero bits.
-    
-    \item \textbf{$\mathsf{ByteDecode}_d(B)$:} The inverse function of $\mathsf{ByteEncode}_d$. It takes a byte array $B$, reads it as a sequence of bits, and regroups every $d$ bits into an integer in the range $[0, 2^d - 1]$, outputting the array of $n$ integers $f$.
+    \item \textbf{$\PolyToBytes(w, d)$:} Let $w \in R$ be a polynomial (equivalently an array of its $n$ coefficients) with every coefficient $w_i \in [0, 2^d - 1]$, and let $d$ be the number of bits used to represent each coefficient. The function writes each $w_i$ as its $d$-bit binary expansion (least significant bit first), concatenates the resulting $n \cdot d$ bits, and groups them into blocks of $8$ bits to form a byte array. If $n \cdot d$ is not a multiple of $8$, the final byte is padded with zero bits. The output is a byte string of length $\lceil n d / 8\rceil$.
+
+    \item \textbf{$\BytesToPoly(B, d)$:} The inverse of $\PolyToBytes$. Given a byte array $B$ and the per-coefficient bit length $d$, it reads $B$ as a sequence of bits (least significant bit first) and regroups every $d$ consecutive bits into a coefficient in $[0, 2^d - 1]$, returning the polynomial $w \in R$ of $n$ coefficients.
 \end{itemize}
 
-For a polynomial in $R_q$, $\mathsf{ByteEncode}_d$ is applied to its $n$ coefficients. For vectors of polynomials, it is applied sequentially to each component and the results are concatenated.
+For a vector of polynomials, $\PolyToBytes$ is applied to each component in turn with the same bit length $d$ and the resulting byte strings are concatenated; $\BytesToPoly$ inverts this component by component.
+
+\begin{algorithm}[H]
+\caption{$\PolyToBytes(w, d)$}
+\label{alg:polytobytes}
+\begin{algorithmic}[1]
+\State \textbf{Input:} Polynomial $w \in R$ with coefficients $w_i \in [0, 2^d - 1]$; per-coefficient bit length $d$.
+\State \textbf{Output:} Byte string $B \in \mathbb{B}^{\lceil n d / 8\rceil}$.
+\State $z \gets (\,)$
+\Comment{empty bit string}
+\For{$i = 0$ to $n-1$}
+    \For{$j = 0$ to $d-1$}
+        \State $z \gets z \parallel \bigl(\lfloor w_i / 2^{j}\rfloor \bmod 2\bigr)$
+        \Comment{bits of $w_i$, least significant first}
+    \EndFor
+\EndFor
+\State pad $z$ on the right with zero bits until $|z|$ is a multiple of $8$
+\State \Return the byte string whose $k$-th byte equals $\sum_{t=0}^{7} z[8k+t]\,2^{t}$
+\end{algorithmic}
+\end{algorithm}
+
+\begin{algorithm}[H]
+\caption{$\BytesToPoly(B, d)$}
+\label{alg:bytestopoly}
+\begin{algorithmic}[1]
+\State \textbf{Input:} Byte string $B \in \mathbb{B}^{\lceil n d / 8\rceil}$; per-coefficient bit length $d$.
+\State \textbf{Output:} Polynomial $w \in R$ with coefficients in $[0, 2^d - 1]$.
+\State $z \gets$ the bit string with $z[8k+t] = \lfloor B_k / 2^{t}\rfloor \bmod 2$ for $0 \le t < 8$
+\Comment{expand each byte, least significant bit first}
+\For{$i = 0$ to $n-1$}
+    \State $w_i \gets \sum_{j=0}^{d-1} z[i\,d + j]\,2^{j}$
+\EndFor
+\State \Return $w$
+\end{algorithmic}
+\end{algorithm}
 
 \subsubsection{Extendable-Output Function Interface}
 \label{subsubsec:xof}
@@ -732,14 +766,14 @@ positive integer), the canonical commitment encoding is
 \begin{equation}
     \EncodeCom(\comY_h,\comY_0)
     :=
-    \ByteEncode_{d_h}(\comY_h)
+    \PolyToBytes(\comY_h, d_h)
     \parallel
-    \ByteEncode_{1}(\comY_0).
+    \PolyToBytes(\comY_0, 1).
     \label{eq:encodecom}
 \end{equation}
 Every coefficient of $\comY_h$ must lie in $[0,\Hh)$ and every coefficient of
 $\comY_0$ in $\{0,1\}$; the coefficients are serialized in the polynomial-major,
-coefficient-major order of $\ByteEncode$. Inputs violating these ranges are
+coefficient-major order of $\PolyToBytes$. Inputs violating these ranges are
 rejected as non-canonical.
 
 \paragraph{KeyGen Seed Expansion.}
@@ -824,18 +858,18 @@ independent masking vector, even when the master seed $\masterSeed$, optional
 randomness $rnd$, and message digest $\mu$ remain static.
 
 \subsubsection{Encodings and Decodings}
-Building upon the base $\mathsf{ByteEncode}_d$ and $\mathsf{ByteDecode}_d$ functions defined in Section \ref{subsec:encoding_hash}, we specify the exact byte layouts for the public key, secret key, and signature. Let $\parallel$ denote byte array concatenation.
+Building upon the base $\PolyToBytes$ and $\BytesToPoly$ functions defined in Section \ref{subsec:encoding_hash}, we specify the exact byte layouts for the public key, secret key, and signature. Let $\parallel$ denote byte array concatenation.
 
-\paragraph{Public Key Encoding ($\pkEncode$ / $\pkDecode$):}\label{proc:pkencode}\label{proc:pkdecode}
+\paragraph{Public Key Encoding ($\pkEncode$ / $\pkDecode$):}\label{proc:pkencode}
 The public key consists of the $\seedBytes$-byte seed $\seedA$ and the rounded polynomial vector $\pkb=\RoundB(\pkb_0,\alpha_b)$. Since $\RoundB$ zeroes the low-order part modulo $\alpha_b$, every coefficient of $\pkb$ is an \emph{exact multiple of $\alpha_b$} lying in $[0,q)$; packing it with the full $d_q=\lceil\log_2 q\rceil$ bits would store $\log_2\alpha_b$ guaranteed-zero trailing bits per coefficient. We therefore transmit only the high part $\pkb/\alpha_b\in[0,\lceil q/\alpha_b\rceil)$, which needs
 \[
 d_b \;:=\; \bigl\lceil \log_2\lceil q/\alpha_b\rceil \bigr\rceil
 \]
 bits per coefficient. For the three parameter sets this gives $d_b = 13,\,15,\,14$ (versus $d_q = 14,\,16,\,16$), i.e.\ a saving of $\log_2\alpha_b\in\{1,1,2\}$ bits per coefficient, or $\lenE\,n\,(d_q-d_b)/8 = 96,\,128,\,512$ bytes of public key for the three sets respectively. Hence
 \[
-\pkEncode(\seedA, \pkb) := \seedA \parallel \mathsf{ByteEncode}_{d_b}(\pkb/\alpha_b),
+\pkEncode(\seedA, \pkb) := \seedA \parallel \algcall{alg:polytobytes}{\PolyToBytes}(\pkb_1[0], d_b) \parallel \cdots \parallel \algcall{alg:polytobytes}{\PolyToBytes}(\pkb_1[\lenE-1], d_b),
 \]
-and $\pkDecode$ reads the first $\seedBytes$ bytes as $\seedA$, unpacks the remaining bytes with $\ByteDecode_{d_b}$, and rescales by $\alpha_b$ to recover $\pkb$ (the rescaling is lossless because $\pkb$ is a multiple of $\alpha_b$).
+where $\pkb_1 := \pkb/\alpha_b$ is the high part packed one polynomial at a time, and $\pkDecode$ reads the first $\seedBytes$ bytes as $\seedA$, splits the remaining bytes into $\lenE$ equal blocks, unpacks each block with $\algcall{alg:bytestopoly}{\BytesToPoly}(\cdot, d_b)$, and rescales by $\alpha_b$ to recover $\pkb$ (the rescaling is lossless because $\pkb$ is a multiple of $\alpha_b$).
 
 The encoded public key consists of the $\seedBytes=\lambdacat/8$ seed bytes followed by the packed high part of $\pkb$, so its total size in bytes is
 \[
@@ -846,23 +880,39 @@ The encoded public key consists of the $\seedBytes=\lambdacat/8$ seed bytes foll
 For the three parameter sets $(\lambdacat,\lenE,n,d_b)$ this evaluates to $16+1248=1264$, $32+1920=1952$, and $64+3584=3648$ bytes, respectively, matching the public-key sizes of Table~\ref{tab:suf-parameters}.
 
 \begin{algorithm}[H]
-\caption{$\pkEncode$ \,/\, $\pkDecode$}
+\caption{$\pkEncode(\seedA,\pkb)$}
 \label{alg:pkencode}
 \begin{algorithmic}[1]
-\Statex \textbf{$\pkEncode(\seedA,\pkb)$} \quad\textbf{Output:} encoded public key $pk$
+\State \textbf{Input:} Public seed $\seedA \in \mathbb{B}^{\seedBytes}$ and rounded public vector $\pkb \in R^{\lenE}$ (every coefficient a multiple of $\alpha_b$).
+\State \textbf{Output:} Encoded public key $pk$.
 \State $\pkb_1 \gets \pkb/\alpha_b$
 \Comment{coefficient-wise; exact, since $\pkb\equiv 0 \pmod{\alpha_b}$ after $\RoundB$}
-\State \Return $\seedA \parallel \ByteEncode_{d_b}(\pkb_1)$
-\Statex
-\Statex \textbf{$\pkDecode(pk)$} \quad\textbf{Output:} $(\seedA,\pkb)$
-\State $\seedA \gets$ first $\seedBytes$ bytes of $pk$
-\State $\pkb_1 \gets \ByteDecode_{d_b}(\text{remaining bytes of } pk)$
+\State $pk \gets \seedA$
+\For{$i = 0$ to $\lenE-1$}
+    \State $pk \gets pk \parallel \algcall{alg:polytobytes}{\PolyToBytes}(\pkb_1[i], d_b)$
+\EndFor
+\State \Return $pk$
+\end{algorithmic}
+\end{algorithm}
+
+\phantomsection\label{proc:pkdecode}
+\begin{algorithm}[H]
+\caption{$\pkDecode(pk)$}
+\label{alg:pkdecode}
+\begin{algorithmic}[1]
+\State \textbf{Input:} Encoded public key $pk$.
+\State \textbf{Output:} $(\seedA,\pkb)$.
+\State $(\seedA, z_0, \ldots, z_{\lenE-1}) \gets pk$, where $\seedA \in \mathbb{B}^{\seedBytes}$ and each $z_i \in \mathbb{B}^{n d_b/8}$
+\For{$i = 0$ to $\lenE-1$}
+    \State $\pkb_1[i] \gets \algcall{alg:bytestopoly}{\BytesToPoly}(z_i, d_b)$
+\EndFor
 \State $\pkb \gets \alpha_b\cdot\pkb_1$
+\Comment{lossless rescale}
 \State \Return $(\seedA,\pkb)$
 \end{algorithmic}
 \end{algorithm}
 
-\paragraph{Secret Key Encoding ($\skEncode$ / $\skDecode$):}\label{proc:skencode}\label{proc:skdecode}
+\paragraph{Secret Key Encoding ($\skEncode$ / $\skDecode$):}\label{proc:skencode}
 The secret key contains the public key components, the master seed $\masterSeed$, the public-key hash $tr$, and the secret vectors $\s$ and the \emph{adjusted} error vector $\e'$ (which, after the rounding-error absorption of KeyGen, is the vector actually used in signing). Caching $tr$ in the secret key lets the signer bind the message to the public key without re-encoding and re-hashing $pk$ at every invocation. The two secret vectors are packed with \emph{separate} bit-widths, because they have different dimensions ($\s\in R^{\lenS}$, $\e'\in R^{\lenE}$) and different coefficient ranges---in particular $\e'=\e+\delta_{\pkb}$ absorbs the rounding error and is therefore wider than the raw $\e$. Let $\Bsenc$ and $\Beenc$ be the per-coefficient encoding bounds, i.e.\ the smallest integers such that every coefficient of $\s$ lies in $[-\Bsenc,\Bsenc]$ and every coefficient of $\e'$ lies in $[-\Beenc,\Beenc]$ for all keys accepted by KeyGen ($\Bsenc$ is determined by the truncation length of the $\sigma_1$ sampler, and $\Beenc$ by that of the $\sigma_2$ sampler enlarged by the absorbed rounding-error bound $\lceil\alpha_b/2\rceil$; their values are listed in Table~\ref{tab:suf-parameters}). Set
 \[
     d_s = \lceil \log_2(2\Bsenc+1)\rceil,
@@ -871,34 +921,64 @@ The secret key contains the public key components, the master seed $\masterSeed$
 \]
 and shift coefficients by the respective bound to make them non-negative:
 \begin{align*}
-\skEncode(\seedA, \pkb, \masterSeed, tr, \s, \e') := {} & \seedA \parallel \ByteEncode_{d_b}(\pkb/\alpha_b) \parallel \masterSeed \parallel tr \\
-& {} \parallel \ByteEncode_{d_s}(\s + \Bsenc) \parallel \ByteEncode_{d_e}(\e' + \Beenc) .
+\skEncode(\seedA, \pkb, \masterSeed, tr, \s, \e') := {} & \seedA \parallel \PolyToBytes(\pkb/\alpha_b, d_b) \parallel \masterSeed \parallel tr \\
+& {} \parallel \PolyToBytes(\s + \Bsenc, d_s) \parallel \PolyToBytes(\e' + \Beenc, d_e) .
 \end{align*}
 The $\skDecode$ function reverses this process by parsing fixed-length segments from left to right:
 \begin{enumerate}
     \item The first $\seedBytes$ bytes are read as the public seed $\seedA$.
-    \item The next $\lceil \lenE\, n\, d_b/8\rceil$ bytes are decoded with $\ByteDecode_{d_b}$ and rescaled by $\alpha_b$ to reconstruct the public polynomial vector $\pkb$.
+    \item The next $\lceil \lenE\, n\, d_b/8\rceil$ bytes are decoded with $\BytesToPoly(\cdot, d_b)$ and rescaled by $\alpha_b$ to reconstruct the public polynomial vector $\pkb$.
     \item The subsequent $\lambdacat/4$ bytes are read as the master seed $\masterSeed$.
     \item The next $\lambdacat/4$ bytes are read as the public-key hash $tr$.
-    \item The next $\lenS\, n\, d_s$ bits are decoded with $\ByteDecode_{d_s}$ and shifted by $-\Bsenc$ to recover $\s$, and the final $\lenE\, n\, d_e$ bits are decoded with $\ByteDecode_{d_e}$ and shifted by $-\Beenc$ to recover $\e'$.
+    \item The next $\lenS\, n\, d_s$ bits are decoded with $\BytesToPoly(\cdot, d_s)$ and shifted by $-\Bsenc$ to recover $\s$, and the final $\lenE\, n\, d_e$ bits are decoded with $\BytesToPoly(\cdot, d_e)$ and shifted by $-\Beenc$ to recover $\e'$.
 \end{enumerate}
 The two secret segments are therefore \emph{not} of equal length in general, since $\lenS\neq\lenE$ and $d_s\neq d_e$ are both possible.
 
 \begin{algorithm}[H]
-\caption{$\skEncode$ \,/\, $\skDecode$}
+\caption{$\skEncode(\seedA,\pkb,\masterSeed,tr,\s,\e')$}
 \label{alg:skencode}
 \begin{algorithmic}[1]
-\Statex \textbf{$\skEncode(\seedA,\pkb,\masterSeed,tr,\s,\e')$} \quad\textbf{Output:} encoded secret key $sk$
+\State \textbf{Input:} Public seed $\seedA \in \mathbb{B}^{\seedBytes}$, rounded public vector $\pkb \in R^{\lenE}$, master seed $\masterSeed \in \mathbb{B}^{\lambdacat/4}$, public-key hash $tr \in \mathbb{B}^{\lambdacat/4}$, secret vector $\s \in R^{\lenS}$ (coefficients in $[-\Bsenc,\Bsenc]$), adjusted error vector $\e' \in R^{\lenE}$ (coefficients in $[-\Beenc,\Beenc]$).
+\State \textbf{Output:} Encoded secret key $sk$.
 \State $\pkb_1 \gets \pkb/\alpha_b$
-\State \Return $\seedA \parallel \ByteEncode_{d_b}(\pkb_1) \parallel \masterSeed \parallel tr \parallel \ByteEncode_{d_s}(\s+\Bsenc) \parallel \ByteEncode_{d_e}(\e'+\Beenc)$
-\Statex
-\Statex \textbf{$\skDecode(sk)$} \quad\textbf{Output:} $(\seedA,\pkb,\masterSeed,tr,\s,\e')$
-\Comment{parse fixed-length segments left to right}
-\State $\seedA \gets$ next $\seedBytes$ bytes
-\State $\pkb_1 \gets \ByteDecode_{d_b}\bigl(\text{next } \lceil \lenE\,n\,d_b/8\rceil \text{ bytes}\bigr)$;\quad $\pkb \gets \alpha_b\cdot\pkb_1$
-\State $\masterSeed \gets$ next $\lambdacat/4$ bytes;\quad $tr \gets$ next $\lambdacat/4$ bytes
-\State $\s \gets \ByteDecode_{d_s}\bigl(\text{next } \lenS\,n\,d_s \text{ bits}\bigr) - \Bsenc$
-\State $\e' \gets \ByteDecode_{d_e}\bigl(\text{next } \lenE\,n\,d_e \text{ bits}\bigr) - \Beenc$
+\Comment{coefficient-wise; exact, since $\pkb\equiv 0 \pmod{\alpha_b}$ after $\RoundB$}
+\State $sk \gets \seedA$
+\For{$i = 0$ to $\lenE-1$}
+    \State $sk \gets sk \parallel \algcall{alg:polytobytes}{\PolyToBytes}(\pkb_1[i], d_b)$
+\EndFor
+\State $sk \gets sk \parallel \masterSeed \parallel tr$
+\For{$i = 0$ to $\lenS-1$}
+    \State $sk \gets sk \parallel \algcall{alg:polytobytes}{\PolyToBytes}(\s[i]+\Bsenc, d_s)$
+    \Comment{shift into $[0,2^{d_s}-1]$}
+\EndFor
+\For{$i = 0$ to $\lenE-1$}
+    \State $sk \gets sk \parallel \algcall{alg:polytobytes}{\PolyToBytes}(\e'[i]+\Beenc, d_e)$
+    \Comment{shift into $[0,2^{d_e}-1]$}
+\EndFor
+\State \Return $sk$
+\end{algorithmic}
+\end{algorithm}
+
+\phantomsection\label{proc:skdecode}
+\begin{algorithm}[H]
+\caption{$\skDecode(sk)$}
+\label{alg:skdecode}
+\begin{algorithmic}[1]
+\State \textbf{Input:} Encoded secret key $sk$.
+\State \textbf{Output:} $(\seedA,\pkb,\masterSeed,tr,\s,\e')$.
+\State $(\seedA,\, p_0,\ldots,p_{\lenE-1},\, \masterSeed,\, tr,\, y_0,\ldots,y_{\lenS-1},\, w_0,\ldots,w_{\lenE-1}) \gets sk$,
+\Statex \hspace{1.4em} where $\seedA \in \mathbb{B}^{\seedBytes}$, $\masterSeed, tr \in \mathbb{B}^{\lambdacat/4}$, $p_i \in \mathbb{B}^{n d_b/8}$, $y_i \in \mathbb{B}^{n d_s/8}$, $w_i \in \mathbb{B}^{n d_e/8}$
+\For{$i = 0$ to $\lenE-1$}
+    \State $\pkb_1[i] \gets \algcall{alg:bytestopoly}{\BytesToPoly}(p_i, d_b)$
+\EndFor
+\State $\pkb \gets \alpha_b\cdot\pkb_1$
+\Comment{lossless rescale}
+\For{$i = 0$ to $\lenS-1$}
+    \State $\s[i] \gets \algcall{alg:bytestopoly}{\BytesToPoly}(y_i, d_s) - \Bsenc$
+\EndFor
+\For{$i = 0$ to $\lenE-1$}
+    \State $\e'[i] \gets \algcall{alg:bytestopoly}{\BytesToPoly}(w_i, d_e) - \Beenc$
+\EndFor
 \State \Return $(\seedA,\pkb,\masterSeed,tr,\s,\e')$
 \end{algorithmic}
 \end{algorithm}
