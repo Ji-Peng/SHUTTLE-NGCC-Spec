@@ -2234,7 +2234,7 @@ Table \ref{tab:suf-parameters} lists the proposed parameter sets targeting the r
 
 \begin{table}[htbp]
 \centering
-\caption{Parametrizations with SUF and small rejection probability}
+\caption{Parametrizations with SUF (KeyGen rejection rates: Table~\ref{tab:keygen-rejection-empirical})}
 \label{tab:suf-parameters}
 \begin{tabular}{lcccc}
 \hline
@@ -2265,6 +2265,35 @@ Combined & 2269 & 4107 & 8200 & Total size \\
 MLWE & 138.05 & 280.9 & 661.67 & Estimated MLWE security \\
 MSIS-sUF & 165.272 & 266.30 & 522.39 & Estimated MSIS-sUF security \\
 \hline
+\end{tabular}
+\end{table}
+
+\medskip
+\noindent\emph{Empirical KeyGen rejection rates (norm window).}
+With the fixed lower bound $\Bk'=290$, KeyGen accepts iff
+$\Bk'\le\NormTwo{\StretchS(1,\s,\e')}\le\Bk$.
+Table~\ref{tab:keygen-rejection-empirical} reports measured acceptance and
+rejection rates from Monte Carlo sampling of candidate secrets
+($3000/2000/1000$ trials for SUF-$128$/$256$/$512$, \texttt{np.random.seed(0)}).
+Because each $\Bk$ lies essentially at the median of the stretched-norm
+distribution ($\approx294.9/296.2/292.8$), the upper bound $\le\Bk$ alone
+rejects about half of the candidates; the lower bound $\Bk'=290$ removes an
+additional left-tail fraction, yielding total rejection rates of
+\textbf{53\%--66\%} (acceptance \textbf{34\%--47\%}).
+
+\begin{table}[htbp]
+\centering
+\caption{Empirical KeyGen acceptance/rejection for $\Bk'=290$ and the per-mode $\Bk$ of Table~\ref{tab:suf-parameters}.}
+\label{tab:keygen-rejection-empirical}
+\small
+\begin{tabular}{lccccc}
+\toprule
+Mode & $\Bk$ & Accept & Reject & Reject ($<\Bk'$) & Reject ($>\Bk$) \\
+\midrule
+SUF-$128$ & $295.06$ & $33.6\%$ & $66.4\%$ & $17.6\%$ & $48.8\%$ \\
+SUF-$256$ & $296.19$ & $47.1\%$ & $52.9\%$ & $2.8\%$  & $50.2\%$ \\
+SUF-$512$ & $292.76$ & $37.6\%$ & $62.4\%$ & $11.8\%$ & $50.6\%$ \\
+\bottomrule
 \end{tabular}
 \end{table}
 
