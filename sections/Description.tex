@@ -18,7 +18,7 @@ This section defines the mathematical spaces, rings, basic notations, and fundam
 \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.22\textwidth} >{\raggedright\arraybackslash}X@{}}
 $\mathbb{N}$ & the set of nonnegative integers \\
 $\mathbb{Z}$ & the ring of integers \\
-$\lambdacat$ & the category parameter $\lambdacat\in\{128,256,512\}$ (Table~\ref{tab:suf-parameters}) that fixes all seed, hash, and digest byte-lengths (e.g.\ $\seedBytes=\lambdacat/8$); distinct from the estimated security level $\lambda_{\mathsf{sec}}$ of Section~\ref{sec:security} \\
+$\lambda$ & the target security level $\lambda\in\{128,256,512\}$ (Table~\ref{tab:suf-parameters}); the same parameter governs seed/hash/digest byte-lengths (e.g.\ $\seedBytes=\lambda/8$), R\'enyi budgets in Section~\ref{sec:security}, and security-game inputs $1^\lambda$ \\
 $\NormTwo{\mathbf{x}}$ & the Euclidean norm of vector $\mathbf{x}$ \\
 $\langle \mathbf{x_1}, \mathbf{x_2} \rangle$ & the inner product of vectors $\mathbf{x_1}$ and $\mathbf{x_2}$ \\
 $\Pr[\mathcal{E}]$ & the probability that event $\mathcal{E}$ occurs \\
@@ -662,15 +662,14 @@ conversion primitives and the seed expansion functions used throughout
 length $\ell$ is an element of $(\mathbb{B}^8)^{\ell}$, equivalently
 $\mathbb{B}^{8\ell}$; we identify byte strings with bit strings whose length is a
 multiple of eight, and write $\mathbb{B}^*$ for the set of all such strings.
-Throughout, $\lambdacat \in \{128,256,512\}$ denotes the \emph{category}
-parameter that fixes all seed, hash, and digest byte-lengths
-(Table~\ref{tab:suf-parameters}); it is distinct from the estimated security
-levels of Section~\ref{sec:security} (which we refer to as $\lambda_{\mathsf{sec}}$
-where confusion is possible). The expansion seeds $\seedA$, $\seedsk$, $\masterSeed$,
-and the masking seed $\seedY$ each use the base unit $\seedBytes = \lambdacat/8$
+Throughout, $\lambda \in \{128,256,512\}$ denotes the \emph{target security
+level} (Table~\ref{tab:suf-parameters}); the same $\lambda$ fixes all seed, hash,
+and digest byte-lengths and enters the concrete R\'enyi bounds of
+Section~\ref{sec:security}. The expansion seeds $\seedA$, $\seedsk$, $\masterSeed$,
+and the masking seed $\seedY$ each use the base unit $\seedBytes = \lambda/8$
 bytes (with $\seedsk$ and $\masterSeed$ occupying two such units), whereas the
 collision-resistant transcript hashes $tr$, $\mu$ and the challenge seed $\seedC$
-are double-length, $\challengeSeedBytes = \lambdacat/4$ bytes.
+are double-length, $\challengeSeedBytes = \lambda/4$ bytes.
 
 \paragraph{Integer Serialization.}
 The conversion between non-negative integers and fixed-length byte strings is
@@ -1771,7 +1770,7 @@ Bernoulli comparison. Condition~\eqref{eq:hprr-c1} will be verified against the
 pinned $\mathsf{ApproxExp}_f$ once coefficients are fixed.
 
 \paragraph{Distribution quality.}
-The output of Algorithm \ref{alg:samplegauss} differs from the ideal distribution $D_{\mathbb{Z},\Ry}$ only through (i) the truncation of $\mathrm{RCDT}$, (ii) the $\theta$-bit rounding of the table entries, and (iii) the finite-precision evaluation of the rejection probability. We bound this gap using the analysis framework of \cite[Section 5]{HPRR20}. Concretely, replacing the ideal sampler by the concrete BaseSampler-based implementation costs at most one bit of security for the underlying search problem, provided the following two conditions hold. Let $\lambda$ denote the targeted bit-security level, $Q_{\exp}$ the number of $\mathsf{ApproxExp}$ evaluations, and $Q_{\mathrm{bs}}$ the number of $\mathsf{BaseSampler}$ invocations made over the lifetime of the key.
+The output of Algorithm \ref{alg:samplegauss} differs from the ideal distribution $D_{\mathbb{Z},\Ry}$ only through (i) the truncation of $\mathrm{RCDT}$, (ii) the $\theta$-bit rounding of the table entries, and (iii) the finite-precision evaluation of the rejection probability. We bound this gap using the analysis framework of \cite[Section 5]{HPRR20}. Concretely, replacing the ideal sampler by the concrete BaseSampler-based implementation costs at most one bit of security for the underlying search problem, provided the following two conditions hold. Let $\lambda$ denote the target security level of Table~\ref{tab:suf-parameters} ($128/256/512$), $Q_{\exp}$ the number of $\mathsf{ApproxExp}$ evaluations, and $Q_{\mathrm{bs}}$ the number of $\mathsf{BaseSampler}$ invocations made over the lifetime of the key.
 \begin{align}
     \forall x < 0,\;\; \max\!\left( \left| \tfrac{\mathsf{ApproxExp}(x) - \exp(x)}{\exp(x)} \right|, \left| \tfrac{\mathsf{ApproxExp}(x) - \exp(x)}{1 - \exp(x)} \right| \right) &\;\le\; \frac{1}{\sqrt{2\,(2\lambda - 1)\,Q_{\exp}}}, \tag{C1}\label{eq:hprr-c1}\\[4pt]
     R_{2\lambda + 1}\bigl(\mathsf{BaseSampler}\,\big\Vert\, D_{\mathbb{Z}^+,\sigma_s}\bigr) &\;\le\; 1 + \frac{1}{4\,Q_{\mathrm{bs}}}. \tag{C2}\label{eq:hprr-c2}
@@ -1786,20 +1785,20 @@ which we tabulate together with the resulting threshold $1 + 1/(4Q_{\mathrm{bs}}
 
 \begin{table}[htbp]
 \centering
-\caption{Query budget and the R\'enyi-divergence threshold of condition~\eqref{eq:hprr-c2}. The bit-security level $\lambda$ is the MSIS-sUF level of Table~\ref{tab:suf-parameters} (rounded up); the wide sampler is shared, so the binding requirement is the smallest threshold (SUF-$512$).}
+\caption{Query budget and the R\'enyi-divergence threshold of condition~\eqref{eq:hprr-c2}. Here $\lambda$ is the target security level of Table~\ref{tab:suf-parameters} ($128/256/512$); the wide sampler is shared, so the binding requirement is the smallest threshold (SUF-$512$, $\lambda=512$).}
 \label{tab:gauss-querybudget}
 \begin{tabular}{lccccc}
 \toprule
 Mode & $\lambda$ & $n\,(\lenS+\lenE+1)$ & $Q_{\mathrm{bs}}$ & $\frac{1}{4 Q_{\mathrm{bs}}}$ (\ref{eq:hprr-c2}) & $\frac{1}{\sqrt{2(2\lambda-1)Q_{\exp}}}$ (\ref{eq:hprr-c1}) \\
 \midrule
-SHUTTLE-SUF-$128$ & $166$ & $256\cdot 7$  & $2^{91.13}$ & $2^{-93.13}$ & $2^{-50.25}$ \\
-SHUTTLE-SUF-$256$ & $267$ & $512\cdot 6$  & $2^{91.91}$ & $2^{-93.91}$ & $2^{-50.98}$ \\
-SHUTTLE-SUF-$512$ & $523$ & $1024\cdot 6$ & $2^{92.91}$ & $2^{-94.91}$ & $2^{-51.97}$ \\
+SHUTTLE-SUF-$128$ & $128$ & $256\cdot 7$  & $2^{91.13}$ & $2^{-93.13}$ & $2^{-50.06}$ \\
+SHUTTLE-SUF-$256$ & $256$ & $512\cdot 6$  & $2^{91.91}$ & $2^{-93.91}$ & $2^{-50.95}$ \\
+SHUTTLE-SUF-$512$ & $512$ & $1024\cdot 6$ & $2^{92.91}$ & $2^{-94.91}$ & $2^{-51.95}$ \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\emph{Verification of condition~\eqref{eq:hprr-c2}.} Because the wide standard deviation $\Ry = 825$ is shared by all three modes, the wide sampler must meet the strictest (smallest) threshold in Table~\ref{tab:gauss-querybudget}, namely $1 + 2^{-94.91}$ at the SUF-$512$ security level. The R\'enyi order in condition~\eqref{eq:hprr-c2} is $a = 2\lambda+1$ (for SUF-$512$, $\lambda \approx 523$ so $a = 1047$). For the precomputed table of Table~\ref{tab:rcdt-wide} at $\theta = 96$ bits, a direct numerical evaluation at this order gives
+\emph{Verification of condition~\eqref{eq:hprr-c2}.} Because the wide standard deviation $\Ry = 825$ is shared by all three modes, the wide sampler must meet the strictest (smallest) threshold in Table~\ref{tab:gauss-querybudget}, namely $1 + 2^{-94.91}$ at the SUF-$512$ security level ($\lambda=512$). The R\'enyi order in condition~\eqref{eq:hprr-c2} is $a = 2\lambda+1$ (for SUF-$512$, $a = 1025$). For the precomputed table of Table~\ref{tab:rcdt-wide} at $\theta = 96$ bits, a direct numerical evaluation at this order gives
 \[
     R_{2\lambda+1}\bigl(\mathsf{BaseSampler}_{\sigma_s = 3.22265625} \,\big\Vert\, D_{\mathbb{Z}^+,\sigma_s}\bigr) \;=\; 1 + 2^{-95.40} \;<\; 1 + 2^{-94.91},
 \]
@@ -2161,7 +2160,7 @@ Table \ref{tab:suf-parameters} lists the proposed parameter sets targeting the r
 \hline
 Security & 128 & 256 & 512 & Description \\
 \hline
-$\lambdacat$ & 128 & 256 & 512 & Category parameter (seed/hash/digest byte-lengths) \\
+$\lambda$ & 128 & 256 & 512 & Target security level (design $\lambda$; also fixes seed/hash/digest lengths) \\
 $n$ & 256 & 512 & 1024 & Ring dimension \\
 $q$ & 15361 & 61441 & 59393 & Modulus \\
 $\lenS$ & 3 & 3 & 3 & Number of polynomial components in $\s$ \\
