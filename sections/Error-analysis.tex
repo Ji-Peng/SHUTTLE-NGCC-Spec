@@ -1799,7 +1799,7 @@ vector satisfying $\|v\|_2\le B_k$, we use the conservative lower bound
 \[
     \beta_{\min}
     =
-    \frac{R_y}{B_k}.
+    \frac{\Ry}{B_k}.
 \]
 By Lemma~\ref{lem:gaussian-relative-error}, the one-step intrinsic relative
 error is bounded by
@@ -1828,11 +1828,11 @@ Equivalently, in logarithmic form,
     -
     \log_2\left(1-\exp(-2\pi^2\beta_{\min}^2)\right).
 \]
-For the proposed parameter sets, $R_y=825$ and the values of $B_k$ are given in
+For the proposed parameter sets, $\Ry=825$ and the values of $B_k$ are given in
 Table~\ref{tab:suf-parameters}. Substituting these values gives
 \[
 \begin{array}{c|c|c|c}
-\text{Security} & R_y & B_k & \beta_{\min}=R_y/B_k \\
+\text{Security} & \Ry & B_k & \beta_{\min}=\Ry/B_k \\
 \hline
 128 & 825 & 295.06 & 2.796 \\
 256 & 825 & 296.19 & 2.785 \\
@@ -1952,7 +1952,7 @@ transition is
     \left(
         \varepsilon_S(v,N)
         +
-        B_{\mathrm{bdry}}\frac{\eta_{\log}}{R_y^2}
+        B_{\mathrm{bdry}}\frac{\eta_{\log}}{\Ry^2}
     \right),
 \]
 where $B_{\mathrm{bdry}}$ denotes the number of interval boundaries tested in
@@ -1965,7 +1965,7 @@ the intrinsic error:
     \left(
         \varepsilon_S(v,N)
         +
-        B_{\mathrm{bdry}}\frac{\eta_{\log}}{R_y^2}
+        B_{\mathrm{bdry}}\frac{\eta_{\log}}{\Ry^2}
     \right)
     \le
     \frac{1}{4}\varepsilon_{\mathrm{int}}(v).
