@@ -974,11 +974,20 @@ As in $\ExpandA$, and to expose sufficient parallelism for a vectorized XOF impl
 
 \paragraph{$\SampleY$}
 The internal sampling algorithm $\SampleY$ takes as input a seed $\seedY$
-and outputs a masking vector $\y \in R^{\lenS+\lenE+1}$. It absorbs $\seedY$ into
-a single XOF context and then derives every coefficient of $\y$ from that one
-deterministic stream by successive calls to $\SampleDGauss$
-(Algorithm~\ref{alg:samplegauss}) with the rate parameter $\Ry$, so that the
-masking randomness used during signing can be reproduced from the seed alone.
+and outputs a masking vector $\y \in R^{\lenS+\lenE+1}$, so that the masking
+randomness used during signing can be reproduced from the seed alone. As in
+$\ExpandA$ and $\ExpandS$, and to expose sufficient parallelism for a vectorized
+XOF implementation, it draws randomness from $P = 16$ independent XOF contexts:
+context $t$ (for $0 \le t < 16$) is initialized by absorbing
+$\texttt{0x08}\parallel\seedY\parallel\IntegerToBytes(t,2)$, where the one-byte
+tag $\texttt{0x08}$ separates $\SampleY$ from the other subroutines and the
+two-byte index separates the $16$ contexts. The vector $\y$ is flattened into a
+one-dimensional array of $(\lenS+\lenE+1)\,n$ coefficients and split into $16$
+equal contiguous chunks; chunk $t$ is filled by successive calls to
+$\SampleDGauss$ (Algorithm~\ref{alg:samplegauss}) with the rate parameter $\Ry$,
+each drawing from context $t$. The flattening is zero-cost in the
+implementation, since $\y$ is already laid out as a single contiguous memory
+block.
 
 
 \begin{algorithm}[H]
@@ -987,16 +996,22 @@ masking randomness used during signing can be reproduced from the seed alone.
 \begin{algorithmic}[1]
 \State \textbf{Input:} Seed $\seedY$
 \State \textbf{Output:} $\y \in R^{\lenS+\lenE+1}$
-\State $\mathit{ctx} \gets \XOFInit()$
-\State $\mathit{ctx} \gets \XOFAbsorb(\mathit{ctx}, \texttt{0x08}\parallel\seedY)$
-
-\For{$i = 0$ to $\lenS+\lenE$}
-    \For{$j = 0$ to $n-1$}
-            \State $(\mathit{ctx}, y_{i,j}) \gets \algcall{alg:samplegauss}{\SampleDGauss}(\mathit{ctx},\Ry)$
+\State $P \gets 16$
+\Comment{parallel lanes for the vectorized XOF}
+\For{$t = 0$ to $P-1$}
+    \State $\mathit{ctx}_t \gets \XOFInit()$
+    \State $\mathit{ctx}_t \gets \XOFAbsorb(\mathit{ctx}_t,\ \texttt{0x08}\parallel\seedY\parallel\algcall{proc:integertobytes}{\IntegerToBytes}(t,2))$
+\EndFor
+\Statex
+\State view $\y$ as the flat array $\bar y[\,0\,..\,(\lenS+\lenE+1)\,n - 1\,]$;\quad $w_y \gets (\lenS+\lenE+1)\, n / P$
+\Comment{flattening is zero-cost: one contiguous block}
+\For{$t = 0$ to $P-1$}
+    \For{$k = t\,w_y$ to $(t{+}1)\,w_y - 1$}
+        \State $(\mathit{ctx}_t, \bar y[k]) \gets \algcall{alg:samplegauss}{\SampleDGauss}(\mathit{ctx}_t,\Ry)$
     \EndFor
 \EndFor
 
-\State \Return $\y = (y_0,\dots,y_{\lenS+\lenE})$
+\State \Return $\y$
 \end{algorithmic}
 \end{algorithm}
 
@@ -1406,7 +1421,7 @@ The full sampler $\algcall{alg:samplegauss}{\SampleDGauss}$ is given in Algorith
 \end{algorithmic}
 \end{algorithm}
 
-The exponential in line $5$ is evaluated with the integer-only routine $\mathsf{ApproxExp}$ that we instantiate with the GALACTICS toolkit; its precision parameters are chosen so that the rejection test introduces no statistically observable bias relative to the exact target. The accept/reject decision of line $6$ compares this fixed-point probability against uniform randomness squeezed from $\mathit{ctx}$, so that all randomness consumed by $\SampleDGauss$ originates from the single $\seedY$-seeded XOF stream.
+The exponential in line $5$ is evaluated with the integer-only routine $\mathsf{ApproxExp}$ that we instantiate with the GALACTICS toolkit; its precision parameters are chosen so that the rejection test introduces no statistically observable bias relative to the exact target. The accept/reject decision of line $6$ compares this fixed-point probability against uniform randomness squeezed from $\mathit{ctx}$, so that all randomness consumed by $\SampleDGauss$ originates from the $\seedY$-seeded XOF lane $\mathit{ctx}$ threaded in from $\SampleY$.
 
 \paragraph{Distribution quality.}
 The output of Algorithm \ref{alg:samplegauss} differs from the ideal distribution $D_{\mathbb{Z},\Ry}$ only through (i) the truncation of $\mathrm{RCDT}$, (ii) the $\theta$-bit rounding of the table entries, and (iii) the finite-precision evaluation of the rejection probability. We bound this gap using the analysis framework of \cite[Section 5]{HPRR20}. Concretely, replacing the ideal sampler by the concrete BaseSampler-based implementation costs at most one bit of security for the underlying search problem, provided the following two conditions hold. Let $\lambda$ denote the targeted bit-security level, $Q_{\exp}$ the number of $\mathsf{ApproxExp}$ evaluations, and $Q_{\mathrm{bs}}$ the number of $\mathsf{BaseSampler}$ invocations made over the lifetime of the key.
