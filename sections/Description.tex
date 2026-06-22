@@ -66,7 +66,7 @@ We write $\lfloor x \rceil$ for rounding to the nearest integer, with ties round
     \end{cases}
 \]
 
-Since $q$ is odd, the map $x \mapsto (x \bmod q,\, x \bmod 2)$ is a bijection from $\mathbb{Z}_{2q}$ onto $\mathbb{Z}_q \times \mathbb{Z}_2$. We write $\LiftToModTwoQ(\bar{x}, b)$ for its inverse on a single coordinate: given $\bar{x} \in \mathbb{Z}_q$ and a parity bit $b \in \{0,1\}$, it returns the unique integer $x \in \{0,\ldots,2q-1\}$ satisfying
+Since $q$ is odd, the map $x \mapsto (x \bmod q,\, x \bmod 2)$ is a bijection from $\mathbb{Z}_{2q}$ onto $\mathbb{Z}_q \times \mathbb{Z}_2$. We write $\LiftToModTwoQ(\bar{x}, b)$\label{alg:lift22Q} for its inverse on a single coordinate: given $\bar{x} \in \mathbb{Z}_q$ and a parity bit $b \in \{0,1\}$, it returns the unique integer $x \in \{0,\ldots,2q-1\}$ satisfying
 \[
     x \equiv \bar{x} \pmod q, \qquad x \equiv b \pmod 2 .
 \]
@@ -477,7 +477,7 @@ Next, the response vector $\z$ is computed from $\y$, the challenge $\ch$, and t
     \State $\overline{\comY} \gets \algcall{alg:inntt}{\iNTT}(\hat{\pkA} \cdot \algcall{alg:ntt}{\NTT}(\y')) \bmod q$
     \Comment{commitment modulo $q$ via the mod-$q$ NTT (matrix--vector product); the non-negative representative in $\{0,\dots,q-1\}$ is used}
 
-    \State $\comY \gets \LiftToModTwoQ(\overline{\comY},\, \LSB(\y'_0)\,\mathbf{j})$
+    \State $\comY \gets \algcall{alg:lift22Q}{\LiftToModTwoQ}(\overline{\comY},\, \LSB(\y'_0)\,\mathbf{j})$
     \Comment{lift to $[0,2q)$ using the known low bit (Lemma~\ref{lem:commitment-parity})}
 
     \State $\comY_0 \gets \LSB(\comY)$
