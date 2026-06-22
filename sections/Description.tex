@@ -1362,7 +1362,176 @@ Section~\ref{subsubsec:rans}---rather than encoding $\seedC$.
 \end{algorithmic}
 \end{algorithm}
 
-\subsection{AproxLog}
+\subsection{ApproxLog}
+\label{subsec:approx-log}
+
+To avoid evaluating the logarithm directly over the entire interval
+$(0,1]$, we first apply a range-reduction step. For every $u\in(0,1]$,
+there exist a non-negative integer $a$ and a value $b\in[1,2)$ such that
+\[
+    u=2^{-a}b.
+\]
+It follows that
+\[
+    \log u=\log b-a\log 2.
+\]
+Hence, it suffices to approximate the logarithm over the fixed interval
+$[1,2)$. The value $\log b$ is evaluated using a polynomial
+approximation, while $\log 2$ is stored as a precomputed constant.
+
+Let
+\[
+    P_d(b)
+    :=
+    \sum_{i=0}^{d}c_i(b-1)^i
+\]
+be a degree-$d$ polynomial approximating $\log b$ over $b\in[1,2)$,
+and let $\widehat L_2$ denote the stored approximation of $\log 2$.
+The polynomial is evaluated using Horner's rule.
+
+We represent the uniform random input using $\kappa$ bits. More
+precisely, define
+\[
+    \mathcal U_\kappa
+    :=
+    \left\{
+        \frac{m}{2^\kappa}
+        :
+        m\in\{1,\ldots,2^\kappa\}
+    \right\}.
+\]
+For $u=m/2^\kappa$, the range reduction can be performed using only the
+position of the most significant nonzero bit of $m$, without evaluating
+another logarithm.
+
+\begin{algorithm}[H]
+\caption{$\ApproxLog(u)$}
+\label{alg:approx-log}
+\begin{algorithmic}[1]
+\State \textbf{Input:}
+       A $\kappa$-bit value
+       $u=m/2^\kappa\in\mathcal U_\kappa$,
+       where $m\in\{1,\ldots,2^\kappa\}$
+\State \textbf{Output:}
+       An approximation $\ell$ of $\log u$
+
+\State $j\gets\mathsf{MSB}(m)$
+\Comment{$j=\lfloor\log_2m\rfloor$}
+\State $a\gets\kappa-j$
+\State $b\gets m/2^j$
+\Comment{$u=2^{-a}b$ and $b\in[1,2)$}
+
+\State $x\gets b-1$
+\State $z\gets c_d$
+\For{$i=d-1,d-2,\ldots,0$}
+    \State $z\gets z\cdot x+c_i$
+    \Comment{Horner evaluation}
+\EndFor
+
+\State $\ell\gets z-a\widehat L_2$
+\State \Return $\ell$
+\end{algorithmic}
+\end{algorithm}
+
+Here, $\mathsf{MSB}(m)$ returns the index of the most significant
+nonzero bit of $m$, where the least significant bit has index zero.
+Therefore,
+\[
+    2^j\leq m<2^{j+1},
+\]
+which implies
+\[
+    1\leq\frac{m}{2^j}<2.
+\]
+Moreover,
+\[
+    2^{-a}b
+    =
+    2^{-(\kappa-j)}\frac{m}{2^j}
+    =
+    \frac{m}{2^\kappa}
+    =
+    u,
+\]
+so the range-reduction step is exact.
+
+The implemented logarithm can be written as
+\[
+    \ApproxLog(u)
+    =
+    P_d(b)-a\widehat L_2,
+\]
+up to the rounding errors introduced by the underlying fixed-point
+arithmetic. Accordingly, its pointwise absolute error satisfies
+\[
+\begin{aligned}
+    \Delta_u
+    &:=
+    \log u-\ApproxLog(u)\\
+    &=
+    \bigl(\log b-P_d(b)\bigr)
+    -
+    a\bigl(\log 2-\widehat L_2\bigr)
+    +
+    \Delta_{\mathrm{arith}}(u),
+\end{aligned}
+\]
+where $\Delta_{\mathrm{arith}}(u)$ denotes the accumulated arithmetic
+rounding error, with its sign absorbed into the definition.
+
+If
+\[
+    \sup_{b\in[1,2)}
+    |\log b-P_d(b)|
+    \leq
+    \delta_{\mathrm{poly}},
+\]
+\[
+    |\log 2-\widehat L_2|
+    \leq
+    \delta_2,
+\]
+and
+\[
+    |\Delta_{\mathrm{arith}}(u)|
+    \leq
+    \delta_{\mathrm{arith}},
+\]
+then
+\[
+    |\Delta_u|
+    \leq
+    \delta_{\mathrm{poly}}
+    +
+    a\delta_2
+    +
+    \delta_{\mathrm{arith}}.
+\]
+Since $0\leq a\leq\kappa$, a uniform bound over all valid inputs is
+\[
+    |\Delta_u|
+    \leq
+    \delta_{\mathrm{poly}}
+    +
+    \kappa\delta_2
+    +
+    \delta_{\mathrm{arith}}.
+\]
+
+The polynomial coefficients, the representation of $\widehat L_2$,
+and the fixed-point precision are selected so that
+\[
+    |\Delta_u|\leq 2^{-56}
+\]
+for every valid input. In addition, the resulting function
+$\ApproxLog$ is required to be strictly increasing over its valid input
+interval and to satisfy
+\[
+    \ApproxLog(1)=0,
+\]
+as required by
+Theorem~\ref{thm:log-approximation-relative-error}.
+
 
 \subsubsection{Gaussian Sampler Specification}
 \label{subsubsec:gaussian_sampler}
