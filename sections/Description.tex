@@ -114,25 +114,55 @@ As with the unified hash $\Hash$ of the following subsection, this XOF is treate
 
 Regarding the security level required of the XOF, the subroutines split into two classes. $\ExpandA$ expands only \emph{public} material---the matrix $\Agen$ and the vector $\agen$ of the public key---so its XOF need only behave as a public random function strong enough to preclude structured public keys; for the analogous expansion ML-DSA instantiates the XOF with $\mathsf{SHAKE128}$~\cite{FIPS204}. All remaining XOF-driven subroutines---$\ExpandSeeds$ and $\ExpandSigningSeeds$ (Section~\ref{subsubsec:conversion-seed-expansion}), $\ExpandS$, $\SampleY$ (hence the underlying $\SampleDGauss$ and $\mathsf{BaseSampler}$), and $\algcall{alg:samplec}{\SampleC}$---process secret-key or signature-dependent material, so their XOF must provide pseudorandomness commensurate with the full signature security level; ML-DSA correspondingly uses $\mathsf{SHAKE256}$ for the analogous routines.
 
+\paragraph{Domain separation.}
+Every XOF-driven subroutine prepends a distinct one-byte domain tag to its
+input before absorbing, so that no two subroutines ever evaluate the underlying
+sponge on the same string; domain separation is therefore enforced explicitly by
+the tags rather than implicitly by the assumption that inputs happen to differ.
+We also write $\XOF(S,\ell)$ for the one-shot call that initializes a fresh
+context, absorbs the (already tagged) byte string $S$, and squeezes $\ell$ output
+bytes, i.e.\ $\mathit{ctx}\gets\XOFInit()$;\ $\mathit{ctx}\gets\XOFAbsorb(\mathit{ctx},S)$;\
+$(\mathit{ctx},B)\gets\XOFSqueeze(\mathit{ctx},\ell)$; return $B$. The tag assignment is fixed as follows.
+\begin{center}
+\begin{tabular}{ll}
+\toprule
+Tag & Subroutine \\
+\midrule
+\texttt{0x00} & $\ExpandSeeds$ (key-generation seed expansion) \\
+\texttt{0x01} & $\ExpandSigningSeeds$ (signing masking-seed expansion) \\
+\texttt{0x02} & $\ExpandA$ (public matrix/vector expansion) \\
+\texttt{0x03} & $\ExpandS$ (secret-vector expansion) \\
+\texttt{0x04} & $\HashCh$ (challenge-seed hash) \\
+\texttt{0x05} & $\HashPK$ (public-key hash) \\
+\texttt{0x06} & $\HashMsg$ (message digest) \\
+\texttt{0x07} & $\SampleC$ (in-ball challenge sampler) \\
+\bottomrule
+\end{tabular}
+\end{center}
+
 \subsubsection{Message Hashing and Challenge Generation}
-In the Fiat-Shamir with aborts paradigm, the signature must cryptographically bind the message $M$, the public key $pk$, and the prover's commitment $\comY$. To ensure domain separation and mitigate multi-target attacks, we define a robust hashing mechanism. 
+\label{subsubsec:hashing}
+In the Fiat--Shamir with aborts paradigm, the signature must cryptographically bind the message $M$, the public key $pk$, and the prover's commitment $\comY$. All hashing is performed through the single extendable-output function $\XOF$ of Section~\ref{subsubsec:xof}, invoked with the disjoint one-byte domain tags fixed there. \textbf{In strict accordance with the NGCC submission guidelines}, $\XOF$ is treated as a black-box primitive instantiated by the unified cryptographic API provided by the institute (via \texttt{API\_PKC.zip}); it can be replaced by the ultimately standardized NGCC primitive without any change to the signature logic.
 
-Let $\Hash$ denote a generic collision-resistant cryptographic hash function or an Extendable-Output Function (XOF). \textbf{In strict accordance with the NGCC submission guidelines}, our algorithmic design and implementations treat $\Hash$ as a black-box primitive. For the current submission, we utilize the unified cryptographic hash API provided by the institute (via \texttt{API\_PKC.zip}). This modular design ensures that the underlying hash function can be seamlessly replaced by the ultimately standardized NGCC hash algorithm in subsequent evaluation rounds without requiring any modifications to the core signature logic.
+We define three domain-separated hashes, each producing a fixed $\seedBytes$-byte output:
+\[
+\begin{aligned}
+    \HashPK(S)  &:= \XOF(\texttt{0x05}\parallel S,\ \seedBytes),\\
+    \HashMsg(S) &:= \XOF(\texttt{0x06}\parallel S,\ \seedBytes),\\
+    \HashCh(S)  &:= \XOF(\texttt{0x04}\parallel S,\ \seedBytes).
+\end{aligned}
+\]
+The public-key hash $tr$, the message digest $\mu$, and the challenge seed $\seedC$ are then computed as
+\[
+    tr \gets \HashPK(pk),
+    \qquad
+    \mu \gets \HashMsg(tr \parallel M),
+    \qquad
+    \seedC \gets \HashCh\bigl(\EncodeCom(\comY_h,\comY_0)\parallel \mu\bigr),
+\]
+where $pk$ is the \emph{already-encoded} public key (so no further $\pkEncode$ is applied), and $\EncodeCom$ is the canonical commitment encoding of Eq.~\eqref{eq:encodecom}. Here $\comY_h$ is the high-order part of the commitment and $\comY_0$ its least significant bit, reduced as specified by $\MakeHint$/$\UseHint$. The arbitrary-length message $M\in\{0,1\}^*$ enters only through $\HashMsg$; since $tr$ has fixed length, $\mu$ may be precomputed for large or streamed messages.
 
-The process of binding the message into a fixed-length challenge seed $\seedC$ is defined as follows:
-
-\begin{enumerate}
-    \item \textbf{Public Key Hash ($tr$):} To bind the signature to the specific public key and prevent key-substitution attacks, we first compute a collision-resistant hash of the encoded public key:
-    $$tr \leftarrow \Hash(\algcall{proc:pkencode}{\pkEncode}(pk))$$
-    
-    \item \textbf{Message Digest ($\mu$):} The arbitrary-length message $M \in \{0,1\}^*$ is hashed together with $tr$ to form a fixed-length message digest $\mu$. This step can be pre-computed if the message is large, supporting streaming APIs:
-    $$\mu \leftarrow \Hash(tr \parallel M)$$
-    
-    \item \textbf{Challenge Seed ($\seedC$):} During the signing algorithm, the prover generates a commitment vector $\comY$. The challenge seed $\seedC$ is derived by hashing the message digest $\mu$ and the encoded commitment $\comY$:
-    $$\seedC \leftarrow \Hash(\mu \parallel \mathsf{ByteEncode}(\comY))$$
-\end{enumerate}
-
-The fixed-length seed $\seedC$ is subsequently used to deterministically sample the challenge polynomial $\ch$ via the $\algcall{alg:samplec}{\SampleC}$ function. This hierarchical hashing structure ensures that any modification to the message, the public key, or the commitment will result in a completely different challenge, thereby guaranteeing the Strong Existential Unforgeability under Chosen Message Attacks (SUF-CMA).
+The fixed-length seed $\seedC$ is subsequently used to deterministically sample the challenge polynomial $\ch$ via the $\algcall{alg:samplec}{\SampleC}$ function. This hierarchical, domain-separated hashing is one ingredient of the strong-unforgeability argument of Section~\ref{subsubsec:rans}: any modification to the message, the public key, or the commitment yields an independent challenge seed, while the canonical signature encoding supplies the complementary injectivity property required for SUF-CMA.
 
 % Please add this macro to your main.tex preamble if not already there:
 % \newcommand{\RecoverLowBits}{\mathsf{RecoverLowBits}}
@@ -583,8 +613,16 @@ The forward and inverse transforms introduced in Section~\ref{subsubsec:ntt} are
 
 To ensure exact interoperability, we define the fundamental integer/byte
 conversion primitives and the seed expansion functions used throughout
-\algname. Let $\mathbb{B} = \{0,1\}$ denote the set of bits, and $\mathbb{B}^*$
-denote the set of arbitrary-length byte strings.
+\algname. Let $\mathbb{B} = \{0,1\}$ denote the set of bits. A byte string of
+length $\ell$ is an element of $(\mathbb{B}^8)^{\ell}$, equivalently
+$\mathbb{B}^{8\ell}$; we identify byte strings with bit strings whose length is a
+multiple of eight, and write $\mathbb{B}^*$ for the set of all such strings.
+Throughout, $\lambdacat \in \{128,256,512\}$ denotes the \emph{category}
+parameter that fixes all seed, hash, and digest byte-lengths
+(Table~\ref{tab:suf-parameters}); it is distinct from the estimated security
+levels of Section~\ref{sec:security} (which we refer to as $\lambda_{\mathsf{sec}}$
+where confusion is possible). In particular every seed and digest occupies
+$\seedBytes = \lambdacat/8$ bytes.
 
 \paragraph{Integer Serialization.}
 The conversion between non-negative integers and fixed-length byte strings is
