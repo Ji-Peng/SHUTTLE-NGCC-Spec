@@ -404,7 +404,7 @@ concrete distributional-error proof.
 \State $(\s,\e) \gets \algcall{alg:expands}{\ExpandS}(\seedsk)$
 \Comment{generate $\s$ and $\e$ in coefficient representation}
 
-\State $\pkb_0 \gets \agen + \algcall{alg:inntt}{\iNTT}(\hAgen \cdot \algcall{alg:ntt}{\NTT}(\s)) + \e \pmod q$
+\State $\pkb_0 \gets \agen + \algcall{alg:inntt}{\iNTT}(\hAgen \circ \algcall{alg:ntt}{\NTT}(\s)) + \e \pmod q$
 \Comment{compute the uncompressed value $\pkb_0$}
 
 \State $\pkb \gets \algcall{proc:roundb}{\RoundB}(\pkb_0,\alpha_b)$
