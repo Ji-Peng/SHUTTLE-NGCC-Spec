@@ -497,7 +497,7 @@ Next, the response vector $\z$ is computed from $\y$, the challenge $\ch$, and t
 
     \State $\comY_0 \gets \algcall{alg:LSB}{\LSB}(\comY)$
   \State $\comY_h \gets \left\lfloor \comY / \alpha_h \right\rceil \bmod \Hh$
-    \State $\seedC \gets \HashCh( \EncodeCom(\comY_h, \comY_0) \| \mu )$
+    \State $\seedC \gets \HashCh( \algcall{eq:encodecom}{\EncodeCom}(\comY_h, \comY_0) \| \mu )$
     \Comment{derive the challenge seed (domain tag \texttt{0x04})}
 
     \State $\ch \gets \algcall{alg:samplec}{\SampleC}(\seedC)$
