@@ -27,7 +27,7 @@ $\e$ & the third component of the secret key, a vector of $\lenE$ ring elements 
 $\Agen$ & the public matrix of $\lenE \times \lenS$ ring elements generated from $\seedA$ \\
 $\hAgen$ & the matrix $\Agen$ stored in NTT representation \\
 $\agen$ & the public offset vector of $\lenE$ ring elements generated from $\seedA$ \\
-$\pkb$ & the rounded public vector $\pkb=\algcall{proc:roundb}{\RoundB}(\pkb_0)$, where $\pkb_0=\agen+\Agen\cdot\s+\e\pmod q$ \\
+$\pkb$ & the rounded public vector $\pkb=\algcall{proc:roundb}{\RoundB}(\pkb_0,\alpha_b)$, where $\pkb_0=\agen+\Agen\cdot\s+\e\pmod q$ \\
 $\mathbf{j}$ & the first unit vector $[1,0,\ldots,0]^T$, with dimension implicit from the context \\
 $\pkA$ & the derived public matrix $\pkA = [\,2(\agen-\pkb)+q\mathbf{j} \mid 2\Agen \mid 2\mathbf{I}_{\lenE}\,]$ \\
 $\seedA, \seedsk, \seedC$ & seeds to generate $\pkA$, $\sk$, and $\ch$ respectively \\
@@ -995,20 +995,27 @@ The two secret segments are therefore \emph{not} of equal length in general, sin
 \end{algorithm}
 
 \paragraph{Public-Key Rounding ($\RoundB$):}\label{proc:roundb}
-The function $\RoundB$ compresses the raw public-key component $\pkb_0$ by eliminating the low-order bits of each coefficient. It depends only on the compression parameter $\alpha_b$ (see Table~\ref{tab:suf-parameters}), and is applied coefficient-wise to the ring elements of $\pkb_0$.
+The function $\RoundB$ takes the raw public vector $\pkb_0 \in R^{\lenE}$ and compresses it by eliminating the low-order bits of each coefficient, returning the rounded vector $\pkb \in R_q^{\lenE}$. It depends only on the compression parameter $\alpha_b$ (see Table~\ref{tab:suf-parameters}) and is applied independently to each of the $n$ integer coefficients of every one of the $\lenE$ ring-element components of $\pkb_0$, as made explicit by the double loop of Algorithm~\ref{alg:roundb}.
 
 \begin{algorithm}[H]
-\caption{$\RoundB(r,\alpha_b)$}
+\caption{$\RoundB(\pkb_0,\alpha_b)$}
 \label{alg:roundb}
 \begin{algorithmic}[1]
-\State \textbf{Input:} A ring element $r \in R$, compression parameter $\alpha_b$
-\State \textbf{Output:} The rounded ring element $r^{+} - r_0 \in R_q$
-\State $r^{+} \gets r \bmod q$
-\Comment{reduce each coefficient to its representative in $\mathbb{Z}_q$}
-\State $r_0 \gets r^{+} \bmodpm \alpha_b$
-\Comment{extract the centered low-order part (Section~\ref{subsec:preliminaries}); $r_0 \in [-\alpha_b/2, \alpha_b/2)$}
-\State \Return $r^{+} - r_0$
-\Comment{zero out the low-order part modulo $\alpha_b$}
+\State \textbf{Input:} Raw public vector $\pkb_0 \in R^{\lenE}$, compression parameter $\alpha_b$.
+\State \textbf{Output:} Rounded public vector $\pkb \in R_q^{\lenE}$ (every coefficient a multiple of $\alpha_b$).
+\For{$i = 0$ to $\lenE-1$}
+    \Comment{over the $\lenE$ polynomial components}
+    \For{$j = 0$ to $n-1$}
+        \Comment{over the $n$ integer coefficients of $\pkb_0[i]$}
+        \State $v^{+} \gets \pkb_0[i]_j \bmod q$
+        \Comment{representative in $\{0,\dots,q-1\}$}
+        \State $v_0 \gets v^{+} \bmodpm \alpha_b$
+        \Comment{centered low-order part (Section~\ref{subsec:preliminaries}); $v_0 \in [-\alpha_b/2, \alpha_b/2)$}
+        \State $\pkb[i]_j \gets v^{+} - v_0$
+        \Comment{zero out the low-order part modulo $\alpha_b$}
+    \EndFor
+\EndFor
+\State \Return $\pkb$
 \end{algorithmic}
 \end{algorithm}
 
