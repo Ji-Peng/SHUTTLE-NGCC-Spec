@@ -1071,7 +1071,37 @@ non-zero monomial of $\ch$ yields the final response $z$ used in the signature.
 \end{algorithm}
 
 \subsubsection{Sample in Ball}
+The challenge sampler $\SampleC$ deterministically expands the challenge seed
+$\seedC$ into a binary polynomial $\ch \in \{0,1\}^n$ of fixed Hamming weight
+$\tau$. It follows the in-ball construction of Dilithium, specialized to the
+unsigned setting of \algname: since the transmitted challenge uses only $+1$
+entries (the signs are recovered later by the iterative sampler), no sign bits
+are drawn. The partial Fisher--Yates shuffle in lines 5--9 places exactly $\tau$
+nonzero coefficients, so the output is uniform over the weight-$\tau$ subset of
+positions; together with the combinatorial-rank encoding of Section\ref{subsubsec:gaussian_sampler} this
+gives a canonical, alias-free challenge representation.
 
+
+\begin{algorithm}[H]
+\caption{$\SampleC(\seedC)$}
+\label{alg:samplec}
+\begin{algorithmic}[1]
+\State \textbf{Input:} Challenge seed $\seedC$
+\State \textbf{Output:} Challenge polynomial $\ch \in \{0,1\}^n$ of Hamming weight $\tau$
+\State initialize a domain-separated $\XOF$ stream seeded by $\seedC$
+\State $\ch \gets (0,0,\dots,0) \in \{0,1\}^n$
+\Comment{$n$ coefficients, all zero}
+\For{$i = n - \tau$ \textbf{to} $n - 1$}
+    \Repeat
+        \State $j \gets \UniformBits(\lceil \log_2 n \rceil)$
+    \Until{$j \le i$}
+    \Comment{rejection sampling of a uniform index $j \in \{0,\dots,i\}$}
+    \State $\ch_i \gets \ch_j$
+    \State $\ch_j \gets 1$
+\EndFor
+\State \Return $\ch$
+\end{algorithmic}
+\end{algorithm}
 \subsubsection{Gaussian Sampler Specification}
 \label{subsubsec:gaussian_sampler}
 
