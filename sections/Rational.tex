@@ -48,14 +48,18 @@ For the purpose of parameter selection, $\varepsilon_{\mathrm{rel}}$ is upper-bo
 Accordingly, the parameter set is chosen so that this theoretical upper bound remains $\le 2^{-90}$.
 
 \subsection{Rejection Sampling on the Key}
-In our scheme, the secret key is sampled from the discrete Gaussian distributions $D_{\mathbb{Z},\sigma_1}$ and $D_{\mathbb{Z},\sigma_2}$ and then filtered through a rejection step, as is customary in schemes such as BLISS and HAETAE. The acceptance criterion is purely norm-based: a key is retained only if
+In our scheme, the secret key is sampled from the discrete Gaussian distributions $D_{\mathbb{Z},\sigma_1}$ and $D_{\mathbb{Z},\sigma_2}$ and then filtered through a rejection step, as is customary in schemes such as BLISS and HAETAE. After absorbing the public-key rounding error into $\e'$, KeyGen retains a candidate key only if the \emph{stretched} secret norm lies in a two-sided window (Table~\ref{tab:suf-parameters}, Table~\ref{tab:keygen-rejection-empirical}):
 \[
-\Bk' < \NormTwo{(1,\s,\e)} \le \Bk.
+    \Bk'
+    \le
+    \NormTwo{\StretchS(1,\s,\e')}
+    \le
+    \Bk .
 \]
 
-Unlike \cite{gartner2025compact}, we impose both a lower and an upper threshold on this norm. The lower threshold helps the iterative rejection-sampling procedure reach the target error level more quickly. The upper threshold is introduced for analytical clarity: it excludes rare extreme cases in which $\NormTwo{(1,\s,\e)}$ is unusually large and would otherwise skew the worst-case error bound.
+Unlike \cite{gartner2025compact}, we impose both a lower and an upper threshold on this stretched norm. The lower threshold $\Bk'=290$ helps the iterative rejection-sampling procedure reach the target error level more quickly. The upper threshold $\Bk$ excludes rare extreme cases in which $\NormTwo{\StretchS(1,\s,\e')}$ is unusually large and would otherwise skew the worst-case error bound; because each $\Bk$ sits essentially at the median of the stretched-norm distribution, the upper bound alone rejects about half of the candidates.
 
-This two-sided truncation makes the key distribution slightly more concentrated and therefore entails a modest security loss. For our concrete parameter sets, approximately $73\%$ of candidate keys are accepted, which translates into a reduction of about $0.5$ bits in the estimated LWE security level. This effect is accounted for explicitly during parameter selection and is fully absorbed by the security margin of the underlying LWE instance.
+This two-sided truncation makes the accepted key distribution more concentrated and therefore entails a modest security loss in the LWE analysis. For our concrete parameter sets, Monte Carlo sampling (Table~\ref{tab:keygen-rejection-empirical}) yields acceptance rates of \textbf{34\%--47\%} per candidate draw---substantially below a naive ``$\approx$73\%'' estimate that would apply to an unstretched norm window. The resulting LWE penalty is correspondingly somewhat larger than a nominal $0.5$-bit heuristic, but remains fully absorbed by the MLWE margin of Table~\ref{tab:suf-parameters} (estimated MLWE levels $138/281/662$ bits versus target $\lambda=128/256/512$).
 
 \subsection{Signing Failure and Restart Probability Analysis}
 Unlike traditional Fiat-Shamir with aborts schemes (e.g., Dilithium) which experience high rejection rates during the masking phase, \algname\ employs a \textit{rejection-free} iterative sampling technique. This means that the internal iterations for sign determination never abort, completely eliminating timing side-channels associated with secret-dependent rejections.

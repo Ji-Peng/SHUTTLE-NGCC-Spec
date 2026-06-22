@@ -930,7 +930,7 @@ The secret key contains the public key components, the master seed $\masterSeed$
     \qquad
     d_e = \lceil \log_2(2\Beenc+1)\rceil,
 \]
-which evaluate to $d_s = 5$ and $d_e = 5$ for all three parameter sets. Shift coefficients by the respective bound to make them non-negative:
+which evaluate to $d_s = d_e = 5$ for all three parameter sets (also listed in Table~\ref{tab:suf-parameters}). Shift coefficients by the respective bound to make them non-negative:
 \begin{align*}
 \skEncode(\seedA, \pkb, \masterSeed, tr, \s, \e') := {} & \seedA \parallel \PolyToBytes(\pkb/\alpha_b, d_b) \parallel \masterSeed \parallel tr \\
 & {} \parallel \PolyToBytes(\s + \Bsenc, d_s) \parallel \PolyToBytes(\e' + \Beenc, d_e) .
@@ -2271,11 +2271,13 @@ $\alpha_h$ & 1024 & 1024 & 2048 & Compression parameter for $h$ \\
 $\alpha_b$ & 2 & 2 & 4 & Compression parameter for $b$ \\
 $\Bsenc$ & 9 & 10 & 10 & Per-coefficient encoding bound for $\s$ ($=L_{\sigma_1}$) \\
 $\Beenc$ & 10 & 12 & 12 & Per-coefficient encoding bound for $\e'$ ($=L_{\sigma_2}+\lceil\alpha_b/2\rceil$) \\
+$d_s$ & 5 & 5 & 5 & $\s$ coefficient bit-width ($=\lceil\log_2(2\Bsenc+1)\rceil$) \\
+$d_e$ & 5 & 5 & 5 & $\e'$ coefficient bit-width ($=\lceil\log_2(2\Beenc+1)\rceil$) \\
 $\alpha_1$ & 90 & 135 & 144 & Gaussian-width divisor for the first block of $y$ \\
 $\alpha_s$ & 10 & 5 & 3 & Gaussian-width divisor for the $s$-block of $y$ \\
 $\alpha_e$ & 5 & 5 & 3 & Gaussian-width divisor for the $e$-block of $y$ \\
 $\Bk$ & 295.06 & 296.19 & 292.76 & Secret-key rejection bound \\
-$\Bk'$ & 290 & 290 & 290 & Lower secret-key rejection bound ($\NormTwo{\StretchS(1,\s,\e')}<290$) \\
+$\Bk'$ & 290 & 290 & 290 & Lower bound of KeyGen norm window ($\Bk'\le\NormTwo{\StretchS(1,\s,\e')}\le\Bk$) \\
 $\Bv$ & 7356.68 & 10358.53 & 25194.90 & Verification bound \\
 pk size & 1264 & 1952 & 3648 & Public key size \\
 Sign size & 1005 & 2155 & 4552 & Signature size \\
