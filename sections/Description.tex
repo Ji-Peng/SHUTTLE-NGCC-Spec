@@ -153,15 +153,15 @@ Tag & Subroutine \\
 \label{subsubsec:hashing}
 In the Fiat--Shamir with aborts paradigm, the signature must cryptographically bind the message $M$, the public key $pk$, and the prover's commitment $\comY$. All hashing is performed through the single extendable-output function $\XOF$ of Section~\ref{subsubsec:xof}, invoked with the disjoint one-byte domain tags fixed there. \textbf{In strict accordance with the NGCC submission guidelines}, $\XOF$ is treated as a black-box primitive instantiated by the unified cryptographic API provided by the institute (via \texttt{API\_PKC.zip}); it can be replaced by the ultimately standardized NGCC primitive without any change to the signature logic.
 
-We define three domain-separated hashes. The public-key hash and the message
-digest are taken at the double length $\lambdacat/4$ bytes (i.e.\ $2\lambdacat$
-bits) for collision resistance, whereas the challenge seed needs only
-$\seedBytes = \lambdacat/8$ bytes of pseudorandomness:
+We define three domain-separated hashes. All three are sized for collision
+resistance and produce $\challengeSeedBytes = \lambdacat/4$ bytes (i.e.\
+$2\lambdacat$ bits) of output, giving generic (birthday) collision resistance up
+to $2^{\lambdacat}$ over a $2\lambdacat$-bit digest:
 \[
 \begin{aligned}
     \HashPK(S)  &:= \XOF(\texttt{0x05}\parallel S,\ \lambdacat/4),\\
     \HashMsg(S) &:= \XOF(\texttt{0x06}\parallel S,\ \lambdacat/4),\\
-    \HashCh(S)  &:= \XOF(\texttt{0x04}\parallel S,\ \seedBytes).
+    \HashCh(S)  &:= \XOF(\texttt{0x04}\parallel S,\ \lambdacat/4).
 \end{aligned}
 \]
 The public-key hash $tr$, the message digest $\mu$, and the challenge seed $\seedC$ are then computed as
@@ -172,7 +172,12 @@ The public-key hash $tr$, the message digest $\mu$, and the challenge seed $\see
     \qquad
     \seedC \gets \HashCh\bigl(\EncodeCom(\comY_h,\comY_0)\parallel \mu\bigr),
 \]
-where $pk$ is the \emph{already-encoded} public key (so no further $\pkEncode$ is applied), and $\EncodeCom$ is the canonical commitment encoding of Eq.~\eqref{eq:encodecom}. Here $\comY_h$ is the high-order part of the commitment and $\comY_0$ its least significant bit, reduced as specified by $\MakeHint$/$\UseHint$. The arbitrary-length message $M\in\{0,1\}^*$ enters only through $\HashMsg$; since $tr$ has fixed length, $\mu$ may be precomputed for large or streamed messages.
+where $pk$ is the \emph{already-encoded} public key (so no further $\pkEncode$ is applied), and $\EncodeCom$ is the canonical commitment encoding of Eq.~\eqref{eq:encodecom}. Here $\comY_h$ is the high-order part of the commitment and $\comY_0$ its least significant bit, reduced as specified by $\MakeHint$/$\UseHint$. The arbitrary-length message $M\in\{0,1\}^*$ enters only through $\HashMsg$; since $tr$ has fixed length, $\mu$ may be precomputed for large or streamed messages. The resulting challenge seed has the fixed length $\seedC\in\mathbb{B}^{2\lambdacat}$, i.e.\ $\challengeSeedBytes$ bytes.
+
+\paragraph{Why $\HashCh$ is sized as a collision-resistant transcript hash.}
+Although $\seedC$ is consumed only as the seed of $\SampleC$, it is simultaneously the Fiat--Shamir hash that binds the transcript $(\comY_h,\comY_0,\mu)$ to the challenge; we therefore size it as a collision-resistant transcript hash---$2\lambdacat$ bits, matching the choice of the challenge seed $\widetilde{c}$ in ML-DSA/FIPS~204~\cite{FIPS204}---rather than as a mere $\lambdacat$-bit seed. For plain EUF-CMA the directly exploitable event is a \emph{second preimage} (finding $\mu_2\neq\mu_1$ with $\HashCh(\cdot\parallel\mu_2)=\HashCh(\cdot\parallel\mu_1)$ for an already-signed commitment), which already costs $2^{\lambdacat}$ even at $\lambdacat$-bit output. The stronger guarantees that Shuttle targets---strong unforgeability (SUF-CMA), the BUFF-style message-binding and exclusive-ownership properties, and a clean Self-Target-MSIS reduction---instead incur an explicit transcript-\emph{collision} term; only a $2\lambdacat$-bit digest keeps this birthday term at $Q^2/2^{2\lambdacat}\le 2^{-\lambdacat}$ for up to $Q\le 2^{\lambdacat/2}$ signing queries. Because Shuttle transmits the challenge $\ch$ by its combinatorial rank rather than the seed $\seedC$ (Section~\ref{subsubsec:rans}), enlarging $\HashCh$ to $\challengeSeedBytes$ has \emph{zero} signature-size cost; it merely squeezes a few extra bytes internally.
+
+These two effects are governed by different parameters and must be kept separate. A \emph{seed collision} $\HashCh(T)=\HashCh(T')$ for distinct transcripts $T\neq T'$ is controlled by the \emph{output length} of $\HashCh$, and the $2\lambdacat$-bit digest bounds it by $Q^2/2^{2\lambdacat}$. A \emph{challenge collision} $\SampleC(\seedC)=\SampleC(\seedC')$ for distinct seeds is the (unavoidable) many-to-one behaviour of $\SampleC$ and is \emph{not} affected by the length of $\HashCh$; it is controlled instead by the size of the challenge space $\mathcal{C}_{n,\tau}=\binom{n}{\tau}$ (the requirement $\binom{n}{\tau}\ge 2^{\lambdacat}$ of the parameter selection). The two terms appear separately in the security argument and are not merged.
 
 The fixed-length seed $\seedC$ is subsequently used to deterministically sample the challenge polynomial $\ch$ via the $\algcall{alg:samplec}{\SampleC}$ function. This hierarchical, domain-separated hashing is one ingredient of the strong-unforgeability argument of Section~\ref{subsubsec:rans}: any modification to the message, the public key, or the commitment yields an independent challenge seed, while the canonical signature encoding supplies the complementary injectivity property required for SUF-CMA.
 
@@ -657,8 +662,11 @@ Throughout, $\lambdacat \in \{128,256,512\}$ denotes the \emph{category}
 parameter that fixes all seed, hash, and digest byte-lengths
 (Table~\ref{tab:suf-parameters}); it is distinct from the estimated security
 levels of Section~\ref{sec:security} (which we refer to as $\lambda_{\mathsf{sec}}$
-where confusion is possible). In particular every seed and digest occupies
-$\seedBytes = \lambdacat/8$ bytes.
+where confusion is possible). The expansion seeds $\seedA$, $\seedsk$, $\masterSeed$,
+and the masking seed $\seedY$ each use the base unit $\seedBytes = \lambdacat/8$
+bytes (with $\seedsk$ and $\masterSeed$ occupying two such units), whereas the
+collision-resistant transcript hashes $tr$, $\mu$ and the challenge seed $\seedC$
+are double-length, $\challengeSeedBytes = \lambdacat/4$ bytes.
 
 \paragraph{Integer Serialization.}
 The conversion between non-negative integers and fixed-length byte strings is
@@ -1332,7 +1340,7 @@ Section~\ref{subsubsec:rans}---rather than encoding $\seedC$.
 \caption{$\SampleC(\seedC)$}
 \label{alg:samplec}
 \begin{algorithmic}[1]
-\State \textbf{Input:} Challenge seed $\seedC$
+\State \textbf{Input:} Challenge seed $\seedC \in \mathbb{B}^{2\lambdacat}$ ($\challengeSeedBytes$ bytes)
 \State \textbf{Output:} Challenge polynomial $\ch \in \{0,1\}^n$ of Hamming weight $\tau$
 \State $d_n \gets \lceil \log_2 n \rceil$, \quad $b_n \gets \lceil d_n / 8\rceil$
 \Comment{index bit-length and byte-length}
