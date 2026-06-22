@@ -92,7 +92,13 @@ Since $q \equiv 1 \pmod{2n}$, the polynomial $X^n+1$ splits into $n$ distinct li
 \[
 \hat{a} = \NTT(a) = \bigl(a(\zeta^{2\,\mathrm{brv}(0)+1}),\, a(\zeta^{2\,\mathrm{brv}(1)+1}),\, \dots,\, a(\zeta^{2\,\mathrm{brv}(n-1)+1})\bigr) \bmod q,
 \]
-where $\mathrm{brv}(\cdot)$ denotes the bit reversal of a $\log_2 n$-bit index. The inverse transform $\iNTT$ recovers $a$ from $\hat{a}$; it is realized by the matching Gentleman--Sande schedule of Algorithm~\ref{alg:inntt} followed by a final multiplication by $n^{-1} \bmod q$. Both the root of unity $\zeta$ and the scaling factor $n^{-1}$ depend on the parameter pair $(n,q)$ in Table~\ref{tab:suf-parameters}; the precomputed twiddle table $\mathsf{zetas}[1\mathinner{\ldotp\ldotp}n-1]$ stores the values $\zeta^{\mathrm{brv}(k)} \bmod q$.
+where $\mathrm{brv}(\cdot)$ denotes the bit reversal of a $\log_2 n$-bit index. The inverse transform $\iNTT$ recovers $a$ from $\hat{a}$; it is realized by the matching Gentleman--Sande schedule of Algorithm~\ref{alg:inntt} followed by a final multiplication by $n^{-1} \bmod q$.
+
+Both the root of unity $\zeta$ and the scaling factor $n^{-1}$ are determined by the parameter pair $(n,q)$ of Table~\ref{tab:suf-parameters}. We fix $\zeta$ to be the \emph{smallest} primitive $2n$-th root of unity modulo $q$ (so that $\zeta^{n}\equiv -1 \pmod q$); concretely, for the three parameter sets SUF-$128/256/512$ this gives $\zeta = 98,\ 21,\ 3$ and the inverse-transform scaling factor $n^{-1} \bmod q = 15301,\ 61321,\ 59335$, respectively. The forward and inverse butterflies (line~\ref{line:ntt-zeta} of Algorithm~\ref{alg:ntt} and line~\ref{line:inntt-zeta} of Algorithm~\ref{alg:inntt}) read their twiddle factors from a single precomputed table $\mathsf{zetas}[0\mathinner{\ldotp\ldotp}n-1]$ defined by
+\[
+    \mathsf{zetas}[k] \;=\; \zeta^{\mathrm{brv}(k)} \bmod q, \qquad k = 0,1,\dots,n-1 ,
+\]
+where the entries are visited in increasing $k$ by the forward transform and in decreasing $k$ by the inverse transform. Entry $\mathsf{zetas}[0] = \zeta^{0} = 1$ is never consumed by a butterfly, so the schedules only index $\mathsf{zetas}[1\mathinner{\ldotp\ldotp}n-1]$. A Montgomery-arithmetic implementation stores the table in Montgomery form, i.e.\ as $\zeta^{\mathrm{brv}(k)}\cdot 2^{16} \bmod q$.
 
 The symbol $\circ$ denotes point-wise multiplication in the NTT domain: $\hat{c} = \hat{a} \circ \hat{b} \implies \hat{c}_i = \hat{a}_i \cdot \hat{b}_i \pmod q$. The standard polynomial multiplication is efficiently computed as $c = \iNTT(\NTT(a) \circ \NTT(b))$. In our scheme, the public matrix $\Agen$ is generated and stored directly in the NTT domain (denoted as $\hAgen$) to minimize computational overhead.
 
@@ -112,41 +118,7 @@ The fundamental building blocks for serialization are the generic polynomial-to-
     \item \textbf{$\BytesToPoly(B, d)$:} The inverse of $\PolyToBytes$. Given a byte array $B$ and the per-coefficient bit length $d$, it reads $B$ as a sequence of bits (least significant bit first) and regroups every $d$ consecutive bits into a coefficient in $[0, 2^d - 1]$, returning the polynomial $w \in R$ of $n$ coefficients.
 \end{itemize}
 
-For a vector of polynomials, $\PolyToBytes$ is applied to each component in turn with the same bit length $d$ and the resulting byte strings are concatenated; $\BytesToPoly$ inverts this component by component.
-
-\begin{algorithm}[H]
-\caption{$\PolyToBytes(w, d)$}
-\label{alg:polytobytes}
-\begin{algorithmic}[1]
-\State \textbf{Input:} Polynomial $w \in R$ with coefficients $w_i \in [0, 2^d - 1]$; per-coefficient bit length $d$.
-\State \textbf{Output:} Byte string $B \in \mathbb{B}^{\lceil n d / 8\rceil}$.
-\State $z \gets (\,)$
-\Comment{empty bit string}
-\For{$i = 0$ to $n-1$}
-    \For{$j = 0$ to $d-1$}
-        \State $z \gets z \parallel \bigl(\lfloor w_i / 2^{j}\rfloor \bmod 2\bigr)$
-        \Comment{bits of $w_i$, least significant first}
-    \EndFor
-\EndFor
-\State pad $z$ on the right with zero bits until $|z|$ is a multiple of $8$
-\State \Return the byte string whose $k$-th byte equals $\sum_{t=0}^{7} z[8k+t]\,2^{t}$
-\end{algorithmic}
-\end{algorithm}
-
-\begin{algorithm}[H]
-\caption{$\BytesToPoly(B, d)$}
-\label{alg:bytestopoly}
-\begin{algorithmic}[1]
-\State \textbf{Input:} Byte string $B \in \mathbb{B}^{\lceil n d / 8\rceil}$; per-coefficient bit length $d$.
-\State \textbf{Output:} Polynomial $w \in R$ with coefficients in $[0, 2^d - 1]$.
-\State $z \gets$ the bit string with $z[8k+t] = \lfloor B_k / 2^{t}\rfloor \bmod 2$ for $0 \le t < 8$
-\Comment{expand each byte, least significant bit first}
-\For{$i = 0$ to $n-1$}
-    \State $w_i \gets \sum_{j=0}^{d-1} z[i\,d + j]\,2^{j}$
-\EndFor
-\State \Return $w$
-\end{algorithmic}
-\end{algorithm}
+For a vector of polynomials, $\PolyToBytes$ is applied to each component in turn with the same bit length $d$ and the resulting byte strings are concatenated; $\BytesToPoly$ inverts this component by component. The formal constant-time procedures realizing these two functions are given as Algorithms~\ref{alg:polytobytes} and~\ref{alg:bytestopoly} in the Auxiliary Functions of Section~\ref{subsubsec:conversion-seed-expansion}.
 
 \subsubsection{Extendable-Output Function Interface}
 \label{subsubsec:xof}
@@ -625,7 +597,7 @@ This section explicitly defines the auxiliary data conversion and serialization 
 
 \subsubsection{Number Theoretic Transform}
 \label{subsubsec:ntt-algs}
-The forward and inverse transforms introduced in Section~\ref{subsubsec:ntt} are specified in Algorithms~\ref{alg:ntt} and~\ref{alg:inntt}. Both operate in place on an integer array of size $n$ and share the single twiddle table $\mathsf{zetas}[1\mathinner{\ldotp\ldotp}n-1]$. The forward NTT uses a Cooley--Tukey butterfly and walks the table upward ($k = 1,\dots,n-1$); the inverse NTT uses the dual Gentleman--Sande butterfly, walks the table downward with negated twiddles, and finishes by scaling every coefficient by $n^{-1} \bmod q$. With the values of $(n,q)$ and the resulting $\zeta$ fixed per parameter set (Table~\ref{tab:suf-parameters}), the same two algorithms instantiate the transform for $n \in \{256,512,1024\}$. All additions, subtractions, and products below are reduced modulo $q$.
+The forward and inverse transforms introduced in Section~\ref{subsubsec:ntt} are specified in Algorithms~\ref{alg:ntt} and~\ref{alg:inntt}. Both operate in place on an integer array of size $n$ and share the single twiddle table $\mathsf{zetas}[1\mathinner{\ldotp\ldotp}n-1]$. The forward NTT uses a Cooley--Tukey butterfly and walks the table upward ($k = 1,\dots,n-1$); the inverse NTT uses the dual Gentleman--Sande butterfly, walks the table downward with negated twiddles, and finishes by scaling every coefficient by $n^{-1} \bmod q$. With $(n,q)$ from Table~\ref{tab:suf-parameters} and the resulting $\zeta$ of Section~\ref{subsubsec:ntt} fixed per parameter set, the same two algorithms instantiate the transform for $n \in \{256,512,1024\}$. All additions, subtractions, and products below are reduced modulo $q$.
 
 \begin{algorithm}[H]
 \caption{$\NTT(w)$ \textemdash{} forward NTT (complete, Cooley--Tukey, bit-reversed output)}
@@ -641,6 +613,7 @@ The forward and inverse transforms introduced in Section~\ref{subsubsec:ntt} are
     \For{$start = 0$ to $n-1$ \textbf{step} $2\cdot len$}
         \State $k \gets k+1$
         \State $z \gets \mathsf{zetas}[k]$
+        \label{line:ntt-zeta}
         \Comment{$z = \zeta^{\mathrm{brv}(k)} \bmod q$}
         \For{$j = start$ to $start + len - 1$}
             \State $t \gets z \cdot \hat{w}[j+len] \bmod q$
@@ -667,6 +640,7 @@ The forward and inverse transforms introduced in Section~\ref{subsubsec:ntt} are
     \For{$start = 0$ to $n-1$ \textbf{step} $2\cdot len$}
         \State $k \gets k-1$
         \State $z \gets -\mathsf{zetas}[k] \bmod q$
+        \label{line:inntt-zeta}
         \Comment{$z = -\zeta^{\mathrm{brv}(k)} \bmod q$}
         \For{$j = start$ to $start + len - 1$}
             \State $t \gets w_j$
@@ -676,7 +650,7 @@ The forward and inverse transforms introduced in Section~\ref{subsubsec:ntt} are
     \EndFor
 \EndFor
 \State $f \gets n^{-1} \bmod q$
-\Comment{mode-dependent; see Table~\ref{tab:suf-parameters}}
+\Comment{mode-dependent; see Section~\ref{subsubsec:ntt}}
 \For{$j = 0$ to $n-1$}
     \State $w_j \gets f \cdot w_j \bmod q$
 \EndFor
@@ -750,6 +724,43 @@ samplers is applied.
     \State $x \gets 256 \cdot x + B[i]$
 \EndFor
 \State \Return $x$
+\end{algorithmic}
+\end{algorithm}
+
+\paragraph{Polynomial Bit Packing.}
+The polynomial-level serialization primitives $\PolyToBytes$ and $\BytesToPoly$ introduced in Section~\ref{subsec:encoding_hash} are realized by Algorithms~\ref{alg:polytobytes} and~\ref{alg:bytestopoly}. Both run in constant time for a fixed $(n,d)$ and use the little-endian bit order of $\IntegerToBytes$ within each coefficient.
+
+\begin{algorithm}[H]
+\caption{$\PolyToBytes(w, d)$}
+\label{alg:polytobytes}
+\begin{algorithmic}[1]
+\State \textbf{Input:} Polynomial $w \in R$ with coefficients $w_i \in [0, 2^d - 1]$; per-coefficient bit length $d$.
+\State \textbf{Output:} Byte string $B \in \mathbb{B}^{\lceil n d / 8\rceil}$.
+\State $z \gets (\,)$
+\Comment{empty bit string}
+\For{$i = 0$ to $n-1$}
+    \For{$j = 0$ to $d-1$}
+        \State $z \gets z \parallel \bigl(\lfloor w_i / 2^{j}\rfloor \bmod 2\bigr)$
+        \Comment{bits of $w_i$, least significant first}
+    \EndFor
+\EndFor
+\State pad $z$ on the right with zero bits until $|z|$ is a multiple of $8$
+\State \Return the byte string whose $k$-th byte equals $\sum_{t=0}^{7} z[8k+t]\,2^{t}$
+\end{algorithmic}
+\end{algorithm}
+
+\begin{algorithm}[H]
+\caption{$\BytesToPoly(B, d)$}
+\label{alg:bytestopoly}
+\begin{algorithmic}[1]
+\State \textbf{Input:} Byte string $B \in \mathbb{B}^{\lceil n d / 8\rceil}$; per-coefficient bit length $d$.
+\State \textbf{Output:} Polynomial $w \in R$ with coefficients in $[0, 2^d - 1]$.
+\State $z \gets$ the bit string with $z[8k+t] = \lfloor B_k / 2^{t}\rfloor \bmod 2$ for $0 \le t < 8$
+\Comment{expand each byte, least significant bit first}
+\For{$i = 0$ to $n-1$}
+    \State $w_i \gets \sum_{j=0}^{d-1} z[i\,d + j]\,2^{j}$
+\EndFor
+\State \Return $w$
 \end{algorithmic}
 \end{algorithm}
 
