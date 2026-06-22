@@ -53,7 +53,7 @@ for all indices $i$ and all $y_i$, and is extended to general quantum states by 
     $
     \mathrm{Adv}^{\mathrm{CMA}}_{\mathrm{SIG}_B}(\mathcal{A})
     \le
-    \mathrm{M}_1^{B\cdot Q_S}\cdot\mathrm{M}_2^{B\cdot Q_S\,(a-1)/a}\cdot\bigl(\mathrm{Adv}^{\mathrm{UF\text{-}NMA}}_{\mathrm{SIG}_B}(\mathcal{B})\bigr)^{((a-1)/a)^2}
+    \Bigl(\mathrm{M}_1^{B\cdot Q_S}\cdot\bigl(\mathrm{M}_2^{B\cdot Q_S}\cdot\mathrm{Adv}^{\mathrm{UF\text{-}NMA}}_{\mathrm{SIG}_B}(\mathcal{B})\bigr)^{(a-1)/a}\Bigr)^{(a-1)/a}
     + 2^{-\alpha}\cdot B\cdot Q_S\cdot (B\cdot Q_S + Q_H + 1)
     $
 
@@ -70,7 +70,7 @@ for all indices $i$ and all $y_i$, and is extended to general quantum states by 
     $
     \mathrm{Adv}^{\mathrm{CMA}}_{\mathrm{SIG}_B}(\mathcal{A})
     \le
-   \mathrm{M}_1^{B\cdot Q_S}\cdot\mathrm{M}_2^{B\cdot Q_S\,(a-1)/a}\cdot\bigl(\mathrm{Adv}^{\mathrm{UF\text{-}NMA}}_{\mathrm{SIG}_B}(\mathcal{B})\bigr)^{((a-1)/a)^2}
+   \Bigl(\mathrm{M}_1^{B\cdot Q_S}\cdot\bigl(\mathrm{M}_2^{B\cdot Q_S}\cdot\mathrm{Adv}^{\mathrm{UF\text{-}NMA}}_{\mathrm{SIG}_B}(\mathcal{B})\bigr)^{(a-1)/a}\Bigr)^{(a-1)/a}
     + 2^{-\alpha/2}\cdot 3B\cdot Q_S \cdot \sqrt{B\cdot Q_S + Q_H + 1}
    $
 \end{itemize}
@@ -298,15 +298,19 @@ $\mathsf{Sim}$ and without the secret key (Figure~\ref{fig:game-g2}).
 \caption{Game $G_{2.2}$. The difference from $G_{2.1}$ is highlighted in blue.}
 \label{fig:game-g2}
 \end{figure}
-By the R\'enyi-HVZK property of the $\Sigma$-protocol and the probability-preservation property of the R\'enyi divergence (together with the multiplicativity of $R_a$ over the $B\cdot Q_S$ independent transcripts), the two intermediate steps satisfy
+We use the probability-preservation property of the R\'enyi divergence (in the convention of Prest): for order $a>1$ and any event $E$,
 \[
-\Pr[1 \Leftarrow G_1^{\mathcal{A}}] \le \mathrm{M}_1^{B\cdot Q_S}\cdot \bigl(\Pr[1 \Leftarrow G_{2.1}^{\mathcal{A}}]\bigr)^{(a-1)/a},
+P(E)\;\le\;\bigl(R_a(P\,\|\,Q)\cdot Q(E)\bigr)^{(a-1)/a},
+\]
+which follows from H\"older's inequality with conjugate exponents $a$ and $a/(a-1)$; note that the divergence factor lies \emph{inside} the $(a-1)/a$ power. Since $R_a$ is multiplicative over the $B\cdot Q_S$ independent transcripts, the per-transcript bounds accumulate to $\mathrm{M}_1^{B\cdot Q_S}$ and $\mathrm{M}_2^{B\cdot Q_S}$, and the two intermediate steps give
+\[
+\Pr[1 \Leftarrow G_1^{\mathcal{A}}] \le \bigl(\mathrm{M}_1^{B\cdot Q_S}\cdot \Pr[1 \Leftarrow G_{2.1}^{\mathcal{A}}]\bigr)^{(a-1)/a},
 \qquad
-\Pr[1 \Leftarrow G_{2.1}^{\mathcal{A}}] \le \mathrm{M}_2^{B\cdot Q_S}\cdot \bigl(\Pr[1 \Leftarrow G_{2.2}^{\mathcal{A}}]\bigr)^{(a-1)/a}.
+\Pr[1 \Leftarrow G_{2.1}^{\mathcal{A}}] \le \bigl(\mathrm{M}_2^{B\cdot Q_S}\cdot \Pr[1 \Leftarrow G_{2.2}^{\mathcal{A}}]\bigr)^{(a-1)/a}.
 \]
 Composing the two steps yields
 \[ \Pr[1 \Leftarrow G_1^{\mathcal{A}}] \le
-   \mathrm{M}_1^{B\cdot Q_S}\cdot \mathrm{M}_2^{B\cdot Q_S\,(a-1)/a}\cdot \bigl(\Pr[1 \Leftarrow G_{2.2}^{\mathcal{A}}] \bigr)^{((a-1)/a)^2}.
+   \Bigl(\mathrm{M}_1^{B\cdot Q_S}\cdot \bigl(\mathrm{M}_2^{B\cdot Q_S}\cdot \Pr[1 \Leftarrow G_{2.2}^{\mathcal{A}}]\bigr)^{(a-1)/a}\Bigr)^{(a-1)/a}.
  \]
 
 \textbf{Game $G_3$.} The signing algorithm does not use the signing key anymore and uses
@@ -388,7 +392,7 @@ and
 \begin{aligned}
 \mathrm{Adv}^{\mathrm{sUF\text{-}CMA}}_{\mathrm{SIG}_B}(\mathcal{A})
 &\le
-\mathrm{M}_1^{B \cdot Q_S}\cdot\mathrm{M}_2^{B \cdot Q_S\,(a-1)/a}\cdot \bigl(\mathrm{Adv}^{\mathrm{UF\text{-}NMA}}_{\mathrm{SIG}_B}(\mathcal{B})+\mathsf{Adv}^{\mathsf{CUR}}_{\Sigma}(\mathcal{C})+Q_S \bigl(\beta^{B} + B \cdot 2^{-\alpha}\bigr)\bigr)^{((a-1)/a)^2} \\
+\Bigl(\mathrm{M}_1^{B \cdot Q_S}\cdot\bigl(\mathrm{M}_2^{B \cdot Q_S}\cdot(\mathrm{Adv}^{\mathrm{UF\text{-}NMA}}_{\mathrm{SIG}_B}(\mathcal{B})+\mathsf{Adv}^{\mathsf{CUR}}_{\Sigma}(\mathcal{C})+Q_S(\beta^{B} + B \cdot 2^{-\alpha}))\bigr)^{(a-1)/a}\Bigr)^{(a-1)/a} \\
 &\quad
 + 2^{-\alpha} \cdot B \cdot Q_S \cdot \bigl(B \cdot Q_S + Q_H + 1\bigr).
 \end{aligned}
@@ -407,7 +411,7 @@ without QRACM, and
 \begin{aligned}
 \mathrm{Adv}^{\mathrm{sUF\text{-}CMA}}_{\mathrm{SIG}_B}(\mathcal{A})
 &\le
-\mathrm{M}_1^{B \cdot Q_S}\cdot\mathrm{M}_2^{B \cdot Q_S\,(a-1)/a}\cdot \bigl(\mathrm{Adv}^{\mathrm{UF\text{-}NMA}}_{\mathrm{SIG}_B}(\mathcal{B})+\mathsf{Adv}^{\mathsf{CUR}}_{\Sigma}(\mathcal{C})+Q_S \bigl(\beta^{B} + B \cdot 2^{-\alpha}\bigr)\bigr)^{((a-1)/a)^2} \\
+\Bigl(\mathrm{M}_1^{B \cdot Q_S}\cdot\bigl(\mathrm{M}_2^{B \cdot Q_S}\cdot(\mathrm{Adv}^{\mathrm{UF\text{-}NMA}}_{\mathrm{SIG}_B}(\mathcal{B})+\mathsf{Adv}^{\mathsf{CUR}}_{\Sigma}(\mathcal{C})+Q_S(\beta^{B} + B \cdot 2^{-\alpha}))\bigr)^{(a-1)/a}\Bigr)^{(a-1)/a} \\
 &\quad
  +2^{-\alpha/2}\cdot 3B\cdot Q_S \cdot \sqrt{B\cdot Q_S + Q_H + 1}.
 \end{aligned}
