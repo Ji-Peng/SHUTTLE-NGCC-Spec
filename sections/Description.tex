@@ -53,7 +53,7 @@ To support our compression techniques, we define operations to extract the high-
 \]
 for the corresponding number of high-order buckets. All high-bit reductions performed by $\MakeHint$ and $\UseHint$ are taken modulo $\Hh$.
 
-For any element $x \in \mathbb{Z}_q$, its central remainder $x \bmodpm \alpha$ is the unique integer $r_0 \equiv x \pmod{\alpha}$ lying in $[-\alpha/2, \alpha/2)$ when $\alpha$ is even, or in $[-(\alpha-1)/2, (\alpha-1)/2]$ when $\alpha$ is odd. In our algebraic structure, the least significant bit is denoted as $\LSB(x)$.
+For any element $x \in \mathbb{Z}_q$, its central remainder $x \bmodpm \alpha$ is the unique integer $r_0 \equiv x \pmod{\alpha}$ lying in $[-\alpha/2, \alpha/2)$ when $\alpha$ is even, or in $[-(\alpha-1)/2, (\alpha-1)/2]$ when $\alpha$ is odd. In our algebraic structure, the least significant bit is denoted as $\LSB(x)$\label{alg:LSB}.
 
 Unless it is written as $\bmodpm$, a reduction $\bmod\, q$ (respectively $\bmod\, 2q$) returns the \emph{non-negative} representative in $\{0,\ldots,q-1\}$ (respectively $\{0,\ldots,2q-1\}$); the centered representative is used only where $\bmodpm$ is written explicitly. In particular, the forward/inverse NTT outputs, the raw public vector $\pkb_0$, and the commitments computed in $\mathsf{Sign}$ and $\UseHint$ all use the non-negative representative, which is precisely the input convention required by $\LiftToModTwoQ$ below.
 
@@ -70,7 +70,12 @@ Since $q$ is odd, the map $x \mapsto (x \bmod q,\, x \bmod 2)$ is a bijection fr
 \[
     x \equiv \bar{x} \pmod q, \qquad x \equiv b \pmod 2 .
 \]
-Concretely, if the representative $\bar{x} \in \{0,\ldots,q-1\}$ already has parity $b$ then $\LiftToModTwoQ(\bar{x},b) = \bar{x}$; otherwise $\LiftToModTwoQ(\bar{x},b) = \bar{x} + q$.
+Concretely, let $\bar{x}$ be represented in $\{0,\ldots,q-1\}$. If
+$\bar{x}\bmod 2=b$, then
+$\LiftToModTwoQ(\bar{x},b)=\bar{x}$; otherwise
+$\LiftToModTwoQ(\bar{x},b)=\bar{x}+q$.
+
+% Concretely, if the representative $\bar{x} \in \{0,\ldots,q-1\}$ already has parity $b$ then $\LiftToModTwoQ(\bar{x},b) = \bar{x}$; otherwise $\LiftToModTwoQ(\bar{x},b) = \bar{x} + q$.
 
 For polynomials and vectors, all of these functions are applied coefficient-wise.
 
@@ -480,7 +485,7 @@ Next, the response vector $\z$ is computed from $\y$, the challenge $\ch$, and t
     \State $\comY \gets \algcall{alg:lift22Q}{\LiftToModTwoQ}(\overline{\comY},\, \LSB(\y'_0)\,\mathbf{j})$
     \Comment{lift to $[0,2q)$ using the known low bit (Lemma~\ref{lem:commitment-parity})}
 
-    \State $\comY_0 \gets \LSB(\comY)$
+    \State $\comY_0 \gets \algcall{alg:LSB}{\LSB}(\comY)$
   \State $\comY_h \gets \left\lfloor \comY / \alpha_h \right\rceil \bmod \Hh$
     \State $\seedC \gets \HashCh( \EncodeCom(\comY_h, \comY_0) \| \mu )$
     \Comment{derive the challenge seed (domain tag \texttt{0x04})}
