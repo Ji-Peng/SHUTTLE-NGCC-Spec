@@ -1012,7 +1012,7 @@ The function $\RoundB$ compresses the raw public-key component $\pkb_0$ by elimi
 \end{algorithmic}
 \end{algorithm}
 
-\noindent The returned value coincides with $\pkb_0$ modulo $\alpha_b$, so the rounding error $\delta_{\pkb} = \pkb - \pkb_0$ is bounded in each coefficient by $\alpha_b/2$. This error is absorbed into the secret error vector $\e$ during key generation (Algorithm~\ref{alg:keygen-internal}, line~\ref{line:absorb-error}), which preserves the shifted public relation $\pkA \cdot [1,\s,\e]^T = q\mathbf{j} \pmod{2q}$.
+\noindent The returned value coincides with $\pkb_0$ modulo $\alpha_b$, so the rounding error $\delta_{\pkb} = \pkb - \pkb_0$ is bounded in each coefficient by $\alpha_b/2$. This error is absorbed into the secret error vector $\e$ during key generation (Algorithm~\ref{alg:keygen-internal}, line~\ref{line:absorb-error}), which preserves the shifted public relation $\pkA \cdot [1,\s,\e']^T = q\mathbf{j} \pmod{2q}$.
 
 \paragraph{Signature Encoding ($\sigEncode$ / $\sigDecode$):}\label{proc:sigencode}\label{proc:sigdecode}
 A signature canonically encodes the triple $(\ch,\z_1,\hint)$. The response quotients and hint coefficients are entropy-coded with static rANS models, a block-dependent number of low bits of each response coefficient is stored verbatim, and the fixed-weight challenge is encoded by its combinatorial rank. The normative byte layout, static models, rejection conditions, and canonical-decoding checks are specified in Section~\ref{subsubsec:rans}. If any component lies outside its allowed support, $\sigEncode$ returns $\bot$, triggering a fresh signing iteration.
