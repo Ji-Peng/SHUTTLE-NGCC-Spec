@@ -828,11 +828,40 @@ randomness $rnd$, and message digest $\mu$ remain static.
 Building upon the base $\mathsf{ByteEncode}_d$ and $\mathsf{ByteDecode}_d$ functions defined in Section \ref{subsec:encoding_hash}, we specify the exact byte layouts for the public key, secret key, and signature. Let $\parallel$ denote byte array concatenation.
 
 \paragraph{Public Key Encoding ($\pkEncode$ / $\pkDecode$):}\label{proc:pkencode}\label{proc:pkdecode}
-The public key consists of the $\seedBytes$-byte seed $\seedA$ and the polynomial vector $\pkb$. Assuming the coefficients of $\pkb$ are bounded by $q$, they are packed using $d_q = \lceil \log_2(q) \rceil$ bits per coefficient.
+The public key consists of the $\seedBytes$-byte seed $\seedA$ and the rounded polynomial vector $\pkb=\RoundB(\pkb_0,\alpha_b)$. Since $\RoundB$ zeroes the low-order part modulo $\alpha_b$, every coefficient of $\pkb$ is an \emph{exact multiple of $\alpha_b$} lying in $[0,q)$; packing it with the full $d_q=\lceil\log_2 q\rceil$ bits would store $\log_2\alpha_b$ guaranteed-zero trailing bits per coefficient. We therefore transmit only the high part $\pkb/\alpha_b\in[0,\lceil q/\alpha_b\rceil)$, which needs
 \[
-\pkEncode(\seedA, \pkb) := \seedA \parallel \mathsf{ByteEncode}_{d_q}(\pkb)
+d_b \;:=\; \bigl\lceil \log_2\lceil q/\alpha_b\rceil \bigr\rceil
 \]
-The $\pkDecode$ function simply reads the first $\seedBytes$ bytes as $\seedA$ and unpacks the remaining bytes into $\pkb$.
+bits per coefficient. For the three parameter sets this gives $d_b = 13,\,15,\,14$ (versus $d_q = 14,\,16,\,16$), i.e.\ a saving of $\log_2\alpha_b\in\{1,1,2\}$ bits per coefficient, or $\lenE\,n\,(d_q-d_b)/8 = 96,\,128,\,512$ bytes of public key for the three sets respectively. Hence
+\[
+\pkEncode(\seedA, \pkb) := \seedA \parallel \mathsf{ByteEncode}_{d_b}(\pkb/\alpha_b),
+\]
+and $\pkDecode$ reads the first $\seedBytes$ bytes as $\seedA$, unpacks the remaining bytes with $\ByteDecode_{d_b}$, and rescales by $\alpha_b$ to recover $\pkb$ (the rescaling is lossless because $\pkb$ is a multiple of $\alpha_b$).
+
+The encoded public key consists of the $\seedBytes=\lambdacat/8$ seed bytes followed by the packed high part of $\pkb$, so its total size in bytes is
+\[
+|pk| \;=\; \seedBytes + \Bigl\lceil \frac{\lenE\,n\,d_b}{8}\Bigr\rceil
+       \;=\; \frac{\lambdacat}{8} + \Bigl\lceil \frac{\lenE\,n\,d_b}{8}\Bigr\rceil
+       \quad\text{bytes}.
+\]
+For the three parameter sets $(\lambdacat,\lenE,n,d_b)$ this evaluates to $16+1248=1264$, $32+1920=1952$, and $64+3584=3648$ bytes, respectively, matching the public-key sizes of Table~\ref{tab:suf-parameters}.
+
+\begin{algorithm}[H]
+\caption{$\pkEncode$ \,/\, $\pkDecode$}
+\label{alg:pkencode}
+\begin{algorithmic}[1]
+\Statex \textbf{$\pkEncode(\seedA,\pkb)$} \quad\textbf{Output:} encoded public key $pk$
+\State $\pkb_1 \gets \pkb/\alpha_b$
+\Comment{coefficient-wise; exact, since $\pkb\equiv 0 \pmod{\alpha_b}$ after $\RoundB$}
+\State \Return $\seedA \parallel \ByteEncode_{d_b}(\pkb_1)$
+\Statex
+\Statex \textbf{$\pkDecode(pk)$} \quad\textbf{Output:} $(\seedA,\pkb)$
+\State $\seedA \gets$ first $\seedBytes$ bytes of $pk$
+\State $\pkb_1 \gets \ByteDecode_{d_b}(\text{remaining bytes of } pk)$
+\State $\pkb \gets \alpha_b\cdot\pkb_1$
+\State \Return $(\seedA,\pkb)$
+\end{algorithmic}
+\end{algorithm}
 
 \paragraph{Secret Key Encoding ($\skEncode$ / $\skDecode$):}\label{proc:skencode}\label{proc:skdecode}
 The secret key contains the public key components, the master seed $\masterSeed$, the public-key hash $tr$, and the secret vectors $\s$ and the \emph{adjusted} error vector $\e'$ (which, after the rounding-error absorption of KeyGen, is the vector actually used in signing). Caching $tr$ in the secret key lets the signer bind the message to the public key without re-encoding and re-hashing $pk$ at every invocation. The two secret vectors are packed with \emph{separate} bit-widths, because they have different dimensions ($\s\in R^{\lenS}$, $\e'\in R^{\lenE}$) and different coefficient ranges---in particular $\e'=\e+\delta_{\pkb}$ absorbs the rounding error and is therefore wider than the raw $\e$. Let $\Bsenc$ and $\Beenc$ be the per-coefficient encoding bounds, i.e.\ the smallest integers such that every coefficient of $\s$ lies in $[-\Bsenc,\Bsenc]$ and every coefficient of $\e'$ lies in $[-\Beenc,\Beenc]$ for all keys accepted by KeyGen ($\Bsenc$ is determined by the truncation length of the $\sigma_1$ sampler, and $\Beenc$ by that of the $\sigma_2$ sampler enlarged by the absorbed rounding-error bound $\lceil\alpha_b/2\rceil$; their values are listed in Table~\ref{tab:suf-parameters}). Set
@@ -843,18 +872,37 @@ The secret key contains the public key components, the master seed $\masterSeed$
 \]
 and shift coefficients by the respective bound to make them non-negative:
 \begin{align*}
-\skEncode(\seedA, \pkb, \masterSeed, tr, \s, \e') := {} & \seedA \parallel \ByteEncode_{d_q}(\pkb) \parallel \masterSeed \parallel tr \\
+\skEncode(\seedA, \pkb, \masterSeed, tr, \s, \e') := {} & \seedA \parallel \ByteEncode_{d_b}(\pkb/\alpha_b) \parallel \masterSeed \parallel tr \\
 & {} \parallel \ByteEncode_{d_s}(\s + \Bsenc) \parallel \ByteEncode_{d_e}(\e' + \Beenc) .
 \end{align*}
 The $\skDecode$ function reverses this process by parsing fixed-length segments from left to right:
 \begin{enumerate}
     \item The first $\seedBytes$ bytes are read as the public seed $\seedA$.
-    \item The next $\lceil \lenE\, n\, d_q/8\rceil$ bytes are decoded with $\ByteDecode_{d_q}$ to reconstruct the public polynomial vector $\pkb$.
+    \item The next $\lceil \lenE\, n\, d_b/8\rceil$ bytes are decoded with $\ByteDecode_{d_b}$ and rescaled by $\alpha_b$ to reconstruct the public polynomial vector $\pkb$.
     \item The subsequent $\lambdacat/4$ bytes are read as the master seed $\masterSeed$.
     \item The next $\lambdacat/4$ bytes are read as the public-key hash $tr$.
     \item The next $\lenS\, n\, d_s$ bits are decoded with $\ByteDecode_{d_s}$ and shifted by $-\Bsenc$ to recover $\s$, and the final $\lenE\, n\, d_e$ bits are decoded with $\ByteDecode_{d_e}$ and shifted by $-\Beenc$ to recover $\e'$.
 \end{enumerate}
 The two secret segments are therefore \emph{not} of equal length in general, since $\lenS\neq\lenE$ and $d_s\neq d_e$ are both possible.
+
+\begin{algorithm}[H]
+\caption{$\skEncode$ \,/\, $\skDecode$}
+\label{alg:skencode}
+\begin{algorithmic}[1]
+\Statex \textbf{$\skEncode(\seedA,\pkb,\masterSeed,tr,\s,\e')$} \quad\textbf{Output:} encoded secret key $sk$
+\State $\pkb_1 \gets \pkb/\alpha_b$
+\State \Return $\seedA \parallel \ByteEncode_{d_b}(\pkb_1) \parallel \masterSeed \parallel tr \parallel \ByteEncode_{d_s}(\s+\Bsenc) \parallel \ByteEncode_{d_e}(\e'+\Beenc)$
+\Statex
+\Statex \textbf{$\skDecode(sk)$} \quad\textbf{Output:} $(\seedA,\pkb,\masterSeed,tr,\s,\e')$
+\Comment{parse fixed-length segments left to right}
+\State $\seedA \gets$ next $\seedBytes$ bytes
+\State $\pkb_1 \gets \ByteDecode_{d_b}\bigl(\text{next } \lceil \lenE\,n\,d_b/8\rceil \text{ bytes}\bigr)$;\quad $\pkb \gets \alpha_b\cdot\pkb_1$
+\State $\masterSeed \gets$ next $\lambdacat/4$ bytes;\quad $tr \gets$ next $\lambdacat/4$ bytes
+\State $\s \gets \ByteDecode_{d_s}\bigl(\text{next } \lenS\,n\,d_s \text{ bits}\bigr) - \Bsenc$
+\State $\e' \gets \ByteDecode_{d_e}\bigl(\text{next } \lenE\,n\,d_e \text{ bits}\bigr) - \Beenc$
+\State \Return $(\seedA,\pkb,\masterSeed,tr,\s,\e')$
+\end{algorithmic}
+\end{algorithm}
 
 \paragraph{Public-Key Rounding ($\RoundB$):}\label{proc:roundb}
 The function $\RoundB$ compresses the raw public-key component $\pkb_0$ by eliminating the low-order bits of each coefficient. It depends only on the compression parameter $\alpha_b$ (see Table~\ref{tab:suf-parameters}), and is applied coefficient-wise to the ring elements of $\pkb_0$.
