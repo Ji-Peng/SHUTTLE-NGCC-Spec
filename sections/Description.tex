@@ -454,7 +454,7 @@ To ensure strong unforgeability and mitigate multi-target attacks, the message i
 
 Next, the response vector $\z$ is computed from $\y$, the challenge $\ch$, and the secret key material through the internal rejection-free sampling procedure. The response is written as $\z=(\z_1,\z_2)$, and auxiliary information $\hint$ is generated from $\z_2$ and $\comY$ to support verification. The signer then explicitly reconstructs the verifier-side value $\z_2'$ from $\hint$, $\z_1$, and the low-order commitment, and repeats the process unless the reconstructed response $(\z_1,\z_2')$ satisfies the verification bound $\Bv$. The final signature contains the canonical encoding of $(\ch,\z_1,\hint)$. Encoding the fixed-weight challenge itself, rather than an arbitrary seed that expands to it, removes challenge-seed aliases required for strong unforgeability. If encoding fails, the signer starts a fresh iteration.
 
-\begin{algorithm}[H]
+\begin{algorithm}[htp!]
 \caption{Sign($sk, M, rnd$)}
 \label{alg:sign-internal}
 \begin{algorithmic}[1]
