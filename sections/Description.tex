@@ -933,7 +933,7 @@ To expose sufficient parallelism for a vectorized XOF implementation, the output
 
 
 \paragraph{Expansion of the secret key.}
-The subroutine $\ExpandS$ deterministically derives the secret vectors $\s$ and $\e$ from the seed $\seedsk$. Since the standard deviations $\sigma_1$ and $\sigma_2$ are small (see Table~\ref{tab:suf-parameters}), the convolution and exponential rejection steps of $\SampleDGauss$ are unnecessary; instead, each coefficient of $\s$ and $\e$ is sampled by a direct call to $\mathsf{BaseSampler}$ (Algorithm~\ref{alg:basesampler}) with the mode-dependent RCDT table $\mathrm{RCDT}_{\sigma}$ for the corresponding $\sigma$, fed with $96$ freshly squeezed bits, followed by a sign flip to lift the one-sided distribution $D_{\mathbb{Z}^+,\sigma}$ to the two-sided $D_{\mathbb{Z},\sigma}$. At $x=0$, where the $+0$ and $-0$ branches collapse to the same point, a fold correction rejects the sample with probability $1/2$ to restore the correct two-sided density. The single fold-correction bit and the single sign bit are each obtained by squeezing one byte and keeping its least-significant bit (i.e.\ $\BytesToInteger(\cdot,1) \mathbin{\&}\, \texttt{0x01}$); this is mildly wasteful but is optimized in the implementation.
+The subroutine $\ExpandS$ deterministically derives the secret vectors $\s$ and $\e$ from the seed $\seedsk$. Since the standard deviations $\sigma_1$ and $\sigma_2$ are small (see Table~\ref{tab:suf-parameters}), the convolution and exponential rejection steps of $\SampleDGauss$ are unnecessary; instead, each coefficient of $\s$ and $\e$ is sampled by a direct call to $\mathsf{BaseSampler}$ (Algorithm~\ref{alg:basesampler}) with the mode-dependent RCDT table $\mathrm{RCDT}_{\sigma}$ for the corresponding $\sigma$, fed with $93$ freshly squeezed bits ($12$ bytes, top three bits discarded), followed by a sign flip to lift the one-sided distribution $D_{\mathbb{Z}^+,\sigma}$ to the two-sided $D_{\mathbb{Z},\sigma}$. At $x=0$, where the $+0$ and $-0$ branches collapse to the same point, a fold correction rejects the sample with probability $1/2$ to restore the correct two-sided density. The single fold-correction bit and the single sign bit are each obtained by squeezing one byte and keeping its least-significant bit (i.e.\ $\BytesToInteger(\cdot,1) \mathbin{\&}\, \texttt{0x01}$); this is mildly wasteful but is optimized in the implementation.
 
 As in $\ExpandA$, and to expose sufficient parallelism for a vectorized XOF implementation, the randomness is drawn from $P = 16$ independent XOF contexts: context $t$ (for $0 \le t < 16$) is initialized by absorbing $\texttt{0x03}\parallel\seedsk\parallel\IntegerToBytes(t,2)$, where the one-byte tag $\texttt{0x03}$ separates $\ExpandS$ from the other subroutines and the two-byte index separates the $16$ contexts. The vector $\s$ is flattened into a one-dimensional array of $\lenS\, n$ coefficients and split into $16$ equal contiguous chunks, chunk $t$ being filled from context $t$; the vector $\e$ is partitioned in the same way over its $\lenE\, n$ coefficients. Both flattenings are zero-cost in the implementation, since each vector is already laid out as a single contiguous memory block.
 
@@ -955,7 +955,7 @@ As in $\ExpandA$, and to expose sufficient parallelism for a vectorized XOF impl
     \For{$k = t\,w_s$ to $(t{+}1)\,w_s - 1$}
         \Repeat
             \State $(\mathit{ctx}_t, \rho_u) \gets \XOFSqueeze(\mathit{ctx}_t, 12)$
-            \Comment{$96$-bit uniform input}
+            \Comment{$93$-bit uniform input ($12$ bytes, $\bmod\,2^{93}$)}
             \State $x \gets \algcall{alg:basesampler}{\mathsf{BaseSampler}}(\mathrm{RCDT}_{\sigma_1}, \rho_u)$
             \Comment{$x \sim D_{\mathbb{Z}^+,\sigma_1}$}
             \State $(\mathit{ctx}_t, B) \gets \XOFSqueeze(\mathit{ctx}_t, 1)$;\quad $f \gets \BytesToInteger(B,1) \mathbin{\&} \texttt{0x01}$
@@ -972,7 +972,7 @@ As in $\ExpandA$, and to expose sufficient parallelism for a vectorized XOF impl
     \For{$k = t\,w_e$ to $(t{+}1)\,w_e - 1$}
         \Repeat
             \State $(\mathit{ctx}_t, \rho_u) \gets \XOFSqueeze(\mathit{ctx}_t, 12)$
-            \Comment{$96$-bit uniform input}
+            \Comment{$93$-bit uniform input ($12$ bytes, $\bmod\,2^{93}$)}
             \State $x \gets \algcall{alg:basesampler}{\mathsf{BaseSampler}}(\mathrm{RCDT}_{\sigma_2}, \rho_u)$
             \Comment{$x \sim D_{\mathbb{Z}^+,\sigma_2}$}
             \State $(\mathit{ctx}_t, B) \gets \XOFSqueeze(\mathit{ctx}_t, 1)$;\quad $f \gets \BytesToInteger(B,1) \mathbin{\&} \texttt{0x01}$
@@ -1573,21 +1573,21 @@ We precompute a single reverse cumulative distribution table $\mathrm{RCDT}$ of 
 The values are listed in Table~\ref{tab:rcdt-wide} as triples of $32$-bit limbs, so that the $\theta$-bit number is recovered as $\mathrm{RCDT}[i] = \sum_{j=0}^{2} \mathrm{limb}_j \cdot 2^{32 j}$.
 
 \paragraph{Base sampler.}
-Algorithm \ref{alg:basesampler} samples a non-negative integer $x$ approximately distributed as $D_{\mathbb{Z}^+,\sigma_s}$ by a constant-time scan over the precomputed $\mathrm{RCDT}$. The construction is the natural transposition of the BaseSampler of \cite{Ros20,HPRR20} (and Algorithm 12 of \cite[Section 3.9]{HPRR20}-style Falcon documentation) to the $\theta$-bit precision fixed above; we use $\theta = 96$ uniformly for both the wide signing sampler and the secret-key samplers (Table~\ref{tab:rcdt-wide} and Tables~\ref{tab:rcdt-sk-085}--\ref{tab:rcdt-sk-1}). Rather than drawing its own randomness, the base sampler receives the $\theta = 96$ uniform bits as a $12$-byte string $\rho_u$ supplied by the caller; it converts $\rho_u$ to the integer $u$ with $\BytesToInteger$, compares $u$ against every table entry, and counts the indices for which $u < \mathrm{RCDT}[i]$; the count is the returned sample. To guarantee constant-time execution, the comparison is implemented via three branchless limb comparisons that propagate a carry across the limb boundary.
+Algorithm \ref{alg:basesampler} samples a non-negative integer $x$ approximately distributed as $D_{\mathbb{Z}^+,\sigma_s}$ by a constant-time scan over the precomputed $\mathrm{RCDT}$. The construction is the natural transposition of the BaseSampler of \cite{Ros20,HPRR20} (and Algorithm 12 of \cite[Section 3.9]{HPRR20}-style Falcon documentation) to the table precision $\theta$ bits fixed for each table: $\theta = 96$ for the wide signing table (Table~\ref{tab:rcdt-wide}) and $\theta = 93$ for the secret-key tables (Tables~\ref{tab:rcdt-sk-085}--\ref{tab:rcdt-sk-1}). Rather than drawing its own randomness, the base sampler receives $\theta$ uniform bits as a $\lceil\theta/8\rceil$-byte string $\rho_u$ supplied by the caller; it converts $\rho_u$ to the integer $u=\BytesToInteger(\rho_u,\lceil\theta/8\rceil)\bmod 2^\theta$, compares $u$ against every table entry, and counts the indices for which $u < \mathrm{RCDT}[i]$; the count is the returned sample. To guarantee constant-time execution, the comparison is implemented via branchless limb comparisons that propagate a carry across the limb boundary (three $32$-bit limbs for the wide table, three $31$-bit limbs for the secret-key tables).
 
 \begin{algorithm}[H]
 \caption{$\mathsf{BaseSampler}(\mathrm{RCDT}, \rho_u)$}
 \label{alg:basesampler}
 \begin{algorithmic}[1]
-\State \textbf{Input:} The table $\mathrm{RCDT}$ of length $L$ at precision $\theta = 96$, and a $12$-byte uniform string $\rho_u \in \mathbb{B}^{96}$ supplied by the caller.
+\State \textbf{Input:} The table $\mathrm{RCDT}$ of length $L$ at precision $\theta$ bits, and a uniform string $\rho_u\in\mathbb{B}^{\lceil\theta/8\rceil}$ supplied by the caller ($\theta=96$ for the wide table, $\theta=93$ for the secret-key tables).
 \State \textbf{Output:} An integer $x \in \{0,\dots,L\}$ approximately distributed as $D_{\mathbb{Z}^+,\sigma_s}$.
 
-\State $u \gets \algcall{proc:bytestointeger}{\BytesToInteger}(\rho_u, 12)$
-\Comment{$96$-bit uniform integer}
+\State $u \gets \algcall{proc:bytestointeger}{\BytesToInteger}(\rho_u, \lceil\theta/8\rceil) \bmod 2^\theta$
+\Comment{$\theta$-bit uniform integer}
 \State $x \gets 0$
 \For{$i = 0$ to $L-1$}
     \State $x \gets x + \llbracket u < \mathrm{RCDT}[i] \rrbracket$
-    \Comment{constant-time $96$-bit comparison}
+    \Comment{constant-time $\theta$-bit comparison}
 \EndFor
 \State \Return $x$
 \end{algorithmic}
