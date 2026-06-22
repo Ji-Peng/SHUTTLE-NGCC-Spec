@@ -1090,22 +1090,38 @@ $\widetilde{\mathbf{x}}
 \end{algorithmic}
 \end{algorithm}
 
-Here, $\lfloor\cdot\rceil$ is applied coefficient-wise.  In particular,
-for every $\mathbf{x}\in R^{1+\lenS+\lenE}$,
+Here, $\lfloor\cdot\rceil$ is applied coefficient-wise. Note that $\StretchS$
+reduces each scaled block modulo $\pm q$, so it equals the exact integer scaling
+$\mathbf{x}_i\mapsto\alpha_i\mathbf{x}_i$ only when this reduction is inactive,
+i.e.\ when the scaled coefficients already lie in $[-q/2,q/2)$. Writing
+$\alpha_{\max}=\max(\alpha_1,\alpha_s,\alpha_e)$, the inversion and
+translation identities
 \[
-\CompressY(\StretchS(\mathbf{x}))=\mathbf{x}.
+\CompressY(\StretchS(\mathbf{x}))=\mathbf{x},
+\qquad
+\CompressY\bigl(\mathbf{y}+\StretchS(\mathbf{x})\bigr)
+=\CompressY(\mathbf{y})+\mathbf{x}
 \]
-Moreover, since nearest-integer rounding is invariant under integer
-translations, for any
-$\mathbf{y}\in R^{1+\lenS+\lenE}$ and
-$\mathbf{x}\in R^{1+\lenS+\lenE}$, we have
-\[
-\CompressY\bigl(
-    \mathbf{y}+\StretchS(\mathbf{x})
-\bigr)
-=
-\CompressY(\mathbf{y})+\mathbf{x}.
-\]
+therefore hold for every $\mathbf{y}\in R^{1+\lenS+\lenE}$ \emph{provided
+$\StretchS$ does not wrap on $\mathbf{x}$}, that is, provided
+$\alpha_i\,\|\mathbf{x}_i\|_\infty<q/2$ for each block $i$; a sufficient uniform
+condition is $\|\mathbf{x}\|_\infty<q/(2\alpha_{\max})$. Under this condition the
+stretch is an exact integer scaling, $\CompressY$ inverts it, and the
+translation identity follows because nearest-integer rounding commutes with the
+integer shift $\mathbf{x}$.
+
+This condition is met by every honest signature with an enormous margin. The
+stretched argument is the secret vector $\sk=(1,\s,\e')$: its constant block is
+$1$, while the coefficients of $\s$ and $\e'$ come from the truncated narrow
+samplers ($\sigma\le 1$, RCDT support $L\le 11$), with $\e'$ carrying an
+additional absorbed rounding error of magnitude at most $\alpha_b/2\le 2$, so
+$\|\s\|_\infty,\|\e'\|_\infty\le 13$ in the worst case. On the constant block
+$\alpha_1\cdot 1\le 144\ll q/2$, while the per-block wrap thresholds
+$q/(2\alpha_s)$ and $q/(2\alpha_e)$ equal $768/1536$ (mode~$128$),
+$6144/6144$ (mode~$256$) and $9899/9899$ (mode~$512$)---all exceeding any honest
+secret coefficient by two orders of magnitude. Hence $\StretchS$ never wraps on
+$\sk$ and both identities hold for every signature; we state them under this
+condition rather than for arbitrary $\mathbf{x}$.
 Consequently, if the iterative sampler outputs
 \[
 \widetilde{\mathbf{z}}
