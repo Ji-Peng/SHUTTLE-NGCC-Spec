@@ -880,9 +880,8 @@ To expose sufficient parallelism for a vectorized XOF implementation, the output
     \State $\mathit{ctx}_t \gets \XOFInit()$
     \State $\mathit{ctx}_t \gets \XOFAbsorb(\mathit{ctx}_t,\ \texttt{0x02}\parallel\seedA\parallel\algcall{proc:integertobytes}{\IntegerToBytes}(t,2))$
 \EndFor
-\Statex
 \State view $\agen$ as the flat array $\bar a[\,0\,..\,\lenE\,n - 1\,]$;\quad $w_a \gets \lenE\, n / P$
-\Comment{flattening is zero-cost: one contiguous block}
+\Comment{flattening is zero-cost}
 \For{$t = 0$ to $P-1$}
     \For{$k = t\,w_a$ to $(t{+}1)\,w_a - 1$}
         \Repeat
@@ -894,9 +893,8 @@ To expose sufficient parallelism for a vectorized XOF implementation, the output
         \Comment{uniform in $\mathbb{Z}_q$}
     \EndFor
 \EndFor
-\Statex
 \State view $\hAgen$ as the flat array $\bar h[\,0\,..\,\lenE\,\lenS\,n - 1\,]$;\quad $w_h \gets \lenE\,\lenS\, n / P$
-\Comment{flattening is zero-cost: one contiguous block}
+\Comment{flattening is zero-cost}
 \For{$t = 0$ to $P-1$}
     \For{$k = t\,w_h$ to $(t{+}1)\,w_h - 1$}
         \Repeat
@@ -931,9 +929,8 @@ As in $\ExpandA$, and to expose sufficient parallelism for a vectorized XOF impl
     \State $\mathit{ctx}_t \gets \XOFInit()$
     \State $\mathit{ctx}_t \gets \XOFAbsorb(\mathit{ctx}_t,\ \texttt{0x03}\parallel\seedsk\parallel\algcall{proc:integertobytes}{\IntegerToBytes}(t,2))$
 \EndFor
-\Statex
 \State view $\s$ as the flat array $\bar s[\,0\,..\,\lenS\,n - 1\,]$;\quad $w_s \gets \lenS\, n / P$
-\Comment{flattening is zero-cost: one contiguous block}
+\Comment{flattening is zero-cost}
 \For{$t = 0$ to $P-1$}
     \For{$k = t\,w_s$ to $(t{+}1)\,w_s - 1$}
         \Repeat
@@ -949,9 +946,8 @@ As in $\ExpandA$, and to expose sufficient parallelism for a vectorized XOF impl
         \Comment{lift to two-sided $D_{\mathbb{Z},\sigma_1}$}
     \EndFor
 \EndFor
-\Statex
 \State view $\e$ as the flat array $\bar e[\,0\,..\,\lenE\,n - 1\,]$;\quad $w_e \gets \lenE\, n / P$
-\Comment{flattening is zero-cost: one contiguous block}
+\Comment{flattening is zero-cost}
 \For{$t = 0$ to $P-1$}
     \For{$k = t\,w_e$ to $(t{+}1)\,w_e - 1$}
         \Repeat
@@ -1002,9 +998,8 @@ block.
     \State $\mathit{ctx}_t \gets \XOFInit()$
     \State $\mathit{ctx}_t \gets \XOFAbsorb(\mathit{ctx}_t,\ \texttt{0x08}\parallel\seedY\parallel\algcall{proc:integertobytes}{\IntegerToBytes}(t,2))$
 \EndFor
-\Statex
 \State view $\y$ as the flat array $\bar y[\,0\,..\,(\lenS+\lenE+1)\,n - 1\,]$;\quad $w_y \gets (\lenS+\lenE+1)\, n / P$
-\Comment{flattening is zero-cost: one contiguous block}
+\Comment{flattening is zero-cost}
 \For{$t = 0$ to $P-1$}
     \For{$k = t\,w_y$ to $(t{+}1)\,w_y - 1$}
         \State $(\mathit{ctx}_t, \bar y[k]) \gets \algcall{alg:samplegauss}{\SampleDGauss}(\mathit{ctx}_t,\Ry)$
