@@ -727,13 +727,22 @@ Common methods for solving LWE include primal attacks \cite{AlkimDPS16,AlbrechtG
 Solving the SIS problem under the $\ell_2$-norm can be reduced to the approximate SVP problem. A two-step algorithm \cite{WangXG25} combining lattice basis reduction and sieving algorithm\footnote{The lattice-estimator can be used to evaluate the complexity of this algorithm} can be used to obtain approximate SVP solutions, and further derive solutions to the SIS problem. For the MSIS problem, one ofthen transforms the MSIS instances into SIS instances to solve \cite{DucasKLLSSS18}. In this work, we utilize the lattice-estimator to evaluate the security of SIS instances.
 
 \subsubsection{Cost of Self-Target-MSIS}
+The unforgeability of \algname\ ultimately rests on the $\mathsf{BimodalSelfTargetMSIS}$ problem defined above---a bimodal variant, following HAETAE~\cite{HAETAE}, of the $\mathsf{SelfTargetMSIS}$ problem introduced for Dilithium~\cite{DucasKLLSSS18}. We estimate its hardness exactly as in HAETAE. Because $\mathsf{H}_0$ is modeled as a random oracle, the challenge $c=\mathsf{H}_0(\cdot)$ is uniform and independent of its argument, and the oracle is oblivious to the algebraic structure of its input. Consequently the only known strategy for an adversary is to (i) choose a target commitment $\mathbf{w}\in\mathcal{R}_{2q}^{m}$, (ii) obtain $c=\mathsf{H}_0(\mathbf{w},\mu)$ for some message $\mu$, and (iii) compute a short vector $\mathbf{z}$ with $\NormTwo{\mathbf{z}}<B_v$ satisfying
+\[
+\mathbf{A}\mathbf{z}-qc\mathbf{j}\equiv \mathbf{w}\pmod{2q}.
+\]
+Such a $\mathbf{z}$, together with the unit coefficient on the $\mathbf{w}$-column, is precisely a solution of $\mathsf{MSIS}_{q,m,\ell+1,\sqrt{B_v^2+1}}$ for the augmented matrix $[\,\mathbf{w}\mid\mathbf{A}\,]$. We therefore estimate the cost of $\mathsf{BimodalSelfTargetMSIS}$ as that of $\mathsf{MSIS}$ with norm bound $\sqrt{B_v^2+1}\approx B_v$, evaluated with the two-step lattice-reduction-and-sieving method and the lattice-estimator described in the \emph{Cost of MSIS} subsection above.
+
+For strong unforgeability (sUF-CMA), the computational-unique-response argument turns two distinct accepting transcripts that share a commitment into a single short vector of norm at most $2B_v$; we therefore additionally evaluate $\mathsf{MSIS}$ with the looser bound $2B_v$ and report the resulting (smaller) bit-security as the $\mathsf{MSIS}$-sUF entry of Table~\ref{tab:suf-parameters}.
 
 \subsection{Side-Channel Resistance and Implementation Security}
 Discuss resistance to side-channel attacks.
 
 
 \subsection{Other Security Properties}
-BUFF
+Beyond (strong) unforgeability, the NIST call for additional signatures lists the \emph{Beyond-UnForgeability Features} (BUFF)---exclusive ownership, message-bound signatures, and non-resignability---as desirable. \algname\ already binds the public key into every signature: the challenge seed is derived from the message digest $\mu=\Hash(tr\parallel M)$ with $tr=\Hash(pk)$, so a signature is cryptographically tied to the public key and the message. This yields exclusive ownership and message-bound signatures essentially for free.
 
-Beyond unforgeability?
-% zihan
+\paragraph{Non-Resignability via the salted BUFF transform.}
+Non-resignability informally requires that, given a signature on a message $M$ under a public key $pk$ but \emph{without} knowing $M$, one cannot produce a valid signature on the same $M$ under a different public key $pk'$. We obtain this property by composing \algname\ with the BUFF transform, relying on the detailed analysis of Don, Fehr, Huang, and Struck~\cite{DonFHS24}. That work revisits non-resignability carefully: in the plain model it shows, by a simple attack, that the (unsalted) BUFF transform does \emph{not} achieve non-resignability whenever the message retains high entropy given the signature, and that the natural plain-/random-oracle-model definition is in fact unsatisfiable (so earlier positive claims rested on faulty arguments). On the positive side, the same work proves that the \emph{salted} BUFF transform satisfies a slightly weakened, statistical variant of non-resignability in the random oracle model, against both classical and quantum adversaries.
+
+Accordingly, \algname\ adopts the salted BUFF transform: each signature additionally carries a random salt together with the binding hash $\Hash(pk\parallel M)$ (with $\Hash$ modeled as a random oracle). With this transform, \algname\ achieves the non-resignability notion established in~\cite{DonFHS24}, alongside the exclusive-ownership and message-binding guarantees above. Because \algname\ transmits the challenge by its combinatorial rank rather than as a seed, the salt and binding hash add only a small constant number of bytes to the signature.
