@@ -913,13 +913,13 @@ For the three parameter sets $(\lambdacat,\lenE,n,d_b)$ this evaluates to $16+12
 \end{algorithm}
 
 \paragraph{Secret Key Encoding ($\skEncode$ / $\skDecode$):}\label{proc:skencode}
-The secret key contains the public key components, the master seed $\masterSeed$, the public-key hash $tr$, and the secret vectors $\s$ and the \emph{adjusted} error vector $\e'$ (which, after the rounding-error absorption of KeyGen, is the vector actually used in signing). Caching $tr$ in the secret key lets the signer bind the message to the public key without re-encoding and re-hashing $pk$ at every invocation. The two secret vectors are packed with \emph{separate} bit-widths, because they have different dimensions ($\s\in R^{\lenS}$, $\e'\in R^{\lenE}$) and different coefficient ranges---in particular $\e'=\e+\delta_{\pkb}$ absorbs the rounding error and is therefore wider than the raw $\e$. Let $\Bsenc$ and $\Beenc$ be the per-coefficient encoding bounds, i.e.\ the smallest integers such that every coefficient of $\s$ lies in $[-\Bsenc,\Bsenc]$ and every coefficient of $\e'$ lies in $[-\Beenc,\Beenc]$ for all keys accepted by KeyGen ($\Bsenc$ is determined by the truncation length of the $\sigma_1$ sampler, and $\Beenc$ by that of the $\sigma_2$ sampler enlarged by the absorbed rounding-error bound $\lceil\alpha_b/2\rceil$; their values are listed in Table~\ref{tab:suf-parameters}). Set
+The secret key contains the public key components, the master seed $\masterSeed$, the public-key hash $tr$, and the secret vectors $\s$ and the \emph{adjusted} error vector $\e'$ (which, after the rounding-error absorption of KeyGen, is the vector actually used in signing). Caching $tr$ in the secret key lets the signer bind the message to the public key without re-encoding and re-hashing $pk$ at every invocation. The two secret vectors are packed with \emph{separate} bit-widths, because they have different dimensions ($\s\in R^{\lenS}$, $\e'\in R^{\lenE}$) and different coefficient ranges---in particular $\e'=\e+\delta_{\pkb}$ absorbs the rounding error and is therefore wider than the raw $\e$. Let $\Bsenc$ and $\Beenc$ be the per-coefficient encoding bounds, i.e.\ the smallest integers such that every coefficient of $\s$ lies in $[-\Bsenc,\Bsenc]$ and every coefficient of $\e'$ lies in $[-\Beenc,\Beenc]$ for all keys accepted by KeyGen (concretely, the $\sigma_1$ and $\sigma_2$ samplers hard-truncate their one-sided support at the table lengths $L_\sigma$ of Tables~\ref{tab:rcdt-sk-085}--\ref{tab:rcdt-sk-1}, namely $L_{0.85}=9$, $L_{0.9}=10$, $L_{1}=11$, so after the sign flip every coefficient of $\s$ satisfies $|\s|\le L_{\sigma_1}$, i.e.\ $\Bsenc = L_{\sigma_1}$; the absorbed rounding error $\delta_{\pkb}=\pkb-\pkb_0$ adds at most $\lceil\alpha_b/2\rceil$ per coefficient, so $\e'=\e+\delta_{\pkb}$ satisfies $\Beenc = L_{\sigma_2}+\lceil\alpha_b/2\rceil$). Substituting the per-mode values of $(\sigma_1,\sigma_2,\alpha_b)$ from Table~\ref{tab:suf-parameters} gives $\Bsenc = 9,\,10,\,10$ and $\Beenc = 10,\,12,\,12$ for SUF-$128/256/512$, which are also listed in Table~\ref{tab:suf-parameters}. Set
 \[
     d_s = \lceil \log_2(2\Bsenc+1)\rceil,
     \qquad
     d_e = \lceil \log_2(2\Beenc+1)\rceil,
 \]
-and shift coefficients by the respective bound to make them non-negative:
+which evaluate to $d_s = 5$ and $d_e = 5$ for all three parameter sets. Shift coefficients by the respective bound to make them non-negative:
 \begin{align*}
 \skEncode(\seedA, \pkb, \masterSeed, tr, \s, \e') := {} & \seedA \parallel \PolyToBytes(\pkb/\alpha_b, d_b) \parallel \masterSeed \parallel tr \\
 & {} \parallel \PolyToBytes(\s + \Bsenc, d_s) \parallel \PolyToBytes(\e' + \Beenc, d_e) .
@@ -2251,6 +2251,8 @@ $\Ry$ & 825 & 825 & 825 & Parameter of $y$ \\
 $\tau$ & 42 & 58 & 114 & Hamming weight of the challenge $\ch$ \\
 $\alpha_h$ & 1024 & 1024 & 2048 & Compression parameter for $h$ \\
 $\alpha_b$ & 2 & 2 & 4 & Compression parameter for $b$ \\
+$\Bsenc$ & 9 & 10 & 10 & Per-coefficient encoding bound for $\s$ ($=L_{\sigma_1}$) \\
+$\Beenc$ & 10 & 12 & 12 & Per-coefficient encoding bound for $\e'$ ($=L_{\sigma_2}+\lceil\alpha_b/2\rceil$) \\
 $\alpha_1$ & 90 & 135 & 144 & Gaussian-width divisor for the first block of $y$ \\
 $\alpha_s$ & 10 & 5 & 3 & Gaussian-width divisor for the $s$-block of $y$ \\
 $\alpha_e$ & 5 & 5 & 3 & Gaussian-width divisor for the $e$-block of $y$ \\
