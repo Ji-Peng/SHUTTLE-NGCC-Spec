@@ -590,13 +590,10 @@ $\ell$-byte output. This function is dedicated exclusively to expanding the
 initial entropy during key generation; it absorbs $S$ into a fresh XOF context
 and squeezes the requested $\ell$ output bytes:
 \[
-    \ExpandSeeds(S,\ell)
-    :=
-    T,\qquad\text{where}\quad
-    \mathit{ctx} \gets \XOFInit();\;\;
-    \mathit{ctx} \gets \XOFAbsorb(\mathit{ctx}, S);\;\;
-    (\mathit{ctx}, T) \gets \XOFSqueeze(\mathit{ctx}, \ell).
+    \ExpandSeeds(S,\ell) := T,
 \]
+where $\mathit{ctx} \gets \XOFInit()$;\; $\mathit{ctx} \gets \XOFAbsorb(\mathit{ctx}, S)$;\;
+and $(\mathit{ctx}, T) \gets \XOFSqueeze(\mathit{ctx}, \ell)$.
 During $\mathsf{KeyGen}$ (Algorithm~\ref{alg:keygen-internal}), the joint seed 
 material is derived by invoking:
 \[
@@ -633,13 +630,10 @@ exclusively to deriving the masking seed $\seedY$; like $\ExpandSeeds$, it
 absorbs $S$ into a fresh XOF context and squeezes the requested $\ell$ bytes:
 \phantomsection\label{proc:expandsigning}
 \[
-    \ExpandSigningSeeds(S,\ell)
-    :=
-    \seedY,\qquad\text{where}\quad
-    \mathit{ctx} \gets \XOFInit();\;\;
-    \mathit{ctx} \gets \XOFAbsorb(\mathit{ctx}, S);\;\;
-    (\mathit{ctx}, \seedY) \gets \XOFSqueeze(\mathit{ctx}, \ell).
+    \ExpandSigningSeeds(S,\ell) := \seedY,
 \]
+where $\mathit{ctx} \gets \XOFInit()$;\; $\mathit{ctx} \gets \XOFAbsorb(\mathit{ctx}, S)$;\;
+and $(\mathit{ctx}, \seedY) \gets \XOFSqueeze(\mathit{ctx}, \ell)$.
 Although $\ExpandSeeds$ and $\ExpandSigningSeeds$ invoke the same XOF, they are
 always evaluated on disjoint inputs---key generation feeds the master keygen
 seed $\xi$, whereas signing feeds the secret master seed $\masterSeed$ together
