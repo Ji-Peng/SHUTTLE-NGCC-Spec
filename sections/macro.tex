@@ -10,9 +10,14 @@
 
 \newcommand{\XOF}{\mathsf{XOF}}
 \newcommand{\XOFStream}{\mathsf{XOFStream}}
-\newcommand{\XOFInit}{\XOF.\mathsf{Init}}
-\newcommand{\XOFAbsorb}{\XOF.\mathsf{Absorb}}
-\newcommand{\XOFSqueeze}{\XOF.\mathsf{Squeeze}}
+% Plain (non-hyperlinked) XOF symbols, used where the interface is *defined*.
+\newcommand{\XOFInitSym}{\XOF.\mathsf{Init}}
+\newcommand{\XOFAbsorbSym}{\XOF.\mathsf{Absorb}}
+\newcommand{\XOFSqueezeSym}{\XOF.\mathsf{Squeeze}}
+% Hyperlinked XOF calls: every use jumps to the interface definition.
+\newcommand{\XOFInit}{\algcall{proc:xofinit}{\XOFInitSym}}
+\newcommand{\XOFAbsorb}{\algcall{proc:xofabsorb}{\XOFAbsorbSym}}
+\newcommand{\XOFSqueeze}{\algcall{proc:xofsqueeze}{\XOFSqueezeSym}}
 \newcommand{\BytesToInteger}{\mathsf{BytesToInteger}}
 % \newcommand{\ExpandSeeds}{\mathsf{ExpandSeeds}}
 \newcommand{\UniformBits}{\mathsf{UniformBits}}

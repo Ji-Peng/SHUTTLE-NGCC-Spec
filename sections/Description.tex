@@ -87,9 +87,9 @@ For a polynomial in $R_q$, $\mathsf{ByteEncode}_d$ is applied to its $n$ coeffic
 \label{subsubsec:xof}
 Several subroutines of \algname---the seed expansions in key generation and signing, the secret-vector and masking-vector samplers, and the challenge sampler---require a stream of pseudorandom bytes derived deterministically from a seed. We abstract this stream through an \emph{extendable-output function} (XOF) exposing the incremental, sponge-style interface below. It mirrors the absorb/squeeze API of the SHAKE functions built on the Keccak sponge construction of FIPS~202~\cite{FIPS202}: a seed is absorbed once, after which an arbitrary number of output bytes can be squeezed off a single deterministic stream.
 \begin{itemize}
-    \item \phantomsection\label{proc:xofinit} $\mathit{ctx} \gets \XOFInit()$: initialize a fresh XOF context $\mathit{ctx}$.
-    \item \phantomsection\label{proc:xofabsorb} $\mathit{ctx} \gets \XOFAbsorb(\mathit{ctx}, \mathit{str})$: absorb the byte string $\mathit{str}$ into the context.
-    \item \phantomsection\label{proc:xofsqueeze} $(\mathit{ctx}, B) \gets \XOFSqueeze(\mathit{ctx}, \ell)$: extract $\ell$ output bytes $B$ from the squeezing phase and update the context $\mathit{ctx}$, so that a subsequent $\XOFSqueeze$ continues the same byte stream.
+    \item \phantomsection\label{proc:xofinit} $\mathit{ctx} \gets \XOFInitSym()$: initialize a fresh XOF context $\mathit{ctx}$.
+    \item \phantomsection\label{proc:xofabsorb} $\mathit{ctx} \gets \XOFAbsorbSym(\mathit{ctx}, \mathit{str})$: absorb the byte string $\mathit{str}$ into the context.
+    \item \phantomsection\label{proc:xofsqueeze} $(\mathit{ctx}, B) \gets \XOFSqueezeSym(\mathit{ctx}, \ell)$: extract $\ell$ output bytes $B$ from the squeezing phase and update the context $\mathit{ctx}$, so that a subsequent $\XOFSqueezeSym$ continues the same byte stream.
 \end{itemize}
 As with the unified hash $\Hash$ of the following subsection, this XOF is treated as a black-box primitive instantiated by the unified cryptographic API provided by the institute (via \texttt{API\_PKC.zip}); the sponge interface above is the only structural property our algorithms rely on.
 
@@ -561,27 +561,51 @@ denote the set of arbitrary-length byte strings.
 
 \paragraph{Integer Serialization.}
 The conversion between non-negative integers and fixed-length byte strings is
-defined by the following mutually inverse primitives:
-\begin{itemize}
-    \item \phantomsection\label{proc:integertobytes} $\IntegerToBytes(x, \ell)$:
-    Takes a non-negative integer $x \in \mathbb{N}$ and a target byte length
-    $\ell \in \mathbb{N}^+$ as input. It outputs an $\ell$-byte array representing
-    $x$ in little-endian byte order. If $x \ge 2^{8\ell}$, the function returns
-    $\bot$. This primitive is primarily used to serialize loop counters and
-    dimension parameters to prevent parsing ambiguities in hash inputs.
+defined by the two mutually inverse primitives $\IntegerToBytes$
+(Algorithm~\ref{proc:integertobytes}) and $\BytesToInteger$
+(Algorithm~\ref{proc:bytestointeger}), both using a little-endian byte order
+convention. $\IntegerToBytes(x, \ell)$ serializes a non-negative integer $x$
+into a fixed $\ell$-byte array (returning $\bot$ when $x \ge 2^{8\ell}$ does not
+fit); it is primarily used to serialize loop counters and dimension parameters
+so as to prevent parsing ambiguities in hash inputs. $\BytesToInteger(B, \ell)$
+reads an $\ell$-byte string back into the integer
+$\sum_{i=0}^{\ell-1} B[i]\cdot 2^{8 i} \in [0, 2^{8\ell})$; it is the exact
+inverse of $\IntegerToBytes$ on $[0, 2^{8\ell})$ and is used to assemble integers
+from freshly squeezed XOF output before the rejection or masking logic of the
+samplers is applied.
 
-    \item \phantomsection\label{proc:bytestointeger} $\BytesToInteger(B, \ell)$:
-    Takes an $\ell$-byte string $B = (B[0], \dots, B[\ell-1]) \in \mathbb{B}^{8\ell}$
-    and the byte length $\ell \in \mathbb{N}^+$ as input, and outputs the
-    non-negative integer obtained by reading $B$ in little-endian byte order,
-    \[
-        \BytesToInteger(B, \ell) \;:=\; \sum_{i=0}^{\ell-1} B[i]\cdot 2^{8 i}
-        \;\in\; \bigl[0,\,2^{8\ell}\bigr).
-    \]
-    It is the exact inverse of $\IntegerToBytes$ on $[0, 2^{8\ell})$ and is used
-    to assemble integers from freshly squeezed XOF output before the
-    rejection or masking logic of the samplers is applied.
-\end{itemize}
+\begin{algorithm}[H]
+\caption{$\IntegerToBytes(x, \ell)$}
+\label{proc:integertobytes}
+\begin{algorithmic}[1]
+\State \textbf{Input:} Non-negative integer $x \in \mathbb{N}$ and target byte length $\ell \in \mathbb{N}^+$.
+\State \textbf{Output:} The little-endian $\ell$-byte encoding $B \in \mathbb{B}^{8\ell}$ of $x$, or $\bot$.
+\If{$x \ge 2^{8\ell}$}
+    \State \Return $\bot$
+    \Comment{$x$ does not fit in $\ell$ bytes}
+\EndIf
+\State $y \gets x$
+\For{$i = 0$ to $\ell - 1$}
+    \State $B[i] \gets y \bmod 256$
+    \State $y \gets \lfloor y / 256 \rfloor$
+\EndFor
+\State \Return $B = (B[0], \dots, B[\ell-1])$
+\end{algorithmic}
+\end{algorithm}
+
+\begin{algorithm}[H]
+\caption{$\BytesToInteger(B, \ell)$}
+\label{proc:bytestointeger}
+\begin{algorithmic}[1]
+\State \textbf{Input:} An $\ell$-byte string $B = (B[0], \dots, B[\ell-1]) \in \mathbb{B}^{8\ell}$ and byte length $\ell \in \mathbb{N}^+$.
+\State \textbf{Output:} The non-negative integer $x \in [0, 2^{8\ell})$ encoded by $B$ in little-endian order.
+\State $x \gets 0$
+\For{$i = \ell - 1$ \textbf{downto} $0$}
+    \State $x \gets 256 \cdot x + B[i]$
+\EndFor
+\State \Return $x$
+\end{algorithmic}
+\end{algorithm}
 
 \paragraph{KeyGen Seed Expansion.}
 The deterministic seed expansion in KeyGen is governed by the function
