@@ -1058,11 +1058,11 @@ $\mathbf{x}=(x_0,\mathbf{x}_s,\mathbf{x}_e)
 \State \textbf{Output:}
 $\mathbf{x}'\in R^{1+\lenS+\lenE}$
 
-\State $x_0' \gets \left\lfloor x_0/\alpha_1 \right\rceil \bmodpm q$
+\State $x_0' \gets \left\lfloor x_0/\alpha_1 \right\rceil $
 \State $\mathbf{x}_s'
-    \gets \left\lfloor \mathbf{x}_s/\alpha_s \right\rceil \bmodpm q$
+    \gets \left\lfloor \mathbf{x}_s/\alpha_s \right\rceil $
 \State $\mathbf{x}_e'
-    \gets \left\lfloor \mathbf{x}_e/\alpha_e \right\rceil \bmodpm q$
+    \gets \left\lfloor \mathbf{x}_e/\alpha_e \right\rceil$
 \State \Return
 $\mathbf{x}'=(x_0',\mathbf{x}_s',\mathbf{x}_e')$
 \end{algorithmic}
@@ -1078,9 +1078,9 @@ $\mathbf{x}=(x_0,\mathbf{x}_s,\mathbf{x}_e)
 \State \textbf{Output:}
 $\widetilde{\mathbf{x}}\in R^{1+\lenS+\lenE}$
 
-\State $\widetilde{x}_0 \gets \alpha_1x_0 \bmodpm q$
-\State $\widetilde{\mathbf{x}}_s \gets \alpha_s\mathbf{x}_s \bmodpm q$
-\State $\widetilde{\mathbf{x}}_e \gets \alpha_e\mathbf{x}_e \bmodpm q$
+\State $\widetilde{x}_0 \gets \alpha_1x_0 $
+\State $\widetilde{\mathbf{x}}_s \gets \alpha_s\mathbf{x}_s $
+\State $\widetilde{\mathbf{x}}_e \gets \alpha_e\mathbf{x}_e $
 \State \Return
 $\widetilde{\mathbf{x}}
 =
@@ -1941,26 +1941,44 @@ re-encoding forgeries, which is exactly what SUF-CMA requires.
 % 签名算法包含验证算法——明一凡
 Before stating correctness, we note that correctness of our scheme is not immediate from the algebraic consistency of signing and verification alone. Since verification reconstructs the omitted response part from the transmitted hint and the least significant bit, the signer explicitly computes the verifier-side reconstructed value $\z_2'$ and checks the same verification bound $\Bv$ before outputting a signature. Our proof follows the same line of argument as the compressed verification analysis in~\cite[Lemma~5]{gartner2025compact}, translated into our notation.
 
-% We first state the two properties needed for the proof.
+We first record the consistency property that makes verification recompute the
+same challenge as signing. Its crux is that the signer uses the signed
+(bimodal) challenge $\ch'$ while the verifier uses the binary challenge $\ch$,
+and the two agree modulo~$2q$ thanks to a parity argument.
 
-% \begin{lemma}[Low-order reconstruction bound]
-% Assume that $\alpha_h$ divides $2(q-1)$. Then for every commitment vector $\comY$,
-% \[
-% \|{\textsf{LowBits}(\comY \bmod 2q)}\|_\infty \le \alpha_h/2 + 2.
-% \]
-% \end{lemma}
-
-% \begin{lemma}[Consistency of challenge reconstruction]
-% Let $\sigma=(\seedC,\z_1,\hint)$ be a signature output by $\mathsf{Sign}$, and let $(\z_1,\z_2)\gets \z$ be the corresponding decomposition of the response. Then the values reconstructed by $\mathsf{Verify}$ satisfy
-% \[
-% \comY_h = \text{the high-order part of the commitment used in signing}
-% \]
-% and
-% \[
-% \comY'_0 = \text{the least significant bit of the same commitment}.
-% \]
-% Consequently, the recomputed challenge seed $\seedC'$ equals the original challenge seed $\seedC$.
-% \end{lemma}
+\begin{lemma}[Challenge reconstruction consistency]
+\label{lem:challenge-consistency}
+Let $\ch\in\{0,1\}^n$ be the challenge and let $\ch'$ denote the signed
+(bimodal) challenge used inside $\mathsf{Sign}$, so that $\ch'_j\in\{0,\pm1\}$
+with $|\ch'_j|=\ch_j$ for every coefficient. Then $\ch'\equiv\ch\pmod 2$, and
+consequently
+\[
+    q\,(\ch'-\ch)\equiv 0 \pmod{2q}.
+\]
+Hence the modified commitment recomputed by the verifier from the binary
+challenge,
+\[
+    \widetilde{\comY}_V
+    =\bigl(\iNTT(\hat{\pkA}_1\cdot\NTT(\z_1))-q\,\ch\,\mathbf j\bigr)\bmod 2q,
+\]
+equals the value $\widetilde{\comY}$ formed during signing with $\ch'$. Together
+with Lemma~\ref{lem:commitment-parity}, which fixes the low bit
+$\comY_0=\LSB(\comY)=\LSB(\y'_0)\,\mathbf j$, the verifier reconstructs the same
+high-order part $\comY_h$ and the same low bit $\comY_0=\comY'_0$, and therefore
+recomputes the same challenge seed $\seedC'=\seedC$.
+\end{lemma}
+\begin{proof}
+Flipping a sign preserves parity and leaves zero coefficients unchanged, so
+$\ch'_j\equiv\ch_j\pmod 2$ for every $j$; thus $\ch'-\ch$ has even coefficients
+and $q\,(\ch'-\ch)\equiv 0\pmod{2q}$. The signing and verification commitments
+are computed by the same NTT-domain product and differ only by the term
+$q\,(\ch'-\ch)\,\mathbf j$, which vanishes modulo~$2q$; hence
+$\widetilde{\comY}_V=\widetilde{\comY}$. Feeding equal inputs through the
+identical $\UseHint$ formulas yields equal high-order parts $\comY_h$, while
+Lemma~\ref{lem:commitment-parity} gives the equal low bit
+$\comY'_0=\LSB(\y'_0)\,\mathbf j=\comY_0$. Therefore
+$\seedC'=\HashCh(\EncodeCom(\comY_h,\comY_0)\|\mu)=\seedC$.
+\end{proof}
 
 \begin{proof}
 Let $\sigma=(\ch,\z_1,\hint)$ be a signature output by $\mathsf{Sign}$ on message $M$, and let
@@ -1974,7 +1992,7 @@ During signing, the signer computes the commitment $\comY$, derives the challeng
 \seedC=\HashCh(\EncodeCom(\comY_h,\comY_0)\|\mu),
 \qquad \mu=\HashMsg(tr\|M),
 \]
-and samples the challenge $\ch=\algcall{alg:samplec}{\SampleC}(\seedC)$. The hint $\hint$ is generated from $\z_2$ and $\comY$ so that the verifier can recover the same high-order commitment information. By the previous lemma, the verifier reconstructs the same high-order and low-order commitment information, and therefore recomputes the same challenge seed:
+and samples the challenge $\ch=\algcall{alg:samplec}{\SampleC}(\seedC)$. The hint $\hint$ is generated from $\z_2$ and $\comY$ so that the verifier can recover the same high-order commitment information. By Lemma~\ref{lem:commitment-parity} and Lemma~\ref{lem:challenge-consistency}, the verifier reconstructs the same high-order and low-order commitment information, and therefore recomputes the same challenge seed:
 \(
 \seedC'=\seedC.
 \)
