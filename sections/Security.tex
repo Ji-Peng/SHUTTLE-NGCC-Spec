@@ -375,8 +375,58 @@ has \emph{simulator commitment min-entropy}~$\alpha$ if
   \ge \alpha ,
 \]
 for all $(x, y) \leftarrow \mathsf{Gen}(1^\lambda)$, where 
-$\mathsf{Sim}_1$ denotes the first-message simulator of the honest-verifier 
+$\mathsf{Sim}_1$ denotes the first-message simulator of the honest-verifier
 zero-knowledge simulator.
+\end{definition}
+
+\begin{definition}[$(\gamma,\beta)$-Correctness, adapted from~\cite{devevey2023detailed}]
+\label{def:gamma-beta-correct}
+Let $\gamma,\beta \ge 0$. A public-coin $\Sigma$-protocol
+$\Sigma = ((P_1,P_2),(V_1,V_2))$ is \emph{$(\gamma,\beta)$-correct} if for every
+statement $x \in L$ and every valid witness $y$ the following two conditions hold,
+where all probabilities are taken over $(w,\mathsf{st}) \leftarrow P_1(x,y)$,
+$c \leftarrow V_1(x,w)$, and $z \leftarrow P_2(x,y,w,c,\mathsf{st})$:
+\begin{enumerate}
+\item Conditioned on the prover not aborting, the verifier accepts with
+probability at least $\gamma$:
+\[
+\Pr\bigl[\,V_2(x,w,c,z)=1 \;\big|\; z \neq \bot\,\bigr] \ge \gamma .
+\]
+\item The prover aborts with probability at most $\beta$:
+\[
+\Pr[\,z = \bot\,] \le \beta .
+\]
+\end{enumerate}
+The protocol is run in the regime where $1-\gamma$ is negligible while $\beta$ is
+bounded away from $1$; repeating the protocol up to $B$ times then drives the
+overall abort probability down to $\beta^{B}$ while keeping the conditional
+acceptance probability close to $1$.
+\end{definition}
+
+\begin{definition}[Computational Unique Response (CUR), adapted from~\cite{devevey2023detailed}]
+\label{def:cur}
+An identification protocol has \emph{unique responses} if for every
+commitment--challenge pair $(w,c)$ there exists at most one response $z$ such that
+the transcript $(w,c,z)$ is accepting. The following definition relaxes this
+notion against computationally bounded adversaries. Let
+$\Sigma = ((P_1,P_2),(V_1,V_2))$ be an identification scheme with instance
+generator $\mathsf{Gen}$. For any (quantum) adversary $\mathcal{A}$, define the
+advantage
+\[
+\mathsf{Adv}^{\mathsf{CUR}}_{\Sigma}(\mathcal{A})
+=
+\Pr\!\left[
+z \neq z' \;\wedge\; V_2(x,w,c,z)=1 \;\wedge\; V_2(x,w,c,z')=1
+\;\middle|\;
+\begin{aligned}
+&(x,y) \leftarrow \mathsf{Gen}(1^\lambda),\\
+&(w,c,z,z') \leftarrow \mathcal{A}(x)
+\end{aligned}
+\right].
+\]
+We say that $\Sigma$ has computational unique responses if
+$\mathsf{Adv}^{\mathsf{CUR}}_{\Sigma}(\mathcal{A})$ is negligible for every
+efficient adversary $\mathcal{A}$.
 \end{definition}
 
 \begin{theorem}(adapted from~\cite{devevey2023detailed})
@@ -621,6 +671,23 @@ Because the R\'enyi divergence admits no direct triangle inequality, we instanti
 \noindent\emph{Step $M_2$ ($T_2$ versus $T_3$).} Here $T_2$ passes the ideal Gaussian through the iterative sampler with the secret key, whereas $T_3$ omits the secret key entirely. Their divergence is exactly the relative error of the iterative step established in the error analysis, $R_a(T_2\,\|\,T_3)=:M_2\le 1+2^{-80}$ under our parameters.
 
 Hence the scheme is $(M_1,M_2,T_{\mathrm{Sim}})$-R\'enyi-HVZK of order $a$. \emph{Verifiability:} the simulator applies the same $\z_2'$ reconstruction and bound $\Bv$ that $\mathsf{Verify}$ applies, so every non-aborting output ($\z\neq\bot$) is accepting; the simulator is therefore $\beta$-verifiable with $\beta=\Pr[\NormTwo{(\z_1,\z_2')}>\Bv]$. The commitment min-entropy is obtained by the same argument as above.
+
+\noindent\emph{Correctness ($\gamma=1$).} The compressed CID protocol is
+$(\gamma,\beta)$-correct (Definition~\ref{def:gamma-beta-correct}) with
+$\gamma=1$. Indeed, the only source of abort is the final norm test
+$\NormTwo{(\z_1,\z_2')}>\Bv$, which contributes the abort probability
+$\beta=\Pr[\NormTwo{(\z_1,\z_2')}>\Bv]$. Conditioned on the prover \emph{not}
+aborting, acceptance is deterministic: the inner iterative sampler is
+rejection-free, and for an honestly generated non-aborting transcript the
+response relation $\z=\CompressY(\y)+\sk\,c'$ together with
+$\hint=\MakeHint(\z_2,\comY)$ lets $\UseHint$ reconstruct exactly the same
+high-order commitment $\comY_h$ and least significant bit $\comY_0$ used to form
+the challenge, so the recomputed Fiat--Shamir hash matches $c$ and the very same
+norm $\NormTwo{(\z_1,\z_2')}\le\Bv$ that the signer already verified is re-checked
+by $\mathsf{Verify}$. Every non-aborting signature therefore passes verification
+with probability exactly $1$, i.e.\ $\gamma=1$, and the only correctness slack is
+the restart probability $\beta$ analysed in
+Section~\ref{sec:rationale}.
 
 \noindent \textbf{CUR}
 The adversary $\mathcal{A}$ would instead produce
