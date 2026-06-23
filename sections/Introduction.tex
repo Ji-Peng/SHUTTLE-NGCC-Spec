@@ -1,3 +1,4 @@
+
 \section{Introduction}
 \label{sec:intro}
 
@@ -24,51 +25,66 @@ without sacrificing the rigorous security guarantees required by NGCC.
 \subsection{Main Features and Advantages}
 
 The distinct advantages of \algname{} stem from three primary theoretical and
-engineering innovations.
+engineering innovations, directly addressing the core limitations of existing
+NIST standards.
 
-\paragraph{Standardized Security with Structural Compression.}
-In recent compact lattice-based signatures, extreme bandwidth reduction is
-often achieved by relying on non-standard assumptions (e.g., NTWE) that lack
-long-term cryptanalysis. \algname{} fundamentally changes this perspective by
-strictly basing its security on the well-studied Module Learning with Errors
-(MLWE) and Module Short Integer Solution (MSIS) problems. To overcome the
-inherent size penalty of the MLWE secret key structure—specifically, the extra
-components that must be masked during rejection sampling—we introduce a tailored
-structural compression technique. This technique aggressively compresses the
-$\ell_2$-norm of the response vector $\z$. By doing so, \algname{} reduces the
-combined public key and signature size by approximately 40\% compared to ML-DSA
-(Dilithium), bringing it within 30\% of floating-point-based schemes like Falcon.
-This pure integer-based approach achieves a dual benefit: it minimizes bandwidth
-by dropping as many bits as possible, while entirely avoiding the implementation
-complexities and vulnerabilities associated with floating-point arithmetic.
+\paragraph{Standardized Security with Structural Compression (The Best of Both Worlds).}
+Lattice-based signature standards currently present a polarizing trade-off:
+ML-DSA (Dilithium) is simple and relies on standard Module-LWE (MLWE) and
+Module-SIS (MSIS) assumptions, but suffers from relatively large public keys
+and signatures that complicate network integration. Conversely, Falcon is
+extremely compact but relies on complex, high-precision floating-point
+arithmetic and Fast Fourier Transforms (FFT) for its Gaussian sampling,
+making secure, constant-time implementation on embedded hardware notoriously
+difficult. 
 
-\paragraph{Rejection-Free Iterative Sampling and Side-Channel Resilience.}
-Historically, Fiat-Shamir with aborts schemes suffer from severe timing
-side-channel risks during the rejection phase, as the rejection decisions are
-highly dependent on the secret key. Furthermore, this abort-heavy process leads
-to a long-tail execution time distribution, complicating real-time system design.
-\algname{} successfully bridges this divide by employing a novel rejection-free
-iterative sampling mechanism. Instead of strictly requiring the output distribution
-to be identical to the target distribution, we relax this condition and rigorously
-bound the Rényi divergence between the input and output distributions. This
-guarantees a \textit{zero rejection rate} during the internal iterations. This
-inherent zero-rejection property provides a substantial engineering gain: it
-completely eliminates data-dependent timing variations, ensuring robust side-channel
-resilience, and it drastically improves worst-case performance (short-tail latency),
-providing the strict reliability required for hardware deployments and real-time
-cryptographic protocols.
+\algname{} breaks this dichotomy. By strictly basing its security on the
+well-studied MLWE and MSIS problems, it inherits the conservative security
+foundation of ML-DSA. To eliminate the size penalty of the MLWE secret key
+structure---specifically, the extra components that must be masked during
+rejection sampling---we introduce a tailored asymmetric stretch-and-compress
+mechanism. This technique aggressively compresses the $\ell_2$-norm of the
+response vector $\z$. Consequently, \algname{} reduces the combined public
+key and signature size by approximately 40\% compared to ML-DSA (e.g., 2269
+bytes for Level 1), approaching the compactness of Falcon within 30\% while
+retaining pure, robust integer-only arithmetic.
 
-\paragraph{Logarithmic Optimization for Integer-Only Arithmetic.}
-A major computational bottleneck in advanced iterative sampling frameworks is the
-repeated evaluation of Gaussian distributions and heavy transcendental functions
-(e.g., exponential functions) during the rejection arithmetic. \algname{} addresses
-this by optimizing the Gaussian sampler and replacing the heavy exponential
-operations with highly efficient logarithmic evaluations. By leveraging the
-monotonicity of logarithmic functions and splitting single complex comparisons
-into multiple simpler ones, we reduce the computational cost from approximately
-100 exponential operations per iteration to just 1 logarithmic operation. Crucially,
-the secret key is completely decoupled from these transcendental calculations. This
-integer-only, heavily streamlined arithmetic allows our portable reference C
-implementation to outperform Dilithium, and our AVX2-optimized implementation to
-achieve roughly a $3\times$ speedup, seamlessly combining extreme compactness with
-exceptional software and hardware performance.
+\paragraph{Elimination of the ``Long-Tail'' Rejection Bottleneck for Real-Time Systems.}
+A major, often overlooked drawback of conventional Fiat-Shamir with aborts
+schemes (such as ML-DSA and HAETAE) is their inherent rejection probability
+during signing. Because the signer must abort and restart the entire process
+if the response leaks secret information, the signing time exhibits a
+high-variance, ``long-tail'' distribution. In many critical, real-time
+industrial applications---such as automotive CAN bus authentication,
+industrial control loops, high-frequency trading, and embedded IoT
+devices---cryptographic operations must fit within strict, deterministic
+\textit{fixed time-windows}. A sudden spike in signing latency due to multiple
+rejection aborts can cause critical system failures.
+
+\algname{} resolves this by employing a novel rejection-free iterative
+sampling mechanism. Instead of strictly enforcing that each intermediate step
+yields an identical target distribution (which necessitates aborts), we relax
+this constraint and instead bound the accumulated distributional drift via
+Rényi divergence~\cite{prest2017sharper, gartner2025compact}. This theoretical
+relaxation guarantees a \textit{zero rejection rate} during the internal
+iterations of the signing loop. By eliminating data-dependent aborts,
+\algname{} completely eradicates the long-tail latency bottleneck, delivering
+a regular, predictable, and constant-time execution profile that is highly
+isochronous~\cite{HPRR20} and perfectly compatible with real-time system constraints.
+
+\paragraph{Logarithmic Optimization for Streamlined Integer Arithmetic.}
+While iterative rejection sampling offers extreme compactness, evaluating the
+transition probabilities in prior frameworks required computing infinite
+Gaussian sums and heavy transcendental functions (such as exponentials),
+representing a massive computational bottleneck. \algname{} overcomes this by
+mapping the randomized decision logic into the logarithmic domain. By
+leveraging the monotonicity of logarithmic functions and splitting complex
+probability checks into simple, nested integer interval comparisons, we reduce
+the computational overhead from approximately 100 transcendental operations
+per iteration to just a single logarithmic evaluation on public randomness.
+Crucially, the secret key material is completely decoupled from any non-linear
+arithmetic. This allows our portable reference C implementation to remain
+highly competitive, while our AVX2 implementation achieves a $3\times$ speedup
+over state-of-the-art bimodal schemes like HAETAE\ref{HAETAE}, seamlessly combining
+embedded-friendly integer arithmetic with high performance.
+
