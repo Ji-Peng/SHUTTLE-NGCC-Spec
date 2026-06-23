@@ -1263,7 +1263,22 @@ integer $x_i$, and the second because nearest-integer rounding commutes with the
 integer shift $\mathbf{x}$, i.e.\ $\lfloor(y+\alpha_i x_i)/\alpha_i\rceil
 =\lfloor y/\alpha_i\rceil+x_i$.
 
-
+What the honest parameters guarantee is therefore not the validity of these
+identities---which is exact and unconditional---but that the stretched secret
+stays small enough for the subsequent $\bmod\,q$ / $\bmod\,2q$ commitment
+arithmetic to coincide with the integer relation above (no spurious wrap-around
+in the downstream reduction). The stretched argument is the secret vector
+$\sk=(1,\s,\e')$: its constant block is $1$, while the coefficients of $\s$ and
+$\e'$ come from the truncated narrow samplers ($\sigma\le 1$, RCDT support
+$L\le 11$), with $\e'$ carrying an additional absorbed rounding error of
+magnitude at most $\alpha_b/2\le 2$, so $\|\s\|_\infty,\|\e'\|_\infty\le 13$ in
+the worst case. On the constant block $\alpha_1\cdot 1\le 144\ll q/2$, while the
+per-block thresholds $q/(2\alpha_s)$ and $q/(2\alpha_e)$ equal $768/1536$
+(mode~$128$), $6144/6144$ (mode~$256$) and $9899/9899$ (mode~$512$)---all
+exceeding any honest secret coefficient by two orders of magnitude. Hence
+$\alpha_i\,\|\sk_i\|_\infty\ll q/2$ for every block, so $\StretchS(\sk)$ is
+represented without overflow and the integer identities above are preserved by
+the modular commitment arithmetic for every signature.
 Consequently, if the iterative sampler outputs
 \[
 \widetilde{\mathbf{z}}
@@ -2333,11 +2348,11 @@ $\Bk'$ & 290 & 290 & 290 & Lower bound of KeyGen norm window ($\Bk'\le\NormTwo{\
 $N$ & 29 & 29 & 29 & Alternating-series truncation length in $\R$ (Section~\ref{subsec:implementation-errors}) \\
 $B_{\mathrm{bdry}}$ & 15 & 15 & 15 & Interval boundaries per $\R$ call ($=\lceil N/2\rceil$; Algorithm~\ref{alg:Ryv}) \\
 $\eta_{\log}$ & $\le 2^{-57}$ & $\le 2^{-57}$ & $\le 2^{-57}$ & Additive log error budget (see red note below) \\
-$\Bv$ & 7356.68 & 10358.53 & 25194.90 & Verification bound \\
+$\Bv$ & 7356.68 & 10385.53 & 25194.90 & Verification bound \\
 pk size & 1264 & 1952 & 3648 & Public key size \\
 Sign size & 1005 & 2155 & 4552 & Signature size \\
 Combined & 2269 & 4107 & 8200 & Total size \\
-MLWE & 138.05 & 280.9 & 661.67 & Estimated MLWE security \\
+MLWE & 138.0 & 279.7 & 625.0 & Estimated MLWE security \\
 MSIS-sUF & 165.272 & 266.30 & 522.39 & Estimated MSIS-sUF security \\
 \hline
 \end{tabular}

@@ -397,10 +397,7 @@ probability at least $\gamma$:
 \Pr[\,z = \bot\,] \le \beta .
 \]
 \end{enumerate}
-The protocol is run in the regime where $1-\gamma$ is negligible while $\beta$ is
-bounded away from $1$; repeating the protocol up to $B$ times then drives the
-overall abort probability down to $\beta^{B}$ while keeping the conditional
-acceptance probability close to $1$.
+
 \end{definition}
 
 \begin{definition}[Computational Unique Response (CUR), adapted from~\cite{devevey2023detailed}]
@@ -785,12 +782,12 @@ as claimed. Furthermore, valid signatures satisfy that $\|\mathbf{z}'\|_2 \le B_
 \subsection{Concrete Security Estimates}
 % Provide the exact bit-security against known classical and quantum attacks (e.g., Core-SVP hardness).
 % \subsubsection{Cost Models for Lattice Reduction}
-Several cost models have been proposed to estimate the computational overhead of lattice reduction. Among them, the Core-SVP model \cite{AlkimDPS16} and the gate count model \cite{AlbrechtGPS20,MATZOV} are the most widely adopted ones. The Core-SVP model assumes that the complexity of lattice reduction equals the cost of a single SVP call, which is a fairly conservative model. By contrast, the gate count model accounts for the number of invocations of the SVP oracle and delivers more accurate estimation results. The concrete security of both Kyber and Dilithium is assessed using the gate count model.
+We rely on the Core-SVP model~\cite{AlkimDPS16} to derive concrete security estimates in Table~\ref{tab:suf-parameters}. This model adopts a conservative approach by equating the runtime of the BKZ algorithm (with block size $\beta$) to that of a single SVP oracle query in the same dimension $\beta$. When $\beta$ is sufficiently large, the most efficient SVP solver is sieving, whose currently best known complexity is $2^{0.292\beta}$~\cite{BeckerDGL16} in the classical setting and $2^{0.257\beta}$~\cite{ChaillouxL21} in the quantum setting.
 
 \subsubsection{Cost of MLWE}
-Common methods for solving LWE include primal attacks \cite{AlkimDPS16,AlbrechtGVW17}, dual attacks \cite{MATZOV,CMST25,Albrecht17,GJ21}, BKW attacks \cite{AlbrechtCFFP15} and algebraic attacks \cite{AroraG11}. However, BKW attacks and algebraic attacks are far less competitive than primal and dual attacks. To evaluate the hardness of MLWE and RLWE, one usually first transformed MLWE/RLWE instances into standard LWE instances and then assess the concrete computational complexity. However, the studies in \cite{HouJ26} and \cite{Ogilvie26} exploit the special structure of $\mathbb{Z}_q[X]/(X^n+1)$ to speed up primal hybrid attacks and dual attacks. We also incorporate their methods into our security evaluation of MLWE.
+Common methods for solving LWE include primal attacks \cite{AlkimDPS16,AlbrechtGVW17}, dual attacks \cite{MATZOV,CMST25,Albrecht17,GJ21}, BKW attacks \cite{AlbrechtCFFP15} and algebraic attacks \cite{AroraG11}. However, BKW attacks and algebraic attacks are far less competitive than primal and dual attacks. To evaluate the hardness of MLWE and RLWE, one usually first transformed MLWE/RLWE instances into standard LWE instances and then assess the concrete computational complexity. However, the study in \cite{HJO26}  exploits the special structure of $\mathbb{Z}_q[X]/(X^n+1)$ to speed up primal hybrid attacks \cite{howgrave2007hybrid,albrecht2019exploring} and dual attack in \cite{CMST25}. We further observed that the difference in $\sigma_1$ and $\sigma_2$ can be exploited to accelerate the dual attack in \cite{CMST25}. We incorporate all these methods into our security evaluation of MLWE. The security estimates reported in Table~\ref{tab:suf-parameters} are obtained using the lattice estimator \cite{albrecht2015concrete} and our adapted evaluation code from~\cite{CMST25}.
 
-\subsubsection{Cost of MSIS}
+\subsubsection{Cost of MSIS}\label{Cost of MSIS}
 Solving the SIS problem under the $\ell_2$-norm can be reduced to the approximate SVP problem. A two-step algorithm \cite{WangXG25} combining lattice basis reduction and sieving algorithm\footnote{The lattice-estimator can be used to evaluate the complexity of this algorithm} can be used to obtain approximate SVP solutions, and further derive solutions to the SIS problem. For the MSIS problem, one ofthen transforms the MSIS instances into SIS instances to solve \cite{DucasKLLSSS18}. In this work, we utilize the lattice-estimator to evaluate the security of SIS instances.
 
 \subsubsection{Cost of Self-Target-MSIS}
@@ -798,7 +795,7 @@ The unforgeability of \algname\ ultimately rests on the $\mathsf{BimodalSelfTarg
 \[
 \mathbf{A}\mathbf{z}-qc\mathbf{j}\equiv \mathbf{w}\pmod{2q}.
 \]
-Such a $\mathbf{z}$, together with the unit coefficient on the $\mathbf{w}$-column, is precisely a solution of $\mathsf{MSIS}_{q,m,\ell+1,\sqrt{B_v^2+1}}$ for the augmented matrix $[\,\mathbf{w}\mid\mathbf{A}\,]$. We therefore estimate the cost of $\mathsf{BimodalSelfTargetMSIS}$ as that of $\mathsf{MSIS}$ with norm bound $\sqrt{B_v^2+1}\approx B_v$, evaluated with the two-step lattice-reduction-and-sieving method and the lattice-estimator described in the \emph{Cost of MSIS} subsection above.
+Such a $\mathbf{z}$, together with the unit coefficient on the $\mathbf{w}$-column, is precisely a solution of $\mathsf{MSIS}_{q,m,\ell+1,\sqrt{B_v^2+1}}$ for the augmented matrix $[\,\mathbf{w}\mid\mathbf{A}\,]$. We therefore estimate the cost of $\mathsf{BimodalSelfTargetMSIS}$ as that of $\mathsf{MSIS}$ with norm bound $\sqrt{B_v^2+1}\approx B_v$, evaluated with the two-step method described in Subsection~\ref{Cost of MSIS}. Following the approach in~\cite{HAETAE}, we additionally evaluate the cost of MSIS with a bound that is twice as loose, so as to assess the strong unforgeability of \algname\ scheme. The corresponding results are reported in Table~\ref{tab:suf-parameters}.
 
 \subsection{Side-Channel Resistance and Implementation Security}
 Discuss resistance to side-channel attacks.
