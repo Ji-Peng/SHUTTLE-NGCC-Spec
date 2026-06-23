@@ -1692,16 +1692,8 @@ uses its last bit as well).
 \State $(\mathit{ctx}, \rho_a) \gets \XOFSqueeze(\mathit{ctx}, \lceil \kappa_a/8\rceil)$
 \State $R \gets \BytesToBits(\rho_a, \lceil \kappa_a/8\rceil)[1:\kappa_a]$
 \Comment{first squeezed bit is $R_1$ (MSB)}
-\State $z \gets \mathsf{CLZ}(R)$
+\State $z \gets \mathsf{CLZ}(R)+1$
 \Comment{number of leading zero bits}
-
-\If{$z<\kappa_a$}
-    \State $a \gets z+1$
-    \Comment{the first one occurs at position $a$}
-\Else
-    \State $a \gets \kappa_a+1$
-    \Comment{represent the tail $u<2^{-\kappa_a}$}
-\EndIf
 
 \State $(\mathit{ctx}, \rho_b) \gets \XOFSqueeze(\mathit{ctx}, \lceil \kappa_b/8\rceil)$
 \State $M \gets \BytesToBits(\rho_b, \lceil \kappa_b/8\rceil)[1:\kappa_b]$
