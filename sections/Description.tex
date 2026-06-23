@@ -132,7 +132,7 @@ Several subroutines of \algname---the seed expansions in key generation and sign
 \end{itemize}
 As with the unified hash $\Hash$ of the following subsection, this XOF is treated as a black-box primitive instantiated by the unified cryptographic API provided by the institute (via \texttt{API\_PKC.zip}); the sponge interface above is the only structural property our algorithms rely on.
 
-Regarding the security level required of the XOF, the subroutines split into two classes. $\ExpandA$ expands only \emph{public} material---the matrix $\Agen$ and the vector $\agen$ of the public key---so its XOF need only behave as a public random function strong enough to preclude structured public keys; for the analogous expansion ML-DSA instantiates the XOF with $\mathsf{SHAKE128}$~\cite{FIPS204}. All remaining XOF-driven subroutines---$\ExpandSeeds$ and $\ExpandSigningSeeds$ (Section~\ref{subsubsec:conversion-seed-expansion}), $\ExpandS$, $\SampleY$ (hence the underlying $\SampleDGauss$ and $\mathsf{BaseSampler}$), and $\algcall{alg:samplec}{\SampleC}$---process secret-key or signature-dependent material, so their XOF must provide pseudorandomness commensurate with the full signature security level; ML-DSA correspondingly uses $\mathsf{SHAKE256}$ for the analogous routines.
+Regarding the security level required of the XOF, the subroutines split into two classes. $\ExpandA$ expands only \emph{public} material---the matrix $\Agen$ and the vector $\agen$ of the public key---so its XOF need only behave as a public random function strong enough to preclude structured public keys; for the analogous expansion ML-DSA instantiates the XOF with $\mathsf{SHAKE128}$~\cite{FIPS204}. All remaining XOF-driven subroutines---$\ExpandSeeds$ and $\ExpandSigningSeeds$ (Section~\ref{subsubsec:conversion-seed-expansion}), $\ExpandS$, $\SampleY$ (hence the underlying $\SampleDGauss$ and $\mathsf{BaseSampler}$), $\algcall{alg:samplec}{\SampleC}$, and the iterative rejection sampler ($\IRS$, $\R$, $\SamplerU$ via domain tag \texttt{0x09})---process secret-key or signature-dependent material, so their XOF must provide pseudorandomness commensurate with the full signature security level; ML-DSA correspondingly uses $\mathsf{SHAKE256}$ for the analogous routines.
 
 \paragraph{Domain separation.}
 Every XOF-driven subroutine prepends a distinct one-byte domain tag to its
@@ -157,6 +157,7 @@ Tag & Subroutine \\
 \texttt{0x06} & $\HashMsg$ (message digest) \\
 \texttt{0x07} & $\SampleC$ (in-ball challenge sampler) \\
 \texttt{0x08} & $\SampleY$ (masking-vector sampler) \\
+\texttt{0x09} & $\IRS$ / $\R$ / $\SamplerU$ (iterative rejection-sampling transition randomness) \\
 \bottomrule
 \end{tabular}
 \end{center}
@@ -513,8 +514,11 @@ Next, the response vector $\z$ is computed from $\y$, the challenge $\ch$, and t
 
     \State $\widetilde{\sk} \gets \algcall{alg:stretch-s}{\StretchS}(\sk)$
     \Comment{stretch the full secret vector}
-    \State $\widetilde{\z} \gets  \algcall{alg:RejectSample}{\IRS}(\y, \ch, \widetilde{\sk})$
-    \Comment{compute the response vector (argument order matches Algorithm~\ref{alg:RejectSample})}
+    \State $\mathit{ctx}_\mathsf{R} \gets \XOFInit()$
+    \State $\mathit{ctx}_\mathsf{R} \gets \XOFAbsorb(\mathit{ctx}_\mathsf{R}, \texttt{0x09}\parallel\seedY)$
+    \Comment{IRS randomness: same $\seedY$ as $\SampleY$, domain-separated by \texttt{0x09}}
+    \State $(\mathit{ctx}_\mathsf{R}, \widetilde{\z}) \gets \algcall{alg:RejectSample}{\IRS}(\mathit{ctx}_\mathsf{R}, \y, \ch, \widetilde{\sk})$
+    \Comment{iterative rejection sampling (Algorithm~\ref{alg:RejectSample})}
     \State $\z \gets \algcall{alg:compress-y}{\CompressY}( \widetilde{\z}) $
     
 
@@ -1360,28 +1364,46 @@ Together with the reconstructed least significant bit $\comY'_0$, this yields an
 Our rejection-sampling procedure follows an iterative, rejection-free design.
 Let the challenge be a sparse binary polynomial with $\tau$ non-zero monomials.
 Instead of forming the full secret-dependent shift $\widetilde{\sk}\ch$ at once,
-we process the monomials one by one. For a monomial $\poly$ appearing in $\ch$,
-the corresponding shift is $v=\widetilde{\sk}\cdot \poly$, where
+we process the non-zero coefficients in a fixed order: for each index
+$j\in\{0,\ldots,n-1\}$ in ascending order, if the $j$-th coefficient
+$\ch_j=1$, the corresponding shift is $v=\widetilde{\sk}\cdot X^{j}$, where
 $\widetilde{\sk}=\StretchS(\sk)$ is the stretched secret vector. At each
-iteration, the transition procedure $\R(y,v)$ decides whether the current state
+iteration, the transition procedure $\R(\mathit{ctx},y,v,V)$ draws its randomness
+from the XOF context $\mathit{ctx}$ (initialized in $\mathsf{Sign}$ by absorbing
+$\texttt{0x09}\parallel\seedY$) and decides whether the current state
 should be shifted in the positive or negative direction of $v$. Hence, after all
-non-zero monomials have been processed, the output has the form
+non-zero coefficients have been processed in this deterministic order, the output has the form
 \[
     z = y + \widetilde{\sk}\ch',
 \]
 where $\ch'$ differs from $\ch$ only in the signs of its non-zero coefficients.
 
-The main point of this design is that the transition $\R(y,v)$ never outputs an
+The main point of this design is that the transition $\R$ never outputs an
 abort symbol. It always returns one of the two neighbouring candidates $y-v$ and
 $y+v$. Therefore, the sampler runs for a fixed number of iterations, equal to
 the weight of the challenge, and avoids the variable-time accept/reject loop
 used in traditional Fiat--Shamir-with-aborts signatures. The purpose of the
-probabilistic choice in $\R(y,v)$ is not to preserve the input distribution
+probabilistic choice in $\R$ is not to preserve the input distribution
 exactly after each individual step. Instead, each transition is chosen so that
 the accumulated output distribution remains close to a public target discrete
 Gaussian distribution, independent of the secret key.
 
-The probability implemented by $\R(y,v)$ is derived from the alternating series
+\paragraph{IRS randomness and traversal order.}
+Each signing attempt derives a fresh masking seed $\seedY$ from
+$\ExpandSigningSeeds$ (domain tag \texttt{0x01}). The masking vector $\y$ and
+the IRS transitions consume independent XOF streams from the \emph{same}
+$\seedY$, separated only by the domain tags \texttt{0x08} ($\SampleY$) and
+\texttt{0x09} ($\IRS$). Before calling $\IRS$, $\mathsf{Sign}$ initializes
+$\mathit{ctx}_\mathsf{R}\gets\XOFInit()$ and absorbs
+$\texttt{0x09}\parallel\seedY$; this context is threaded through
+$\IRS\to\R\to\SamplerU$, with every $\XOFSqueeze$ updating $\mathit{ctx}_\mathsf{R}$
+(as in $\SampleDGauss$). Because $\RejectSample$ applies transitions in
+strictly increasing index order $j=0,\ldots,n-1$ (Algorithm~\ref{alg:RejectSample}),
+the output $\widetilde{\z}$ is fully determined by $(\seedY,\ch,\widetilde{\sk})$
+even though $\SampleC$ places its $\tau$ nonzero coefficients via an unordered
+partial Fisher--Yates shuffle.
+
+The probability implemented by $\R$ is derived from the alternating series
 of Gaussian ratios along the one-dimensional lattice generated by the shift
 $v$. Directly evaluating this probability would require several Gaussian
 ratio computations. We instead use an equivalent logarithmic interval test. A
@@ -1416,15 +1438,14 @@ expanding
 \]
 so that each bound is a closed-form expression in the single inner product
 $t=\langle y,v\rangle$ and the squared shift norm $V=\NormTwo{v}^2$. Thus one
-call to $\R(y,v,V)$ requires only one evaluation of $\langle y,v\rangle$,
+call to $\R(\mathit{ctx},y,v,V)$ requires only one evaluation of $\langle y,v\rangle$,
 and the whole loop reduces to additions and multiplications by the small
 integers $m=0,1,\dots$. Moreover, every shift has the form
-$v=\widetilde{\sk}\cdot\poly$ for a nonzero monomial $\poly$ of the binary
-challenge $\ch$, and multiplication by such a monomial is an
-isometry of $R=\mathbb{Z}[X]/(X^n+1)$; hence $\NormTwo{v}^2=\NormTwo{\widetilde{\sk}\cdot\poly}^2=\NormTwo{\widetilde{\sk}}^2=\langle\widetilde{\sk},\widetilde{\sk}\rangle$ is the same
-for all monomials of $\ch$. Consequently, a single invocation of
+$v=\widetilde{\sk}\cdot X^{j}$ for an index $j$ with $\ch_j=1$, and multiplication by $X^{j}$ is an
+isometry of $R=\mathbb{Z}[X]/(X^n+1)$; hence $\NormTwo{v}^2=\NormTwo{\widetilde{\sk}\cdot X^{j}}^2=\NormTwo{\widetilde{\sk}}^2=\langle\widetilde{\sk},\widetilde{\sk}\rangle$ is the same
+for all such indices. Consequently, a single invocation of
 $\RejectSample$ computes $\langle\widetilde{\sk},\widetilde{\sk}\rangle$ exactly once and one inner
-product $\langle y,v\rangle$ per monomial, i.e. $\tau$ inner products in total,
+product $\langle y,v\rangle$ per nonzero coefficient, i.e.\ $\tau$ inner products in total,
 eliminating all per-iteration norm evaluations. The challenge $\ch$ itself has
 only $\{0,1\}$ entries; the sign of each applied shift is determined by the
 transition procedure $\R$, not by the challenge polynomial.
@@ -1432,20 +1453,21 @@ transition procedure $\R$, not by the challenge polynomial.
 Before performing the interval test, the sign of $v$ is normalized so that
 $\langle y,v\rangle>0$. This ensures that the Gaussian ratios along the
 sequence $y,y+v,y+2v,\ldots$ have decreasing magnitudes, making the alternating
-interval representation valid. The flag computed by $\R(y,v)$ then determines
+interval representation valid. The flag computed by $\R$ then determines
 which of the two signed shifts is applied. Repeating this transition for every
-non-zero monomial of $\ch$ yields the final response $z$ used in the signature.
+nonzero coefficient of $\ch$ in ascending index order yields the final response $z$ used in the signature.
 
 
 \begin{algorithm}[H]
-\caption{\(\R(y,v,V)\)}
+\caption{\(\R(\mathit{ctx}, y, v, V)\)}
 \label{alg:Ryv}
 \begin{algorithmic}[1]
-\Require Input vector \(y\), shift vector \(v\), squared shift norm \(V=\NormTwo{v}^2\)
-\Ensure One of \(y-v\), \(y+v\)
+\Require XOF context $\mathit{ctx}$, input vector \(y\), shift vector \(v\), squared shift norm \(V=\NormTwo{v}^2\)
+\Ensure Updated context $\mathit{ctx}$ and output \(y'\in\{y-v,y+v\}\)
 
-\State $u \gets 2\Ry^2 \ \SamplerU (\kappa_a,\kappa_b))$ 
-\Comment{sample $u \gets \log\ \mathcal{U}(0,1] $ }
+\State $(\mathit{ctx}, \ell) \gets \algcall{alg:sampler-u}{\SamplerU}(\mathit{ctx}, \kappa_a, \kappa_b)$
+\State $u \gets 2\Ry^2 \cdot \ell$
+\Comment{$\ell \approx \log u$ for $u \sim \mathcal{U}(0,1]$}
 \State $\flag \gets -1$
 
 \State $t \gets \langle y,v \rangle$
@@ -1463,28 +1485,29 @@ non-zero monomial of $\ch$ yields the final response $z$ used in the signature.
 \EndIf
 \EndFor
 
-\State \Return \(y + \flag \cdot v\)
+\State \Return $(\mathit{ctx},\, y + \flag \cdot v)$
 \end{algorithmic}
 \end{algorithm}
 
 \begin{algorithm}[H]
-\caption{\(\RejectSample(y,\ch, \widetilde{\sk})\)}
+\caption{\(\RejectSample(\mathit{ctx}, y, \ch, \widetilde{\sk})\)}
 \label{alg:RejectSample}
 \begin{algorithmic}[1]
-\Require Input vector \(y\), challenge \(\ch\), stretched secret vector $\widetilde{\sk}$
-\Ensure Output \(z\)
+\Require XOF context $\mathit{ctx}$, input vector \(y\), challenge \(\ch\), stretched secret vector $\widetilde{\sk}$
+\Ensure Updated context $\mathit{ctx}$ and output \(z\)
 
-\State \(z_0 \gets y\)
-\State \(k \gets 0\)
+\State \(z \gets y\)
 \State \(V \gets \langle \widetilde{\sk},\widetilde{\sk} \rangle\)
-\Comment{computed once; $\NormTwo{\widetilde{\sk}\cdot\poly}^2=\NormTwo{\widetilde{\sk}}^2$ for every monomial $\poly$}
+\Comment{computed once; $\NormTwo{\widetilde{\sk}\cdot X^{j}}^2=\NormTwo{\widetilde{\sk}}^2$ for every index $j$}
 
-\For{each monomial \(\poly\) in \(\ch\)}
-    \State \(k \gets k + 1\)
-    \State \(z_k \gets \algcall{alg:Ryv}{\R}(z_{k-1}, \widetilde{\sk} \cdot \poly, V)\)
+\For{$j = 0$ \textbf{to} $n-1$}
+\Comment{fixed ascending traversal order}
+    \If{$\ch_j = 1$}
+        \State $(\mathit{ctx}, z) \gets \algcall{alg:Ryv}{\R}(\mathit{ctx}, z, \widetilde{\sk} \cdot X^{j}, V)$
+    \EndIf
 \EndFor
 
-\State \Return \(z_k\)
+\State \Return $(\mathit{ctx}, z)$
 \end{algorithmic}
 \end{algorithm}
 
@@ -1498,7 +1521,11 @@ are drawn. The partial Fisher--Yates shuffle in lines 7--11 places exactly $\tau
 nonzero coefficients, so the output is uniform over the weight-$\tau$ subset of
 positions; the rejection condition in the repeat-until loop makes each drawn
 index $j$ uniform over $\{0,\dots,i\}$. The sampler itself is deterministic given
-$\seedC$, and different seeds may map to the same challenge. The signature
+$\seedC$, and different seeds may map to the same challenge. Although the partial
+Fisher--Yates construction does not output the nonzero indices in sorted order,
+$\RejectSample$ always consumes them in strictly increasing index order
+$j=0,\ldots,n-1$ (Algorithm~\ref{alg:RejectSample}), so the IRS output is
+independent of the internal shuffle order. The signature
 transmits the challenge seed $\seedC$ itself, stored verbatim
 (Section~\ref{subsubsec:rans}); signature aliases are precluded because the
 verifier recomputes $\seedC'$ from the reconstructed commitment and accepts only
@@ -1621,35 +1648,61 @@ The logarithm approximation is computed using Horner's rule.
 \end{algorithm}
 
 The exponent--mantissa representation and the corresponding logarithm
-approximation are generated by $\SamplerU$.
+approximation are generated by $\SamplerU$, which draws all randomness from the
+XOF context $\mathit{ctx}$ threaded in from $\IRS$.
+
+\paragraph{Bit consumption in $\SamplerU$.}
+Let $\BytesToBits(B,\ell)$ expand an $\ell$-byte string into a bit string
+$(R_1,\ldots,R_{8\ell})$ by reading the bytes in squeeze order and, within each
+byte, taking bits from most significant to least significant.
+Each call to $\SamplerU$ consumes randomness in the fixed order below; every
+$\XOFSqueeze$ updates $\mathit{ctx}$ before the next draw.
+\begin{enumerate}
+    \item \textbf{Exponent block ($\kappa_a$ bits).}
+          Squeeze $\lceil \kappa_a/8\rceil$ bytes $\rho_a$, set
+          $R \gets \BytesToBits(\rho_a,\lceil \kappa_a/8\rceil)[1:\kappa_a]$
+          (the first squeezed bit is $R_1$, the most significant bit), and
+          compute $z \gets \mathsf{CLZ}(R)$.
+    \item \textbf{Mantissa block ($\kappa_b$ bits).}
+          Squeeze $\lceil \kappa_b/8\rceil$ bytes $\rho_b$, let
+          $M \gets \BytesToBits(\rho_b,\lceil \kappa_b/8\rceil)[1:\kappa_b]$, and set
+          $m \gets \sum_{i=1}^{\kappa_b} M_i\,2^{\kappa_b-i}$
+          (MSB-first integer in $\{0,\ldots,2^{\kappa_b}-1\}$).
+\end{enumerate}
+The exponent $a$ and mantissa $b=1+m/2^{\kappa_b}$ are then derived from
+$(R,m)$ as in Algorithm~\ref{alg:sampler-u}. We keep $\kappa_a=79$ unchanged.
 
 \begin{algorithm}[H]
-\caption{$\SamplerU(\kappa_a,\kappa_b)$}
+\caption{$\SamplerU(\mathit{ctx}, \kappa_a, \kappa_b)$}
 \label{alg:sampler-u}
 \begin{algorithmic}[1]
 \State \textbf{Input:}
-       Exponent precision $\kappa_a$ and mantissa precision $\kappa_b$
+       XOF context $\mathit{ctx}$, exponent precision $\kappa_a$, mantissa precision $\kappa_b$
 \State \textbf{Output:}
-       an approximation
+       Updated context $\mathit{ctx}$ and an approximation
        $\ell$ of $\log u$
 
-\State $R\gets\{0,1\}^{\kappa_a}$
-\Comment{the first sampled bit is the most significant bit}
-\State $z\gets\mathsf{CLZ}(R)$
+\State $(\mathit{ctx}, \rho_a) \gets \XOFSqueeze(\mathit{ctx}, \lceil \kappa_a/8\rceil)$
+\State $R \gets \BytesToBits(\rho_a, \lceil \kappa_a/8\rceil)[1:\kappa_a]$
+\Comment{first squeezed bit is $R_1$ (MSB)}
+\State $z \gets \mathsf{CLZ}(R)$
 \Comment{number of leading zero bits}
 
 \If{$z<\kappa_a$}
-    \State $a\gets z+1$
+    \State $a \gets z+1$
     \Comment{the first one occurs at position $a$}
 \Else
-    \State $a\gets\kappa_a+1$
+    \State $a \gets \kappa_a+1$
     \Comment{represent the tail $u<2^{-\kappa_a}$}
 \EndIf
 
-\State $m\gets\mathcal U(\{0,\ldots,2^{\kappa_b}-1\})$
-\State $b\gets1+m/2^{\kappa_b}$
-\State $\ell\gets\ApproxLog(a,b)$
-\State \Return $\ell$
+\State $(\mathit{ctx}, \rho_b) \gets \XOFSqueeze(\mathit{ctx}, \lceil \kappa_b/8\rceil)$
+\State $M \gets \BytesToBits(\rho_b, \lceil \kappa_b/8\rceil)[1:\kappa_b]$
+\State $m \gets \sum_{i=1}^{\kappa_b} M_i \cdot 2^{\kappa_b-i}$
+\Comment{MSB-first top $\kappa_b$ bits}
+\State $b \gets 1+m/2^{\kappa_b}$
+\State $\ell \gets \ApproxLog(a,b)$
+\State \Return $(\mathit{ctx}, \ell)$
 \end{algorithmic}
 \end{algorithm}
 
@@ -1776,7 +1829,6 @@ $u=2^{-a}b$ and to satisfy
 \]
 which defines its natural extension at $u=1$, as required by
 Theorem~\ref{thm:log-approximation-relative-error}.
-```
 
 
 
