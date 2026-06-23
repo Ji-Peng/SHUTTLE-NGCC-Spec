@@ -2390,25 +2390,6 @@ MSIS-sUF & 165.272 & 266.30 & 522.39 & Estimated MSIS-sUF security \\
 \end{table}
 
 \medskip
-\noindent{\color{red}\textbf{[Verify (Ming Yifan ).]}
-Algorithm~\ref{alg:Ryv} executes $\lceil N/2\rceil=15$ loop iterations; each
-iteration performs one interval comparison between consecutive squared-norm
-differences, so we take $B_{\mathrm{bdry}}=\lceil N/2\rceil=15$ in the
-implementation-error budget of
-Section~\ref{subsec:implementation-errors}
-($\varepsilon_{\log}\le B_{\mathrm{bdry}}\eta_{\log}/\Ry^2$).
-For the fixed-point $\log$ path, let $\eta_{\log}$ denote the additive error
-induced on the effective sample $u=2\Ry^2\log U$; under the pointwise absolute
-log convention of that section we identify $\eta_{\log}$ with
-$\delta_{\log}$ and require $\delta_{\log}\le 2^{-57}$, so that
-$\tau C_{\mathbf v,r}\delta_{\log}<2^{-45}$ and the accumulated log
-approximation error stays below the overall $2^{-45}$ truncation budget (and,
-together with $\varepsilon_S(v,N)$ at $N=29$, below one quarter of
-$\varepsilon_{\mathrm{int}}$).
-Please confirm $B_{\mathrm{bdry}}$, the $\eta_{\log}\leftrightarrow\delta_{\log}$
-identification, and the POC fixed-point constants against this table.}
-
-\medskip
 \noindent\emph{Empirical KeyGen rejection rates (norm window).}
 With the fixed lower bound $\Bk'=290$, KeyGen accepts iff
 $\Bk'\le\NormTwo{\StretchS(1,\s,\e')}\le\Bk$.
