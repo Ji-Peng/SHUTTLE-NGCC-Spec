@@ -100,7 +100,7 @@ To optimize the implementation footprint for resource-constrained and hardware p
 \[
 \mathsf{CompressY}(y_0, \mathbf{y}_s, \mathbf{y}_e) = \left( \left\lfloor \frac{y_0}{\alpha_1} \right\rceil, \left\lfloor \frac{\mathbf{y}_s}{\alpha_s} \right\rceil, \left\lfloor \frac{\mathbf{y}_e}{\alpha_e} \right\rceil \right).
 \]
-By fine-tuning these block-wise scaling parameters for each security level, we are able to use a \emph{single, unified standard deviation} $r = 825$ for the wide Gaussian sampler across all three security categories (NIST Level I, III, and V). This unification allows all parameter sets to share the exact same precomputed reverse cumulative distribution table (RCDT), drastically reducing storage overhead and simplifying hardware design.
+By fine-tuning these block-wise scaling parameters for each security level, we are able to use a \emph{single, unified standard deviation} $r = 825$ for the wide Gaussian sampler across all three security categories \textcolor{red}{(NIST Level I, III, and V)}. This unification allows all parameter sets to share the exact same precomputed reverse cumulative distribution table (RCDT), drastically reducing storage overhead and simplifying hardware design.
 
 \subsection{Parameter Selection Strategy}
 Based on the architectural choices above, our concrete parameters are carefully chosen to balance extreme compactness, computational efficiency, and robust security. Any valid parameter set must simultaneously satisfy the following three core mathematical requirements:
@@ -124,18 +124,8 @@ To prevent guessing attacks and ensure the zero-knowledge property in the Fiat-S
 Note that because our security proof relies on collision-style bounds for challenges, we enforce the stronger condition $H_{\mathcal{C}} \ge 2\lambda$ (rather than $H_{\mathcal{C}} \ge \lambda$) to ensure full $\lambda$-bit security against transcript-to-challenge collisions.
 
 \paragraph{Requirement 3: Relative Error of Iterative Rejection Sampling.}
-To ensure that our rejection-free iterative sampling does not leak side-channel information and remains statistically indistinguishable from the ideal distribution, the relative error $\varepsilon_{\mathrm{rel}}$ introduced by the iterations must be strictly bounded. The parameters shall satisfy:
-\[
-\varepsilon_{\mathrm{rel}} \le 2^{-90}.
-\]
-For the purpose of parameter selection, $\varepsilon_{\mathrm{rel}}$ is upper-bounded by:
-\[
-\varepsilon_{\mathrm{rel}}
-\le
-\frac{2\beta_{\min}\sqrt{2\pi}\exp\left(-\frac{\pi^2\beta_{\min}^2}{2}\right)}
-{\exp\left(-\frac{1}{2\beta_{\min}^2}\right)\left(1-\exp\left(-2\pi^2\beta_{\min}^2\right)\right)}.
-\]
-Accordingly, the parameter set is chosen so that this theoretical upper bound remains $\le 2^{-90}$.
+
+
 
 \subsection{Rejection Sampling on the Key}
 In our scheme, the secret key is sampled from the discrete Gaussian distributions $D_{\mathbb{Z},\sigma_1}$ and $D_{\mathbb{Z},\sigma_2}$ and then filtered through a rejection step, as is customary in schemes such as BLISS and HAETAE. After absorbing the public-key rounding error into $\mathbf{s}'_2$, KeyGen retains a candidate key only if the \emph{stretched} secret norm lies in a two-sided window (Table~\ref{tab:suf-parameters}, Table~\ref{tab:keygen-rejection-empirical}):
