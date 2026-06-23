@@ -27,7 +27,7 @@ $\e$ & the third component of the secret key, a vector of $\lenE$ ring elements 
 $\Agen$ & the public matrix of $\lenE \times \lenS$ ring elements generated from $\seedA$ \\
 $\hAgen$ & the matrix $\Agen$ stored in NTT representation \\
 $\agen$ & the public offset vector of $\lenE$ ring elements generated from $\seedA$ \\
-$\pkb$ & the rounded public vector $\pkb=\algcall{proc:roundb}{\RoundB}(\pkb_0,\alpha_b)$, where $\pkb_0=\agen+\Agen\cdot\s+\e\pmod q$ \\
+$\pkb$ & the rounded public vector $\pkb=\RoundB(\pkb_0,\alpha_b)$, where $\pkb_0=\agen+\Agen\cdot\s+\e\pmod q$ \\
 $\mathbf{j}$ & the first unit vector $[1,0,\ldots,0]^T$, with dimension implicit from the context \\
 $\pkA$ & the derived public matrix $\pkA = [\,2(\agen-\pkb)+q\mathbf{j} \mid 2\Agen \mid 2\mathbf{I}_{\lenE}\,]$ \\
 $\seedA, \seedsk, \seedC$ & seeds to generate $\pkA$, $\sk$, and $\ch$ respectively \\
@@ -134,7 +134,7 @@ Several subroutines of \algname---the seed expansions in key generation and sign
 \end{itemize}
 As with the unified hash $\Hash$ of the following subsection, this XOF is treated as a black-box primitive instantiated by the unified cryptographic API provided by the institute (via \texttt{API\_PKC.zip}); the sponge interface above is the only structural property our algorithms rely on.
 
-Regarding the security level required of the XOF, the subroutines split into two classes. $\ExpandA$ expands only \emph{public} material---the matrix $\Agen$ and the vector $\agen$ of the public key---so its XOF need only behave as a public random function strong enough to preclude structured public keys; for the analogous expansion ML-DSA instantiates the XOF with $\mathsf{SHAKE128}$~\cite{FIPS204}. All remaining XOF-driven subroutines---$\ExpandSeeds$ and $\ExpandSigningSeeds$ (Section~\ref{subsubsec:conversion-seed-expansion}), $\ExpandS$, $\SampleY$ (hence the underlying $\SampleDGauss$ and $\mathsf{BaseSampler}$), $\algcall{alg:samplec}{\SampleC}$, and the iterative rejection sampler ($\IRS$, $\R$, $\SamplerU$ via domain tag \texttt{0x09})---process secret-key or signature-dependent material, so their XOF must provide pseudorandomness commensurate with the full signature security level; ML-DSA correspondingly uses $\mathsf{SHAKE256}$ for the analogous routines.
+Regarding the security level required of the XOF, the subroutines split into two classes. $\ExpandA$ expands only \emph{public} material---the matrix $\Agen$ and the vector $\agen$ of the public key---so its XOF need only behave as a public random function strong enough to preclude structured public keys; for the analogous expansion ML-DSA instantiates the XOF with $\mathsf{SHAKE128}$~\cite{FIPS204}. All remaining XOF-driven subroutines---$\ExpandSeeds$ and $\ExpandSigningSeeds$ (Section~\ref{subsubsec:conversion-seed-expansion}), $\ExpandS$, $\SampleY$ (hence the underlying $\SampleDGauss$ and $\BaseSampler$), $\SampleC$, and the iterative rejection sampler ($\IRS$, $\R$, $\SamplerU$ via domain tag \texttt{0x09})---process secret-key or signature-dependent material, so their XOF must provide pseudorandomness commensurate with the full signature security level; ML-DSA correspondingly uses $\mathsf{SHAKE256}$ for the analogous routines.
 
 \paragraph{Domain separation.}
 Every XOF-driven subroutine prepends a distinct one-byte domain tag to its
@@ -195,7 +195,7 @@ Although $\seedC$ is consumed only as the seed of $\SampleC$, it is simultaneous
 
 % These two effects are governed by different parameters and must be kept separate. A \emph{seed collision} $\HashCh(T)=\HashCh(T')$ for distinct transcripts $T\neq T'$ is controlled by the \emph{output length} of $\HashCh$, and the $2\lambdacat$-bit digest bounds it by $Q^2/2^{2\lambdacat}$. A \emph{challenge collision} $\SampleC(\seedC)=\SampleC(\seedC')$ for distinct seeds is the (unavoidable) many-to-one behaviour of $\SampleC$ and is \emph{not} affected by the length of $\HashCh$; it is controlled instead by the size of the challenge space $\mathcal{C}_{n,\tau}=\binom{n}{\tau}$ (the requirement $\binom{n}{\tau}\ge 2^{\lambdacat}$ of the parameter selection). The two terms appear separately in the security argument and are not merged.
 
-The fixed-length seed $\seedC$ is subsequently used to deterministically sample the challenge polynomial $\ch$ via the $\algcall{alg:samplec}{\SampleC}$ function. This hierarchical, domain-separated hashing is one ingredient of the strong-unforgeability argument of Section~\ref{subsubsec:rans}: any modification to the message, the public key, or the commitment yields an independent challenge seed, while the canonical signature encoding supplies the complementary injectivity property required for SUF-CMA.
+The fixed-length seed $\seedC$ is subsequently used to deterministically sample the challenge polynomial $\ch$ via the $\SampleC$ function. This hierarchical, domain-separated hashing is one ingredient of the strong-unforgeability argument of Section~\ref{subsubsec:rans}: any modification to the message, the public key, or the commitment yields an independent challenge seed, while the canonical signature encoding supplies the complementary injectivity property required for SUF-CMA.
 
 % Please add this macro to your main.tex preamble if not already there:
 % \newcommand{\RecoverLowBits}{\mathsf{RecoverLowBits}}
@@ -222,7 +222,7 @@ The public-key component is the rounded value
 \[
     \pkb
     =
-    \algcall{proc:roundb}{\RoundB}(\pkb_0,\alpha_b).
+    \RoundB(\pkb_0,\alpha_b).
 \]
 Let
 $ \delta_{\pkb}
@@ -354,7 +354,7 @@ stretched secret vector:
 \[
     \Bk'
     \le
-    \NormTwo{\algcall{alg:stretch-s}{\StretchS}(1,\s,\e')}
+    \NormTwo{\StretchS(1,\s,\e')}
     \le
     \Bk .
 \]
@@ -424,19 +424,19 @@ concrete distributional-error proof.
 
 \State\label{key reject}$\kappa \gets \kappa +1$
 
-\State $(\seedA,\seedsk,\masterSeed) \gets \algcall{proc:expandseeds}{\ExpandSeeds}(\xi \| \algcall{proc:integertobytes}{\IntegerToBytes}(\lenE,2)\| \algcall{proc:integertobytes}{\IntegerToBytes}(\kappa,4), \frac{5\lambdacat}{8})$
+\State $(\seedA,\seedsk,\masterSeed) \gets \ExpandSeeds(\xi \| \IntegerToBytes(\lenE,2)\| \IntegerToBytes(\kappa,4), \frac{5\lambdacat}{8})$
 \Comment{expand the input seed: $\seedA \in \{0,1\}^{\lambdacat}, \seedsk \in \{0,1\}^{2\lambdacat}, \masterSeed \in \{0,1\}^{2\lambdacat}$}
 
-\State $(\agen,\hAgen) \gets \algcall{alg:expanda}{\ExpandA}(\seedA)$
+\State $(\agen,\hAgen) \gets \ExpandA(\seedA)$
 \Comment{generate $\hAgen$ in NTT representation and $\agen$}
 
-\State $(\s,\e) \gets \algcall{alg:expands}{\ExpandS}(\seedsk)$
+\State $(\s,\e) \gets \ExpandS(\seedsk)$
 \Comment{generate $\s$ and $\e$ in coefficient representation}
 
-\State $\pkb_0 \gets \agen + \algcall{alg:inntt}{\iNTT}(\hAgen \circ \algcall{alg:ntt}{\NTT}(\s)) + \e \pmod q$
+\State $\pkb_0 \gets \agen + \iNTT(\hAgen \circ \NTT(\s)) + \e \pmod q$
 \Comment{compute the uncompressed value $\pkb_0$}
 
-\State $\pkb \gets \algcall{proc:roundb}{\RoundB}(\pkb_0,\alpha_b)$
+\State $\pkb \gets \RoundB(\pkb_0,\alpha_b)$
 \Comment{round $\pkb_0$ to obtain the compressed public-key component}
 
 \State $\delta_{\pkb} \gets (\pkb - \pkb_0) \bmodpm q$
@@ -445,14 +445,14 @@ concrete distributional-error proof.
 \State\label{line:absorb-error} $\e' \gets \e + \delta_{\pkb}$
 \Comment{absorb the rounding error into the secret error}
 
-\If{$\NormTwo{\algcall{alg:stretch-s}{\StretchS}(1,\s,\e')} > \Bk$ \text{or} $ \NormTwo{\algcall{alg:stretch-s}{\StretchS}(1,\s,\e')} < \Bk'$}
+\If{$\NormTwo{\StretchS(1,\s,\e')} > \Bk$ \text{or} $ \NormTwo{\StretchS(1,\s,\e')} < \Bk'$}
     \State $\mathbf{goto}\ $\ref{key reject}
 \EndIf
 
-\State $pk \gets \algcall{proc:pkencode}{\pkEncode}(\seedA,\pkb)$
+\State $pk \gets \pkEncode(\seedA,\pkb)$
 \State $tr \gets \HashPK(pk)$
 \Comment{public-key hash with domain tag \texttt{0x05}}
-\State $sk \gets \algcall{proc:skencode}{\skEncode}(\seedA,\pkb,\masterSeed,tr,\s,\e')$
+\State $sk \gets \skEncode(\seedA,\pkb,\masterSeed,tr,\s,\e')$
 
 \State \Return $(pk,sk)$
 \end{algorithmic}
@@ -477,15 +477,15 @@ Next, the response vector $\z$ is computed from $\y$, the challenge $\ch$, and t
 \State \textbf{Input:} Encoded secret key $sk$, message $M$, optional randomness $rnd$
 \State \textbf{Output:} Signature $\sigma$
 
-\State $(\seedA,\pkb,\masterSeed,tr,\s,\e') \gets \algcall{proc:skdecode}{\skDecode}(sk)$
+\State $(\seedA,\pkb,\masterSeed,tr,\s,\e') \gets \skDecode(sk)$
 \Comment{decode the secret key}
 \State $\sk \gets [1,\s,\e']^T$
 \Comment{form the complete secret vector used in rejection sampling}
 
-\State $(\agen,\hAgen) \gets \algcall{alg:expanda}{\ExpandA}(\seedA)$
+\State $(\agen,\hAgen) \gets \ExpandA(\seedA)$
 \Comment{regenerate $\agen$ and $\Agen$ from $\seedA$, with $\Agen$ in NTT representation as $\hAgen$}
 
-\State $\hat{\pkA} \gets [\,\algcall{alg:ntt}{\NTT}(2(\agen-\pkb)+q\mathbf{j}) \mid 2\hAgen \mid 2\hat{\mathbf{I}}_{\lenE}\,]$
+\State $\hat{\pkA} \gets [\,\NTT(2(\agen-\pkb)+q\mathbf{j}) \mid 2\hAgen \mid 2\hat{\mathbf{I}}_{\lenE}\,]$
 \Comment{reconstruct the derived public matrix in NTT representation}
 
 \State $\mu \gets \HashMsg(tr \parallel M )$
@@ -493,41 +493,41 @@ Next, the response vector $\z$ is computed from $\y$, the challenge $\ch$, and t
 
 \State $\kappa \gets 0$
 \While{\textbf{true}}
-    \State $\seedY \gets \algcall{proc:expandsigning}{\ExpandSigningSeeds}(\masterSeed \| rnd \| \mu \| \algcall{proc:integertobytes}{\IntegerToBytes}(\kappa,4), \seedBytes)$
+    \State $\seedY \gets \ExpandSigningSeeds(\masterSeed \| rnd \| \mu \| \IntegerToBytes(\kappa,4), \seedBytes)$
     \State $\kappa \gets \kappa + 1$
 
-    \State $\y \gets \algcall{alg:sampley}{\SampleY}(\seedY)$
+    \State $\y \gets \SampleY(\seedY)$
     \Comment{sample the ephemeral masking vector}
 
-    \State $\y' \gets \algcall{alg:compress-y}{\CompressY}(y) $
+    \State $\y' \gets \CompressY(y) $
 
-    \State $\overline{\comY} \gets \algcall{alg:inntt}{\iNTT}(\hat{\pkA} \cdot \algcall{alg:ntt}{\NTT}(\y')) \bmod q$
+    \State $\overline{\comY} \gets \iNTT(\hat{\pkA} \cdot \NTT(\y')) \bmod q$
     \Comment{commitment modulo $q$ via the mod-$q$ NTT (matrix--vector product); the non-negative representative in $\{0,\dots,q-1\}$ is used}
 
-    \State $\comY \gets \algcall{alg:lift22Q}{\LiftToModTwoQ}(\overline{\comY},\, \algcall{alg:LSB}{\LSB}(\y'_0)\,\mathbf{j})$
+    \State $\comY \gets \LiftToModTwoQ(\overline{\comY},\, \LSB(\y'_0)\,\mathbf{j})$
     \Comment{lift to $[0,2q)$ using the known low bit (Lemma~\ref{lem:commitment-parity})}
 
-    \State $\comY_0 \gets \algcall{alg:LSB}{\LSB}(\comY)$
+    \State $\comY_0 \gets \LSB(\comY)$
   \State $\comY_h \gets \left\lfloor \comY / \alpha_h \right\rceil \bmod \Hh$
-    \State $\seedC \gets \HashCh( \algcall{eq:encodecom}{\EncodeCom}(\comY_h, \comY_0) \| \mu )$
+    \State $\seedC \gets \HashCh( \EncodeCom(\comY_h, \comY_0) \| \mu )$
     \Comment{derive the challenge seed (domain tag \texttt{0x04})}
 
-    \State $\ch \gets \algcall{alg:samplec}{\SampleC}(\seedC)$
+    \State $\ch \gets \SampleC(\seedC)$
     \Comment{sample the challenge with $\tau$ entries set to $+1$ and the rest to $0$}
 
-    \State $\widetilde{\sk} \gets \algcall{alg:stretch-s}{\StretchS}(\sk)$
+    \State $\widetilde{\sk} \gets \StretchS(\sk)$
     \Comment{stretch the full secret vector}
     \State $\mathit{ctx}_\mathsf{R} \gets \XOFInit()$
     \State $\mathit{ctx}_\mathsf{R} \gets \XOFAbsorb(\mathit{ctx}_\mathsf{R}, \texttt{0x09}\parallel\seedY)$
     \Comment{IRS randomness: same $\seedY$ as $\SampleY$, domain-separated by \texttt{0x09}}
-    \State $(\mathit{ctx}_\mathsf{R}, \widetilde{\z}) \gets \algcall{alg:RejectSample}{\IRS}(\mathit{ctx}_\mathsf{R}, \y, \ch, \widetilde{\sk})$
+    \State $(\mathit{ctx}_\mathsf{R}, \widetilde{\z}) \gets \IRS(\mathit{ctx}_\mathsf{R}, \y, \ch, \widetilde{\sk})$
     \Comment{iterative rejection sampling (Algorithm~\ref{alg:RejectSample})}
-    \State $\z \gets \algcall{alg:compress-y}{\CompressY}( \widetilde{\z}) $
+    \State $\z \gets \CompressY( \widetilde{\z}) $
     
 
     \State $(\z_1,\z_2) \gets \z$ \Comment{Decompose $\z$ into the first $\lenS + 1$ entries and the subsequent $\lenE$ entries.}
     
-    \State $\hint \gets \algcall{alg:makehint}{\MakeHint}(\z_2,\comY)$
+    \State $\hint \gets \MakeHint(\z_2,\comY)$
     \Comment{generate auxiliary information for verification}
 
    \State $\comY^{\mathrm{app}} \gets \alpha_h\comY_h+\comY_0$
@@ -538,7 +538,7 @@ Next, the response vector $\z$ is computed from $\y$, the challenge $\ch$, and t
         \State \textbf{continue}
     \EndIf
 
-    \State $\sigma \gets \algcall{proc:sigencode}{\sigEncode}(\seedC,\z_1,\hint)$
+    \State $\sigma \gets \sigEncode(\seedC,\z_1,\hint)$
     \If{$\sigma \neq \bot$}
         \State \Return $\sigma$
     \EndIf
@@ -561,7 +561,7 @@ Finally, the verifier recomputes the challenge seed $\seedC'$ from the recovered
 \State \textbf{Input:} Encoded public key $pk$, message $M$, signature $\sigma$
 \State \textbf{Output:} \textsf{accept} or \textsf{reject}
 
-\State $(\seedA,\pkb) \gets \algcall{proc:pkdecode}{\pkDecode}(pk)$
+\State $(\seedA,\pkb) \gets \pkDecode(pk)$
 \Comment{decode the public key}
 
 \State $tr \gets \HashPK(pk)$
@@ -569,27 +569,27 @@ Finally, the verifier recomputes the challenge seed $\seedC'$ from the recovered
 \State $\mu \gets \HashMsg(tr \parallel M)$
 \Comment{message digest (domain tag \texttt{0x06})}
 
-\State $(\seedC,\z_1,\hint) \gets \algcall{proc:sigdecode}{\sigDecode}(\sigma)$
+\State $(\seedC,\z_1,\hint) \gets \sigDecode(\sigma)$
 \Comment{decode the signature}
-\State $\ch \gets \algcall{alg:samplec}{\SampleC}(\seedC)$
+\State $\ch \gets \SampleC(\seedC)$
 \Comment{recompute the challenge from the transmitted seed}
     
-\State $(\agen,\hAgen) \gets \algcall{alg:expanda}{\ExpandA}(\seedA)$
+\State $(\agen,\hAgen) \gets \ExpandA(\seedA)$
 
 \State $\z_0 \gets$ the first polynomial component of $\z_1$
-\State $\comY'_0\gets \algcall{alg:LSB}{\LSB}(\z_0-\ch)\,\mathbf{j}$
+\State $\comY'_0\gets \LSB(\z_0-\ch)\,\mathbf{j}$
 % $\comY'_0 \gets \RecoverLowBits(\z_1, \ch)$
 \Comment{reconstruct the low-bit part of the commitment (coefficient-wise $\LSB$)}
 
-\State $\hat{\pkA_1} \gets [\,\algcall{alg:ntt}{\NTT}(2(\agen-\pkb)+q\mathbf{j}) \mid 2\hAgen] $
+\State $\hat{\pkA_1} \gets [\,\NTT(2(\agen-\pkb)+q\mathbf{j}) \mid 2\hAgen] $
 
 
-\State $(\comY_h, \z_2') \gets \algcall{alg:usehint}{\UseHint}(\hint, \z_1, \comY_0', \hat{\pkA}_1, \ch)$
+\State $(\comY_h, \z_2') \gets \UseHint(\hint, \z_1, \comY_0', \hat{\pkA}_1, \ch)$
 \Comment{recover high-bit commitment and second response component}
-% \State $(\comY_h,\z_2') \gets \algcall{alg:usehint}{\UseHint}(\hint,\z_1,\comY'_0,\hat{\pkA_1}) $
+% \State $(\comY_h,\z_2') \gets \UseHint(\hint,\z_1,\comY'_0,\hat{\pkA_1}) $
 % \Comment{recover high-bit commitment and second response component}
 
-\State $\seedC' \gets \HashCh( \algcall{eq:encodecom}{\EncodeCom}(\comY_h, \comY'_0) \| \mu )$
+\State $\seedC' \gets \HashCh( \EncodeCom(\comY_h, \comY'_0) \| \mu )$
 \Comment{recompute the challenge seed (domain tag \texttt{0x04})}
 
 \If{$\seedC = \seedC'\ \mathsf{and}\ \NormTwo{(\z_1,\z_2')} \le \Bv  $}
@@ -816,9 +816,9 @@ material is derived by invoking:
     \ExpandSeeds\left(
         \xi
         \parallel
-        \algcall{proc:integertobytes}{\IntegerToBytes}(\lenE,2)
+        \IntegerToBytes(\lenE,2)
         \parallel
-        \algcall{proc:integertobytes}{\IntegerToBytes}(\kappa,4),
+        \IntegerToBytes(\kappa,4),
         \frac{5\lambdacat}{8}
     \right) ,\label{proc:expandseeds}
 \]
@@ -866,12 +866,12 @@ masking seed $\seedY$ is generated at each iteration by computing:
         \parallel
         \mu
         \parallel
-        \algcall{proc:integertobytes}{\IntegerToBytes}(\kappa,4),
+        \IntegerToBytes(\kappa,4),
         \seedBytes
     \right) .
 \]
 The resulting $\seedBytes$-byte seed $\seedY \in \mathbb{B}^{\lambdacat}$ is subsequently consumed by 
-$\algcall{alg:sampley}{\SampleY}$ to sample the masking vector $\y$. The 
+$\SampleY$ to sample the masking vector $\y$. The 
 four-byte little-endian encoding of the loop counter $\kappa$ ensures that 
 each rejection-loop iteration in the signing algorithm utilizes a fresh, 
 independent masking vector, even when the master seed $\masterSeed$, optional 
@@ -887,9 +887,9 @@ d_b \;:=\; \bigl\lceil \log_2\lceil q/\alpha_b\rceil \bigr\rceil
 \]
 bits per coefficient. For the three parameter sets this gives $d_b = 13,\,15,\,14$ (versus $d_q = 14,\,16,\,16$), i.e.\ a saving of $\log_2\alpha_b\in\{1,1,2\}$ bits per coefficient, or $\lenE\,n\,(d_q-d_b)/8 = 96,\,128,\,512$ bytes of public key for the three sets respectively. Hence
 \[
-\pkEncode(\seedA, \pkb) := \seedA \parallel \algcall{alg:polytobytes}{\PolyToBytes}(\pkb_1[0], d_b) \parallel \cdots \parallel \algcall{alg:polytobytes}{\PolyToBytes}(\pkb_1[\lenE-1], d_b),
+\pkEncode(\seedA, \pkb) := \seedA \parallel \PolyToBytes(\pkb_1[0], d_b) \parallel \cdots \parallel \PolyToBytes(\pkb_1[\lenE-1], d_b),
 \]
-where $\pkb_1 := \pkb/\alpha_b$ is the high part packed one polynomial at a time, and $\pkDecode$ reads the first $\seedBytes$ bytes as $\seedA$, splits the remaining bytes into $\lenE$ equal blocks, unpacks each block with $\algcall{alg:bytestopoly}{\BytesToPoly}(\cdot, d_b)$, and rescales by $\alpha_b$ to recover $\pkb$ (the rescaling is lossless because $\pkb$ is a multiple of $\alpha_b$).
+where $\pkb_1 := \pkb/\alpha_b$ is the high part packed one polynomial at a time, and $\pkDecode$ reads the first $\seedBytes$ bytes as $\seedA$, splits the remaining bytes into $\lenE$ equal blocks, unpacks each block with $\BytesToPoly(\cdot, d_b)$, and rescales by $\alpha_b$ to recover $\pkb$ (the rescaling is lossless because $\pkb$ is a multiple of $\alpha_b$).
 
 The encoded public key consists of the $\seedBytes=\lambdacat/8$ seed bytes followed by the packed high part of $\pkb$, so its total size in bytes is
 \[
@@ -909,7 +909,7 @@ For the three parameter sets $(\lambdacat,\lenE,n,d_b)$ this evaluates to $16+12
 \Comment{coefficient-wise; exact, since $\pkb\equiv 0 \pmod{\alpha_b}$ after $\RoundB$}
 \State $pk \gets \seedA$
 \For{$i = 0$ to $\lenE-1$}
-    \State $pk \gets pk \parallel \algcall{alg:polytobytes}{\PolyToBytes}(\pkb_1[i], d_b)$
+    \State $pk \gets pk \parallel \PolyToBytes(\pkb_1[i], d_b)$
 \EndFor
 \State \Return $pk$
 \end{algorithmic}
@@ -924,7 +924,7 @@ For the three parameter sets $(\lambdacat,\lenE,n,d_b)$ this evaluates to $16+12
 \State \textbf{Output:} $(\seedA,\pkb)$.
 \State $(\seedA, z_0, \ldots, z_{\lenE-1}) \gets pk$, where $\seedA \in \mathbb{B}^{\lambdacat}$ and each $z_i \in \mathbb{B}^{n d_b}$
 \For{$i = 0$ to $\lenE-1$}
-    \State $\pkb_1[i] \gets \algcall{alg:bytestopoly}{\BytesToPoly}(z_i, d_b)$
+    \State $\pkb_1[i] \gets \BytesToPoly(z_i, d_b)$
 \EndFor
 \State $\pkb \gets \alpha_b\cdot\pkb_1$
 \Comment{lossless rescale}
@@ -964,15 +964,15 @@ The two secret segments are therefore \emph{not} of equal length in general, sin
 \Comment{coefficient-wise; exact, since $\pkb\equiv 0 \pmod{\alpha_b}$ after $\RoundB$}
 \State $sk \gets \seedA$
 \For{$i = 0$ to $\lenE-1$}
-    \State $sk \gets sk \parallel \algcall{alg:polytobytes}{\PolyToBytes}(\pkb_1[i], d_b)$
+    \State $sk \gets sk \parallel \PolyToBytes(\pkb_1[i], d_b)$
 \EndFor
 \State $sk \gets sk \parallel \masterSeed \parallel tr$
 \For{$i = 0$ to $\lenS-1$}
-    \State $sk \gets sk \parallel \algcall{alg:polytobytes}{\PolyToBytes}(\s[i]+\Bsenc, d_s)$
+    \State $sk \gets sk \parallel \PolyToBytes(\s[i]+\Bsenc, d_s)$
     \Comment{shift into $[0,2^{d_s}-1]$}
 \EndFor
 \For{$i = 0$ to $\lenE-1$}
-    \State $sk \gets sk \parallel \algcall{alg:polytobytes}{\PolyToBytes}(\e'[i]+\Beenc, d_e)$
+    \State $sk \gets sk \parallel \PolyToBytes(\e'[i]+\Beenc, d_e)$
     \Comment{shift into $[0,2^{d_e}-1]$}
 \EndFor
 \State \Return $sk$
@@ -989,15 +989,15 @@ The two secret segments are therefore \emph{not} of equal length in general, sin
 \State $(\seedA,\, p_0,\ldots,p_{\lenE-1},\, \masterSeed,\, tr,\, y_0,\ldots,y_{\lenS-1},\, w_0,\ldots,w_{\lenE-1}) \gets sk$,
 \Statex \hspace{1.4em} where $\seedA \in \mathbb{B}^{\lambdacat}$, $\masterSeed, tr \in \mathbb{B}^{2\lambdacat}$, $p_i \in \mathbb{B}^{n d_b}$, $y_i \in \mathbb{B}^{n d_s}$, $w_i \in \mathbb{B}^{n d_e}$
 \For{$i = 0$ to $\lenE-1$}
-    \State $\pkb_1[i] \gets \algcall{alg:bytestopoly}{\BytesToPoly}(p_i, d_b)$
+    \State $\pkb_1[i] \gets \BytesToPoly(p_i, d_b)$
 \EndFor
 \State $\pkb \gets \alpha_b\cdot\pkb_1$
 \Comment{lossless rescale}
 \For{$i = 0$ to $\lenS-1$}
-    \State $\s[i] \gets \algcall{alg:bytestopoly}{\BytesToPoly}(y_i, d_s) - \Bsenc$
+    \State $\s[i] \gets \BytesToPoly(y_i, d_s) - \Bsenc$
 \EndFor
 \For{$i = 0$ to $\lenE-1$}
-    \State $\e'[i] \gets \algcall{alg:bytestopoly}{\BytesToPoly}(w_i, d_e) - \Beenc$
+    \State $\e'[i] \gets \BytesToPoly(w_i, d_e) - \Beenc$
 \EndFor
 \State \Return $(\seedA,\pkb,\masterSeed,tr,\s,\e')$
 \end{algorithmic}
@@ -1052,7 +1052,7 @@ To expose sufficient parallelism for a vectorized XOF implementation, the output
 \Comment{coeff.\ bit/byte length; $P$ parallel lanes for the vectorized XOF}
 \For{$t = 0$ to $P-1$}
     \State $\mathit{ctx}_t \gets \XOFInit()$
-    \State $\mathit{ctx}_t \gets \XOFAbsorb(\mathit{ctx}_t,\ \texttt{0x02}\parallel\seedA\parallel\algcall{proc:integertobytes}{\IntegerToBytes}(t,2))$
+    \State $\mathit{ctx}_t \gets \XOFAbsorb(\mathit{ctx}_t,\ \texttt{0x02}\parallel\seedA\parallel\IntegerToBytes(t,2))$
 \EndFor
 \State view $\agen$ as the flat array $\bar a[\,0\,..\,\lenE\,n - 1\,]$;\quad $w_a \gets \lenE\, n / P$
 \Comment{flattening is zero-cost}
@@ -1060,7 +1060,7 @@ To expose sufficient parallelism for a vectorized XOF implementation, the output
     \For{$k = t\,w_a$ to $(t{+}1)\,w_a - 1$}
         \Repeat
             \State $(\mathit{ctx}_t, B) \gets \XOFSqueeze(\mathit{ctx}_t, b_q)$
-            \State $a \gets \algcall{proc:bytestointeger}{\BytesToInteger}(B, b_q) \mathbin{\&} (2^{d_q} - 1)$
+            \State $a \gets \BytesToInteger(B, b_q) \mathbin{\&} (2^{d_q} - 1)$
             \Comment{keep the low $d_q$ bits}
         \Until{$a < q$}
         \State $\bar a[k] \gets a$
@@ -1073,7 +1073,7 @@ To expose sufficient parallelism for a vectorized XOF implementation, the output
     \For{$k = t\,w_h$ to $(t{+}1)\,w_h - 1$}
         \Repeat
             \State $(\mathit{ctx}_t, B) \gets \XOFSqueeze(\mathit{ctx}_t, b_q)$
-            \State $a \gets \algcall{proc:bytestointeger}{\BytesToInteger}(B, b_q) \mathbin{\&} (2^{d_q} - 1)$
+            \State $a \gets \BytesToInteger(B, b_q) \mathbin{\&} (2^{d_q} - 1)$
             \Comment{keep the low $d_q$ bits}
         \Until{$a < q$}
         \State $\bar h[k] \gets a$
@@ -1087,7 +1087,7 @@ To expose sufficient parallelism for a vectorized XOF implementation, the output
 
 
 \paragraph{Expansion of the secret key.}
-The subroutine $\ExpandS$ deterministically derives the secret vectors $\s$ and $\e$ from the seed $\seedsk$. Since the standard deviations $\sigma_1$ and $\sigma_2$ are small (see Table~\ref{tab:suf-parameters}), the convolution and exponential rejection steps of $\SampleDGauss$ are unnecessary; instead, each coefficient of $\s$ and $\e$ is sampled by a direct call to $\mathsf{BaseSampler}$ (Algorithm~\ref{alg:basesampler}) with the mode-dependent RCDT table $\mathrm{RCDT}_{\sigma}$ for the corresponding $\sigma$, fed with $96$ uniform bits ($12$ bytes), followed by a sign flip to lift the one-sided distribution $D_{\mathbb{Z}^+,\sigma}$ to the two-sided $D_{\mathbb{Z},\sigma}$. At $x=0$, where the $+0$ and $-0$ branches collapse to the same point, a fold correction rejects the sample with probability $1/2$ to restore the correct two-sided density. The single fold-correction bit and the single sign bit are each obtained by squeezing one byte and keeping its least-significant bit (i.e.\ $\BytesToInteger(\cdot,1) \mathbin{\&}\, \texttt{0x01}$); this is mildly wasteful but is optimized in the implementation.
+The subroutine $\ExpandS$ deterministically derives the secret vectors $\s$ and $\e$ from the seed $\seedsk$. Since the standard deviations $\sigma_1$ and $\sigma_2$ are small (see Table~\ref{tab:suf-parameters}), the convolution and exponential rejection steps of $\SampleDGauss$ are unnecessary; instead, each coefficient of $\s$ and $\e$ is sampled by a direct call to $\BaseSampler$ (Algorithm~\ref{alg:basesampler}) with the mode-dependent RCDT table $\mathrm{RCDT}_{\sigma}$ for the corresponding $\sigma$, fed with $96$ uniform bits ($12$ bytes), followed by a sign flip to lift the one-sided distribution $D_{\mathbb{Z}^+,\sigma}$ to the two-sided $D_{\mathbb{Z},\sigma}$. At $x=0$, where the $+0$ and $-0$ branches collapse to the same point, a fold correction rejects the sample with probability $1/2$ to restore the correct two-sided density. The single fold-correction bit and the single sign bit are each obtained by squeezing one byte and keeping its least-significant bit (i.e.\ $\BytesToInteger(\cdot,1) \mathbin{\&}\, \texttt{0x01}$); this is mildly wasteful but is optimized in the implementation.
 
 As in $\ExpandA$, and to expose sufficient parallelism for a vectorized XOF implementation, the randomness is drawn from $P = 16$ independent XOF contexts: context $t$ (for $0 \le t < 16$) is initialized by absorbing $\texttt{0x03}\parallel\seedsk\parallel\IntegerToBytes(t,2)$, where the one-byte tag $\texttt{0x03}$ separates $\ExpandS$ from the other subroutines and the two-byte index separates the $16$ contexts. The vector $\s$ is flattened into a one-dimensional array of $\lenS\, n$ coefficients and split into $16$ equal contiguous chunks, chunk $t$ being filled from context $t$; the vector $\e$ is partitioned in the same way over its $\lenE\, n$ coefficients. Both flattenings are zero-cost in the implementation, since each vector is already laid out as a single contiguous memory block.
 
@@ -1101,7 +1101,7 @@ As in $\ExpandA$, and to expose sufficient parallelism for a vectorized XOF impl
 \Comment{parallel lanes for the vectorized XOF}
 \For{$t = 0$ to $P-1$}
     \State $\mathit{ctx}_t \gets \XOFInit()$
-    \State $\mathit{ctx}_t \gets \XOFAbsorb(\mathit{ctx}_t,\ \texttt{0x03}\parallel\seedsk\parallel\algcall{proc:integertobytes}{\IntegerToBytes}(t,2))$
+    \State $\mathit{ctx}_t \gets \XOFAbsorb(\mathit{ctx}_t,\ \texttt{0x03}\parallel\seedsk\parallel\IntegerToBytes(t,2))$
 \EndFor
 \State view $\s$ as the flat array $\bar s[\,0\,..\,\lenS\,n - 1\,]$;\quad $w_s \gets \lenS\, n / P$
 \Comment{flattening is zero-cost}
@@ -1110,7 +1110,7 @@ As in $\ExpandA$, and to expose sufficient parallelism for a vectorized XOF impl
         \Repeat
             \State $(\mathit{ctx}_t, \rho_u) \gets \XOFSqueeze(\mathit{ctx}_t, 12)$
             \Comment{$96$-bit uniform input ($12$ bytes, $\bmod\,2^{96}$)}
-            \State $x \gets \algcall{alg:basesampler}{\mathsf{BaseSampler}}(\mathrm{RCDT}_{\sigma_1}, \rho_u)$
+            \State $x \gets \BaseSampler(\mathrm{RCDT}_{\sigma_1}, \rho_u)$
             \Comment{$x \sim D_{\mathbb{Z}^+,\sigma_1}$}
             \State $(\mathit{ctx}_t, B) \gets \XOFSqueeze(\mathit{ctx}_t, 1)$;\quad $f \gets \BytesToInteger(B,1) \mathbin{\&} \texttt{0x01}$
         \Until{$x \neq 0$ \textbf{or} $f = 1$}
@@ -1127,7 +1127,7 @@ As in $\ExpandA$, and to expose sufficient parallelism for a vectorized XOF impl
         \Repeat
             \State $(\mathit{ctx}_t, \rho_u) \gets \XOFSqueeze(\mathit{ctx}_t, 12)$
             \Comment{$96$-bit uniform input ($12$ bytes, $\bmod\,2^{96}$)}
-            \State $x \gets \algcall{alg:basesampler}{\mathsf{BaseSampler}}(\mathrm{RCDT}_{\sigma_2}, \rho_u)$
+            \State $x \gets \BaseSampler(\mathrm{RCDT}_{\sigma_2}, \rho_u)$
             \Comment{$x \sim D_{\mathbb{Z}^+,\sigma_2}$}
             \State $(\mathit{ctx}_t, B) \gets \XOFSqueeze(\mathit{ctx}_t, 1)$;\quad $f \gets \BytesToInteger(B,1) \mathbin{\&} \texttt{0x01}$
         \Until{$x \neq 0$ \textbf{or} $f = 1$}
@@ -1170,13 +1170,13 @@ block.
 \Comment{parallel lanes for the vectorized XOF}
 \For{$t = 0$ to $P-1$}
     \State $\mathit{ctx}_t \gets \XOFInit()$
-    \State $\mathit{ctx}_t \gets \XOFAbsorb(\mathit{ctx}_t,\ \texttt{0x08}\parallel\seedY\parallel\algcall{proc:integertobytes}{\IntegerToBytes}(t,2))$
+    \State $\mathit{ctx}_t \gets \XOFAbsorb(\mathit{ctx}_t,\ \texttt{0x08}\parallel\seedY\parallel\IntegerToBytes(t,2))$
 \EndFor
 \State view $\y$ as the flat array $\bar y[\,0\,..\,(\lenS+\lenE+1)\,n - 1\,]$;\quad $w_y \gets (\lenS+\lenE+1)\, n / P$
 \Comment{flattening is zero-cost}
 \For{$t = 0$ to $P-1$}
     \For{$k = t\,w_y$ to $(t{+}1)\,w_y - 1$}
-        \State $(\mathit{ctx}_t, \bar y[k]) \gets \algcall{alg:samplegauss}{\SampleDGauss}(\mathit{ctx}_t,\Ry)$
+        \State $(\mathit{ctx}_t, \bar y[k]) \gets \SampleDGauss(\mathit{ctx}_t,\Ry)$
     \EndFor
 \EndFor
 
@@ -1329,7 +1329,7 @@ Together with the reconstructed least significant bit $\comY'_0$, this yields an
 \begin{algorithmic}[1]
 \State \textbf{Input:} $\hint, \z_1, \comY_0', \hat{\pkA}_1, \ch$
 \State \textbf{Output:} $\comY_h, \z_2'$
-\State $\overline{\comY} \gets \bigl(\algcall{alg:inntt}{\iNTT}(\hat{\pkA}_1 \cdot \algcall{alg:ntt}{\NTT}(\z_1)) - q\,\ch\,\mathbf{j}\bigr) \bmod q$
+\State $\overline{\comY} \gets \bigl(\iNTT(\hat{\pkA}_1 \cdot \NTT(\z_1)) - q\,\ch\,\mathbf{j}\bigr) \bmod q$
 \Comment{recompute the modified commitment modulo $q$ (matrix--vector product); non-negative representative in $\{0,\dots,q-1\}$}
 \State $\widetilde{\comY} \gets \LiftToModTwoQ(\overline{\comY},\, \comY_0')$
 \Comment{lift to the representative in $[0,2q)$ using the reconstructed low bit}
@@ -1350,7 +1350,7 @@ Together with the reconstructed least significant bit $\comY'_0$, this yields an
 % \State \textbf{Input:} $\hint$, $\z_1$, $\comY'_0$, $\hat{\pkA_1}$, $\ch$
 % \State \textbf{Output:} $\comY_h$, $\z_2'$
 
-% \State $\widetilde{\comY} \gets \algcall{alg:inntt}{\iNTT}(\hat{\pkA_1} \circ \algcall{alg:ntt}{\NTT}(\z_1)) - q\ch \mathbf{j} \bmod 2q$
+% \State $\widetilde{\comY} \gets \iNTT(\hat{\pkA_1} \circ \NTT(\z_1)) - q\ch \mathbf{j} \bmod 2q$
 % \Comment{recompute the modified commitment}
 % \State $\comY_h \gets \hint + \left\lfloor \widetilde{\comY} / \alpha_h \right\rceil \bmod 2(q-1)/\alpha_h$
 % \Comment{recover the high-order part}
@@ -1469,7 +1469,7 @@ nonzero coefficient of $\ch$ in ascending index order yields the final response 
 \Require XOF context $\mathit{ctx}$, input vector \(y\), shift vector \(v\), squared shift norm \(V=\NormTwo{v}^2\)
 \Ensure Updated context $\mathit{ctx}$ and output \(y'\in\{y-v,y+v\}\)
 
-\State $(\mathit{ctx}, \ell) \gets \algcall{alg:sampler-u}{\SamplerU}(\mathit{ctx}, \kappa_a, \kappa_b)$
+\State $(\mathit{ctx}, \ell) \gets \SamplerU(\mathit{ctx}, \kappa_a, \kappa_b)$
 \State $u \gets 2\Ry^2 \cdot \ell$
 \Comment{$\ell \approx \log u$ for $u \sim \mathcal{U}(0,1]$}
 \State $\flag \gets -1$
@@ -1507,7 +1507,7 @@ nonzero coefficient of $\ch$ in ascending index order yields the final response 
 \For{$j = 0$ \textbf{to} $n-1$}
 \Comment{fixed ascending traversal order}
     \If{$\ch_j = 1$}
-        \State $(\mathit{ctx}, z) \gets \algcall{alg:Ryv}{\R}(\mathit{ctx}, z, \widetilde{\sk} \cdot X^{j}, V)$
+        \State $(\mathit{ctx}, z) \gets \R(\mathit{ctx}, z, \widetilde{\sk} \cdot X^{j}, V)$
     \EndIf
 \EndFor
 
@@ -1551,7 +1551,7 @@ when $\seedC'=\seedC$, pinning the seed to a unique value.
 \For{$i = n - \tau$ \textbf{to} $n - 1$}
     \Repeat
         \State $(\mathit{ctx}, B) \gets \XOFSqueeze(\mathit{ctx}, b_n)$
-        \State $j \gets \algcall{proc:bytestointeger}{\BytesToInteger}(B, b_n) \mathbin{\&} (2^{d_n} - 1)$
+        \State $j \gets \BytesToInteger(B, b_n) \mathbin{\&} (2^{d_n} - 1)$
         \Comment{keep the low $d_n$ bits}
     \Until{$j \le i$}
     \Comment{rejection sampling of a uniform index $j \in \{0,\dots,i\}$}
@@ -1860,7 +1860,7 @@ Theorem~\ref{thm:log-approximation-relative-error}.
 \subsubsection{Gaussian Sampler Specification}
 \label{subsubsec:gaussian_sampler}
 
-The subroutine $\algcall{alg:samplegauss}{\SampleDGauss}(\cdot,\Ry)$ used in $\algcall{alg:sampley}{\SampleY}$ produces independent samples from the centered discrete Gaussian distribution $D_{\mathbb{Z},\Ry}$ over the integers. All three SUF parameter sets share a single wide standard deviation $\Ry = 825$ (Table~\ref{tab:suf-parameters}), so one wide-Gaussian sampler instance serves every mode. We adopt the BLISS-style convolution sampler of \cite{bliss2013}, in the variant formalized as Algorithm 12 of \cite{Ros20}: a wide Gaussian over $\mathbb{Z}$ is realized as $z = k \cdot x + y$, where $x$ is drawn from a small one-sided Gaussian via a cumulative distribution table and $y$ is drawn uniformly from $\{0,\dots,k-1\}$, followed by an exponential rejection step. Throughout this section we fix the convolution multiplier
+The subroutine $\SampleDGauss(\cdot,\Ry)$ used in $\SampleY$ produces independent samples from the centered discrete Gaussian distribution $D_{\mathbb{Z},\Ry}$ over the integers. All three SUF parameter sets share a single wide standard deviation $\Ry = 825$ (Table~\ref{tab:suf-parameters}), so one wide-Gaussian sampler instance serves every mode. We adopt the BLISS-style convolution sampler of \cite{bliss2013}, in the variant formalized as Algorithm 12 of \cite{Ros20}: a wide Gaussian over $\mathbb{Z}$ is realized as $z = k \cdot x + y$, where $x$ is drawn from a small one-sided Gaussian via a cumulative distribution table and $y$ is drawn uniformly from $\{0,\dots,k-1\}$, followed by an exponential rejection step. Throughout this section we fix the convolution multiplier
 \[
     k = 256,\qquad \sigma_s \;=\; \Ry / k \;=\; 825/256 \;=\; 3.22265625 .
 \]
@@ -1880,13 +1880,13 @@ The values are listed in Table~\ref{tab:rcdt-wide} as triples of $32$-bit limbs,
 Algorithm \ref{alg:basesampler} samples a non-negative integer $x$ approximately distributed as $D_{\mathbb{Z}^+,\sigma_s}$ by a constant-time scan over the precomputed $\mathrm{RCDT}$. The construction is the natural transposition of the BaseSampler of \cite{Ros20,HPRR20} (and Algorithm 12 of \cite[Section 3.9]{HPRR20}-style Falcon documentation) to the table precision $\theta$ bits fixed for each table: $\theta = 96$ for both the wide signing table (Table~\ref{tab:rcdt-wide}) and the secret-key tables (Tables~\ref{tab:rcdt-sk-085}--\ref{tab:rcdt-sk-1}). Rather than drawing its own randomness, the base sampler receives $\theta$ uniform bits as a $\lceil\theta/8\rceil$-byte string $\rho_u$ supplied by the caller; it converts $\rho_u$ to the integer $u=\BytesToInteger(\rho_u,\lceil\theta/8\rceil)\bmod 2^\theta$, compares $u$ against every table entry, and counts the indices for which $u < \mathrm{RCDT}[i]$; the count is the returned sample. To guarantee constant-time execution, the comparison is implemented via branchless limb comparisons that propagate a carry across the limb boundary (three $32$-bit limbs in all tables).
 
 \begin{algorithm}[H]
-\caption{$\mathsf{BaseSampler}(\mathrm{RCDT}, \rho_u)$}
+\caption{$\BaseSampler(\mathrm{RCDT}, \rho_u)$}
 \label{alg:basesampler}
 \begin{algorithmic}[1]
 \State \textbf{Input:} The table $\mathrm{RCDT}$ of length $L$ at precision $\theta$ bits, and a uniform string $\rho_u\in\mathbb{B}^{\theta}$ supplied by the caller ($\theta=96$ for both the wide table and the secret-key tables).
 \State \textbf{Output:} An integer $x \in \{0,\dots,L\}$ approximately distributed as $D_{\mathbb{Z}^+,\sigma_s}$.
 
-\State $u \gets \algcall{proc:bytestointeger}{\BytesToInteger}(\rho_u, \lceil\theta/8\rceil) \bmod 2^\theta$
+\State $u \gets \BytesToInteger(\rho_u, \lceil\theta/8\rceil) \bmod 2^\theta$
 \Comment{$\theta$-bit uniform integer}
 \State $x \gets 0$
 \For{$i = 0$ to $L-1$}
@@ -1898,7 +1898,7 @@ Algorithm \ref{alg:basesampler} samples a non-negative integer $x$ approximately
 \end{algorithm}
 
 \paragraph{Discrete Gaussian sampler.}
-The full sampler $\algcall{alg:samplegauss}{\SampleDGauss}$ is given in Algorithm \ref{alg:samplegauss}. It draws all of its randomness from the XOF context $\mathit{ctx}$ threaded in from $\SampleY$, and returns the updated context alongside the sample. It follows the BLISS-style convolution \cite[Algorithm 12]{Ros20}: it draws a small one-sided Gaussian $x$ via $\algcall{alg:basesampler}{\mathsf{BaseSampler}}$ (feeding it $12$ freshly squeezed bytes), a uniform low part $y \in \{0,\dots,k-1\}$, sets the candidate $z = k\cdot x + y$, and accepts it with the conditional probability $\exp\!\left(-y(y+2kx)/(2\Ry^2)\right)$. Since $k = 256$, the low part $y$ is exactly one squeezed byte. The exponential rejection compensates exactly for the difference between the convolved candidate distribution and the target $D_{\mathbb{Z}^+,\Ry}$. A folded-distribution correction halves the acceptance probability on the singular event $z = 0$ to restore the correct two-sided density. A final uniform sign is applied to lift the half-line distribution to $D_{\mathbb{Z},\Ry}$.
+The full sampler $\SampleDGauss$ is given in Algorithm \ref{alg:samplegauss}. It draws all of its randomness from the XOF context $\mathit{ctx}$ threaded in from $\SampleY$, and returns the updated context alongside the sample. It follows the BLISS-style convolution \cite[Algorithm 12]{Ros20}: it draws a small one-sided Gaussian $x$ via $\BaseSampler$ (feeding it $12$ freshly squeezed bytes), a uniform low part $y \in \{0,\dots,k-1\}$, sets the candidate $z = k\cdot x + y$, and accepts it with the conditional probability $\exp\!\left(-y(y+2kx)/(2\Ry^2)\right)$. Since $k = 256$, the low part $y$ is exactly one squeezed byte. The exponential rejection compensates exactly for the difference between the convolved candidate distribution and the target $D_{\mathbb{Z}^+,\Ry}$. A folded-distribution correction halves the acceptance probability on the singular event $z = 0$ to restore the correct two-sided density. A final uniform sign is applied to lift the half-line distribution to $D_{\mathbb{Z},\Ry}$.
 
 \begin{algorithm}[H]
 \caption{$\SampleDGauss(\mathit{ctx}, \Ry)$}
@@ -1910,11 +1910,11 @@ The full sampler $\algcall{alg:samplegauss}{\SampleDGauss}$ is given in Algorith
 \Loop
     \State $(\mathit{ctx}, \rho_u) \gets \XOFSqueeze(\mathit{ctx}, 12)$
     \Comment{$96$-bit uniform input}
-    \State $x \gets \algcall{alg:basesampler}{\mathsf{BaseSampler}}(\mathrm{RCDT}_{\sigma_s}, \rho_u)$ \Comment{$x \sim D_{\mathbb{Z}^+,\sigma_s}$}
+    \State $x \gets \BaseSampler(\mathrm{RCDT}_{\sigma_s}, \rho_u)$ \Comment{$x \sim D_{\mathbb{Z}^+,\sigma_s}$}
     \State $(\mathit{ctx}, B) \gets \XOFSqueeze(\mathit{ctx}, 1)$;\quad $y \gets \BytesToInteger(B, 1)$
     \Comment{$k = 256 \Rightarrow$ one byte}
     \State $z \gets k \cdot x + y$
-    \State $\widehat p \gets \algcall{alg:approxexp}{\mathsf{ApproxExp}}(x, y)$
+    \State $\widehat p \gets \ApproxExp(x, y)$
     \Comment{Q64 accept probability $\widehat p \approx 2^{64}\exp\!\bigl(-y(y+2kx)/(2\Ry^2)\bigr)$; see Alg.~\ref{alg:approxexp}}
     \State $(\mathit{ctx}, B) \gets \XOFSqueeze(\mathit{ctx}, 8)$;\quad
            $u \gets \BytesToInteger(B, 8) \bmod 2^{64}$
@@ -1933,13 +1933,14 @@ The full sampler $\algcall{alg:samplegauss}{\SampleDGauss}$ is given in Algorith
 
 \paragraph{ApproxExp.}
 The exponential rejection in Algorithm~\ref{alg:samplegauss} is evaluated by the
-integer-only, branchless routine $\mathsf{ApproxExp}(x,y)$ of
+integer-only, branchless routine $\ApproxExp(x,y)$ of
 Algorithm~\ref{alg:approxexp}, which returns a $\mathrm{Q}64$ fixed-point
 approximation $\widehat p\in\{0,\ldots,2^{64}-1\}$ of
 $2^{64}\exp(p)$, where $p=-y(y+2kx)/(2\Ry^2)\le 0$ is the log-domain exponent of
 the candidate. With $k=256$ the exponent numerator is the integer
 $N=y(y+512x)$, and enumerating the $37\cdot 256=9472$ admissible inputs
-$(x,y)\in\{0,\ldots,36\}\times\{0,\ldots,255\}$ gives $p\in[-3.5006,0]$.
+$(x,y)\in\{0,\ldots,36\}\times\{0,\ldots,255\}$ gives $p\in[-3.5006,0]$ and
+$N\le 255\cdot(255+512\cdot 36)=4{,}765{,}185<2^{23}$.
 
 \emph{Principle.} Rather than approximating $\exp(p)$ directly on the full range
 (which would need a degree-$31$ polynomial with coefficients exceeding $64$ bits),
@@ -1976,10 +1977,10 @@ so the Horner chain ($8$ multiply--adds) and the seven squarings together use
 $15$ high-half multiplications.
 
 \begin{algorithm}[H]
-\caption{$\mathsf{ApproxExp}(x,y)$ -- branchless fixed-point acceptance probability}
+\caption{$\ApproxExp(x,y)$ -- branchless fixed-point acceptance probability}
 \label{alg:approxexp}
 \begin{algorithmic}[1]
-\State \textbf{Input:} $x\in\{0,\ldots,36\}$ (the $\mathsf{BaseSampler}$ output) and the uniform low part $y\in\{0,\ldots,255\}$ ($k=256$).
+\State \textbf{Input:} $x\in\{0,\ldots,36\}$ (the $\BaseSampler$ output) and the uniform low part $y\in\{0,\ldots,255\}$ ($k=256$).
 \State \textbf{Output:} $\mathrm{Q}64$ integer $\widehat p\in\{0,\ldots,2^{64}-1\}$ with $\widehat p\,2^{-64}\approx\exp\!\bigl(-y(y+512x)/(2\Ry^2)\bigr)$.
 \State $N \gets y\,(y + 512\,x)$
 \Comment{$512 = 2k$; exponent numerator $N\in\{0,\ldots,255\cdot(255+512\cdot 36)\}$}
@@ -2001,7 +2002,7 @@ $15$ high-half multiplications.
 
 \begin{table}[htbp]
 \centering
-\caption{Normative $\mathrm{Q}64$ Horner coefficients of $\mathsf{ApproxExp}$ (Algorithm~\ref{alg:approxexp}), with $C_i=\operatorname{round}(2^{64}(-a)^i/i!)$ for $i\ge 1$ and $C_0=2^{64}-1$, $a=2^{23}/(128\cdot 2\cdot 825^2)$. The values are reproduced by \texttt{SHUTTLE/tools/gen\_approx\_exp\_poly.py} and audited by \texttt{SHUTTLE/tools/verify\_approx\_exp\_poly.c}.}
+\caption{Normative $\mathrm{Q}64$ Horner coefficients of $\ApproxExp$ (Algorithm~\ref{alg:approxexp}). Each coefficient is the rounded fixed-point Taylor coefficient $C_i=\operatorname{round}(2^{64}(-a)^i/i!)$ for $i\ge 1$, with the constant term pinned to $C_0=2^{64}-1$, where $a=2^{23}/(128\cdot 2\cdot 825^2)$. This closed form fully determines the table; no other data is required to reproduce it.}
 \label{tab:approxexp-coeffs}
 \small
 \begin{tabular}{cr}
@@ -2021,9 +2022,12 @@ $8$ & $13205$ \\
 \end{tabular}
 \end{table}
 
-\emph{Accuracy.} The companion C auditor includes the exact header used by the
-reference implementation, enumerates all $9472$ inputs, and compares against a
-quad-precision $\exp$ reference. The worst-case accept-branch relative error is
+\emph{Accuracy.} Because the input domain is finite, the accuracy is established
+by exhaustive enumeration rather than a worst-case bound: evaluating
+Algorithm~\ref{alg:approxexp} at every one of the $9472$ admissible pairs
+$(x,y)$ and comparing the fixed-point output $\widehat p\,2^{-64}$ against a
+high-precision reference for $\exp(p)$ gives the worst-case accept-branch
+relative error
 \[
    \eta=\max_{x,y}\left|\frac{\widehat p\,2^{-64}-\exp(p)}{\exp(p)}\right|
    =3.9644\cdot 10^{-17}\approx 2^{-54.49},
@@ -2031,25 +2035,24 @@ quad-precision $\exp$ reference. The worst-case accept-branch relative error is
 attained at $(x,y)=(36,248)$, comfortably above the $53$-bit design target. As
 shown below, this is precisely the quantity that condition~\eqref{eq:hprr-c1}
 constrains, and it leaves about $1.5$ bits of margin against the binding
-threshold of Table~\ref{tab:gauss-querybudget}. The deterministic generation and
-audit are carried out by \texttt{SHUTTLE/tools/gen\_approx\_exp\_poly.py},
-\texttt{SHUTTLE/tools/approx\_exp\_poly.h}, and
-\texttt{SHUTTLE/tools/verify\_approx\_exp\_poly.c}, so every coefficient and the
-reported precision are reproducible from the repository.
+threshold of Table~\ref{tab:gauss-querybudget}. Since the coefficients of
+Table~\ref{tab:approxexp-coeffs} follow the stated closed form and the enumeration
+ranges over the entire input domain, both the coefficients and this precision
+figure are fully reproducible from this specification alone.
 
 \paragraph{Distribution quality.}
-The output of Algorithm \ref{alg:samplegauss} differs from the ideal distribution $D_{\mathbb{Z},\Ry}$ only through (i) the truncation of $\mathrm{RCDT}$, (ii) the $\theta$-bit rounding of the table entries, and (iii) the finite-precision evaluation of the rejection probability. We bound this gap by specializing the isochronous-sampling analysis of \cite[Section 5]{HPRR20} to the \emph{emitted-sample} distribution, which is all that signing ever reveals. Throughout, $\mathsf{ApproxExp}(x)\in[0,1]$ denotes the realized acceptance probability $\widehat p\,2^{-64}$ of Algorithm~\ref{alg:approxexp} viewed as a function of the log-domain exponent $x=p\le 0$, and $\epsilon_{\exp}(x)=\mathsf{ApproxExp}(x)-\exp(x)$ is its absolute error.
+The output of Algorithm \ref{alg:samplegauss} differs from the ideal distribution $D_{\mathbb{Z},\Ry}$ only through (i) the truncation of $\mathrm{RCDT}$, (ii) the $\theta$-bit rounding of the table entries, and (iii) the finite-precision evaluation of the rejection probability. We bound this gap by specializing the isochronous-sampling analysis of \cite[Section 5]{HPRR20} to the \emph{emitted-sample} distribution, which is all that signing ever reveals. Throughout, $\ApproxExp(x)\in[0,1]$ denotes the realized acceptance probability $\widehat p\,2^{-64}$ of Algorithm~\ref{alg:approxexp} viewed as a function of the log-domain exponent $x=p\le 0$, and $\epsilon_{\exp}(x)=\ApproxExp(x)-\exp(x)$ is its absolute error.
 
 \begin{theorem}[Concrete wide sampler]
 \label{thm:wide-sampler}
-Let $\lambda$ denote the target security level of Table~\ref{tab:suf-parameters} ($128/256/512$), let $Q_{\exp}$ be the number of $\mathsf{ApproxExp}$ evaluations and $Q_{\mathrm{bs}}$ the number of $\mathsf{BaseSampler}$ invocations made over the lifetime of the key, and let
+Let $\lambda$ denote the target security level of Table~\ref{tab:suf-parameters} ($128/256/512$), let $Q_{\exp}$ be the number of $\ApproxExp$ evaluations and $Q_{\mathrm{bs}}$ the number of $\BaseSampler$ invocations made over the lifetime of the key, and let
 \[
    \eta=\max_{x<0}\left|\frac{\epsilon_{\exp}(x)}{\exp(x)}\right|
 \]
-be the \emph{accept-branch} relative error of $\mathsf{ApproxExp}$. Suppose the following two conditions hold:
+be the \emph{accept-branch} relative error of $\ApproxExp$. Suppose the following two conditions hold:
 \begin{align}
     \frac{2\,\eta}{1-\eta} &\;\le\; \frac{1}{\sqrt{2\,(2\lambda - 1)\,Q_{\exp}}}, \tag{C1}\label{eq:hprr-c1}\\[4pt]
-    R_{2\lambda + 1}\bigl(\mathsf{BaseSampler}\,\big\Vert\, D_{\mathbb{Z}^+,\sigma_s}\bigr) &\;\le\; 1 + \frac{1}{4\,Q_{\mathrm{bs}}}. \tag{C2}\label{eq:hprr-c2}
+    R_{2\lambda + 1}\bigl(\BaseSampler\,\big\Vert\, D_{\mathbb{Z}^+,\sigma_s}\bigr) &\;\le\; 1 + \frac{1}{4\,Q_{\mathrm{bs}}}. \tag{C2}\label{eq:hprr-c2}
 \end{align}
 Then replacing the ideal sampler $D_{\mathbb{Z},\Ry}$ by Algorithm~\ref{alg:samplegauss} costs at most two bits of security for the underlying search problem -- one bit per condition.
 \end{theorem}
@@ -2057,18 +2060,18 @@ Then replacing the ideal sampler $D_{\mathbb{Z},\Ry}$ by Algorithm~\ref{alg:samp
 \begin{proof}
 The two error sources are independent and we charge one bit to each.
 
-The $\mathsf{BaseSampler}$ step is exactly the R\'enyi-divergence case of \cite[Theorem~7]{HPRR20}: under condition~\eqref{eq:hprr-c2} the order-$(2\lambda+1)$ divergence between the table-driven half-Gaussian and the ideal $D_{\mathbb{Z}^+,\sigma_s}$ is at most $1+1/(4Q_{\mathrm{bs}})$, so probability preservation over the $Q_{\mathrm{bs}}$ samples loses one bit.
+The $\BaseSampler$ step is exactly the R\'enyi-divergence case of \cite[Theorem~7]{HPRR20}: under condition~\eqref{eq:hprr-c2} the order-$(2\lambda+1)$ divergence between the table-driven half-Gaussian and the ideal $D_{\mathbb{Z}^+,\sigma_s}$ is at most $1+1/(4Q_{\mathrm{bs}})$, so probability preservation over the $Q_{\mathrm{bs}}$ samples loses one bit.
 
-For $\mathsf{ApproxExp}$, observe that Algorithm~\ref{alg:samplegauss} is a rejection sampler: it emits a candidate $z$ with probability proportional to $q(z)\,\exp(a(z))$, where $q(z)$ is the $\mathsf{ApproxExp}$-independent proposal mass (the convolution of $\mathsf{BaseSampler}$ with the uniform low part, together with the fold and sign corrections) and $\exp(a(z))$ with $a(z)\le 0$ is the ideal acceptance probability \cite[Lemma~8]{HPRR20}. The implementation replaces $\exp(a(z))$ by $\mathsf{ApproxExp}(a(z))=\exp(a(z))\,(1+\theta_z)$ with $|\theta_z|\le\eta$ by the definition of $\eta$. Hence the emitted distribution is the ideal one reweighted by $1+\theta_z$ and renormalized by the proposal-average $1+\bar\theta$ of the same factors, so each emitted point carries relative error
+For $\ApproxExp$, observe that Algorithm~\ref{alg:samplegauss} is a rejection sampler: it emits a candidate $z$ with probability proportional to $q(z)\,\exp(a(z))$, where $q(z)$ is the $\ApproxExp$-independent proposal mass (the convolution of $\BaseSampler$ with the uniform low part, together with the fold and sign corrections) and $\exp(a(z))$ with $a(z)\le 0$ is the ideal acceptance probability \cite[Lemma~8]{HPRR20}. The implementation replaces $\exp(a(z))$ by $\ApproxExp(a(z))=\exp(a(z))\,(1+\theta_z)$ with $|\theta_z|\le\eta$ by the definition of $\eta$. Hence the emitted distribution is the ideal one reweighted by $1+\theta_z$ and renormalized by the proposal-average $1+\bar\theta$ of the same factors, so each emitted point carries relative error
 \[
    \left|\frac{1+\theta_z}{1+\bar\theta}-1\right|\;\le\;\frac{2\,\eta}{1-\eta},
 \]
 which is exactly the quantity bounded by condition~\eqref{eq:hprr-c1}. Crucially, only the \emph{emitted} sample $z$ leaves the constant-time sampler: rejected candidates are resampled internally, and the accept/reject bit is neither part of a signature nor a function of the long-term secret. Consequently the reject-branch ratio $\bigl|\epsilon_{\exp}(x)/(1-\exp(x))\bigr|$ -- which the stronger Condition~(1) of \cite[Theorem~7]{HPRR20} would \emph{also} have to bound, and which blows up as $x\to 0^-$ since $1-\exp(x)\approx|x|\to 0$ -- never needs to be controlled. With the per-output distortion $2\eta/(1-\eta)$ in place of $\eta$, probability preservation \cite[Lemma~11]{HPRR20} over the $Q_{\exp}$ emitted samples loses one further bit, for a total of two.
 \end{proof}
 
-It is precisely the improved Condition~\eqref{eq:hprr-c1} that distinguishes our analysis from \cite[Theorem~7]{HPRR20}: the original two-sided bound (the inner $\max$ over both $|\epsilon_{\exp}/\exp|$ and $|\epsilon_{\exp}/(1-\exp)|$) forces an unattainably tight reject-branch precision near $x=0$, whereas the emitted-sample argument above retains only the accept-branch error $\eta$. Condition~\eqref{eq:hprr-c1} therefore controls the precision of the exponential used in the rejection test, while condition~\eqref{eq:hprr-c2} -- the focus of the remainder of this paragraph -- is precisely the R\'enyi-divergence requirement on the table-driven $\mathsf{BaseSampler}$ that backs the wide convolution sampler.
+It is precisely the improved Condition~\eqref{eq:hprr-c1} that distinguishes our analysis from \cite[Theorem~7]{HPRR20}: the original two-sided bound (the inner $\max$ over both $|\epsilon_{\exp}/\exp|$ and $|\epsilon_{\exp}/(1-\exp)|$) forces an unattainably tight reject-branch precision near $x=0$, whereas the emitted-sample argument above retains only the accept-branch error $\eta$. Condition~\eqref{eq:hprr-c1} therefore controls the precision of the exponential used in the rejection test, while condition~\eqref{eq:hprr-c2} -- the focus of the remainder of this paragraph -- is precisely the R\'enyi-divergence requirement on the table-driven $\BaseSampler$ that backs the wide convolution sampler.
 
-\emph{Query budget.} The NGCC call caps the number of signatures per key at $2^{80}$. Each signature draws the masking vector $\y \in R^{\lenS+\lenE+1}$, i.e.\ $n\,(\lenS+\lenE+1)$ wide-Gaussian samples, and each wide-Gaussian sample issues on average $1/p_{\mathrm{acc}}$ $\mathsf{BaseSampler}$ calls because of the exponential rejection. Our $\mathsf{ApproxExp}$-based rejection accepts with average probability $p_{\mathrm{acc}} \approx 0.89$; to stay conservative we budget with $p_{\mathrm{acc}} = 0.8$ (the value hard-coded in the parameter scripts). Hence
+\emph{Query budget.} The NGCC call caps the number of signatures per key at $2^{80}$. Each signature draws the masking vector $\y \in R^{\lenS+\lenE+1}$, i.e.\ $n\,(\lenS+\lenE+1)$ wide-Gaussian samples, and each wide-Gaussian sample issues on average $1/p_{\mathrm{acc}}$ $\BaseSampler$ calls because of the exponential rejection. Our $\ApproxExp$-based rejection accepts with average probability $p_{\mathrm{acc}} \approx 0.89$; to stay conservative we budget with $p_{\mathrm{acc}} = 0.8$ (the value hard-coded in the parameter scripts). Hence
 \[
     Q_{\mathrm{bs}} \;=\; Q_{\exp} \;=\; \frac{2^{80}\cdot n\,(\lenS+\lenE+1)}{0.8},
 \]
@@ -2091,11 +2094,11 @@ SHUTTLE-SUF-$512$ & $512$ & $1024\cdot 6$ & $2^{92.91}$ & $2^{-94.91}$ & $2^{-51
 
 \emph{Verification of condition~\eqref{eq:hprr-c2}.} Because the wide standard deviation $\Ry = 825$ is shared by all three modes, the wide sampler must meet the strictest (smallest) threshold in Table~\ref{tab:gauss-querybudget}, namely $1 + 2^{-94.91}$ at the SUF-$512$ security level ($\lambda=512$). The R\'enyi order in condition~\eqref{eq:hprr-c2} is $a = 2\lambda+1$ (for SUF-$512$, $a = 1025$). For the precomputed table of Table~\ref{tab:rcdt-wide} at $\theta = 96$ bits, a direct numerical evaluation at this order gives
 \[
-    R_{2\lambda+1}\bigl(\mathsf{BaseSampler}_{\sigma_s = 3.22265625} \,\big\Vert\, D_{\mathbb{Z}^+,\sigma_s}\bigr) \;=\; 1 + 2^{-95.40} \;<\; 1 + 2^{-94.91},
+    R_{2\lambda+1}\bigl(\BaseSampler_{\sigma_s = 3.22265625} \,\big\Vert\, D_{\mathbb{Z}^+,\sigma_s}\bigr) \;=\; 1 + 2^{-95.40} \;<\; 1 + 2^{-94.91},
 \]
 so condition~\eqref{eq:hprr-c2} holds with roughly half a bit of margin (the order-$\infty$ divergence is $1 + 2^{-89.55}$).
 
-\emph{Verification of condition~\eqref{eq:hprr-c1}.} The pinned $\mathsf{ApproxExp}$ of Algorithm~\ref{alg:approxexp} has accept-branch relative error $\eta \le 2^{-54.49}$ (enumerated over all $9472$ inputs; see the ApproxExp paragraph above), so the emitted-sample distortion is $2\eta/(1-\eta)\le 2^{-53.49}$. This is below the binding (smallest) threshold $1/\sqrt{2(2\lambda-1)Q_{\exp}}=2^{-51.95}$ at the SUF-$512$ level in the last column of Table~\ref{tab:gauss-querybudget}, so condition~\eqref{eq:hprr-c1} holds at all three levels with about $1.5$ bits of margin. Consequently the concrete wide sampler can replace the ideal $D_{\mathbb{Z},\Ry}$ in the security reduction at a cost of at most two bits for the search problem (Theorem~\ref{thm:wide-sampler}).
+\emph{Verification of condition~\eqref{eq:hprr-c1}.} The pinned $\ApproxExp$ of Algorithm~\ref{alg:approxexp} has accept-branch relative error $\eta \le 2^{-54.49}$ (enumerated over all $9472$ inputs; see the ApproxExp paragraph above), so the emitted-sample distortion is $2\eta/(1-\eta)\le 2^{-53.49}$. This is below the binding (smallest) threshold $1/\sqrt{2(2\lambda-1)Q_{\exp}}=2^{-51.95}$ at the SUF-$512$ level in the last column of Table~\ref{tab:gauss-querybudget}, so condition~\eqref{eq:hprr-c1} holds at all three levels with about $1.5$ bits of margin. Consequently the concrete wide sampler can replace the ideal $D_{\mathbb{Z},\Ry}$ in the security reduction at a cost of at most two bits for the search problem (Theorem~\ref{thm:wide-sampler}).
 
 \begin{table}[htbp]
 \centering
@@ -2129,7 +2132,7 @@ $17$ & \texttt{0x030C33B1} & \texttt{0x9BDF6112} & \texttt{0x000000BE} & $35$ & 
 \end{table}
 
 \paragraph{Secret-key RCDT tables.}
-As described in Section~\ref{subsec:preliminaries}, the secret vectors $\s$ and $\e$ are sampled directly via $\mathsf{BaseSampler}$ with the small standard deviations $\sigma_1$ and $\sigma_2$ listed in Table~\ref{tab:suf-parameters}; across the three modes these take the three distinct values $\sigma \in \{0.85,\, 0.9,\, 1\}$, for each of which a separate RCDT table is precomputed at precision $\theta = 96$ with $3 \times 32$-bit limbs:
+As described in Section~\ref{subsec:preliminaries}, the secret vectors $\s$ and $\e$ are sampled directly via $\BaseSampler$ with the small standard deviations $\sigma_1$ and $\sigma_2$ listed in Table~\ref{tab:suf-parameters}; across the three modes these take the three distinct values $\sigma \in \{0.85,\, 0.9,\, 1\}$, for each of which a separate RCDT table is precomputed at precision $\theta = 96$ with $3 \times 32$-bit limbs:
 \[
     \mathrm{RCDT}[i] = \mathrm{lo} + \mathrm{mid}\cdot 2^{32} + \mathrm{hi}\cdot 2^{64}.
 \]
@@ -2435,11 +2438,11 @@ During signing, the signer computes the commitment $\comY$, derives the challeng
 \seedC=\HashCh(\EncodeCom(\comY_h,\comY_0)\|\mu),
 \qquad \mu=\HashMsg(tr\|M),
 \]
-and samples the challenge $\ch=\algcall{alg:samplec}{\SampleC}(\seedC)$. The hint $\hint$ is generated from $\z_2$ and $\comY$ so that the verifier can recover the same high-order commitment information. By Lemma~\ref{lem:commitment-parity} and Lemma~\ref{lem:challenge-consistency}, the verifier reconstructs the same high-order and low-order commitment information, and therefore recomputes the same challenge seed:
+and samples the challenge $\ch=\SampleC(\seedC)$. The hint $\hint$ is generated from $\z_2$ and $\comY$ so that the verifier can recover the same high-order commitment information. By Lemma~\ref{lem:commitment-parity} and Lemma~\ref{lem:challenge-consistency}, the verifier reconstructs the same high-order and low-order commitment information, and therefore recomputes the same challenge seed:
 \(
 \seedC'=\seedC.
 \)
-Consequently $\seedC'=\seedC$, so the seed check in verification succeeds (and the challenge $\ch=\algcall{alg:samplec}{\SampleC}(\seedC)$ recomputed by the verifier coincides with the one used in signing).
+Consequently $\seedC'=\seedC$, so the seed check in verification succeeds (and the challenge $\ch=\SampleC(\seedC)$ recomputed by the verifier coincides with the one used in signing).
 
 It remains to prove that the reconstructed response satisfies the verification bound. During signing, after computing $\hint$, the signer computes $\z_2'$ from the modified commitment, the recovered high-order commitment, and the low-order commitment, and outputs a signature only if
 \[

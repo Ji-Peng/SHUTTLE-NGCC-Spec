@@ -65,38 +65,42 @@
 
 %macro definition of function
 
-\newcommand{\SamplerU}{\mathsf{SamplerU}}
-\newcommand{\ApproxLog}{\mathsf{ApproxLog}}
-\newcommand{\SampleDGauss}{\mathsf{SampleDGauss}}
-\newcommand{\pkEncode}{\mathsf{pkEncode}}
-\newcommand{\skEncode}{\mathsf{skEncode}}
-\newcommand{\pkDecode}{\mathsf{pkDecode}}
-\newcommand{\skDecode}{\mathsf{skDecode}}
-\newcommand{\ExpandSeeds}{\mathsf{ExpandSeeds}}
-\newcommand{\ExpandSigningSeeds}{\mathsf{ExpandSigningSeeds}}
-\newcommand{\ExpandA}{\mathsf{ExpandA}}
-\newcommand{\ExpandS}{\mathsf{ExpandS}}
-\newcommand{\NTT}{\mathsf{NTT}}
-\newcommand{\iNTT}{\mathsf{NTT}^{-1}}
-\newcommand{\IntegerToBytes}{\mathsf{IntegerToBytes}}
-\newcommand{\SampleY}{\mathsf{SampleY}}
-\newcommand{\SampleC}{\mathsf{SampleC}}
+% Subroutine macros auto-hyperlink to their defining algorithm/procedure via
+% \algcall (defined below). Macros kept as plain \mathsf have no anchor target.
+\newcommand{\SamplerU}{\algcall{alg:sampler-u}{\mathsf{SamplerU}}}
+\newcommand{\ApproxLog}{\algcall{alg:approx-log}{\mathsf{ApproxLog}}}
+\newcommand{\SampleDGauss}{\algcall{alg:samplegauss}{\mathsf{SampleDGauss}}}
+\newcommand{\pkEncode}{\algcall{proc:pkencode}{\mathsf{pkEncode}}}
+\newcommand{\skEncode}{\algcall{proc:skencode}{\mathsf{skEncode}}}
+\newcommand{\pkDecode}{\algcall{proc:pkdecode}{\mathsf{pkDecode}}}
+\newcommand{\skDecode}{\algcall{proc:skdecode}{\mathsf{skDecode}}}
+\newcommand{\ExpandSeeds}{\algcall{proc:expandseeds}{\mathsf{ExpandSeeds}}}
+\newcommand{\ExpandSigningSeeds}{\algcall{proc:expandsigning}{\mathsf{ExpandSigningSeeds}}}
+\newcommand{\ExpandA}{\algcall{alg:expanda}{\mathsf{ExpandA}}}
+\newcommand{\ExpandS}{\algcall{alg:expands}{\mathsf{ExpandS}}}
+\newcommand{\NTT}{\algcall{alg:ntt}{\mathsf{NTT}}}
+\newcommand{\iNTT}{\algcall{alg:inntt}{\mathsf{NTT}^{-1}}}
+\newcommand{\IntegerToBytes}{\algcall{proc:integertobytes}{\mathsf{IntegerToBytes}}}
+\newcommand{\SampleY}{\algcall{alg:sampley}{\mathsf{SampleY}}}
+\newcommand{\SampleC}{\algcall{alg:samplec}{\mathsf{SampleC}}}
 \newcommand{\SampleR}{\mathsf{SampleR}}
 \newcommand{\Hallenge}{\mathsf{Hallenge}}
 \newcommand{\ApproxTest}{\mathsf{ApproxTest}}
-\newcommand{\MakeHint}{\mathsf{MakeHint}}
-\newcommand{\RoundB}{\mathsf{RoundB}}
-\newcommand{\sigEncode}{\mathsf{sigEncode}}
+\newcommand{\MakeHint}{\algcall{alg:makehint}{\mathsf{MakeHint}}}
+\newcommand{\RoundB}{\algcall{proc:roundb}{\mathsf{RoundB}}}
+\newcommand{\sigEncode}{\algcall{proc:sigencode}{\mathsf{sigEncode}}}
 \newcommand{\Hash}{\mathsf{H}}
-\newcommand{\CompressY}{\mathsf{CompressY}}
-\newcommand{\StretchS}{\mathsf{StretchS}}
+\newcommand{\CompressY}{\algcall{alg:compress-y}{\mathsf{CompressY}}}
+\newcommand{\StretchS}{\algcall{alg:stretch-s}{\mathsf{StretchS}}}
 \newcommand{\HighBitW}{\mathsf{HighBits}}
-\newcommand{\LSB}{\mathsf{LSB}}
-\newcommand{\IRS}{\mathsf{RejectSample}}
-\newcommand{\UseHint}{\mathsf{UseHint}}
-\newcommand{\sigDecode}{\mathsf{sigDecode}}
+\newcommand{\LSB}{\algcall{alg:LSB}{\mathsf{LSB}}}
+\newcommand{\IRS}{\algcall{alg:RejectSample}{\mathsf{RejectSample}}}
+\newcommand{\UseHint}{\algcall{alg:usehint}{\mathsf{UseHint}}}
+\newcommand{\sigDecode}{\algcall{proc:sigdecode}{\mathsf{sigDecode}}}
 \newcommand{\FirstElement}{\mathsf{FirstElement}}
 \newcommand{\RenyiDiv}{\mathsf{D}}
+\newcommand{\BaseSampler}{\algcall{alg:basesampler}{\mathsf{BaseSampler}}}
+\newcommand{\ApproxExp}{\algcall{alg:approxexp}{\mathsf{ApproxExp}}}
 \newcommand{\algcall}[2]{\hyperref[#1]{\ensuremath{#2}}}
 \newcommand\algname{\textsc{Shuttle}}
 
