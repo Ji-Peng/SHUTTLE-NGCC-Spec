@@ -1832,8 +1832,8 @@ $t=\langle y,v\rangle$:
     \qquad
     \kappa_a=80:\ t\lesssim1.21\times10^{5},
 \]
-the latter corresponding to an in-direction component $\NormTwo{y}_{\parallel
-v}\lesssim410$. Over the reachable states of the rejection sampler this bound
+the latter corresponding to an in-direction component $\NormTwo{y_{\parallel
+v}}\lesssim410$. Over the reachable states of the rejection sampler this bound
 is satisfied, so the smallest retained threshold $a_{28}$ stays above
 $2^{-80}$. We therefore set
     $\kappa_a=80$,
@@ -1914,14 +1914,12 @@ The full sampler $\algcall{alg:samplegauss}{\SampleDGauss}$ is given in Algorith
     \State $(\mathit{ctx}, B) \gets \XOFSqueeze(\mathit{ctx}, 1)$;\quad $y \gets \BytesToInteger(B, 1)$
     \Comment{$k = 256 \Rightarrow$ one byte}
     \State $z \gets k \cdot x + y$
-    \State $p \gets -y\,(y + 2kx)\,/\,(2\Ry^2)$
-    \Comment{log-domain exponent; $p\le 0$}
-    \State $\widehat p \gets \mathsf{ApproxExp}_f(p)$
-    \Comment{fixed-point accept probability in $\{0,\ldots,2^f-1\}$; see below}
-    \State $(\mathit{ctx}, B) \gets \XOFSqueeze(\mathit{ctx}, \lceil f/8\rceil)$;\quad
-           $u \gets \BytesToInteger(B, \lceil f/8\rceil) \bmod 2^f$
+    \State $\widehat p \gets \algcall{alg:approxexp}{\mathsf{ApproxExp}}(x, y)$
+    \Comment{Q64 accept probability $\widehat p \approx 2^{64}\exp\!\bigl(-y(y+2kx)/(2\Ry^2)\bigr)$; see Alg.~\ref{alg:approxexp}}
+    \State $(\mathit{ctx}, B) \gets \XOFSqueeze(\mathit{ctx}, 8)$;\quad
+           $u \gets \BytesToInteger(B, 8) \bmod 2^{64}$
     \State \textbf{if} $u \ge \widehat p$ \textbf{restart the loop}
-    \Comment{Bernoulli rejection with scale $2^f$}
+    \Comment{Bernoulli rejection at scale $2^{64}$}
     \If{$z = 0$}
         \State $(\mathit{ctx}, B) \gets \XOFSqueeze(\mathit{ctx}, 1)$;\quad $t \gets \BytesToInteger(B,1) \mathbin{\&} \texttt{0x01}$
         \State \textbf{if} $t = 1$ \textbf{restart the loop}
@@ -1933,27 +1931,142 @@ The full sampler $\algcall{alg:samplegauss}{\SampleDGauss}$ is given in Algorith
 \end{algorithmic}
 \end{algorithm}
 
-\paragraph{ApproxExp (implementation specification; coefficients pending).}
-The exponential rejection in Algorithm~\ref{alg:samplegauss} is evaluated by an
-integer-only routine $\mathsf{ApproxExp}_f(p)$ that approximates
-$2^f\cdot\exp(p)$ for $p\le 0$. The scale $f$, polynomial degree, coefficient
-set, and range-reduction rule are normative once frozen for KAT; they are
-\emph{pending final pin-down} and will be supplied in a companion appendix
-before reference implementation. The rejection test is fully deterministic:
-draw $f$ uniform bits $u$ from $\mathit{ctx}$, set
-$\widehat p := \mathsf{ApproxExp}_f(p)\in\{0,\ldots,2^f-1\}$, and restart the
-loop if $u\ge\widehat p$ (accept otherwise). This consumes exactly
-$\lceil f/8\rceil$ bytes per rejection trial and removes any ambiguity in the
-Bernoulli comparison. Condition~\eqref{eq:hprr-c1} will be verified against the
-pinned $\mathsf{ApproxExp}_f$ once coefficients are fixed.
+\paragraph{ApproxExp.}
+The exponential rejection in Algorithm~\ref{alg:samplegauss} is evaluated by the
+integer-only, branchless routine $\mathsf{ApproxExp}(x,y)$ of
+Algorithm~\ref{alg:approxexp}, which returns a $\mathrm{Q}64$ fixed-point
+approximation $\widehat p\in\{0,\ldots,2^{64}-1\}$ of
+$2^{64}\exp(p)$, where $p=-y(y+2kx)/(2\Ry^2)\le 0$ is the log-domain exponent of
+the candidate. With $k=256$ the exponent numerator is the integer
+$N=y(y+512x)$, and enumerating the $37\cdot 256=9472$ admissible inputs
+$(x,y)\in\{0,\ldots,36\}\times\{0,\ldots,255\}$ gives $p\in[-3.5006,0]$.
+
+\emph{Principle.} Rather than approximating $\exp(p)$ directly on the full range
+(which would need a degree-$31$ polynomial with coefficients exceeding $64$ bits),
+we split the exponent into $128$ equal parts. Writing
+\[
+   s=\frac{N}{2^{23}}\in[0,1),\qquad
+   a=\frac{2^{23}}{128\cdot 2\Ry^2}=0.0481439853\ldots,
+\]
+one has the exact identity $\exp(p)=\bigl(\exp(-as)\bigr)^{128}$. Because $0\le
+s<1$ and $a$ is small, the small factor $\exp(-as)$ is approximated by its
+degree-$8$ truncated Taylor series
+\[
+   q(s)=\sum_{i=0}^{8}\frac{(-a)^i}{i!}\,s^i,
+\]
+evaluated in $\mathrm{Q}64$ by Horner's rule, after which seven successive
+squarings reconstruct $q(s)^{128}\approx\exp(p)$. The routine has no
+secret-dependent branch, no runtime division (the scaling by $2^{23}$ is a bit
+shift), and no table access.
+
+\emph{Fixed-point semantics.} Coefficients $C_0,\ldots,C_8$ are the $\mathrm{Q}64$
+integers $C_i=\operatorname{round}\!\bigl(2^{64}(-a)^i/i!\bigr)$ for $i\ge 1$,
+with the constant term pinned to $C_0=2^{64}-1$; their normative values are
+listed in Table~\ref{tab:approxexp-coeffs}. The residual $s$ is held as the
+$\mathrm{Q}63$ integer $s=N\ll 40$ (exact, since $s/2^{63}=N/2^{23}$). All wide
+products consume only the high half of the $64\times64\to128$ result: we write
+\[
+   \operatorname{mul}_{64,64}(u,w)=\Bigl\lfloor\tfrac{uw}{2^{64}}\Bigr\rfloor
+   \quad(\mathrm{Q}64\times\mathrm{Q}64\to\mathrm{Q}64),
+   \qquad
+   \operatorname{mul}_{64,63}(u,w)=2\Bigl\lfloor\tfrac{uw}{2^{64}}\Bigr\rfloor
+   \quad(\mathrm{Q}64\times\mathrm{Q}63\to\mathrm{Q}64),
+\]
+so the Horner chain ($8$ multiply--adds) and the seven squarings together use
+$15$ high-half multiplications.
+
+\begin{algorithm}[H]
+\caption{$\mathsf{ApproxExp}(x,y)$ -- branchless fixed-point acceptance probability}
+\label{alg:approxexp}
+\begin{algorithmic}[1]
+\State \textbf{Input:} $x\in\{0,\ldots,36\}$ (the $\mathsf{BaseSampler}$ output) and the uniform low part $y\in\{0,\ldots,255\}$ ($k=256$).
+\State \textbf{Output:} $\mathrm{Q}64$ integer $\widehat p\in\{0,\ldots,2^{64}-1\}$ with $\widehat p\,2^{-64}\approx\exp\!\bigl(-y(y+512x)/(2\Ry^2)\bigr)$.
+\State $N \gets y\,(y + 512\,x)$
+\Comment{$512 = 2k$; exponent numerator $N\in\{0,\ldots,255\cdot(255+512\cdot 36)\}$}
+\State $s \gets N \ll 40$
+\Comment{$\mathrm{Q}63$ encoding of $s=N/2^{23}\in[0,1)$; exact, $2^{23}$ a power of two}
+\State $v \gets C_8$
+\Comment{$\mathrm{Q}64$ Horner accumulator; coefficients $C_0,\ldots,C_8$ from Table~\ref{tab:approxexp-coeffs}}
+\For{$i = 7$ \textbf{down to} $0$}
+    \State $v \gets C_i + \operatorname{mul}_{64,63}(v, s)$
+    \Comment{Horner step; after the loop $v\approx 2^{64}\,q(s)=2^{64}\exp(-as)$}
+\EndFor
+\For{$i = 1$ \textbf{to} $7$}
+    \State $v \gets \operatorname{mul}_{64,64}(v, v)$
+    \Comment{seven squarings: $v\approx 2^{64}\,q(s)^{128}=2^{64}\exp(p)$}
+\EndFor
+\State \Return $\widehat p \gets v$
+\end{algorithmic}
+\end{algorithm}
+
+\begin{table}[htbp]
+\centering
+\caption{Normative $\mathrm{Q}64$ Horner coefficients of $\mathsf{ApproxExp}$ (Algorithm~\ref{alg:approxexp}), with $C_i=\operatorname{round}(2^{64}(-a)^i/i!)$ for $i\ge 1$ and $C_0=2^{64}-1$, $a=2^{23}/(128\cdot 2\cdot 825^2)$. The values are reproduced by \texttt{SHUTTLE/tools/gen\_approx\_exp\_poly.py} and audited by \texttt{SHUTTLE/tools/verify\_approx\_exp\_poly.c}.}
+\label{tab:approxexp-coeffs}
+\small
+\begin{tabular}{cr}
+\toprule
+$i$ & $C_i$ \\
+\midrule
+$0$ & $2^{64}-1 = 18446744073709551615$ \\
+$1$ & $-888099775658129789$ \\
+$2$ & $21378331275493551$ \\
+$3$ & $-343079355609610$ \\
+$4$ & $4129301863954$ \\
+$5$ & $-39760209654$ \\
+$6$ & $319035825$ \\
+$7$ & $-2194237$ \\
+$8$ & $13205$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\emph{Accuracy.} The companion C auditor includes the exact header used by the
+reference implementation, enumerates all $9472$ inputs, and compares against a
+quad-precision $\exp$ reference. The worst-case accept-branch relative error is
+\[
+   \eta=\max_{x,y}\left|\frac{\widehat p\,2^{-64}-\exp(p)}{\exp(p)}\right|
+   =3.9644\cdot 10^{-17}\approx 2^{-54.49},
+\]
+attained at $(x,y)=(36,248)$, comfortably above the $53$-bit design target. As
+shown below, this is precisely the quantity that condition~\eqref{eq:hprr-c1}
+constrains, and it leaves about $1.5$ bits of margin against the binding
+threshold of Table~\ref{tab:gauss-querybudget}. The deterministic generation and
+audit are carried out by \texttt{SHUTTLE/tools/gen\_approx\_exp\_poly.py},
+\texttt{SHUTTLE/tools/approx\_exp\_poly.h}, and
+\texttt{SHUTTLE/tools/verify\_approx\_exp\_poly.c}, so every coefficient and the
+reported precision are reproducible from the repository.
 
 \paragraph{Distribution quality.}
-The output of Algorithm \ref{alg:samplegauss} differs from the ideal distribution $D_{\mathbb{Z},\Ry}$ only through (i) the truncation of $\mathrm{RCDT}$, (ii) the $\theta$-bit rounding of the table entries, and (iii) the finite-precision evaluation of the rejection probability. We bound this gap using the analysis framework of \cite[Section 5]{HPRR20}. Concretely, replacing the ideal sampler by the concrete BaseSampler-based implementation costs at most one bit of security for the underlying search problem, provided the following two conditions hold. Let $\lambda$ denote the target security level of Table~\ref{tab:suf-parameters} ($128/256/512$), $Q_{\exp}$ the number of $\mathsf{ApproxExp}$ evaluations, and $Q_{\mathrm{bs}}$ the number of $\mathsf{BaseSampler}$ invocations made over the lifetime of the key.
+The output of Algorithm \ref{alg:samplegauss} differs from the ideal distribution $D_{\mathbb{Z},\Ry}$ only through (i) the truncation of $\mathrm{RCDT}$, (ii) the $\theta$-bit rounding of the table entries, and (iii) the finite-precision evaluation of the rejection probability. We bound this gap by specializing the isochronous-sampling analysis of \cite[Section 5]{HPRR20} to the \emph{emitted-sample} distribution, which is all that signing ever reveals. Throughout, $\mathsf{ApproxExp}(x)\in[0,1]$ denotes the realized acceptance probability $\widehat p\,2^{-64}$ of Algorithm~\ref{alg:approxexp} viewed as a function of the log-domain exponent $x=p\le 0$, and $\epsilon_{\exp}(x)=\mathsf{ApproxExp}(x)-\exp(x)$ is its absolute error.
+
+\begin{theorem}[Concrete wide sampler]
+\label{thm:wide-sampler}
+Let $\lambda$ denote the target security level of Table~\ref{tab:suf-parameters} ($128/256/512$), let $Q_{\exp}$ be the number of $\mathsf{ApproxExp}$ evaluations and $Q_{\mathrm{bs}}$ the number of $\mathsf{BaseSampler}$ invocations made over the lifetime of the key, and let
+\[
+   \eta=\max_{x<0}\left|\frac{\epsilon_{\exp}(x)}{\exp(x)}\right|
+\]
+be the \emph{accept-branch} relative error of $\mathsf{ApproxExp}$. Suppose the following two conditions hold:
 \begin{align}
-    \forall x < 0,\;\; \max\!\left( \left| \tfrac{\mathsf{ApproxExp}(x) - \exp(x)}{\exp(x)} \right|, \left| \tfrac{\mathsf{ApproxExp}(x) - \exp(x)}{1 - \exp(x)} \right| \right) &\;\le\; \frac{1}{\sqrt{2\,(2\lambda - 1)\,Q_{\exp}}}, \tag{C1}\label{eq:hprr-c1}\\[4pt]
+    \frac{2\,\eta}{1-\eta} &\;\le\; \frac{1}{\sqrt{2\,(2\lambda - 1)\,Q_{\exp}}}, \tag{C1}\label{eq:hprr-c1}\\[4pt]
     R_{2\lambda + 1}\bigl(\mathsf{BaseSampler}\,\big\Vert\, D_{\mathbb{Z}^+,\sigma_s}\bigr) &\;\le\; 1 + \frac{1}{4\,Q_{\mathrm{bs}}}. \tag{C2}\label{eq:hprr-c2}
 \end{align}
-Condition~\eqref{eq:hprr-c1} controls the precision of the exponential used in the rejection test, while condition~\eqref{eq:hprr-c2} -- the focus of this paragraph -- is precisely the R\'enyi-divergence requirement on the table-driven $\mathsf{BaseSampler}$ that backs the wide convolution sampler.
+Then replacing the ideal sampler $D_{\mathbb{Z},\Ry}$ by Algorithm~\ref{alg:samplegauss} costs at most two bits of security for the underlying search problem -- one bit per condition.
+\end{theorem}
+
+\begin{proof}
+The two error sources are independent and we charge one bit to each.
+
+The $\mathsf{BaseSampler}$ step is exactly the R\'enyi-divergence case of \cite[Theorem~7]{HPRR20}: under condition~\eqref{eq:hprr-c2} the order-$(2\lambda+1)$ divergence between the table-driven half-Gaussian and the ideal $D_{\mathbb{Z}^+,\sigma_s}$ is at most $1+1/(4Q_{\mathrm{bs}})$, so probability preservation over the $Q_{\mathrm{bs}}$ samples loses one bit.
+
+For $\mathsf{ApproxExp}$, observe that Algorithm~\ref{alg:samplegauss} is a rejection sampler: it emits a candidate $z$ with probability proportional to $q(z)\,\exp(a(z))$, where $q(z)$ is the $\mathsf{ApproxExp}$-independent proposal mass (the convolution of $\mathsf{BaseSampler}$ with the uniform low part, together with the fold and sign corrections) and $\exp(a(z))$ with $a(z)\le 0$ is the ideal acceptance probability \cite[Lemma~8]{HPRR20}. The implementation replaces $\exp(a(z))$ by $\mathsf{ApproxExp}(a(z))=\exp(a(z))\,(1+\theta_z)$ with $|\theta_z|\le\eta$ by the definition of $\eta$. Hence the emitted distribution is the ideal one reweighted by $1+\theta_z$ and renormalized by the proposal-average $1+\bar\theta$ of the same factors, so each emitted point carries relative error
+\[
+   \left|\frac{1+\theta_z}{1+\bar\theta}-1\right|\;\le\;\frac{2\,\eta}{1-\eta},
+\]
+which is exactly the quantity bounded by condition~\eqref{eq:hprr-c1}. Crucially, only the \emph{emitted} sample $z$ leaves the constant-time sampler: rejected candidates are resampled internally, and the accept/reject bit is neither part of a signature nor a function of the long-term secret. Consequently the reject-branch ratio $\bigl|\epsilon_{\exp}(x)/(1-\exp(x))\bigr|$ -- which the stronger Condition~(1) of \cite[Theorem~7]{HPRR20} would \emph{also} have to bound, and which blows up as $x\to 0^-$ since $1-\exp(x)\approx|x|\to 0$ -- never needs to be controlled. With the per-output distortion $2\eta/(1-\eta)$ in place of $\eta$, probability preservation \cite[Lemma~11]{HPRR20} over the $Q_{\exp}$ emitted samples loses one further bit, for a total of two.
+\end{proof}
+
+It is precisely the improved Condition~\eqref{eq:hprr-c1} that distinguishes our analysis from \cite[Theorem~7]{HPRR20}: the original two-sided bound (the inner $\max$ over both $|\epsilon_{\exp}/\exp|$ and $|\epsilon_{\exp}/(1-\exp)|$) forces an unattainably tight reject-branch precision near $x=0$, whereas the emitted-sample argument above retains only the accept-branch error $\eta$. Condition~\eqref{eq:hprr-c1} therefore controls the precision of the exponential used in the rejection test, while condition~\eqref{eq:hprr-c2} -- the focus of the remainder of this paragraph -- is precisely the R\'enyi-divergence requirement on the table-driven $\mathsf{BaseSampler}$ that backs the wide convolution sampler.
 
 \emph{Query budget.} The NGCC call caps the number of signatures per key at $2^{80}$. Each signature draws the masking vector $\y \in R^{\lenS+\lenE+1}$, i.e.\ $n\,(\lenS+\lenE+1)$ wide-Gaussian samples, and each wide-Gaussian sample issues on average $1/p_{\mathrm{acc}}$ $\mathsf{BaseSampler}$ calls because of the exponential rejection. Our $\mathsf{ApproxExp}$-based rejection accepts with average probability $p_{\mathrm{acc}} \approx 0.89$; to stay conservative we budget with $p_{\mathrm{acc}} = 0.8$ (the value hard-coded in the parameter scripts). Hence
 \[
@@ -1980,7 +2093,9 @@ SHUTTLE-SUF-$512$ & $512$ & $1024\cdot 6$ & $2^{92.91}$ & $2^{-94.91}$ & $2^{-51
 \[
     R_{2\lambda+1}\bigl(\mathsf{BaseSampler}_{\sigma_s = 3.22265625} \,\big\Vert\, D_{\mathbb{Z}^+,\sigma_s}\bigr) \;=\; 1 + 2^{-95.40} \;<\; 1 + 2^{-94.91},
 \]
-so condition~\eqref{eq:hprr-c2} holds with roughly half a bit of margin (the order-$\infty$ divergence is $1 + 2^{-89.55}$). Condition~\eqref{eq:hprr-c1} will be verified against the pinned $\mathsf{ApproxExp}_f$ once its coefficients are fixed; the per-mode thresholds in the last column of Table~\ref{tab:gauss-querybudget} bound the required relative error. Consequently the concrete wide sampler can replace the ideal $D_{\mathbb{Z},\Ry}$ in the security reduction at a cost of at most one bit for the search problem.
+so condition~\eqref{eq:hprr-c2} holds with roughly half a bit of margin (the order-$\infty$ divergence is $1 + 2^{-89.55}$).
+
+\emph{Verification of condition~\eqref{eq:hprr-c1}.} The pinned $\mathsf{ApproxExp}$ of Algorithm~\ref{alg:approxexp} has accept-branch relative error $\eta \le 2^{-54.49}$ (enumerated over all $9472$ inputs; see the ApproxExp paragraph above), so the emitted-sample distortion is $2\eta/(1-\eta)\le 2^{-53.49}$. This is below the binding (smallest) threshold $1/\sqrt{2(2\lambda-1)Q_{\exp}}=2^{-51.95}$ at the SUF-$512$ level in the last column of Table~\ref{tab:gauss-querybudget}, so condition~\eqref{eq:hprr-c1} holds at all three levels with about $1.5$ bits of margin. Consequently the concrete wide sampler can replace the ideal $D_{\mathbb{Z},\Ry}$ in the security reduction at a cost of at most two bits for the search problem (Theorem~\ref{thm:wide-sampler}).
 
 \begin{table}[htbp]
 \centering
