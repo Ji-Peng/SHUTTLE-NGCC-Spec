@@ -1915,7 +1915,7 @@ The full sampler $\SampleDGauss$ is given in Algorithm \ref{alg:samplegauss}. It
     \Comment{$k = 256 \Rightarrow$ one byte}
     \State $z \gets k \cdot x + y$
     \State $\widehat p \gets \ApproxExp(x, y)$
-    \Comment{Q64 accept probability $\widehat p \approx 2^{64}\exp\!\bigl(-y(y+2kx)/(2\Ry^2)\bigr)$; see Alg.~\ref{alg:approxexp}}
+    \Comment{Q64 accept probability $\widehat p \approx 2^{64}\exp\!\bigl(-y(y+2kx)/(2\Ry^2)\bigr)$}
     \State $(\mathit{ctx}, B) \gets \XOFSqueeze(\mathit{ctx}, 8)$;\quad
            $u \gets \BytesToInteger(B, 8) \bmod 2^{64}$
     \State \textbf{if} $u \ge \widehat p$ \textbf{restart the loop}
