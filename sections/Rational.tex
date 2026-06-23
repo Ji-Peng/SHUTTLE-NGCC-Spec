@@ -16,7 +16,74 @@ The security of \algname{} is fundamentally based on two well-studied, conservat
 \subsection{Architectural Evolution and Core Innovations}
 \label{subsec:rationale-evolution}
 
-To achieve an optimal balance between standard security assumptions, compact bandwidth, and implementation regularity, \algname{} adopts the \emph{Fiat-Shamir with aborts} Trajectory. Our design is inspired by G{\"a}rtner's recent iterative rejection-sampling framework \cite{gartner2025compact}, which achieves Falcon-like compactness by decomposing the masking shift into a sequence of small, local transitions. However, G{\"a}rtner's framework is not yet ready for practical deployment due to several theoretical and engineering bottlenecks. We overcome these limitations through four core design innovations.
+
+
+To establish a self-contained and rigorous foundation for our design choices, we first review the mathematical mechanics of G{\"a}rtner's iterative rejection sampling (IRS) framework~\cite{gartner2025compact}, highlighting its core distribution-preserving equations, and then detail how \algname{} reformulates this paradigm to eliminate its inherent engineering vulnerabilities.
+
+\paragraph{Mathematical Recapitulation of G{\"a}rtner's IRS.}
+Let the target distribution be a discrete Gaussian $\rho_g$ over a lattice $\Lambda$. In a Fiat-Shamir signature, the signer wishes to mask a secret-dependent shift vector $v \in \Lambda$ (which, in the iterative setting, is a short column of the secret matrix $\mathbf{s}$). Given an intermediate state $\mathbf{y}$, the transition step $\mathsf{R}_v$ must choose between two shifted candidates $\mathbf{y} - v$ and $\mathbf{y} + v$, corresponding to the sign selection of a challenge coefficient.
+
+To ensure that the output state $\mathbf{z}$ is distributed exactly according to $\rho_g$ (conditioned on success), the transition kernel must satisfy the \emph{local balance condition} of the probability mass. Specifically, G{\"a}rtner defines two transition probability functions, $f_v(\mathbf{y})$ and $g_v(\mathbf{y})$, representing the probabilities of transitioning to $\mathbf{y}-v$ and $\mathbf{y}+v$, respectively. The remaining probability $1 - f_v(\mathbf{y}) - g_v(\mathbf{y})$ corresponds to outputting the abort symbol $\bot$. 
+
+For the output distribution to preserve $\rho_g$ exactly under successful transitions, the probability of entering any state $\mathbf{z}$ from its preimages $\mathbf{z}+v$ and $\mathbf{z}-v$ must balance perfectly with the target density $\rho_g(\mathbf{z})$ scaled by a global repetition factor $M \ge 1$:
+\begin{equation}
+\label{eq:gartner-balance}
+\rho_g(\mathbf{z}+v) f_v(\mathbf{z}+v) + \rho_g(\mathbf{z}-v) g_v(\mathbf{z}-v) = \frac{\rho_g(\mathbf{z})}{M}.
+\end{equation}
+By analyzing the one-dimensional lattice line $\mathbf{z} + \mathbb{Z}v$, G{\"a}rtner solved this recurrence relation. Under the boundary condition that the probabilities must vanish as $\|\mathbf{y}\| \to \infty$, the exact solutions are expressed as alternating infinite sums of Gaussian ratios:
+\begin{equation}
+\label{eq:gartner-fv-gv-def}
+f_v(\mathbf{y}) = \frac{S_v(\mathbf{y})}{M} \quad \text{and} \quad g_v(\mathbf{y}) = \frac{S_v(-\mathbf{y})}{M},
+\end{equation}
+where the fundamental alternating sum $S_v(\mathbf{y})$ is defined as:
+\begin{equation}
+\label{eq:sv-definition}
+S_v(\mathbf{y}) = \sum_{i=0}^{\infty} (-1)^i \frac{\rho_g(\mathbf{y} + iv)}{\rho_g(\mathbf{y})}.
+\end{equation}
+A crucial algebraic property of these ideal functions is their difference, which reveals how the probability mass is shifted across the lattice line to correct the Gaussian density:
+\begin{equation}
+\label{eq:fv-minus-gv}
+f_v(\mathbf{y}) - g_v(\mathbf{y}) = \frac{1}{M} \sum_{i \in \mathbb{Z}} (-1)^i \frac{\rho_g(\mathbf{y} + iv)}{\rho_g(\mathbf{y})}.
+\end{equation}
+This difference $f_v(\mathbf{y}) - g_v(\mathbf{y})$ acts as a local drift corrector. When the transition is successful, this algebraic relation perfectly cancels out the secret-dependent bias of the shift $v$.
+
+\paragraph{The Vulnerability of Exactness.}
+While mathematically elegant, enforcing the exact invariant in Equation~\eqref{eq:gartner-balance} requires that $f_v(\mathbf{y}) + g_v(\mathbf{y}) \le 1$ holds globally. To prevent this sum from exceeding $1$ at the boundary of the transition region, G{\"a}rtner must set the scaling factor $M$ to its worst-case upper bound over the ``middle strip'' $K_v = \{ \mathbf{y} : |\langle \mathbf{y}, v \rangle| \le \|v\|_2^2 \}$:
+\[
+M \ge \max_{\mathbf{y} \in K_v} \left( S_v(\mathbf{y}) + S_v(-\mathbf{y}) \right) = \max_{\mathbf{y} \in K_v} \left( 1 - \sum_{i \in \mathbb{Z}} (-1)^i \frac{\rho_g(\mathbf{y} + iv)}{\rho_g(\mathbf{y})} \right).
+\]
+Consequently, whenever the state $\mathbf{y}$ falls into a region where the local density cannot be balanced within the probability budget $1/M$, the algorithm is forced to abort ($\bot$) with probability $1 - f_v(\mathbf{y}) - g_v(\mathbf{y})$. 
+
+This abort-driven control flow introduces severe vulnerabilities:
+\begin{enumerate}
+    \item \textbf{Side-Channel Leakage:} The abort probability $1 - f_v(\mathbf{y}) - g_v(\mathbf{y})$ is directly correlated with the secret-dependent term $f_v(\mathbf{y}) - g_v(\mathbf{y})$ in Equation~\eqref{eq:fv-minus-gv}. An adversary observing the timing or power profiles of these aborts can recover the secret-dependent inner products $\langle \mathbf{y}, v \rangle$, leading to complete key recovery.
+    \item \textbf{Long-Tail Latency:} In embedded or real-time systems (e.g., automotive CAN bus), cryptographic operations must execute within strict, deterministic \textit{fixed time-windows}. The variable number of restarts caused by $\bot$ outcomes creates a long-tail latency distribution that is highly unacceptable.
+\end{enumerate}
+
+\paragraph{The Shuttle Solution: Rejection-Free Approximate IRS.}
+\algname{} resolves this conflict by abandoning the strict step-by-step distribution-preservation invariant. We observe that requiring the intermediate states to be perfectly distributed as $\rho_g$ is an over-constraint. Instead, we allow the intermediate distribution to drift slightly at each step, provided that the \emph{final} accumulated distribution remains statistically close to the target Gaussian.
+
+We define a \emph{rejection-free} transition kernel $\mathsf{T}_v(\mathbf{y})$ that completely eliminates the abort outcome $\bot$. Our transition always outputs either $\mathbf{y}-v$ (with probability $p_v(\mathbf{y})$) or $\mathbf{y}+v$ (with probability $1 - p_v(\mathbf{y})$). To minimize the pointwise drift from the target Gaussian, we define $p_v(\mathbf{y})$ by adapting G{\"a}rtner's positive-definite regions:
+\begin{equation}
+\label{eq:shuttle-pv-def}
+p_v(\mathbf{y}) = 
+\begin{cases}
+S_v(\mathbf{y}), & \text{if } \langle \mathbf{y}, v \rangle \ge 0, \\
+1 - S_v(-\mathbf{y}), & \text{if } \langle \mathbf{y}, v \rangle < 0.
+\end{cases}
+\end{equation}
+Because we do not scale these probabilities by $1/M$ and do not include an abort branch, the sum of the transition probabilities is identically $1$ (i.e., $p_v(\mathbf{y}) + (1 - p_v(\mathbf{y})) = 1$). 
+
+This approximate transition introduces a small, bounded pointwise relative error $\varepsilon_v$ at each step. Under a Gaussian input $\rho_g$, the one-step output distribution $\rho'_{g,v}$ deviates from the target $\rho_g$ only within the middle strip $K_v$:
+\[
+\varepsilon_v = \max_{\mathbf{y} \in K_v} \left| \frac{\rho'_{g,v}(\mathbf{y})}{\rho_g(\mathbf{y})} - 1 \right| = \max_{\mathbf{y} \in K_v} \left| \frac{\sum_{i \in \mathbb{Z}} (-1)^i \rho_g(\mathbf{y} + iv)}{\rho_g(\mathbf{y})} \right|.
+\]
+Using Poisson summation, we bound this local drift as a function of the Gaussian flatness $\beta = r/\|v\|_2$ (Lemma~\ref{lem:gaussian-relative-error}). We then leverage the composition properties of relative errors (Lemma~\ref{lem:relative-error-composition}) to show that the accumulated relative error after all $\tau$ iterations remains extremely small (e.g., $\delta_\tau \le 2^{-37}$). Finally, we apply Rényi divergence (Lemma~\ref{lem:prest-relative-error}) to prove that the final signature distribution is statistically indistinguishable from the ideal Gaussian in any security reduction. 
+
+By shifting the burden of exactness from the online algorithm (which required aborts) to the offline security proof (which bounds the divergence), \algname{} achieves a perfectly regular, constant-time, and side-channel-resistant signing flow while fully preserving the compactness of iterative sampling.
+
+
+% To achieve an optimal balance between standard security assumptions, compact bandwidth, and implementation regularity, \algname{} adopts the \emph{Fiat-Shamir with aborts} Trajectory. Our design is inspired by G{\"a}rtner's recent iterative rejection-sampling framework \cite{gartner2025compact}, which achieves Falcon-like compactness by decomposing the masking shift into a sequence of small, local transitions. However, G{\"a}rtner's framework is not yet ready for practical deployment due to several theoretical and engineering bottlenecks. We overcome these limitations through four core design innovations.
 
 \paragraph{Innovation 1: Rejection-Free Approximate Iterative Sampling.}
 In G{\"a}rtner's construction, the transition step $\mathsf{R}_v$ is designed to enforce an \textit{exact distribution-preservation property} at every single step. Conditioned on success, if the input state follows the target Gaussian, the output state must remain perfectly distributed as the target Gaussian. To maintain this strict invariant, the transition must output an abort symbol $\bot$ and restart the entire signing process with a non-negligible probability:
