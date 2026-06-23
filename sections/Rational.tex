@@ -1,30 +1,42 @@
-% ==========================================
-% Design Rationale
-% ==========================================
+% =========================================================================
+% Section 3: Design Rationale
+% =========================================================================
 \section{Design Rationale}
 \label{sec:rationale}
 
-In accordance with the NGCC submission guidelines, this section outlines the fundamental design rationale of \algname, including the underlying mathematical hard problems, the strategy for parameter selection, and an analysis of the signing failure (restart) probability.
+In accordance with the NGCC submission guidelines, this section outlines the fundamental design rationale of \algname{}, including the underlying mathematical hard problems, the strategy for parameter selection, and an analysis of the signing failure (restart) probability.
 
 \subsection{Underlying Hard Problems}
-The  security of \algname\ is fundamentally based on two well-studied lattice problems over the polynomial ring $R_q = \mathbb{Z}_q[X]/(X^n + 1)$:
+The security of \algname{} is fundamentally based on two well-studied lattice problems over the polynomial ring $R_q = \mathbb{Z}_q[X]/(X^n + 1)$:
 \begin{itemize}
     \item \textbf{Module Learning with Errors (MLWE):} The pseudo-randomness of the public key relies on the hardness of the MLWE problem. We specifically choose MLWE over the non-standard NTWE problem used in \cite{gartner2025compact} to rely on more conservative and widely accepted security assumptions, offsetting the size penalty via our novel structural compression technique.
     \item \textbf{Module Short Integer Solution (MSIS):} The unforgeability of the signature relies on the hardness of the MSIS problem. An attacker attempting to forge a signature without knowing the secret key must find a short vector satisfying the verification equation, which reduces to solving the MSIS problem.
 \end{itemize}
 
+\subsection{Our Core Methodology: Approximate Iterative Rejection Sampling}
+\label{subsec:rationale-irs}
+The pivotal design departure of \algname{} from G{\"a}rtner's framework \cite{gartner2025compact} lies in how we handle the distributional invariant during the iterative sign-selection phase. 
 
+In G{\"a}rtner's original construction, the transition probabilities $f_v$ and $g_v$ are meticulously designed to enforce an \textit{exact distribution-preservation property} at every single step. While theoretically elegant, this strict invariant forces the transition to output an abort symbol $\bot$ with a non-negligible probability whenever the local Gaussian mass cannot be perfectly balanced. This abort-driven control flow introduces severe security and engineering vulnerabilities:
+\begin{enumerate}
+    \item \textbf{Side-Channel Leakage:} The abort decision is highly correlated with the secret-dependent shift $v = X^j \mathbf{s}$. An adversary observing the timing or power profiles of these aborts can easily recover the secret key.
+    \item \textbf{Long-Tail Latency:} The frequent restarts during the iterations lead to highly unpredictable signing times, which is unacceptable for real-time systems with strict, fixed time-windows.
+\end{enumerate}
+
+To overcome these critical limitations, \algname{} introduces the paradigm of \textbf{Approximate Iterative Rejection Sampling}. Instead of algorithmically enforcing exactness via aborts, we allow the intermediate masking distribution to drift slightly at each step. By completely removing the abort branch $\bot$, our transition kernel $\mathsf{T}_v$ always outputs one of the two shifted candidates, transforming the iterative loop into a deterministic-length, rejection-free sequence. 
+
+We then shift the burden of exactness from the online algorithm to the offline security proof: we mathematically accumulate the pointwise relative drift introduced at each step and strictly bound the global divergence between the final output distribution and the target Gaussian using the Rényi divergence. This approximate design achieves a dual benefit: it guarantees robust side-channel resilience and deterministic execution flow while preserving the extreme compactness of iterative sampling.
 
 \subsection{Parameter Selection Strategy}
 Our parameters are carefully chosen to balance extreme compactness, computational efficiency, and robust security. The parameter set must simultaneously satisfy the following three core requirements:
 
 \paragraph{Requirement 1: Hardness of SIS and LWE.}
 For a parameter set to be admissible, the hardness of the underlying SIS and LWE instances shall both provide at least $\lambda$ bits of quantum security. These security levels are estimated using the standard lattice estimator.
-For the SIS instance, we evaluate the advantage $Adv_{q,\lenS,\lenE,\Bv}^{\mathrm{SIS}}$ based on the verification bound $\Bv$. For the LWE instance, we evaluate the advantage $Adv_{q,\lenS,\lenE,\chi_{\s},\chi_{\e}}^{\mathrm{LWE}}$ based on the secret key distributions. The parameter set must satisfy:
+For the SIS instance, we evaluate the advantage $\mathsf{Adv}_{q,l,m,B_v}^{\mathrm{SIS}}$ based on the verification bound $B_v$. For the LWE instance, we evaluate the advantage $\mathsf{Adv}_{q,l,m,\chi_1,\chi_2}^{\mathrm{LWE}}$ based on the secret key distributions. The parameter set must satisfy:
 \[
-\log_2\!\left(\frac{1}{Adv_{q,\lenS,\lenE,\Bv}^{\mathrm{SIS}}}\right)\ge \lambda
+\log_2 \left( \frac{1}{\mathsf{Adv}_{q,l,m,B_v}^{\mathrm{SIS}}} \right) \ge \lambda
 \qquad\text{and}\qquad
-\log_2\!\left(\frac{1}{Adv_{q,\lenS,\lenE,\chi_{\s},\chi_{\e}}^{\mathrm{LWE}}}\right)\ge \lambda.
+\log_2 \left( \frac{1}{\mathsf{Adv}_{q,l,m,\chi_1,\chi_2}^{\mathrm{LWE}}} \right) \ge \lambda.
 \]
 The overall computational security level is determined by the smaller of the two estimates.
 
@@ -32,8 +44,9 @@ The overall computational security level is determined by the smaller of the two
 Let $\mathcal{C}$ denote the challenge space. In this scheme, each challenge is represented by a polynomial with coefficients in $\{0,1\}$ and a fixed Hamming weight exactly $\tau$. Therefore, the number of possible challenges is $|\mathcal{C}|=\binom{n}{\tau}$.
 To prevent guessing attacks and ensure the zero-knowledge property in the Fiat-Shamir transform, the parameter set must satisfy:
 \[
-\binom{n}{\tau} \ge 2^\lambda.
+\log_2 \binom{n}{\tau} \ge 2\lambda.
 \]
+Note that because our security proof relies on collision-style bounds for challenges, we enforce the stronger condition $H_{\mathcal{C}} \ge 2\lambda$ (rather than $H_{\mathcal{C}} \ge \lambda$) to ensure full $\lambda$-bit security against transcript-to-challenge collisions.
 
 \paragraph{Requirement 3: Relative Error of Iterative Rejection Sampling.}
 To ensure that our rejection-free iterative sampling does not leak side-channel information and remains statistically indistinguishable from the ideal distribution, the relative error $\varepsilon_{\mathrm{rel}}$ introduced by the iterations must be strictly bounded. The parameters shall satisfy:
@@ -44,27 +57,402 @@ For the purpose of parameter selection, $\varepsilon_{\mathrm{rel}}$ is upper-bo
 \[
 \varepsilon_{\mathrm{rel}}
 \le
-\frac{2\alpha\sqrt{2\pi}\,\rho(\pi\alpha)}
-{\rho_{\alpha}(1)\left(1-\rho_{1}(2\pi\alpha)\right)}.
+\frac{2\beta_{\min}\sqrt{2\pi}\exp\left(-\frac{\pi^2\beta_{\min}^2}{2}\right)}
+{\exp\left(-\frac{1}{2\beta_{\min}^2}\right)\left(1-\exp\left(-2\pi^2\beta_{\min}^2\right)\right)}.
 \]
 Accordingly, the parameter set is chosen so that this theoretical upper bound remains $\le 2^{-90}$.
 
 \subsection{Rejection Sampling on the Key}
-In our scheme, the secret key is sampled from the discrete Gaussian distributions $D_{\mathbb{Z},\sigma_1}$ and $D_{\mathbb{Z},\sigma_2}$ and then filtered through a rejection step, as is customary in schemes such as BLISS and HAETAE. After absorbing the public-key rounding error into $\e'$, KeyGen retains a candidate key only if the \emph{stretched} secret norm lies in a two-sided window (Table~\ref{tab:suf-parameters}, Table~\ref{tab:keygen-rejection-empirical}):
+In our scheme, the secret key is sampled from the discrete Gaussian distributions $D_{\mathbb{Z},\sigma_1}$ and $D_{\mathbb{Z},\sigma_2}$ and then filtered through a rejection step, as is customary in schemes such as BLISS and HAETAE. After absorbing the public-key rounding error into $\mathbf{s}'_2$, KeyGen retains a candidate key only if the \emph{stretched} secret norm lies in a two-sided window (Table~\ref{tab:suf-parameters}, Table~\ref{tab:keygen-rejection-empirical}):
 \[
-    \Bk'
+    B'_k
     \le
-    \NormTwo{\StretchS(1,\s,\e')}
+    \|\mathsf{StretchS}(1,\mathbf{s}_1,\mathbf{s}'_2)\|_2
     \le
-    \Bk .
+    B_k .
 \]
 
-Unlike \cite{gartner2025compact}, we impose both a lower and an upper threshold on this stretched norm. The lower threshold $\Bk'=290$ helps the iterative rejection-sampling procedure reach the target error level more quickly. The upper threshold $\Bk$ excludes rare extreme cases in which $\NormTwo{\StretchS(1,\s,\e')}$ is unusually large and would otherwise skew the worst-case error bound; because each $\Bk$ sits essentially at the median of the stretched-norm distribution, the upper bound alone rejects about half of the candidates.
+Unlike \cite{gartner2025compact}, we impose both a lower and an upper threshold on this stretched norm. The lower threshold $B'_k=290$ helps the iterative rejection-sampling procedure reach the target error level more quickly. The upper threshold $B_k$ excludes rare extreme cases in which $\|\mathsf{StretchS}(1,\mathbf{s}_1,\mathbf{s}'_2)\|_2$ is unusually large and would otherwise skew the worst-case error bound; because each $B_k$ sits essentially at the median of the stretched-norm distribution, the upper bound alone rejects about half of the candidates.
 
 This two-sided truncation makes the accepted key distribution more concentrated and therefore entails a modest security loss in the LWE analysis. For our concrete parameter sets, Monte Carlo sampling (Table~\ref{tab:keygen-rejection-empirical}) yields acceptance rates of \textbf{34\%--47\%} per candidate draw---substantially below a naive ``$\approx$73\%'' estimate that would apply to an unstretched norm window. The resulting LWE penalty is correspondingly somewhat larger than a nominal $0.5$-bit heuristic, but remains fully absorbed by the MLWE margin of Table~\ref{tab:suf-parameters} (estimated MLWE levels $138/281/662$ bits versus target $\lambda=128/256/512$).
 
 \subsection{Signing Failure and Restart Probability Analysis}
-Unlike traditional Fiat-Shamir with aborts schemes (e.g., Dilithium) which experience high rejection rates during the masking phase, \algname\ employs a \textit{rejection-free} iterative sampling technique. This means that the internal iterations for sign determination never abort, completely eliminating timing side-channels associated with secret-dependent rejections.
+Unlike traditional Fiat-Shamir with aborts schemes (e.g., Dilithium) which experience high rejection rates during the masking phase, \algname{} employs a \textit{rejection-free} iterative sampling technique. This means that the internal iterations for sign determination never abort, completely eliminating timing side-channels associated with secret-dependent rejections.
 
-However, to ensure strict correctness and security bounds, the final signature must still pass a norm check (i.e., $\NormTwo{(\z_1,\z_2')} \le \Bs$). If the sampled commitment and the resulting response exceed this bound, the signing algorithm restarts. 
+However, to ensure strict correctness and security bounds, the final signature must still pass a norm check (i.e., $\|(\mathbf{z}_1,\mathbf{z}'_2)\|_2 \le B_v$). If the sampled commitment and the resulting response exceed this bound, the signing algorithm restarts. 
 Because our parameters are tightly optimized to squeeze the signature size, this final norm check introduces a non-negligible restart probability (often referred to as the signing failure rate). We mathematically bound this probability to ensure that the expected number of repetitions per signature remains small (e.g., $\approx 2$ to $4$ attempts). This deliberate trade-off allows us to achieve significantly smaller public keys and signatures while maintaining a short-tail execution time distribution, ensuring worst-case optimal performance in practical deployments.
+
+
+% =========================================================================
+% Section 4: Sampling Without Rejection (Technical Core)
+% =========================================================================
+\section{Sampling Without Rejection}
+\label{sec:sampling-without-rejection}
+
+This section presents the core technical component of our construction: a sampling procedure without an explicit rejection step. We abstract away the surrounding Fiat--Shamir signature scheme and focus on the following problem. Given a masking vector $\mathbf{y}$, a secret vector $\mathbf{s}$, and a sparse challenge $c$, the signer has to output a response of the form
+\[
+\mathbf{z} = \mathbf{y} + \mathbf{s} c',
+\]
+where $c'$ differs from $c$ only in the signs of its non-zero coefficients. More explicitly, if $c=\sum_{i=1}^{\tau} X^{j_i}$, then the signed challenge can be written as $c'=\sum_{i=1}^{\tau} b_i X^{j_i}$ with $b_i\in\{-1,+1\}$, and hence $\mathbf{s}c'=\sum_{i=1}^{\tau} b_i v_i$ where $v_i=X^{j_i}\mathbf{s}$. Thus, the iterative sampler only needs to decide, in the $i$-th step, whether to add or subtract the single shift $v_i$. The goal is to ensure that the distribution of the final response $\mathbf{z}$ is close to a target distribution that is independent of $\mathbf{s}$. Traditional Fiat--Shamir-with-aborts signatures achieve this by rejection sampling. In contrast, our approach aims to obtain the same hiding effect through an iterative sampling procedure that always produces an output.
+
+Figure~\ref{fig:rejection-free-comparison} highlights the main difference between the original iterative rejection sampling approach and our sampling procedure. In the figure, $v$ denotes one shift $v_i$ used in a single iteration, rather than the full secret-dependent term $\mathbf{s}c'$. The original step $\mathsf{R}_v$ has three possible outcomes: $\mathbf{y}-v$, $\mathbf{y}+v$, and $\bot$. The abort outcome is what allows one to preserve the input distribution exactly, conditioned on success. Our step $\mathsf{T}_v$ removes this third outcome. It always returns one of the two shifted candidates, and therefore the iterative procedure has a fixed number of steps.
+
+This modification necessarily changes the invariant used in the analysis. Instead of requiring every intermediate distribution to be identical to the input distribution, we only require the final output distribution to be sufficiently close to a public target distribution. The probability $p_v$ is therefore chosen to control the accumulated distributional error, which we quantify using R\'enyi divergence.
+
+\begin{figure}[h]
+\centering
+\footnotesize
+
+\begin{minipage}[t]{0.47\textwidth}
+\begin{algorithmic}[1]
+\Statex \textbf{Original step $\mathsf{R}_{v}(\mathbf{y})$}
+\Statex \noindent\rule{0.6\linewidth}{0.1pt}
+\State \Return $\mathbf{y}-v$ with probability $f_v(\mathbf{y})$
+\State \Return $\mathbf{y}+v$ with probability $g_v(\mathbf{y})$
+\State \Return $\bot$ with probability $1-f_v(\mathbf{y})-g_v(\mathbf{y})$
+\end{algorithmic}
+\end{minipage}%
+\hspace{0.02\textwidth}%
+\begin{minipage}[t]{0.47\textwidth}
+\begin{algorithmic}[1]
+\Statex \textbf{Our step $\mathsf{T}_{v}(\mathbf{y})$}
+\Statex \noindent\rule{0.6\linewidth}{0.1pt}
+\State \Return $\mathbf{y}-v$ with probability $p_v(\mathbf{y})$
+\State \Return $\mathbf{y}+v$ with probability $1-p_v(\mathbf{y})$
+\end{algorithmic}
+\end{minipage}
+
+\caption{Comparison between one step of iterative rejection sampling and our rejection-free transition.}
+\label{fig:rejection-free-comparison}
+\end{figure}
+
+\subsection{Different Input and Output Distributions}
+\label{subsec:different-input-output}
+
+In our rejection-free transition, we allow the intermediate distributions to change, while requiring only that the final output distribution remains close to a public, secret-independent target distribution. We measure this deviation by R\'enyi divergence, as in previous analyses of lattice signatures and related sampling procedures~\cite{prest2017sharper}.
+
+Following the guideline of Prest~\cite{prest2017sharper}, we set the R\'enyi order to $\alpha=2\lambda$ and, under the standard signing-query bound $q_s\le 2^{64}$, use the concrete target that the final multiplicative R\'enyi-divergence bound is at most $1+2^{-66}$.
+
+Rather than bounding the R\'enyi loss of each transition directly, we control a pointwise relative error, which composes more conveniently over the $\tau$ iterations and also captures implementation errors from truncation and numerical approximation. For distributions $P,Q$, let $\operatorname{err}_{Q}(P)=\max_x |P(x)/Q(x)-1|$. For a transition kernel $\widetilde{\mathsf T}_v$, we define $\varepsilon_v=\operatorname{err}_{\rho_g}(\widetilde{\mathsf T}_v(\rho_g))$, where $\widetilde{\mathsf T}_v$ may be either the ideal transition or its implemented approximation.
+
+Let $\rho$ be the input distribution over the sampling domain, and let $\widetilde{\mathsf T}_v$ denote the implemented transition associated with the shift direction $v$. For an input point $x$, the transition outputs one of the two neighboring points $x-v$ and $x+v$. We write
+\[
+  \widetilde p_v(x)
+  =
+  \Pr[\widetilde{\mathsf T}_v(x)=x-v],
+\]
+and therefore
+\[
+  \Pr[\widetilde{\mathsf T}_v(x)=x+v]
+  =
+  1-\widetilde p_v(x).
+\]
+Equivalently, the transition kernel is
+\[
+  \widetilde{\mathsf T}_v(x,y)
+  =
+  \begin{cases}
+    \widetilde p_v(x), & \text{if } y=x-v,\\
+    1-\widetilde p_v(x), & \text{if } y=x+v,\\
+    0, & \text{otherwise}.
+  \end{cases}
+\]
+Hence, for an arbitrary input distribution $\rho$, the output distribution is
+\[
+  \rho'_v(y)
+  =
+  \widetilde{\mathsf T}_v(\rho)(y)
+  =
+  \sum_x \rho(x)\widetilde{\mathsf T}_v(x,y).
+\]
+Since the only preimages of $y$ are $y+v$ and $y-v$, this becomes
+\[
+  \rho'_v(y)
+  =
+  \rho(y+v)\widetilde p_v(y+v)
+  +
+  \rho(y-v)\bigl(1-\widetilde p_v(y-v)\bigr).
+\]
+This formula is the basic quantity that we need to control. In the ideal case, under Gaussian input $\rho_g$, the one-step output distribution is
+\[
+  \rho'_{g,v}(y)
+  =
+  \rho_g(y+v)\widetilde p_v(y+v)
+  +
+  \rho_g(y-v)\bigl(1-\widetilde p_v(y-v)\bigr).
+\]
+Thus the pointwise relative deviation from the target distribution is
+\[
+  \frac{\rho'_{g,v}(y)}{\rho_g(y)}-1
+  =
+  \frac{
+    \rho_g(y+v)\widetilde p_v(y+v)
+    +
+    \rho_g(y-v)\bigl(1-\widetilde p_v(y-v)\bigr)
+  }{\rho_g(y)}
+  -1.
+\]
+We define the Gaussian-input relative error of the implemented transition by
+\[
+  \varepsilon_v
+  =
+  \operatorname{err}_{\rho_g}
+  \bigl(\widetilde{\mathsf T}_v(\rho_g)\bigr)
+  =
+  \max_y
+  \left|
+  \frac{
+    \rho_g(y+v)\widetilde p_v(y+v)
+    +
+    \rho_g(y-v)\bigl(1-\widetilde p_v(y-v)\bigr)
+  }{\rho_g(y)}
+  -1
+  \right|.
+\]
+Here $\widetilde p_v$ denotes the actual probability implemented by the sampler. It may differ from the ideal transition probability $p_v$ due to truncation, table approximation, or finite-precision arithmetic. Hence $\varepsilon_v$ captures both the intrinsic distortion caused by removing the abort outcome and the additional implementation error.
+
+\begin{lemma}[Composition of relative errors]
+\label{lem:relative-error-composition}
+Let $\rho$ be an input distribution satisfying $\operatorname{err}_{\rho_g}(\rho)\le \delta$, and let $\widetilde{\mathsf T}_v$ be a transition kernel satisfying $\operatorname{err}_{\rho_g}(\widetilde{\mathsf T}_v(\rho_g)) \le \varepsilon$. Then
+\[
+\operatorname{err}_{\rho_g} (\widetilde{\mathsf T}_v(\rho)) \le (1+\delta)(1+\varepsilon)-1.
+\]
+\end{lemma}
+
+Applying Lemma~\ref{lem:relative-error-composition} iteratively, we obtain the following bound for the sampler when the initial input distribution is the ideal discrete Gaussian distribution. Let $\rho_0=\rho_g$ and $\rho_i=\widetilde{\mathsf T}_{v_i}(\rho_{i-1})$ for $i=1,\ldots,\tau$. Assume each implemented transition satisfies $\operatorname{err}_{\rho_g}(\widetilde{\mathsf T}_{v_i}(\rho_g)) \le \varepsilon_{v_i}$. Then the final output distribution $\rho_\tau$ satisfies
+\[
+\operatorname{err}_{\rho_g}(\rho_\tau) \le \prod_{i=1}^{\tau}(1+\varepsilon_{v_i})-1.
+\]
+In particular, if $\varepsilon_{v_i}\le \varepsilon$ for all $i$, then $\operatorname{err}_{\rho_g}(\rho_\tau) \le (1+\varepsilon)^\tau-1$.
+
+It remains to translate this final relative-error bound into a bound on the multiplicative R\'enyi divergence. We use the following relative-error lemma of Prest~\cite[Lemma~3]{prest2017sharper}.
+
+\begin{lemma}[Relative-error bound for R\'enyi divergence~{\cite[Lemma~3]{prest2017sharper}}]
+\label{lem:prest-relative-error}
+Let $P$ and $Q$ be two distributions with common support. Suppose that there exists $0<\delta<1$ such that $1-\delta \le P(x)/Q(x) \le 1+\delta$ for every $x$. Then, for every $\alpha>1$, 
+\[
+R_\alpha(P\|Q) \le \left(1+ \frac{\alpha(\alpha-1)\delta^2}{2(1-\delta)^{\alpha+1}}\right)^{1/(\alpha-1)} \underset{\delta \rightarrow 0}{\approx} 1 + \frac{\alpha \delta^2}{2}.
+\]
+\end{lemma}
+
+Applying Lemma~\ref{lem:prest-relative-error} with $P=\rho_\tau$, $Q=\rho_g$, and $\delta=\delta_\tau$, where $\delta_\tau = \prod_{i=1}^{\tau}(1+\varepsilon_{v_i})-1$, gives $R_\alpha(\rho_\tau\|\rho_g) \le (1+ \frac{\alpha(\alpha-1)\delta_\tau^2}{2(1-\delta_\tau)^{\alpha+1}})^{1/(\alpha-1)}$. For small $\delta_\tau$, this behaves as $R_\alpha(\rho_\tau\|\rho_g) = 1+O(\alpha\delta_\tau^2)$, or more precisely $R_\alpha(\rho_\tau\|\rho_g) \approx 1+\frac{\alpha\delta_\tau^2}{2}$. Thus, the useful rule of thumb is that the R\'enyi loss is quadratic in the final relative error.
+
+To meet the target $R_{2\lambda}(D_{\mathrm{out}}\|D_{\mathrm{tar}}) \le 1+2^{-66}$, it suffices to choose the parameters and implementation precision so that $(1+ \frac{(2\lambda)(2\lambda-1)\delta_\tau^2}{2(1-\delta_\tau)^{2\lambda+1}})^{1/(2\lambda-1)} \le 1+2^{-66}$. Equivalently, it is sufficient that $\frac{(2\lambda)(2\lambda-1)\delta_\tau^2}{2(1-\delta_\tau)^{2\lambda+1}} \le (1+2^{-66})^{2\lambda-1}-1$. Ignoring the negligible factor $(1-\delta_\tau)^{-(2\lambda+1)}$, this condition is approximately $\lambda\,\delta_\tau^2 \lesssim 2^{-66}$. For $\lambda\le 256$, this corresponds to $\delta_\tau \lesssim 2^{-37}$, which matches the practical bound derived from Prest's relative-error lemma for $q_s\le 2^{64}$. This reduces the distributional analysis of the full sampler to bounding the Gaussian-input relative error of each transition.
+
+\subsection{Discrete Gaussian Distributions}
+\label{subsec:discrete-gaussian-distributions}
+
+We now instantiate the target distribution $\rho_g$ as the discrete Gaussian distribution used by the sampler, namely $\rho_g = D_{\mathbb{Z}^{l+m+1},r}$. Thus $\rho_g(x) = \rho_r(x)/\rho_r(\mathbb{Z}^{l+m+1})$ for every $x\in \mathbb{Z}^{l+m+1}$. Throughout this subsection, $\rho_g$ denotes this normalized discrete Gaussian distribution. Since all ratios below are taken between values of the same distribution, the normalizing factor cancels out.
+
+We follow the notation of G\"artner~\cite{gartner2025compact} and define
+\[
+S_v(y) = \sum_{i=0}^{\infty} (-1)^i \frac{\rho_g(y+iv)}{\rho_g(y)}.
+\]
+Here $v$ denotes the shift used in one iteration. In the full iterative sampler, $v$ will be instantiated as one of the cyclic shifts of the secret vector.
+
+We set 
+\[
+p_v(y)=
+\begin{cases}
+S_v(y),
+& \text{if } \langle y, v \rangle \ge 0, \\[0.6em]
+1 - S_v(-y),
+& \text{if } \langle y, v \rangle < 0
+\end{cases}
+\]
+This is a valid probability. Indeed, when $\langle y,v\rangle\ge 0$, the terms in the alternating sum defining $S_v(y)$ have decreasing absolute values, and therefore $0\le S_v(y)\le 1$. The case $\langle y,v\rangle<0$ follows by applying the same argument to $-y$.
+
+We first analyze the ideal relative error of our mathematical transition. In this subsection, we do not yet account for the implementation error caused by approximating the probability $p_v(y)$; this additional error will be considered separately later.
+
+Assume that the input distribution is the ideal discrete Gaussian $\rho_g$. Let $\rho'_v = \mathsf{T}_v(\rho_g)$ be the output distribution after one transition step. By definition, $\rho'_v(y) = \rho_g(y+v)p_v(y+v) + \rho_g(y-v)\bigl(1-p_v(y-v)\bigr).$ For the above choice of $p_v$, this output distribution satisfies
+\[
+\rho'_v(y)
+=
+\begin{cases}
+\displaystyle
+\rho_g(y) - \sum_{i\in \mathbb{Z}}(-1)^i\rho_g(y + iv),
+& \text{if } -\|v\|_2^2\leq \langle y, v\rangle < \|v\|_2^2 ,
+\\[1.2em]
+\displaystyle
+\rho_g(y),
+& \text{otherwise.}
+\end{cases}
+\]
+
+Thus, the output distribution differs from the target discrete Gaussian only in the middle strip $K_v=\{y:-\|v\|_2^2\le \langle y,v\rangle<\|v\|_2^2\}$; outside this region, the transition preserves the ideal discrete Gaussian distribution exactly. Hence it suffices to bound the relative error on $K_v$, namely
+\[
+    \varepsilon_{\mathrm{id}}(v)
+    =
+    \max_{y\in K_v}
+    \left|
+        \frac{\rho'_v(y)}{\rho_g(y)}-1
+    \right|
+    =
+    \max_{y\in K_v}
+    \left|
+        \frac{\sum_{i\in\mathbb{Z}}(-1)^i\rho_g(y+iv)}
+             {\rho_g(y)}
+    \right|.
+\]
+The following bound is obtained from the Poisson-summation argument used in Lemma~3 of~\cite{gartner2025compact}. Since the normalizing factor of $\rho_g$ cancels in all ratios above, the same bound applies directly to our notation.
+
+\begin{lemma}[Lemma~3 of~\cite{gartner2025compact}]
+\label{lem:gaussian-relative-error}
+Let $v\ne 0$ and let $\beta=r/\|v\|_2$. Then
+\[
+\varepsilon_{\mathrm{id}}(v) \le \frac{2\beta\sqrt{2\pi}\, \exp\left(-\frac{\pi^2\beta^2}{2}\right)}{\exp\left(-\frac{1}{2\beta^2}\right) \left(1-\exp(-2\pi^2\beta^2)\right)}.
+\]
+\end{lemma}
+
+To obtain a uniform relative-error bound for all iterations, we use the secret-key norm bound to control the length of every shift. In the full signature scheme, each shift $v_i$ is a cyclic shift of the secret vector, and therefore $\|v_i\|_2\le B_k$ for all $i=1,\ldots,\tau$. Let $\beta_{B_k}=r/B_k$. By Lemma~\ref{lem:gaussian-relative-error}, every ideal transition step satisfies $\varepsilon_{\mathrm{id}}(v_i) \le \varepsilon_{\mathrm{id}}(r,B_k)$, where
+\[
+\varepsilon_{\mathrm{id}}(r,B_k) = \frac{2\beta_{B_k}\sqrt{2\pi}\, \exp\left(-\frac{\pi^2\beta_{B_k}^2}{2}\right)}{\exp\left(-\frac{1}{2\beta_{B_k}^2}\right) \left(1-\exp(-2\pi^2\beta_{B_k}^2)\right)}.
+\]
+
+Combining this with the relative-error composition bound, the output distribution $\rho_\tau$ of the ideal iterative sampler satisfies $\operatorname{err}_{\rho_g}(\rho_\tau) \le \left(1+\varepsilon_{\mathrm{id}}(r,B_k)\right)^\tau-1.$ This is the relative-error bound that will later be converted into a multiplicative R\'enyi-divergence bound by Lemma~\ref{lem:prest-relative-error}.
+
+For parameter selection, we use the practical target $\delta_\tau = (1+\varepsilon_{\mathrm{id}}(r,B_k))^\tau-1 \lesssim 2^{-37}$, which is sufficient for the R\'enyi-divergence budget discussed above. Since our largest number of iterations is $\tau\le 128$, it is enough to require $\varepsilon_{\mathrm{id}}(r,B_k) \le (1+2^{-37})^{1/128}-1 \approx 2^{-44}$. Solving the bound of Lemma~\ref{lem:gaussian-relative-error} for $\varepsilon_{\mathrm{id}}(r,B_k)\le 2^{-44}$ gives $\beta_{B_k} = r/B_k \gtrsim 2.60$, or equivalently $r \ge 2.60\,B_k$. Our concrete parameters use a larger ratio, providing additional margin for the implementation-level approximation errors analyzed below.
+
+\subsection{Implementing the Transition Probability}
+\label{subsec:implementing-transition}
+
+The previous subsections analyze the ideal transition probability $p_v(y)$. An actual implementation has to address three additional issues. First, $S_v(y)$ is an infinite alternating sum and must be truncated to finitely many terms. Second, the transition probability should be evaluated efficiently, without repeatedly computing expensive transcendental functions. Third, the implemented transition probability $\widetilde p_v(y)$ may differ from the ideal probability $p_v(y)$, and we need to bound the relative error between them.
+
+The first issue already appears in the original iterative rejection sampling framework. We use the same truncation argument. For $S_v(y) = \sum_{i=0}^{\infty}(-1)^i \rho_{g}(y+iv)/\rho_{g}(y)$, define its truncation by
+\[
+S_{v,N}(y) = \sum_{i=0}^{N} (-1)^i \frac{\rho_{g}(y+iv)}{\rho_{g}(y)}.
+\]
+The following bound is from Lemma~2 of~\cite{gartner2025compact}.
+
+\begin{lemma}[Truncation of the alternating sum]
+\label{lem:truncation-sv}
+Let $v$ be fixed and assume $\langle y,v\rangle\ge -\|v\|_2^2$. Then
+\[
+\left| S_v(y)-S_{v,N}(y) \right| \le \frac{\rho_g(Nv)}{\rho_g(v)-\rho_g(2v)}.
+\]
+\end{lemma}
+
+Thus, for any desired precision, one can choose a fixed truncation length $N$ so that the difference between $S_v(y)$ and $S_{v,N}(y)$ is negligible. In the parameter regimes considered in the original work, achieving an error below $2^{-256}$ requires truncation lengths ranging from roughly a few dozen terms to about eighty terms, depending on the parameters. In contrast, our analysis does not require the truncation error to be negligible. The final distributional requirement is expressed through the relative-error budget discussed above.
+
+The most direct implementation of the transition samples $u\gets U([0,1))$, computes the truncated probability $p_{v,N}(y)$, and compares $u$ with this value. This requires many evaluations of Gaussian ratios. We instead rewrite $p_{v,N}(y)$ as the length of an interval union, which leads to an equivalent implementation using only one logarithm of the public random sample.
+
+Assume for simplicity that $N$ is odd, and write $N=2M+1$. The even case only adds a trivial boundary interval. For every integer $t$, let $A_t(y,v):=\rho_g(y+tv)/\rho_g(y)$. Define
+\[
+\mathcal I_N(y,v)
+:=
+\begin{cases}
+\displaystyle
+\bigcup_{i=0}^{M}
+[A_{2i+1}(y,v),A_{2i}(y,v)),
+& \text{if } \langle y,v\rangle\ge 0,
+\\[1.2em]
+\displaystyle
+\left(
+\bigcup_{i=0}^{M-1}
+[A_{-(2i+2)}(y,v),A_{-(2i+1)}(y,v))
+\right)
+\cup
+[0,A_{-N}(y,v)),
+& \text{if } \langle y,v\rangle<0 .
+\end{cases}
+\]
+Set $p_{v,N}(y):=\operatorname{len}(\mathcal I_N(y,v))$. Thus $N$ has the same meaning as in the truncated alternating sum $S_{v,N}$: no ratio with shift magnitude larger than $N$ is used.
+
+To avoid evaluating Gaussian ratios inside the transition loop, we take the logarithm of the uniform sample instead. Let $Q_t(y,v):=\|y\|_2^{2}-\|y+tv\|_2^{2}$. Since $A_t(y,v)=\exp(Q_t(y,v)/(2r^2))$, the test $u\in\mathcal I_N(y,v)$ is equivalent to testing whether $2r^2\log u$ lies in the interval union obtained by replacing each endpoint $A_t(y,v)$ with $Q_t(y,v)$.
+
+We define this logarithmic image as
+\[
+    \mathcal J_N(y,v)
+    :=
+    \{\,2r^2\log u : u\in \mathcal I_N(y,v)\,\},
+\]
+with the convention $2r^2\log0=-\infty$.
+
+\begin{figure}[h]
+\centering
+\scriptsize
+
+\begin{minipage}[t]{0.28\textwidth}
+\begin{algorithmic}[1]
+\Statex \textbf{$\mathsf{T}_1(y,v)$}
+\Statex \noindent\rule{0.7\linewidth}{0.1pt}
+\State $u\gets U([0,1))$
+\State $p\gets \operatorname{len}(\mathcal I_N(y,v))$
+\State $b\gets (u<p)$
+\State \Return $y+(-1)^b v$
+\end{algorithmic}
+\end{minipage}
+\hfill
+\begin{minipage}[t]{0.31\textwidth}
+\begin{algorithmic}[1]
+\Statex \textbf{$\mathsf{T}_2(y,v)$}
+\Statex \noindent\rule{0.7\linewidth}{0.1pt}
+\State $u\gets U([0,1))$
+\State $b\gets (u\in \mathcal I_N(y,v))$
+\State \Return $y+(-1)^b v$
+\end{algorithmic}
+\end{minipage}
+\hfill
+\begin{minipage}[t]{0.35\textwidth}
+\begin{algorithmic}[1]
+\Statex \textbf{$\mathsf{T}_3(y,v)$}
+\Statex \noindent\rule{0.7\linewidth}{0.1pt}
+\State $u\gets U([0,1))$
+\State $\lambda\gets 2r^2\log u$
+\State $b\gets (\lambda\in \mathcal J_N(y,v))$
+\State \Return $y+(-1)^b v$
+\end{algorithmic}
+\end{minipage}
+
+\caption{Three equivalent views of the truncated transition step.}
+\label{fig:transition-implementations}
+\end{figure}
+
+\begin{theorem}[Equivalence of the transition implementations]
+\label{thm:transition-equivalence}
+Assume exact arithmetic and exact evaluation of $\log u$. Then $\mathsf{T}_1$, $\mathsf{T}_2$, and $\mathsf{T}_3$ induce the same output distribution. Moreover, $\mathsf{T}_2$ and $\mathsf{T}_3$ are pointwise equivalent when given the same value of $u$.
+\end{theorem}
+
+The proof is deferred to Appendix~\ref{app:transition-equivalence}.
+
+The advantage of $\mathsf{T}_3$ is that the only transcendental operation is the computation of $\log u$, which depends only on public randomness. It can therefore be generated together with the masking sample, while the secret-dependent transition loop only performs fixed arithmetic comparisons.
+
+Finally, we account for the error introduced by truncation and finite-precision implementation. Let $\mathsf{T}_v$ be the ideal transition, and let $\widetilde{\mathsf{T}}_{v,N}$ be the implemented transition using the truncated logarithmic test. Let $\widetilde p_{v,N}(y)$ be the realized transition probability, and define
+\[
+    \Delta_{\mathrm{impl}}(v,N)
+    =
+    \sup_y
+    \max\left\{
+        \left|
+        \frac{\widetilde p_{v,N}(y)}{p_v(y)}-1
+        \right|,
+        \left|
+        \frac{1-\widetilde p_{v,N}(y)}{1-p_v(y)}-1
+        \right|
+    \right\}.
+\]
+The two terms control the two Bernoulli branches; endpoints are handled by the natural limiting convention.
+
+If $\Delta_{\mathrm{impl}}(v,N)\le\varepsilon_{\mathrm{impl}}$ and the ideal Gaussian-input relative error satisfies $\varepsilon_{\mathrm{id}}(v)\le\varepsilon_{\mathrm{rel}}$, then
+\[
+    \operatorname{err}_{\rho_g}
+    \left(
+        \widetilde{\mathsf{T}}_{v,N}(\rho_g)
+    \right)
+    \le
+    (1+\varepsilon_{\mathrm{rel}})
+    (1+\varepsilon_{\mathrm{impl}})
+    -1 .
+\]
+Therefore, for at most $\tau$ iterations with the same uniform bounds, the accumulated relative error is bounded by
+\[
+    \delta_\tau
+    \le
+    \bigl((1+\varepsilon_{\mathrm{rel}})
+          (1+\varepsilon_{\mathrm{impl}})\bigr)^\tau
+    -1 .
+\]
+Lemma~\ref{lem:prest-relative-error} then converts this final relative error into the desired R\'enyi-divergence bound.
+
+
+
