@@ -1807,19 +1807,15 @@ among the retained $29$ terms is above $2^{-79}$. We therefore set
 The polynomial degree, the mantissa precision $\kappa_b$, the
 representation of $\widehat L_2$, and the fixed-point precision are
 selected so that
-\[
-    $$|\Delta_{a,b}|
+    $|\Delta_{a,b}|
     \leq
-    2^{-57}
-\]
+    2^{-57}$
 for every non-tail input used in a transition comparison.
 
 In addition, the resulting function $\ApproxLog$ is required to be
 strictly increasing with respect to the represented value
 $u=2^{-a}b$ and to satisfy
-\[
-    \ApproxLog(0,1)=0,
-\]
+ $\ApproxLog(0,1)=0$,
 which defines its natural extension at $u=1$, as required by
 Theorem~\ref{thm:log-approximation-relative-error}.
 
