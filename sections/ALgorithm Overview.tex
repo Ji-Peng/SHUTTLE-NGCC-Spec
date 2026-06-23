@@ -1,0 +1,126 @@
+\subsection{Algorithm Overview}
+\label{subsec:algorithm-overview}
+
+Before giving the full normative specification, Figure~\ref{fig:simplified-scheme}
+summarizes the high-level structure of \algname. The figure intentionally omits
+byte encodings, domain-separation tags, rANS compression, deterministic seed
+expansion, counter handling, and the NTT-domain representation. These details are
+specified in the subsequent subsections. The purpose of this overview is to make
+the algebraic structure of the scheme transparent.
+
+\begin{figure}[h]
+\centering
+\footnotesize
+
+\begin{minipage}[t]{0.48\textwidth}
+\begin{algorithmic}[1]
+\Statex \textbf{$\mathsf{KeyGen}(\xi)$}
+\Repeat
+    \State $(\seedA,\seedsk,\masterSeed)\gets \ExpandSeeds(\xi,\kappa)$
+    \State $(\agen,\Agen)\gets \ExpandA(\seedA)$
+    \State $(\s,\e)\gets \ExpandS(\seedsk)$
+    \State $\pkb_0\gets \agen+\Agen\cdot\s+\e \pmod q$
+    \State $\pkb\gets \RoundB(\pkb_0,\alpha_b)$
+    \State $\delta_{\pkb}\gets (\pkb-\pkb_0)\bmodpm q$
+    \State $\e'\gets \e+\delta_{\pkb}$
+\Until{$\Bk'\le \NormTwo{\StretchS(1,\s,\e')} \le \Bk$}
+\State $pk\gets \pkEncode(\seedA,\pkb)$
+\State $tr\gets \HashPK(pk)$
+\State $sk\gets \skEncode(\seedA,\pkb,\masterSeed,tr,\s,\e')$
+\State \Return $(pk,sk)$
+\end{algorithmic}
+
+\vspace{0.8em}
+\noindent\rule{\linewidth}{0.3pt}
+
+\begin{algorithmic}[1]
+\Statex \textbf{$\mathsf{Verify}(pk,M,\sigma)$}
+\State $(\seedA,\pkb)\gets \pkDecode(pk)$
+\State $(\seedC,\z_1,\hint)\gets \sigDecode(\sigma)$
+\State $(\agen,\Agen)\gets \ExpandA(\seedA)$
+\State $\ch\gets \SampleC(\seedC)$
+\State $tr\gets \HashPK(pk)$
+\State $\mu\gets \HashMsg(tr\parallel M)$
+\State $\z_0\gets$ the first polynomial component of $\z_1$
+\State $\comY'_0\gets \LSB(\z_0-\ch)\mathbf{j}$
+\State $\pkA_1\gets [\,2(\agen-\pkb)+q\mathbf{j}\mid 2\Agen\,]$
+\State $(\comY_h,\z_2')\gets
+        \UseHint(\hint,\z_1,\comY'_0,\pkA_1,\ch)$
+\State $\seedC'\gets
+        \HashCh(\EncodeCom(\comY_h,\comY'_0)\parallel \mu)$
+\If{$\seedC'=\seedC$ and $\NormTwo{(\z_1,\z_2')}\le \Bv$}
+    \State \Return \textsf{accept}
+\Else
+    \State \Return \textsf{reject}
+\EndIf
+\end{algorithmic}
+\end{minipage}
+\hfill
+\begin{minipage}[t]{0.48\textwidth}
+\begin{algorithmic}[1]
+\Statex \textbf{$\mathsf{Sign}(sk,M,rnd)$}
+\State $(\seedA,\pkb,\masterSeed,tr,\s,\e')\gets \skDecode(sk)$
+\State $(\agen,\Agen)\gets \ExpandA(\seedA)$
+\State $\sk\gets [1,\s,\e']^T$
+\State $\widetilde{\sk}\gets \StretchS(\sk)$
+\State $\pkA\gets [\,2(\agen-\pkb)+q\mathbf{j}\mid 2\Agen\mid 2\mathbf{I}_{\lenE}\,]$
+\State $\mu\gets \HashMsg(tr\parallel M)$
+\Repeat
+    \State $\seedY\gets \ExpandSigningSeeds(\masterSeed,rnd,\mu,\kappa)$
+    \State $\y\gets \SampleY(\seedY)$
+    \State $\y'\gets \CompressY(\y)$
+    \State $\comY\gets \pkA\cdot\y' \pmod {2q}$
+    \State $\comY_0\gets \LSB(\comY)$
+    \State $\comY_h\gets \left\lfloor \comY/\alpha_h \right\rceil \bmod \Hh$
+    \State $\seedC\gets
+        \HashCh(\EncodeCom(\comY_h,\comY_0)\parallel \mu)$
+    \State $\ch\gets \SampleC(\seedC)$
+    \State $\widetilde{\z}\gets \IRS(\y,\ch,\widetilde{\sk})$
+    \State $\z\gets \CompressY(\widetilde{\z})$
+    \State Write $\z=(\z_1,\z_2)$
+    \State $\hint\gets \MakeHint(\z_2,\comY)$
+    \State $\comY^{\mathrm{app}}\gets \alpha_h\comY_h+\comY_0$
+    \State $\z_2'\gets ((\comY^{\mathrm{app}}-\comY+2\z_2)\bmodpm 2q)/2$
+\Until{$\NormTwo{(\z_1,\z_2')}\le \Bv$ and $\sigEncode(\seedC,\z_1,\hint)\neq\bot$}
+\State $\sigma\gets \sigEncode(\seedC,\z_1,\hint)$
+\State \Return $\sigma$
+\end{algorithmic}
+
+\vspace{0.8em}
+\noindent\rule{\linewidth}{0.3pt}
+
+\begin{algorithmic}[1]
+\Statex \textbf{$\mathsf{IRS}(\y,\ch,\widetilde{\sk})$}
+\State $\widetilde{\z}\gets \y$
+\State $V\gets \langle \widetilde{\sk},\widetilde{\sk}\rangle$
+\For{$j=0$ to $n-1$}
+    \If{$\ch_j=1$}
+        \State $v\gets \widetilde{\sk}\cdot X^j$
+        \State $\widetilde{\z}\gets \R(\widetilde{\z},v,V)$
+    \EndIf
+\EndFor
+\State \Return $\widetilde{\z}$
+\end{algorithmic}
+
+\vspace{0.8em}
+\noindent\rule{\linewidth}{0.3pt}
+
+\begin{algorithmic}[1]
+\Statex \textbf{$\CompressY(x_0,\mathbf{x}_s,\mathbf{x}_e)$}
+\State \Return $\bigl(
+    \lfloor x_0/\alpha_1\rceil,\,
+    \lfloor \mathbf{x}_s/\alpha_s\rceil,\,
+    \lfloor \mathbf{x}_e/\alpha_e\rceil
+\bigr)$
+\end{algorithmic}
+\end{minipage}
+
+\caption{Simplified high-level description of \algname. The figure omits byte
+encoding, deterministic counter management, XOF domain tags, NTT-domain storage,
+rANS entropy coding, and rejection caused by non-canonical signature encoding.
+In the full specification, $\Agen$ is generated in NTT representation as
+$\hAgen$, commitments are computed modulo $q$ and lifted to modulo $2q$ using
+Lemma~\ref{lem:commitment-parity}, and all randomness is derived deterministically
+from domain-separated XOF streams.}
+\label{fig:simplified-scheme}
+\end{figure}
