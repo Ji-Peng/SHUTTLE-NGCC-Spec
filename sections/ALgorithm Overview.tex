@@ -1,82 +1,83 @@
 \subsection{Algorithm Overview}
 \label{subsec:algorithm-overview}
 
-Before presenting the full normative specification, we summarize the algebraic structure of \algname in Figure~\ref{fig:simplified-scheme}. The figure intentionally omits byte encodings, domain-separation tags, rANS entropy coding, deterministic counter management, and NTT-domain representation. 
+Before presenting the full normative specification, we provide a highly simplified
+algebraic skeleton of \algname in Figure~\ref{fig:simplified-scheme} to highlight
+its core design. This simplified view completely omits public-key rounding,
+signature compression, rANS entropy coding, and the hint-based compression mechanism
+(i.e., we assume the entire response vector $\mathbf{z}$ is transmitted without
+omitting $\mathbf{z}_2$). 
 
-The fundamental innovation of \algname is the transition from the traditional one-step bimodal rejection sampling (which suffers from high abort rates and long-tail execution) to an iterative, rejection-free sign-selection procedure. To make this contrast mathematically transparent, we juxtapose our simplified global scheme (left) with a direct comparison of the core sampling steps (right).
+The fundamental innovation lies in the transition from the traditional one-step 
+rejection sampling to our rejection-free iterative sign-selection. To make this 
+contrast explicit, we juxtapose the standard bimodal rejection step with our 
+approximate transition step $\mathsf{T}_v(\mathbf{y})$ below.
 
 \begin{figure}[htbp]
 \centering
+\fcolorbox{black!55}{white}{%
+\begin{minipage}{0.97\textwidth}
 \scriptsize
 \setlength{\tabcolsep}{1pt}
+\setlength{\fboxsep}{6pt}
 
 % Left Column: Simplified Scheme
 \begin{minipage}[t]{0.48\textwidth}
 \begin{algorithmic}[1]
 \Statex \textbf{$\mathsf{KeyGen}(\xi)$}
 \Repeat
-    \State $(\seedA,\seedsk,\masterSeed)\gets \ExpandSeeds(\xi,\kappa)$
-    \State $(\agen,\Agen)\gets \ExpandA(\seedA)$,\quad $(\s,\e)\gets \ExpandS(\seedsk)$
-    \State $\pkb_0\gets \agen+\Agen\s+\e \pmod q$
-    \State $\pkb\gets \RoundB(\pkb_0,\alpha_b)$
-    \State $\e'\gets \e+(\pkb-\pkb_0)\bmodpm q$
-\Until{$\Bk'\le \NormTwo{\StretchS(1,\s,\e')} \le \Bk$}
-\State $pk\gets \pkEncode(\seedA,\pkb)$,\quad $tr\gets \HashPK(pk)$
-\State $sk\gets \skEncode(\seedA,\pkb,\masterSeed,tr,\s,\e')$
-\State \Return $(pk,sk)$
+    \State $\mathbf{A}_0 \gets U(R_q^{m \times \ell})$
+    \State $\mathbf{s}_0 \gets D_{\mathbb{Z},\sigma}^{\ell}$,\quad $\mathbf{e} \gets D_{\mathbb{Z},\sigma}^{m}$
+    \State $f_0 \gets D_{\mathbb{Z},\sigma}$,\quad $f \gets 2f_0 + 1$
+    \State \textbf{if} $f$ not invertible \textbf{goto} line 4
+    \State $\mathbf{b} \gets (\mathbf{A}_0\mathbf{s}_0 + \mathbf{e})/f \bmod q$
+    \State $\mathbf{A} \gets [\, q\mathbf{j} - 2\mathbf{b} \mid 2\mathbf{A}_0 \mid 2\mathbf{I}_m \,] \bmod 2q$
+    \State $\mathbf{s} \gets [\, f \mid \mathbf{s}_0^T \mid \mathbf{e}^T \,]^T$
+\Until{$\NormTwo{\mathbf{s}} \le B_k$}
+\State \Return $pk = \mathbf{A}$,\quad $sk = \mathbf{s}$
 \end{algorithmic}
 
 \vspace{0.5em}
 \noindent\rule{\linewidth}{0.25pt}
 
 \begin{algorithmic}[1]
-\Statex \textbf{$\mathsf{Sign}(sk,M,rnd)$}
-\State $(\seedA,\pkb,\masterSeed,tr,\s,\e')\gets \skDecode(sk)$
-\State $(\agen,\Agen)\gets \ExpandA(\seedA)$
-\State $\sk\gets [1,\s,\e']^T$,\quad $\widetilde{\sk}\gets \StretchS(\sk)$
-\State $\pkA\gets [\,2(\agen-\pkb)+q\mathbf{j}\mid 2\Agen\mid 2\mathbf I_{\lenE}\,]$
-\State $\mu\gets \HashMsg(tr\parallel M)$
+\Statex \textbf{$\mathsf{Sign}(sk, M)$}
 \Repeat
-    \State $\seedY\gets \ExpandSigningSeeds(\masterSeed,rnd,\mu,\kappa)$
-    \State $\y\gets \SampleY(\seedY)$,\quad $\y'\gets \CompressY(\y)$
-    \State $\comY\gets \pkA\y' \pmod {2q}$
-    \State $\comY_0\gets \LSB(\comY)$,\quad $\comY_h\gets \lfloor \comY/\alpha_h\rceil\bmod\Hh$
-    \State $\seedC\gets \HashCh(\EncodeCom(\comY_h,\comY_0)\parallel\mu)$
-    \State $\ch\gets \SampleC(\seedC)$
-    \State $\widetilde{\z}\gets \mathsf{IRS}(\y,\ch,\widetilde{\sk})$,\quad $\z\gets \CompressY(\widetilde{\z})$
-    \State Write $\z=(\z_1,\z_2)$,\quad $\hint\gets \MakeHint(\z_2,\comY)$
-    \State $\z_2'\gets ((\alpha_h\comY_h+\comY_0-\comY+2\z_2)\bmodpm 2q)/2$
-\Until{$\NormTwo{(\z_1,\z_2')}\le \Bv$ and $\sigEncode(\seedC,\z_1,\hint)\neq\bot$}
-\State \Return $\sigEncode(\seedC,\z_1,\hint)$
+    \State $\mathbf{y} \gets D_{\mathbb{Z}, r}^{\ell+m+1}$
+    \State $\mathbf{w} \gets \mathbf{A}\mathbf{y} \bmod 2q$
+    \State $c \gets \Hash(\mathbf{w} \parallel M)$ \Comment{$c \in \{0,1\}^n$, wt $\tau$}
+    \State $\mathbf{z} \gets \mathsf{IRS}(\mathbf{y}, c, \mathbf{s})$
+\Until{$\NormTwo{\mathbf{z}} \le B_s$ and $\mathbf{z} \neq \bot$}
+\State \Return $(\mathbf{z}, c)$
 \end{algorithmic}
 
 \vspace{0.5em}
 \noindent\rule{\linewidth}{0.25pt}
 
 \begin{algorithmic}[1]
-\Statex \textbf{$\mathsf{Verify}(pk,M,\sigma)$}
-\State $(\seedA,\pkb)\gets \pkDecode(pk)$,\quad $(\seedC,\z_1,\hint)\gets \sigDecode(\sigma)$
-\State $(\agen,\Agen)\gets \ExpandA(\seedA)$,\quad $\ch\gets \SampleC(\seedC)$
-\State $tr\gets \HashPK(pk)$,\quad $\mu\gets \HashMsg(tr\parallel M)$
-\State $\comY'_0\gets \LSB(\z_0-\ch)\mathbf{j}$ \Comment{$\z_0$: first component of $\z_1$}
-\State $\pkA_1\gets [\,2(\agen-\pkb)+q\mathbf{j}\mid 2\Agen\,]$
-\State $(\comY_h,\z_2')\gets \UseHint(\hint,\z_1,\comY'_0,\pkA_1,\ch)$
-\State $\seedC'\gets \HashCh(\EncodeCom(\comY_h,\comY'_0)\parallel\mu)$
-\State \Return \textsf{accept} iff $\seedC'=\seedC$ and $\NormTwo{(\z_1,\z_2')}\le \Bv$
+\Statex \textbf{$\mathsf{Verify}(pk, M, (\mathbf{z}, c))$}
+\State $\mathbf{w}' \gets \mathbf{A}\mathbf{z} - q c \mathbf{j} \bmod 2q$
+\State $c' \gets \Hash(\mathbf{w}' \parallel M)$
+\State \Return \textsf{accept} iff $c' = c$ and $\NormTwo{\mathbf{z}} \le B_s$
 \end{algorithmic}
 \end{minipage}
 \hfill
 % Right Column: Core Difference & IRS
 \begin{minipage}[t]{0.48\textwidth}
 \begin{algorithmic}[1]
-\Statex \textbf{$\mathsf{IRS}(\y,\ch,\widetilde{\sk})$}
-\State $\widetilde{\z}\gets \y$,\quad $V\gets\langle\widetilde{\sk},\widetilde{\sk}\rangle$
+\Statex \textbf{$\mathsf{IRS}(\mathbf{y}, c, \mathbf{s})$}
+\State $\widetilde{\mathbf{z}} \gets \mathbf{y}$
+\State $k \gets 0$
 \For{$j=0$ to $n-1$}
-    \If{$\ch_j=1$}
-        \State $\widetilde{\z}\gets \mathsf{T}_v(\widetilde{\z})$ \Comment{where $v = \widetilde{\sk}\cdot X^j$}
+    \If{$c_j = 1$}
+        \State $k \gets k + 1$
+        \State $v \gets \mathbf{s} \cdot X^j$
+        \State $\widetilde{\mathbf{z}} \gets \mathsf{T}_v(\widetilde{\mathbf{z}})$ 
     \EndIf
 \EndFor
-\State \Return $\widetilde{\z}$
+\State $r \gets U([0,1))$
+\State \textbf{if} $r > M^{k-\tau}$ \textbf{return} $\bot$
+\State \Return $\widetilde{\mathbf{z}}$
 \end{algorithmic}
 
 \vspace{0.8em}
@@ -84,12 +85,12 @@ The fundamental innovation of \algname is the transition from the traditional on
 \vspace{0.3em}
 
 \begin{algorithmic}[1]
-\Statex \textbf{Traditional Bimodal Rejection (e.g., BLISS)}
+\Statex \textbf{Original step $\mathsf{R}_{v}(\y)$ in \cite{gartner2025compact}}
 \Statex \textit{Attempts to strictly preserve the target distribution at the cost of a secret-dependent abort probability $\bot$:}
-\Statex \textbf{$\mathsf{RejectStep}(\y, v)$}
-\State $b \gets U(\{0, 1\})$
-\State $\z \gets \y + (-1)^b v$
-\State \Return $\z$ with prob.\ $\frac{\rho_r(\z)}{\rho_r(\z-v) + \rho_r(\z+v)}$, else $\bot$
+\Statex \rule{0.6\linewidth}{0.1pt}
+\State \Return $\y-v$ with probability $f_v(\y)$
+\State \Return $\y+v$ with probability $g_v(\y)$
+\State \Return $\bot$ with probability $1-f_v(\y)-g_v(\y)$
 \end{algorithmic}
 
 \vspace{0.8em}
@@ -99,43 +100,13 @@ The fundamental innovation of \algname is the transition from the traditional on
 \begin{algorithmic}[1]
 \Statex \textbf{Our Rejection-Free Transition Step}
 \Statex \textit{Eliminates the abort branch $\bot$ by allowing a tiny, controlled R\'enyi divergence drift at each step:}
-\Statex \textbf{Our Step $\mathsf{T}_v(\y)$}
-\State \Return $\y - v$ with probability $p_v(\y)$
-\State \Return $\y + v$ with probability $1 - p_v(\y)$
-\end{algorithmic}
-
-\vspace{0.8em}
-\noindent\rule{\linewidth}{0.25pt}
-\vspace{0.3em}
-
-\begin{algorithmic}[1]
-\Statex \textbf{$\CompressY(x_0,\mathbf{x}_s,\mathbf{x}_e)$}
-\State \Return $\bigl( \lfloor x_0/\alpha_1\rceil,\, \lfloor \mathbf{x}_s/\alpha_s\rceil,\, \lfloor \mathbf{x}_e/\alpha_e\rceil \bigr)$
+\Statex \textbf{Our Step $\mathsf{T}_v(\mathbf{y})$}
+\State \Return $\mathbf{y} - v$ with probability $p_v(\mathbf{y})$
+\State \Return $\mathbf{y} + v$ with probability $1 - p_v(\mathbf{y})$
 \end{algorithmic}
 \end{minipage}
-
-\caption{Simplified algebraic skeleton of \algname (left) and the comparison of the core sampling step (right). The maps $\StretchS$ and $\CompressY$ apply block-wise scaling. By replacing the traditional secret-dependent aborting step with our rejection-free transition $\mathsf{T}_v(\y)$, the signing algorithm completely avoids intermediate restarts during the iterative coefficient-wise traversal of the challenge $\ch$.}
+\end{minipage}%
+}
+\caption{Simplified algebraic skeleton of \algname (left) and the comparison of the core sampling step (right). By replacing the traditional secret-dependent aborting step with our rejection-free transition $\mathsf{T}_v(\mathbf{y})$, the signing algorithm completely avoids intermediate restarts during the iterative coefficient-wise traversal of the challenge $c$.}
 \label{fig:simplified-scheme}
 \end{figure}
-
-At a high level, \algname follows the Fiat--Shamir-with-aborts template, but modifies the response-generation phase in two essential ways. 
-
-First, the public key is generated from a standard MLWE relation. After rounding the raw public vector $\pkb_0$, the rounding error is absorbed into the secret error vector, so that the complete adjusted secret $\sk=[\,1,\s,\e'\,]^T$ satisfies the shifted public relation:
-\[
-    \pkA\sk \equiv q\mathbf{j} \pmod {2q}.
-\]
-This relation is the algebraic identity that makes the signing and verification equations consistent.
-
-Second, instead of forming the full shift $\sk\ch$ in one step, the signer works in the stretched domain and processes the nonzero coefficients of the binary challenge $\ch$ one by one. For every nonzero monomial $X^j$ of $\ch$, the iterative sampler applies a shift by either $+\widetilde{\sk}X^j$ or $-\widetilde{\sk}X^j$, where $\widetilde{\sk}=\StretchS(\sk)$. Hence the sampler outputs:
-\[
-    \widetilde{\z} = \y+\widetilde{\sk}\ch',
-\]
-where $\ch'$ differs from $\ch$ only in the signs of its nonzero coefficients. 
-
-As shown on the right side of Figure~\ref{fig:simplified-scheme}, the transition step $\mathsf{T}_v(\y)$ never outputs an abort symbol $\bot$. It always chooses one of the two neighboring candidates $\y \pm v$ according to a carefully crafted probability $p_v(\y)$ (implemented via the log-domain interval test in Algorithm~\ref{alg:Ryv}). Because there is no abort branch, the iterative sampler $\mathsf{IRS}$ runs in constant time for exactly $\tau$ steps. The small cumulative statistical drift across all $\tau$ steps is rigorously bounded using R\'enyi divergence, ensuring that the final response leaks no actionable information about the secret key.
-
-Finally, the output is compressed back to the ordinary response domain:
-\[
-    \z = \CompressY(\widetilde{\z}) = \CompressY(\y)+\sk\ch'.
-\]
-To minimize signature size, only the first part $\z_1$ of $\z=(\z_1,\z_2)$ is transmitted. The omitted part $\z_2$ is represented indirectly by a hint $\hint$, allowing the verifier to recover a verifier-side value $\z_2'$ using $\UseHint$. The signer checks the same verification bound $\NormTwo{(\z_1,\z_2')}\le \Bv$ before outputting the signature, ensuring that honest signatures are accepted by construction.
