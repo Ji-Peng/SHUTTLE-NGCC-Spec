@@ -1722,23 +1722,16 @@ $\SamplerU$ outputs a particular exponent $a=j$ is
     2^{-j}.
 \]
 The all-zero event has probability
-\[
-    2^{-\kappa_a},
-\]
+$2^{-\kappa_a}$,
 which is exactly the probability mass of the ideal geometric tail
 $a>\kappa_a$. Thus, the exponent sampler preserves the probability mass
 of the entire tail, although all tail values are represented by the
 single exponent $a=\kappa_a+1$.
 
 The pair $(a,b)$ is an implicit representation of
-\[
-    u=2^{-a}b.
-\]
-The transition algorithm only uses $\log u$ in comparisons, and
+$u=2^{-a}b$. The transition algorithm only uses $\log u$ in comparisons, and
 therefore it can directly use the value
-\[
-    \ell=\ApproxLog(a,b)
-\]
+$ \ell=\ApproxLog(a,b)$
 returned by $\SamplerU$, without explicitly computing $u$.
 
 Up to the rounding errors introduced by the underlying fixed-point
@@ -1810,14 +1803,12 @@ a uniform error bound is
 
 For the proposed parameter sets, the smallest comparison threshold
 among the retained $29$ terms is above $2^{-79}$. We therefore set
-\[
-    \kappa_a=79.
-\]
+    $\kappa_a=79$.
 The polynomial degree, the mantissa precision $\kappa_b$, the
 representation of $\widehat L_2$, and the fixed-point precision are
 selected so that
 \[
-    |\Delta_{a,b}|
+    $$|\Delta_{a,b}|
     \leq
     2^{-57}
 \]
