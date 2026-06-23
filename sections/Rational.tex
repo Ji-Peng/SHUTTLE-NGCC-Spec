@@ -4,73 +4,59 @@
 \section{Design Rationale}
 \label{sec:rationale}
 
-In accordance with the NGCC submission guidelines, this section outlines the fundamental design rationale of \algname{}, including the underlying mathematical hard problems, the strategy for parameter selection, and an analysis of the signing failure (restart) probability.
+In accordance with the NGCC submission guidelines, this section outlines the fundamental design rationale of \algname{}. We present a top-down exposition of our design choices: starting from the foundational hardness assumptions, proceeding to our architectural evolution and core technical innovations, and concluding with our concrete parameter selection strategy and failure analysis.
 
 \subsection{Underlying Hard Problems}
-The security of \algname{} is fundamentally based on two well-studied lattice problems over the polynomial ring $R_q = \mathbb{Z}_q[X]/(X^n + 1)$:
+The security of \algname{} is fundamentally based on two well-studied, conservative lattice problems over the polynomial ring $R_q = \mathbb{Z}_q[X]/(X^n + 1)$:
 \begin{itemize}
-    \item \textbf{Module Learning with Errors (MLWE):} The pseudo-randomness of the public key relies on the hardness of the MLWE problem. We specifically choose MLWE over the non-standard NTWE problem used in \cite{gartner2025compact} to rely on more conservative and widely accepted security assumptions, offsetting the size penalty via our novel structural compression technique.
-    \item \textbf{Module Short Integer Solution (MSIS):} The unforgeability of the signature relies on the hardness of the MSIS problem. An attacker attempting to forge a signature without knowing the secret key must find a short vector satisfying the verification equation, which reduces to solving the MSIS problem.
+    \item \textbf{Module Learning with Errors (MLWE):} The pseudo-randomness of the public key and the zero-knowledge property of our signing phase rely on the hardness of the MLWE problem. We specifically choose standard MLWE over the non-standard NTWE problem used in \cite{gartner2025compact} to base our scheme on more conservative and widely scrutinized security foundations.
+    \item \textbf{Module Short Integer Solution (MSIS):} The unforgeability of the signature relies on the hardness of the MSIS problem. An attacker attempting to forge a signature without knowing the secret key must find a short vector satisfying the verification relation, which directly reduces to solving the MSIS problem.
 \end{itemize}
 
-\subsection{Core Design Methodology: Approximate Iterative Rejection Sampling}
-\label{subsec:rationale-irs}
+\subsection{Architectural Evolution and Core Innovations}
+\label{subsec:rationale-evolution}
 
-The pivotal design departure of \algname{} from G{\"a}rtner's framework \cite{gartner2025compact} lies in how we handle the distributional invariant during the iterative sign-selection phase. To better understand this transition, we abstract away the surrounding Fiat--Shamir signature scheme and focus on the core sampling problem. 
+To achieve an optimal balance between standard security assumptions, compact bandwidth, and implementation regularity, \algname{} adopts the \emph{Fiat-Shamir with aborts} Trajectory. Our design is inspired by G{\"a}rtner's recent iterative rejection-sampling framework \cite{gartner2025compact}, which achieves Falcon-like compactness by decomposing the masking shift into a sequence of small, local transitions. However, G{\"a}rtner's framework is not yet ready for practical deployment due to several theoretical and engineering bottlenecks. We overcome these limitations through four core design innovations.
 
-Given a masking vector $\mathbf{y}$, a secret vector $\mathbf{s}$, and a sparse challenge $c = \sum_{i=1}^{\tau} X^{j_i}$, the signer must output a response of the form $\mathbf{z} = \mathbf{y} + \mathbf{s} c'$, where $c' = \sum_{i=1}^{\tau} b_i X^{j_i}$ with $b_i \in \{-1, +1\}$ differs from $c$ only in the signs of its non-zero coefficients. This can be decomposed into an iterative sequence of steps: $\mathbf{z}_0 = \mathbf{y}$, and $\mathbf{z}_i = \mathbf{z}_{i-1} \pm v_i$, where $v_i = X^{j_i}\mathbf{s}$ represents the secret-dependent shift at the $i$-th iteration.
-
-In G{\"a}rtner's original construction, the transition step $\mathsf{R}_v$ is designed to enforce an \textit{exact distribution-preservation property} at every single step, as illustrated in Figure~\ref{fig:rejection-free-comparison}. Conditioned on success, if the input state follows the target Gaussian, the output state must remain perfectly distributed as the target Gaussian. To maintain this strict invariant, the transition must output an abort symbol $\bot$ with a non-negligible probability:
+\paragraph{Innovation 1: Rejection-Free Approximate Iterative Sampling.}
+In G{\"a}rtner's construction, the transition step $\mathsf{R}_v$ is designed to enforce an \textit{exact distribution-preservation property} at every single step. Conditioned on success, if the input state follows the target Gaussian, the output state must remain perfectly distributed as the target Gaussian. To maintain this strict invariant, the transition must output an abort symbol $\bot$ and restart the entire signing process with a non-negligible probability:
 \[
 \Pr[\mathsf{R}_v(\mathbf{y}) = \bot] = 1 - f_v(\mathbf{y}) - g_v(\mathbf{y}).
 \]
-This abort-driven control flow introduces severe security and engineering vulnerabilities:
-\begin{enumerate}
-    \item \textbf{Side-Channel Leakage:} The abort decision is generated by a probability comparison whose threshold depends on the current state $\mathbf{y}$ and the secret-dependent shift $v = X^j \mathbf{s}$. An adversary observing the timing, cache, or power profiles of these aborts can easily exploit this correlation to recover the secret key.
-    \item \textbf{Long-Tail Latency:} The frequent restarts during the iterations lead to highly unpredictable signing times, which is unacceptable for real-time systems (such as automotive CAN bus or industrial control loops) operating within strict, fixed time-windows.
-\end{enumerate}
+This abort-driven control flow introduces severe security and engineering vulnerabilities. First, the abort decision is highly correlated with the secret-dependent shift $v = X^j \mathbf{s}$, creating a dangerous side-channel leakage surface. Second, the frequent restarts during the iterations lead to highly unpredictable signing times (``long-tail'' latency), which is unacceptable for real-time systems operating within strict, fixed time-windows.
 
-\begin{figure}[h]
-\centering
-\footnotesize
+\algname{} resolves this by introducing \emph{Approximate Iterative Rejection Sampling}. We completely remove the abort branch $\bot$ from our transition kernel $\mathsf{T}_v$, forcing the transition to always output one of the two shifted candidates ($\mathbf{y}+v$ or $\mathbf{y}-v$). Instead of algorithmically enforcing exactness online, we allow the intermediate masking distribution to drift slightly at each step, and mathematically bound the accumulated global drift via the R{\'e}nyi divergence in the offline security proof. This perspective shift guarantees a zero internal rejection rate, eliminating both timing leaks and long-tail latency.
 
-\begin{minipage}[t]{0.47\textwidth}
-\begin{algorithmic}[1]
-\Statex \textbf{Original step $\mathsf{R}_{v}(\mathbf{y})$ \cite{gartner2025compact}}
-\Statex \noindent\rule{0.6\linewidth}{0.1pt}
-\State \Return $\mathbf{y}-v$ with probability $f_v(\mathbf{y})$
-\State \Return $\mathbf{y}+v$ with probability $g_v(\mathbf{y})$
-\State \Return $\bot$ with probability $1-f_v(\mathbf{y})-g_v(\mathbf{y})$
-\end{algorithmic}
-\end{minipage}%
-\hspace{0.02\textwidth}%
-\begin{minipage}[t]{0.47\textwidth}
-\begin{algorithmic}[1]
-\Statex \textbf{Our step $\mathsf{T}_{v}(\mathbf{y})$}
-\Statex \noindent\rule{0.6\linewidth}{0.1pt}
-\State \Return $\mathbf{y}-v$ with probability $p_v(\mathbf{y})$
-\State \Return $\mathbf{y}+v$ with probability $1-p_v(\mathbf{y})$
-\end{algorithmic}
-\end{minipage}
+\paragraph{Innovation 2: Logarithmic-Domain Transition Kernel.}
+Even after removing aborts, evaluating the transition probabilities naively requires computing infinite alternating sums of Gaussian ratios---essentially evaluating multiple transcendental $\exp$ functions over secret-dependent inner products $\langle \mathbf{y}, v \rangle$ inside the loop. To bypass this computational bottleneck, we algebraically transform the randomized decision process into the logarithmic domain.
 
-\caption{Comparison between G{\"a}rtner's exact step $\mathsf{R}_v$ and our rejection-free transition $\mathsf{T}_v$.}
-\label{fig:rejection-free-comparison}
-\end{figure}
+By mapping the interval-membership tests into the logarithmic domain, the target Gaussian boundaries simplify algebraically into elementary squared-norm differences. Consequently, after a single evaluation of $\log u$ on public randomness, the entire secret-dependent transition loop reduces to simple integer interval comparisons. This mathematical simplification inherently protects the implementation from the side-channel vulnerabilities typically associated with high-precision or floating-point exponential approximations.
 
-To overcome these critical limitations, \algname{} introduces the paradigm of \textbf{Approximate Iterative Rejection Sampling}. We completely remove the abort branch $\bot$ from our transition kernel $\mathsf{T}_v$. As shown in Figure~\ref{fig:rejection-free-comparison}, our transition always returns one of the two shifted candidates, transforming the iterative loop into a deterministic-length, rejection-free sequence. 
+\paragraph{Innovation 3: Overcoming MLWE Size Penalty via Asymmetric Scaling.}
+While G{\"a}rtner's extreme compactness relies on the non-standard NTWE assumption, instantiating the scheme over standard MLWE naively incurs a severe size penalty. Specifically, the MLWE secret vector inherently takes the form $\mathbf{s} = (1, \mathbf{s}_1, \mathbf{s}_2)$. The fixed component $1$ contributes zero entropy but still occupies a full ring element in the signature response, forcing a larger masking vector and inflating the signature size.
 
-Instead of algorithmically enforcing exactness online, we allow the intermediate masking distribution to drift slightly at each step. We then shift the burden of exactness from the online algorithm to the offline security proof: we mathematically accumulate the pointwise relative drift introduced at each step and strictly bound the global divergence between the final output distribution and the target Gaussian using the R{\'e}nyi divergence. This approximate design achieves a dual benefit: it guarantees robust side-channel resilience and deterministic execution flow while preserving the extreme compactness of iterative sampling.
+To bridge this gap, we introduce an asymmetric stretch-and-compress mechanism. Because the first secret component is exactly $1$, it is significantly shorter than the rest of the secret. Therefore, we can artificially stretch this single constant component by a factor $\alpha_1$ during the sampling phase without meaningfully increasing the overall Euclidean norm of the secret. This asymmetry allows us to aggressively divide and compress the corresponding first component of the signature response by the same factor $\alpha_1$ before outputting it, effectively eliminating the redundant size overhead of the MLWE structure.
+
+\paragraph{Innovation 4: Unified Wide Gaussian Sampler with Block-wise Scaling.}
+To optimize the implementation footprint for resource-constrained and hardware platforms, we introduce a block-wise scaling mechanism. We partition the masking vector $\mathbf{x} = (x_0, \mathbf{x}_s, \mathbf{x}_e) \in R^{1+l+m}$ into three distinct blocks (constant, secret, and error blocks) and scale them by different parameters $\alpha_1$, $\alpha_s$, and $\alpha_e$ during the stretching map, and compress them via matching division during compression:
+\[
+\mathsf{StretchS}(x_0, \mathbf{x}_s, \mathbf{x}_e) = (\alpha_1 x_0, \alpha_s \mathbf{x}_s, \alpha_e \mathbf{x}_e),
+\]
+\[
+\mathsf{CompressY}(y_0, \mathbf{y}_s, \mathbf{y}_e) = \left( \left\lfloor \frac{y_0}{\alpha_1} \right\rceil, \left\lfloor \frac{\mathbf{y}_s}{\alpha_s} \right\rceil, \left\lfloor \frac{\mathbf{y}_e}{\alpha_e} \right\rceil \right).
+\]
+By fine-tuning these block-wise scaling parameters for each security level, we are able to use a \emph{single, unified standard deviation} $r = 825$ for the wide Gaussian sampler across all three security categories (NIST Level I, III, and V). This unification allows all parameter sets to share the exact same precomputed reverse cumulative distribution table (RCDT), drastically reducing storage overhead and simplifying hardware design.
 
 \subsection{Parameter Selection Strategy}
-Our parameters are carefully chosen to balance extreme compactness, computational efficiency, and robust security. The parameter set must simultaneously satisfy the following three core requirements:
+Based on the architectural choices above, our concrete parameters are carefully chosen to balance extreme compactness, computational efficiency, and robust security. Any valid parameter set must simultaneously satisfy the following three core mathematical requirements:
 
 \paragraph{Requirement 1: Hardness of SIS and LWE.}
 For a parameter set to be admissible, the hardness of the underlying SIS and LWE instances shall both provide at least $\lambda$ bits of quantum security. These security levels are estimated using the standard lattice estimator.
-For the SIS instance, we evaluate the advantage $\mathsf{Adv}_{q,l,m,B_v}^{\mathrm{SIS}}$ based on the verification bound $B_v$. For the LWE instance, we evaluate the advantage $\mathsf{Adv}_{q,l,m,\chi_1,\chi_2}^{\mathrm{LWE}}$ based on the secret key distributions. The parameter set must satisfy:
+For the SIS instance, we evaluate the advantage $\mathsf{Adv}_{q,m,l+1,2B_v}^{\mathrm{SIS}}$ based on the verification bound $B_v$. For the LWE instance, we evaluate the advantage $\mathsf{Adv}_{q,m,l,\chi_1,\chi_2}^{\mathrm{LWE}}$ based on the secret key distributions. The parameter set must satisfy:
 \[
-\log_2 \left( \frac{1}{\mathsf{Adv}_{q,l,m,B_v}^{\mathrm{SIS}}} \right) \ge \lambda
+\log_2 \left( \frac{1}{\mathsf{Adv}_{q,m,l+1,2B_v}^{\mathrm{SIS}}} \right) \ge \lambda
 \qquad\text{and}\qquad
-\log_2 \left( \frac{1}{\mathsf{Adv}_{q,l,m,\chi_1,\chi_2}^{\mathrm{LWE}}} \right) \ge \lambda.
+\log_2 \left( \frac{1}{\mathsf{Adv}_{q,m,l,\chi_1,\chi_2}^{\mathrm{LWE}}} \right) \ge \lambda.
 \]
 The overall computational security level is determined by the smaller of the two estimates.
 
