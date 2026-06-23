@@ -185,7 +185,8 @@ The public-key hash $tr$, the message digest $\mu$, and the challenge seed $\see
     \qquad
     \seedC \gets \HashCh\bigl(\EncodeCom(\comY_h,\comY_0)\parallel \mu\bigr),
 \]
-where $pk$ is the \emph{already-encoded} public key (so no further $\pkEncode$ is applied), and $\EncodeCom$ is the canonical commitment encoding of Eq.~\eqref{eq:encodecom}. Here $\comY_h$ is the high-order part of the commitment and $\comY_0$ its least significant bit, reduced as specified by $\MakeHint$/$\UseHint$. The arbitrary-length message $M\in\{0,1\}^*$ enters only through $\HashMsg$; since $tr$ has fixed length, $\mu$ may be precomputed for large or streamed messages. The resulting challenge seed has the fixed length $\seedC\in\mathbb{B}^{2\lambdacat}$, i.e.\ $\challengeSeedBytes$ bytes.
+with $tr,\mu,\seedC \in \mathbb{B}^{2\lambdacat}$ (i.e.\ $\challengeSeedBytes=\lambdacat/4$ bytes each),
+where $pk$ is the \emph{already-encoded} public key (so no further $\pkEncode$ is applied), and $\EncodeCom$ is the canonical commitment encoding of Eq.~\eqref{eq:encodecom}. Here $\comY_h$ is the high-order part of the commitment and $\comY_0$ its least significant bit, reduced as specified by $\MakeHint$/$\UseHint$. The arbitrary-length message $M\in\{0,1\}^*$ enters only through $\HashMsg$; since $tr$ has fixed length, $\mu$ may be precomputed for large or streamed messages.
 
 \paragraph{Why $\HashCh$ is sized as a collision-resistant transcript hash.}
 Although $\seedC$ is consumed only as the seed of $\SampleC$, it is simultaneously the Fiat--Shamir hash that binds the transcript $(\comY_h,\comY_0,\mu)$ to the challenge; we therefore size it as a collision-resistant transcript hash---$2\lambdacat$ bits, matching the choice of the challenge seed $\widetilde{c}$ in ML-DSA/FIPS~204~\cite{FIPS204}---rather than as a mere $\lambdacat$-bit seed. For plain EUF-CMA the directly exploitable event is a \emph{second preimage} (finding $\mu_2\neq\mu_1$ with $\HashCh(\cdot\parallel\mu_2)=\HashCh(\cdot\parallel\mu_1)$ for an already-signed commitment), which already costs $2^{\lambdacat}$ even at $\lambdacat$-bit output. The stronger guarantees that Shuttle targets---strong unforgeability (SUF-CMA), the BUFF-style message-binding and exclusive-ownership properties, and a clean Self-Target-MSIS reduction---instead incur an explicit transcript-\emph{collision} term; only a $2\lambdacat$-bit digest keeps this birthday term at $Q^2/2^{2\lambdacat}\le 2^{-\lambdacat}$ for up to $Q\le 2^{\lambdacat/2}$ signing queries. Since Shuttle transmits the challenge seed $\seedC$ verbatim (Section~\ref{subsubsec:rans}), this $2\lambdacat$-bit digest is exactly the $\challengeSeedBytes$-byte seed field carried in each signature, so the larger transcript hash contributes its full length to the signature---the deliberate cost of binding the transcript at the $2\lambdacat$-bit collision level.
@@ -414,7 +415,7 @@ concrete distributional-error proof.
 \caption{KeyGen($\xi$)}
 \label{alg:keygen-internal}
 \begin{algorithmic}[1]
-\State \textbf{Input:} Seed $\xi\in \mathbb{B}^{\seedBytes}$
+\State \textbf{Input:} Seed $\xi\in \mathbb{B}^{\lambdacat}$
 \State \textbf{Output:} Encoded public key $pk$ and encoded secret key $sk$
 
 \State $\kappa \gets 0$
@@ -741,7 +742,7 @@ The polynomial-level serialization primitives $\PolyToBytes$ and $\BytesToPoly$ 
 \label{alg:polytobytes}
 \begin{algorithmic}[1]
 \State \textbf{Input:} Polynomial $w \in R$ with coefficients $w_i \in [0, 2^d - 1]$; per-coefficient bit length $d$.
-\State \textbf{Output:} Byte string $B \in \mathbb{B}^{\lceil n d / 8\rceil}$.
+\State \textbf{Output:} Byte string $B \in \mathbb{B}^{n d}$.
 \State $z \gets (\,)$
 \Comment{empty bit string}
 \For{$i = 0$ to $n-1$}
@@ -759,7 +760,7 @@ The polynomial-level serialization primitives $\PolyToBytes$ and $\BytesToPoly$ 
 \caption{$\BytesToPoly(B, d)$}
 \label{alg:bytestopoly}
 \begin{algorithmic}[1]
-\State \textbf{Input:} Byte string $B \in \mathbb{B}^{\lceil n d / 8\rceil}$; per-coefficient bit length $d$.
+\State \textbf{Input:} Byte string $B \in \mathbb{B}^{n d}$; per-coefficient bit length $d$.
 \State \textbf{Output:} Polynomial $w \in R$ with coefficients in $[0, 2^d - 1]$.
 \State $z \gets$ the bit string with $z[8k+t] = \lfloor B_k / 2^{t}\rfloor \bmod 2$ for $0 \le t < 8$
 \Comment{expand each byte, least significant bit first}
@@ -819,13 +820,13 @@ material is derived by invoking:
         \frac{5\lambdacat}{8}
     \right) ,\label{proc:expandseeds}
 \]
-where $T \in \mathbb{B}^{5\lambdacat/8}$ is partitioned into the public seed 
+where $T \in \mathbb{B}^{5\lambdacat}$ is partitioned into the public seed 
 $\seedA$, the secret seed $\seedsk$, and the master seed $\masterSeed$ as:
 \[
 \begin{aligned}
-    \seedA      &:= T[\,0 \;\dots\; \lambdacat/8 - 1\,], \\
-    \seedsk     &:= T[\,\lambdacat/8 \;\dots\; 3\lambdacat/8 - 1\,], \\
-    \masterSeed &:= T[\,3\lambdacat/8 \;\dots\; 5\lambdacat/8 - 1\,].
+    \seedA      &:= T[\,0 \;\dots\; \lambdacat/8 - 1\,], & \seedA &\in \mathbb{B}^{\lambdacat}, \\
+    \seedsk     &:= T[\,\lambdacat/8 \;\dots\; 3\lambdacat/8 - 1\,], & \seedsk &\in \mathbb{B}^{2\lambdacat}, \\
+    \masterSeed &:= T[\,3\lambdacat/8 \;\dots\; 5\lambdacat/8 - 1\,]. & \masterSeed &\in \mathbb{B}^{2\lambdacat}.
 \end{aligned}
 \]
 The counter $\kappa$ is local to $\mathsf{KeyGen}$ and is incremented upon 
@@ -867,7 +868,7 @@ masking seed $\seedY$ is generated at each iteration by computing:
         \seedBytes
     \right) .
 \]
-The resulting $\seedBytes$-byte seed $\seedY$ is subsequently consumed by 
+The resulting $\seedBytes$-byte seed $\seedY \in \mathbb{B}^{\lambdacat}$ is subsequently consumed by 
 $\algcall{alg:sampley}{\SampleY}$ to sample the masking vector $\y$. The 
 four-byte little-endian encoding of the loop counter $\kappa$ ensures that 
 each rejection-loop iteration in the signing algorithm utilizes a fresh, 
@@ -900,7 +901,7 @@ For the three parameter sets $(\lambdacat,\lenE,n,d_b)$ this evaluates to $16+12
 \caption{$\pkEncode(\seedA,\pkb)$}
 \label{alg:pkencode}
 \begin{algorithmic}[1]
-\State \textbf{Input:} Public seed $\seedA \in \mathbb{B}^{\seedBytes}$ and rounded public vector $\pkb \in R^{\lenE}$ (every coefficient a multiple of $\alpha_b$).
+\State \textbf{Input:} Public seed $\seedA \in \mathbb{B}^{\lambdacat}$ and rounded public vector $\pkb \in R^{\lenE}$ (every coefficient a multiple of $\alpha_b$).
 \State \textbf{Output:} Encoded public key $pk$.
 \State $\pkb_1 \gets \pkb/\alpha_b$
 \Comment{coefficient-wise; exact, since $\pkb\equiv 0 \pmod{\alpha_b}$ after $\RoundB$}
@@ -919,7 +920,7 @@ For the three parameter sets $(\lambdacat,\lenE,n,d_b)$ this evaluates to $16+12
 \begin{algorithmic}[1]
 \State \textbf{Input:} Encoded public key $pk$.
 \State \textbf{Output:} $(\seedA,\pkb)$.
-\State $(\seedA, z_0, \ldots, z_{\lenE-1}) \gets pk$, where $\seedA \in \mathbb{B}^{\seedBytes}$ and each $z_i \in \mathbb{B}^{n d_b/8}$
+\State $(\seedA, z_0, \ldots, z_{\lenE-1}) \gets pk$, where $\seedA \in \mathbb{B}^{\lambdacat}$ and each $z_i \in \mathbb{B}^{n d_b}$
 \For{$i = 0$ to $\lenE-1$}
     \State $\pkb_1[i] \gets \algcall{alg:bytestopoly}{\BytesToPoly}(z_i, d_b)$
 \EndFor
@@ -955,7 +956,7 @@ The two secret segments are therefore \emph{not} of equal length in general, sin
 \caption{$\skEncode(\seedA,\pkb,\masterSeed,tr,\s,\e')$}
 \label{alg:skencode}
 \begin{algorithmic}[1]
-\State \textbf{Input:} Public seed $\seedA \in \mathbb{B}^{\seedBytes}$, rounded public vector $\pkb \in R^{\lenE}$, master seed $\masterSeed \in \mathbb{B}^{\lambdacat/4}$, public-key hash $tr \in \mathbb{B}^{\lambdacat/4}$, secret vector $\s \in R^{\lenS}$ (coefficients in $[-\Bsenc,\Bsenc]$), adjusted error vector $\e' \in R^{\lenE}$ (coefficients in $[-\Beenc,\Beenc]$).
+\State \textbf{Input:} Public seed $\seedA \in \mathbb{B}^{\lambdacat}$, rounded public vector $\pkb \in R^{\lenE}$, master seed $\masterSeed \in \mathbb{B}^{2\lambdacat}$, public-key hash $tr \in \mathbb{B}^{2\lambdacat}$, secret vector $\s \in R^{\lenS}$ (coefficients in $[-\Bsenc,\Bsenc]$), adjusted error vector $\e' \in R^{\lenE}$ (coefficients in $[-\Beenc,\Beenc]$).
 \State \textbf{Output:} Encoded secret key $sk$.
 \State $\pkb_1 \gets \pkb/\alpha_b$
 \Comment{coefficient-wise; exact, since $\pkb\equiv 0 \pmod{\alpha_b}$ after $\RoundB$}
@@ -984,7 +985,7 @@ The two secret segments are therefore \emph{not} of equal length in general, sin
 \State \textbf{Input:} Encoded secret key $sk$.
 \State \textbf{Output:} $(\seedA,\pkb,\masterSeed,tr,\s,\e')$.
 \State $(\seedA,\, p_0,\ldots,p_{\lenE-1},\, \masterSeed,\, tr,\, y_0,\ldots,y_{\lenS-1},\, w_0,\ldots,w_{\lenE-1}) \gets sk$,
-\Statex \hspace{1.4em} where $\seedA \in \mathbb{B}^{\seedBytes}$, $\masterSeed, tr \in \mathbb{B}^{\lambdacat/4}$, $p_i \in \mathbb{B}^{n d_b/8}$, $y_i \in \mathbb{B}^{n d_s/8}$, $w_i \in \mathbb{B}^{n d_e/8}$
+\Statex \hspace{1.4em} where $\seedA \in \mathbb{B}^{\lambdacat}$, $\masterSeed, tr \in \mathbb{B}^{2\lambdacat}$, $p_i \in \mathbb{B}^{n d_b}$, $y_i \in \mathbb{B}^{n d_s}$, $w_i \in \mathbb{B}^{n d_e}$
 \For{$i = 0$ to $\lenE-1$}
     \State $\pkb_1[i] \gets \algcall{alg:bytestopoly}{\BytesToPoly}(p_i, d_b)$
 \EndFor
@@ -1858,7 +1859,7 @@ Algorithm \ref{alg:basesampler} samples a non-negative integer $x$ approximately
 \caption{$\mathsf{BaseSampler}(\mathrm{RCDT}, \rho_u)$}
 \label{alg:basesampler}
 \begin{algorithmic}[1]
-\State \textbf{Input:} The table $\mathrm{RCDT}$ of length $L$ at precision $\theta$ bits, and a uniform string $\rho_u\in\mathbb{B}^{\lceil\theta/8\rceil}$ supplied by the caller ($\theta=96$ for both the wide table and the secret-key tables).
+\State \textbf{Input:} The table $\mathrm{RCDT}$ of length $L$ at precision $\theta$ bits, and a uniform string $\rho_u\in\mathbb{B}^{\theta}$ supplied by the caller ($\theta=96$ for both the wide table and the secret-key tables).
 \State \textbf{Output:} An integer $x \in \{0,\dots,L\}$ approximately distributed as $D_{\mathbb{Z}^+,\sigma_s}$.
 
 \State $u \gets \algcall{proc:bytestointeger}{\BytesToInteger}(\rho_u, \lceil\theta/8\rceil) \bmod 2^\theta$
