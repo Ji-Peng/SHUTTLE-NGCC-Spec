@@ -1674,7 +1674,10 @@ $\XOFSqueeze$ updates $\mathit{ctx}$ before the next draw.
           (MSB-first integer in $\{0,\ldots,2^{\kappa_b}-1\}$).
 \end{enumerate}
 The exponent $a$ and mantissa $b=1+m/2^{\kappa_b}$ are then derived from
-$(R,m)$ as in Algorithm~\ref{alg:sampler-u}. We keep $\kappa_a=79$ unchanged.
+$(R,m)$ as in Algorithm~\ref{alg:sampler-u}. We set $\kappa_a=80$, so that the
+exponent block occupies exactly $\lceil\kappa_a/8\rceil=10$ whole bytes with no
+discarded bit (the same $10$-byte squeeze previously used for $\kappa_a=79$ now
+uses its last bit as well).
 
 \begin{algorithm}[H]
 \caption{$\SamplerU(\mathit{ctx}, \kappa_a, \kappa_b)$}
@@ -1803,9 +1806,48 @@ a uniform error bound is
     \delta_{\mathrm{arith}}.
 \]
 
-For the proposed parameter sets, the smallest comparison threshold
-among the retained $29$ terms is above $2^{-79}$. We therefore set
-    $\kappa_a=79$.
+We now check that the chosen $\kappa_a$ leaves every comparison performed by
+Algorithm~\ref{alg:Ryv} unaffected by the tail collapse. After dividing the
+boundary $\NormTwo{y}^2-\NormTwo{y+mv}^2=-2mt-m^2V$ by $2r^2$ and
+exponentiating, the test on $u=2\Ry^2\log U$ against this boundary is exactly
+the test on the raw uniform $U=2^{-a}b$ against the Gaussian ratio
+\[
+    a_m
+    =
+    \exp\!\left(\frac{-2mt-m^2V}{2r^2}\right),
+    \qquad
+    t=\langle y,v\rangle,\ \ m=0,1,\ldots,N-1 .
+\]
+Thus the comparison thresholds used in a transition step are precisely
+$a_0,\ldots,a_{N-1}$, and since these ratios are decreasing in $m$, the
+smallest one is $a_{N-1}$. By the tail-collapse condition above, the collapse
+$U<2^{-\kappa_a}\!\mapsto a=\kappa_a+1$ leaves every comparison result
+unchanged provided
+\[
+    a_{N-1}\ge 2^{-\kappa_a}
+    \quad\Longleftrightarrow\quad
+    2(N-1)\,t+(N-1)^2V\le \kappa_a\,(\ln 2)\,2r^2 .
+\]
+For $N=29$ the dominant term is $(N-1)^2V=784V$. With $\Ry=825$
+($2r^2=1{,}361{,}250$) and the largest admissible shift norm
+$\NormTwo{v}\le296$ ($V=87616$), this term alone contributes
+$784V/(2r^2)\approx50.46$, i.e.\ $a_{28}\approx2^{-72.8}$ at $t=0$, already
+more than seven bits above $2^{-80}$. More generally, the condition above is an
+upper bound on the (sign-normalized, hence nonnegative) inner product
+$t=\langle y,v\rangle$:
+\[
+    \kappa_a=79:\ t\lesssim1.04\times10^{5},
+    \qquad
+    \kappa_a=80:\ t\lesssim1.21\times10^{5},
+\]
+the latter corresponding to an in-direction component $\NormTwo{y}_{\parallel
+v}\lesssim410$. Over the reachable states of the rejection sampler this bound
+is satisfied, so the smallest retained threshold $a_{28}$ stays above
+$2^{-80}$. We therefore set
+    $\kappa_a=80$,
+which covers all $29$ comparisons of Algorithm~\ref{alg:Ryv} with one bit of
+margin beyond the minimal requirement, at no additional randomness cost since
+$\lceil80/8\rceil=\lceil79/8\rceil=10$ bytes.
 The polynomial degree, the mantissa precision $\kappa_b$, the
 representation of $\widehat L_2$, and the fixed-point precision are
 selected so that
