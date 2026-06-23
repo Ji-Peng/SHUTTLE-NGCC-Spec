@@ -16,9 +16,7 @@ The security of \algname{} is fundamentally based on two well-studied, conservat
 \subsection{Architectural Evolution and Core Innovations}
 \label{subsec:rationale-evolution}
 
-
-
-To establish a self-contained and rigorous foundation for our design choices, we first review the mathematical mechanics of G{\"a}rtner's iterative rejection sampling (IRS) framework~\cite{gartner2025compact}, highlighting its core distribution-preserving equations, and then detail how \algname{} reformulates this paradigm to eliminate its inherent engineering vulnerabilities.
+To establish a self-contained and rigorous foundation for our design choices, we first review the mathematical mechanics of G{\"a}rtner's iterative rejection sampling (IRS) framework~\cite{gartner2025compact}, highlighting its core distribution-preserving equations, and then detail how \algname{} reformulates this paradigm through four core design innovations to eliminate its inherent engineering vulnerabilities.
 
 \paragraph{Mathematical Recapitulation of G{\"a}rtner's IRS.}
 Let the target distribution be a discrete Gaussian $\rho_g$ over a lattice $\Lambda$. In a Fiat-Shamir signature, the signer wishes to mask a secret-dependent shift vector $v \in \Lambda$ (which, in the iterative setting, is a short column of the secret matrix $\mathbf{s}$). Given an intermediate state $\mathbf{y}$, the transition step $\mathsf{R}_v$ must choose between two shifted candidates $\mathbf{y} - v$ and $\mathbf{y} + v$, corresponding to the sign selection of a challenge coefficient.
@@ -52,18 +50,22 @@ While mathematically elegant, enforcing the exact invariant in Equation~\eqref{e
 \[
 M \ge \max_{\mathbf{y} \in K_v} \left( S_v(\mathbf{y}) + S_v(-\mathbf{y}) \right) = \max_{\mathbf{y} \in K_v} \left( 1 - \sum_{i \in \mathbb{Z}} (-1)^i \frac{\rho_g(\mathbf{y} + iv)}{\rho_g(\mathbf{y})} \right).
 \]
-Consequently, whenever the state $\mathbf{y}$ falls into a region where the local density cannot be balanced within the probability budget $1/M$, the algorithm is forced to abort ($\bot$) with probability $1 - f_v(\mathbf{y}) - g_v(\mathbf{y})$. 
-
+Consequently, whenever the state $\mathbf{y}$ falls into a region where the local density cannot be balanced within the probability budget $1/M$, the algorithm is forced to abort ($\bot$) with probability:
+\[
+\Pr[\mathsf{R}_v(\mathbf{y}) = \bot] = 1 - f_v(\mathbf{y}) - g_v(\mathbf{y}).
+\]
 This abort-driven control flow introduces severe vulnerabilities:
 \begin{enumerate}
-    \item \textbf{Side-Channel Leakage:} The abort probability $1 - f_v(\mathbf{y}) - g_v(\mathbf{y})$ is directly correlated with the secret-dependent term $f_v(\mathbf{y}) - g_v(\mathbf{y})$ in Equation~\eqref{eq:fv-minus-gv}. An adversary observing the timing or power profiles of these aborts can recover the secret-dependent inner products $\langle \mathbf{y}, v \rangle$, leading to complete key recovery.
-    \item \textbf{Long-Tail Latency:} In embedded or real-time systems (e.g., automotive CAN bus), cryptographic operations must execute within strict, deterministic \textit{fixed time-windows}. The variable number of restarts caused by $\bot$ outcomes creates a long-tail latency distribution that is highly unacceptable.
+    \item \textbf{Side-Channel Leakage:} The abort probability is directly correlated with the secret-dependent term $f_v(\mathbf{y}) - g_v(\mathbf{y})$ in Equation~\eqref{eq:fv-minus-gv}, which depends heavily on the inner product $\langle \mathbf{y}, v \rangle$. An adversary observing the timing, cache, or power profiles of these aborts can easily exploit this correlation to recover the secret-dependent inner products, leading to complete key recovery.
+    \item \textbf{Long-Tail Latency:} In embedded or real-time systems (e.g., automotive CAN bus), cryptographic operations must execute within strict, deterministic \textit{fixed time-windows}. The variable number of restarts caused by $\bot$ outcomes during the iterations creates a long-tail latency distribution that is highly unacceptable.
 \end{enumerate}
 
-\paragraph{The Shuttle Solution: Rejection-Free Approximate IRS.}
-\algname{} resolves this conflict by abandoning the strict step-by-step distribution-preservation invariant. We observe that requiring the intermediate states to be perfectly distributed as $\rho_g$ is an over-constraint. Instead, we allow the intermediate distribution to drift slightly at each step, provided that the \emph{final} accumulated distribution remains statistically close to the target Gaussian.
+\algname{} resolves these theoretical and engineering bottlenecks through four core design innovations.
 
-We define a \emph{rejection-free} transition kernel $\mathsf{T}_v(\mathbf{y})$ that completely eliminates the abort outcome $\bot$. Our transition always outputs either $\mathbf{y}-v$ (with probability $p_v(\mathbf{y})$) or $\mathbf{y}+v$ (with probability $1 - p_v(\mathbf{y})$). To minimize the pointwise drift from the target Gaussian, we define $p_v(\mathbf{y})$ by adapting G{\"a}rtner's positive-definite regions:
+\paragraph{Innovation 1: Rejection-Free Approximate Iterative Sampling.}
+To completely eliminate the side-channel leakage and timing variability of traditional IRS, \algname{} introduces the paradigm of \emph{Approximate Iterative Rejection Sampling}. We completely remove the abort branch $\bot$ from our transition kernel, defining a new transition $\mathsf{T}_v(\mathbf{y})$ that always returns one of the two shifted candidates ($\mathbf{y}-v$ or $\mathbf{y}+v$) with probabilities $p_v(\mathbf{y})$ and $1-p_v(\mathbf{y})$, respectively.
+
+To minimize the pointwise drift from the target Gaussian, we define $p_v(\mathbf{y})$ by adapting G{\"a}rtner's positive-definite regions:
 \begin{equation}
 \label{eq:shuttle-pv-def}
 p_v(\mathbf{y}) = 
@@ -78,34 +80,7 @@ This approximate transition introduces a small, bounded pointwise relative error
 \[
 \varepsilon_v = \max_{\mathbf{y} \in K_v} \left| \frac{\rho'_{g,v}(\mathbf{y})}{\rho_g(\mathbf{y})} - 1 \right| = \max_{\mathbf{y} \in K_v} \left| \frac{\sum_{i \in \mathbb{Z}} (-1)^i \rho_g(\mathbf{y} + iv)}{\rho_g(\mathbf{y})} \right|.
 \]
-Using Poisson summation, we bound this local drift as a function of the Gaussian flatness $\beta = r/\|v\|_2$ (Lemma~\ref{lem:gaussian-relative-error}). We then leverage the composition properties of relative errors (Lemma~\ref{lem:relative-error-composition}) to show that the accumulated relative error after all $\tau$ iterations remains extremely small (e.g., $\delta_\tau \le 2^{-37}$). Finally, we apply Rényi divergence (Lemma~\ref{lem:prest-relative-error}) to prove that the final signature distribution is statistically indistinguishable from the ideal Gaussian in any security reduction. 
-
-By shifting the burden of exactness from the online algorithm (which required aborts) to the offline security proof (which bounds the divergence), \algname{} achieves a perfectly regular, constant-time, and side-channel-resistant signing flow while fully preserving the compactness of iterative sampling.
-
-
-% To achieve an optimal balance between standard security assumptions, compact bandwidth, and implementation regularity, \algname{} adopts the \emph{Fiat-Shamir with aborts} Trajectory. Our design is inspired by G{\"a}rtner's recent iterative rejection-sampling framework \cite{gartner2025compact}, which achieves Falcon-like compactness by decomposing the masking shift into a sequence of small, local transitions. However, G{\"a}rtner's framework is not yet ready for practical deployment due to several theoretical and engineering bottlenecks. We overcome these limitations through four core design innovations.
-
-\paragraph{Innovation 1: Rejection-Free Approximate Iterative Sampling.}
-In G{\"a}rtner's construction \cite{gartner2025compact}, the transition step $\mathsf{R}_v$ is designed to enforce an \textit{exact distribution-preservation property} at every single step. Conditioned on success, if the input state follows the target Gaussian $\rho_g$, the output state must remain perfectly distributed as $\rho_g$. To understand this, consider the local balance of Gaussian probability mass between neighboring points on the one-dimensional lattice line $\mathbf{y} + \mathbb{Z} v$. For any target state $\mathbf{z}$, the transition must satisfy:
-\[
-\rho_g(\mathbf{z}+v) f_v(\mathbf{z}+v) + \rho_g(\mathbf{z}-v) g_v(\mathbf{z}-v) = \frac{\rho_g(\mathbf{z})}{M},
-\]
-where $M \ge 1$ is a global scaling factor. By solving this recurrence relation under the boundary condition that the probabilities must vanish as $\|\mathbf{y}\| \to \infty$, the exact transition probabilities are derived as:
-\[
-f_v(\mathbf{y}) = \frac{S_v(\mathbf{y})}{M} \quad \text{and} \quad g_v(\mathbf{y}) = \frac{S_v(-\mathbf{y})}{M},
-\]
-where $S_v(\mathbf{y}) = \sum_{i=0}^{\infty} (-1)^i \rho_g(\mathbf{y}+iv)/\rho_g(\mathbf{y})$. A crucial algebraic property of these ideal functions is their difference, which acts as a local drift corrector to cancel out the secret-dependent bias of the shift $v$:
-\[
-f_v(\mathbf{y}) - g_v(\mathbf{y}) = \frac{1}{M} \sum_{i \in \mathbb{Z}} (-1)^i \frac{\rho_g(\mathbf{y} + iv)}{\rho_g(\mathbf{y})}.
-\]
-To maintain the strict invariant that the sum of transition probabilities does not exceed $1$, the scaling factor $M$ must be set to its worst-case upper bound over the transition region. Consequently, the algorithm is forced to output an abort symbol $\bot$ and restart the entire signing process with a non-negligible probability:
-\[
-\Pr[\mathsf{R}_v(\mathbf{y}) = \bot] = 1 - f_v(\mathbf{y}) - g_v(\mathbf{y}).
-\]
-This abort-driven control flow introduces severe security and engineering vulnerabilities. First, the abort decision is highly correlated with the secret-dependent term $f_v(\mathbf{y}) - g_v(\mathbf{y})$, which depends on the inner product $\langle \mathbf{y}, v \rangle$. An adversary observing the timing, cache, or power profiles of these aborts can easily exploit this correlation to recover the secret key. Second, the frequent restarts during the iterations lead to highly unpredictable signing times (``long-tail'' latency), which is unacceptable for real-time systems operating within strict, fixed time-windows.
-
-\algname{} resolves this by introducing \emph{Approximate Iterative Rejection Sampling}. We completely remove the abort branch $\bot$ from our transition kernel $\mathsf{T}_v$, forcing the transition to always output one of the two shifted candidates ($\mathbf{y}+v$ or $\mathbf{y}-v$) with probabilities $p_v(\mathbf{y})$ and $1-p_v(\mathbf{y})$, respectively. Instead of algorithmically enforcing exactness online, we allow the intermediate masking distribution to drift slightly at each step, and mathematically bound the accumulated global drift via the R{\'e}nyi divergence in the offline security proof. This perspective shift guarantees a zero internal rejection rate, eliminating both timing leaks and long-tail latency.
-
+Using Poisson summation, we bound this local drift as a function of the Gaussian flatness $\beta = r/\|v\|_2$ (Lemma~\ref{lem:gaussian-relative-error}). We then leverage the composition properties of relative errors (Lemma~\ref{lem:relative-error-composition}) to show that the accumulated relative error after all $\tau$ iterations remains extremely small (e.g., $\delta_\tau \le 2^{-37}$). Finally, we apply R{\'e}nyi divergence (Lemma~\ref{lem:prest-relative-error}) to prove that the final signature distribution is statistically indistinguishable from the ideal Gaussian. By shifting the burden of exactness from the online algorithm (which required aborts) to the offline security proof (which bounds the divergence), \algname{} achieves a perfectly regular, constant-time, and side-channel-resistant signing flow.
 
 \paragraph{Innovation 2: Logarithmic-Domain Transition Kernel.}
 Even after removing aborts, evaluating the transition probabilities naively requires computing infinite alternating sums of Gaussian ratios---essentially evaluating multiple transcendental $\exp$ functions over secret-dependent inner products $\langle \mathbf{y}, v \rangle$ inside the loop. To bypass this computational bottleneck, we algebraically transform the randomized decision process into the logarithmic domain.
