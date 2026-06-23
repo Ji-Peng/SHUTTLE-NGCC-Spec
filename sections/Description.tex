@@ -1246,11 +1246,10 @@ $\widetilde{\mathbf{x}}
 \end{algorithmic}
 \end{algorithm}
 
-Here, $\lfloor\cdot\rceil$ is applied coefficient-wise. Note that $\StretchS$
-reduces each scaled block modulo $\pm q$, so it equals the exact integer scaling
-$\mathbf{x}_i\mapsto\alpha_i\mathbf{x}_i$ only when this reduction is inactive,
-i.e.\ when the scaled coefficients already lie in $[-q/2,q/2)$. Writing
-$\alpha_{\max}=\max(\alpha_1,\alpha_s,\alpha_e)$, the inversion and
+Here, $\lfloor\cdot\rceil$ is applied coefficient-wise. Both $\StretchS$ and
+$\CompressY$ perform \emph{no} modular reduction: $\StretchS$ is the exact
+integer scaling $\mathbf{x}_i\mapsto\alpha_i\mathbf{x}_i$ and $\CompressY$ the
+matching coefficient-wise rounded division. Consequently the inversion and
 translation identities
 \[
 \CompressY(\StretchS(\mathbf{x}))=\mathbf{x},
@@ -1258,26 +1257,28 @@ translation identities
 \CompressY\bigl(\mathbf{y}+\StretchS(\mathbf{x})\bigr)
 =\CompressY(\mathbf{y})+\mathbf{x}
 \]
-therefore hold for every $\mathbf{y}\in R^{1+\lenS+\lenE}$ \emph{provided
-$\StretchS$ does not wrap on $\mathbf{x}$}, that is, provided
-$\alpha_i\,\|\mathbf{x}_i\|_\infty<q/2$ for each block $i$; a sufficient uniform
-condition is $\|\mathbf{x}\|_\infty<q/(2\alpha_{\max})$. Under this condition the
-stretch is an exact integer scaling, $\CompressY$ inverts it, and the
-translation identity follows because nearest-integer rounding commutes with the
-integer shift $\mathbf{x}$.
+hold \emph{unconditionally} for all $\mathbf{x},\mathbf{y}\in R^{1+\lenS+\lenE}$
+over the integers: the first because $\lfloor\alpha_i x_i/\alpha_i\rceil=x_i$ for
+integer $x_i$, and the second because nearest-integer rounding commutes with the
+integer shift $\mathbf{x}$, i.e.\ $\lfloor(y+\alpha_i x_i)/\alpha_i\rceil
+=\lfloor y/\alpha_i\rceil+x_i$.
 
-This condition is met by every honest signature with an enormous margin. The
-stretched argument is the secret vector $\sk=(1,\s,\e')$: its constant block is
-$1$, while the coefficients of $\s$ and $\e'$ come from the truncated narrow
-samplers ($\sigma\le 1$, RCDT support $L\le 11$), with $\e'$ carrying an
-additional absorbed rounding error of magnitude at most $\alpha_b/2\le 2$, so
-$\|\s\|_\infty,\|\e'\|_\infty\le 13$ in the worst case. On the constant block
-$\alpha_1\cdot 1\le 144\ll q/2$, while the per-block wrap thresholds
-$q/(2\alpha_s)$ and $q/(2\alpha_e)$ equal $768/1536$ (mode~$128$),
-$6144/6144$ (mode~$256$) and $9899/9899$ (mode~$512$)---all exceeding any honest
-secret coefficient by two orders of magnitude. Hence $\StretchS$ never wraps on
-$\sk$ and both identities hold for every signature; we state them under this
-condition rather than for arbitrary $\mathbf{x}$.
+What the honest parameters guarantee is therefore not the validity of these
+identities---which is exact and unconditional---but that the stretched secret
+stays small enough for the subsequent $\bmod\,q$ / $\bmod\,2q$ commitment
+arithmetic to coincide with the integer relation above (no spurious wrap-around
+in the downstream reduction). The stretched argument is the secret vector
+$\sk=(1,\s,\e')$: its constant block is $1$, while the coefficients of $\s$ and
+$\e'$ come from the truncated narrow samplers ($\sigma\le 1$, RCDT support
+$L\le 11$), with $\e'$ carrying an additional absorbed rounding error of
+magnitude at most $\alpha_b/2\le 2$, so $\|\s\|_\infty,\|\e'\|_\infty\le 13$ in
+the worst case. On the constant block $\alpha_1\cdot 1\le 144\ll q/2$, while the
+per-block thresholds $q/(2\alpha_s)$ and $q/(2\alpha_e)$ equal $768/1536$
+(mode~$128$), $6144/6144$ (mode~$256$) and $9899/9899$ (mode~$512$)---all
+exceeding any honest secret coefficient by two orders of magnitude. Hence
+$\alpha_i\,\|\sk_i\|_\infty\ll q/2$ for every block, so $\StretchS(\sk)$ is
+represented without overflow and the integer identities above are preserved by
+the modular commitment arithmetic for every signature.
 Consequently, if the iterative sampler outputs
 \[
 \widetilde{\mathbf{z}}
