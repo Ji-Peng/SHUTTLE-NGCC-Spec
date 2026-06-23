@@ -1940,9 +1940,12 @@ the R\'enyi-divergence increment satisfies
 This meets the target R\'enyi-loss budget for $q_s<2^{80}$ signing queries.
 
 \paragraph{Budget for implementation errors.}
-The implemented sampler also contains truncation and logarithm approximation
-errors. Recall that the single-step relative-error bound for the implemented
-transition is
+Beyond the intrinsic error, the implemented sampler incurs two additional
+sources of relative error: the truncation of the alternating series
+$S_v(y)$ to a finite number of terms, and the finite-precision evaluation of
+the logarithm. Recall from
+Section~\ref{subsubsec:multistep-composition} that the single-step
+relative-error bound for the implemented transition is
 \[
     \varepsilon_v
     =
@@ -1955,11 +1958,13 @@ transition is
         B_{\mathrm{bdry}}\frac{\eta_{\log}}{\Ry^2}
     \right),
 \]
-where $B_{\mathrm{bdry}}$ denotes the number of interval boundaries tested in
-one transition step. Since the intrinsic estimates above leave only a small
+where $\varepsilon_S(v,N)$ is the per-step truncation error, $\eta_{\log}$ is
+the pointwise absolute error of the logarithm component, and
+$B_{\mathrm{bdry}}$ denotes the number of interval boundaries tested in one
+transition step. Since the intrinsic estimates above leave only a small
 margin, especially for the middle parameter set, we choose the implementation
-precision so that the implementation-induced part is at most one quarter of
-the intrinsic error:
+precision so that the combined implementation-induced part is at most one
+quarter of the intrinsic error:
 \[
     C_v(\mathcal S)
     \left(
@@ -1970,13 +1975,64 @@ the intrinsic error:
     \le
     \frac{1}{4}\varepsilon_{\mathrm{int}}(v).
 \]
-Under this condition,
+We allocate this quarter-budget between the two implementation error sources
+and verify each contribution separately.
+
+\medskip
+\noindent\emph{Truncation contribution.}
+The truncation error is controlled by the analysis of the alternating series
+above. With the chosen truncation parameter $N=29$, the relevant Lemma~2
+parameter for the negative output is $t=N-2=27$, and
+\[
+    C_{v,r}B_{27}(v,r)
+    \approx
+    2^{-57.31}.
+\]
+Over the at most $\tau\le114$ transition steps, the accumulated truncation
+contribution to the relative error is therefore bounded by
+\[
+    \tau\,C_{v,r}B_{27}(v,r)
+    \le
+    114\,C_{v,r}B_{27}(v,r)
+    \approx
+    2^{-50.47}.
+\]
+The accumulated intrinsic relative error satisfies
+$\delta_\tau^{\mathrm{int}}\approx 2^{-45.5}$ to $2^{-46.4}$, so the
+truncation contribution is below
+\[
+    2^{-50.47}
+    <
+    \frac{1}{4}\,2^{-45.5}
+    =
+    2^{-47.5}
+    \le
+    \tfrac14\,\delta_\tau^{\mathrm{int}},
+\]
+i.e. it consumes only a small fraction of the quarter-budget (more than two
+bits below the allocation), leaving essentially the full quarter available
+for the logarithm contribution.
+
+\medskip
+\noindent\emph{Logarithm contribution.}
+% TODO: fill in the concrete logarithm-approximation analysis here.
+% Bound the accumulated contribution
+% $\tau\,C_v(\mathcal S)\,B_{\mathrm{bdry}}\eta_{\log}/\Ry^2$
+% (equivalently $\tau C_{\mathbf v,r}\delta_{\log}$) against the remaining
+% quarter-budget, using the POC fixed-point constants and the
+% $\eta_{\log}\leftrightarrow\delta_{\log}$ identification.
+\emph{[Placeholder: the concrete logarithm-approximation bound will be
+inserted here.]}
+
+\medskip
+\noindent\emph{Combined effect.}
+Under the one-quarter budget condition above,
 \[
     \varepsilon_v
     \le
-    \frac{5}{4}\varepsilon_{\mathrm{int}}(v).
+    \frac{5}{4}\varepsilon_{\mathrm{int}}(v),
 \]
-Consequently,
+and consequently
 \[
     \delta_\tau
     \le
