@@ -786,7 +786,7 @@ The algorithm $\mathcal{B}'$ instead relies on whatever advantage $\mathcal{A}$ 
 
 For the compressed version of our signature scheme, the random oracle that $\mathcal{B}'$ provides when simulating $\mathcal{A}$ is given by
 \[
-\mathsf{H}(\mathbf{w}', w_0, \mu) = \mathsf{H}_0(\mathbf{w}' + w_0, \mu)
+\mathsf{H}_\mathsf{ch}(\mathsf{EncodeCom}(\mathbf{w}_h, \mathbf{w}_0')\Vert \mu) = \mathsf{H}(\mathbf{w}' + \mathbf{w}_0, \mu)
 \]
 where $\mathsf{H}$ is the random oracle for the SelfTargetMSIS instance. A forgery from the signature scheme consists of a signature $(\mathbf{z}_1, \mathbf{h}, c)$ and a message $\mu$ such that
 \[
