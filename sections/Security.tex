@@ -790,7 +790,7 @@ For the compressed version of our signature scheme, the random oracle that $\mat
 \]
 where $\mathsf{H}$ is the random oracle for the BimodalSelfTargetMSIS instance. A forgery from the signature scheme consists of a signature $(\mathbf{z}_1, \mathbf{h}, c)$ and a message $\mu$ such that
 \[
-\mathsf{H}'(\mathbf{w}', w_0, \mu) = \mathsf{H}(\mathbf{w}' + w_0, \mu) = c
+\mathsf{H}_\mathsf{ch}(\mathbf{w}', w_0, \mu) = \mathsf{H}(\mathbf{w}' + w_0, \mu) = c
 \]
 for $\mathbf{w}'$ and $w_0$ defined as in $\text{Verify}((\mathbf{z}_1, \mathbf{h}, c), \mathbf{A}, \mu)$. A valid forgery additionally corresponds to a vector $\mathbf{z}' = [\mathbf{z}_1^T, \mathbf{z}_2^T]^T$ such that $\|\mathbf{z}'\|_2 \le B_v$, where $\mathbf{z}_2' = (\mathbf{w}' + w_0 - \mathbf{\tilde{w}}')/2$. Given such a forgery, we claim that $(\mathbf{z}', c, \mu)$ solves the target SelfTargetMSIS instance. This is the case as
 \[
