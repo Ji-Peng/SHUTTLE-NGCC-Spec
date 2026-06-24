@@ -95,10 +95,10 @@ To bridge this gap, we introduce an asymmetric stretch-and-compress mechanism. B
 \paragraph{Innovation 4: Unified Wide Gaussian Sampler with Block-wise Scaling.}
 To optimize the implementation footprint for resource-constrained and hardware platforms, we introduce a block-wise scaling mechanism. We partition the masking vector $\mathbf{x} = (x_0, \mathbf{x}_s, \mathbf{x}_e) \in R^{1+l+m}$ into three distinct blocks (constant, secret, and error blocks) and scale them by different parameters $\alpha_1$, $\alpha_s$, and $\alpha_e$ during the stretching map, and compress them via matching division during compression:
 \[
-\mathsf{StretchS}(x_0, \mathbf{x}_s, \mathbf{x}_e) = (\alpha_1 x_0, \alpha_s \mathbf{x}_s, \alpha_e \mathbf{x}_e),
+\StretchS(x_0, \mathbf{x}_s, \mathbf{x}_e) = (\alpha_1 x_0, \alpha_s \mathbf{x}_s, \alpha_e \mathbf{x}_e),
 \]
 \[
-\mathsf{CompressY}(y_0, \mathbf{y}_s, \mathbf{y}_e) = \left( \left\lfloor \frac{y_0}{\alpha_1} \right\rceil, \left\lfloor \frac{\mathbf{y}_s}{\alpha_s} \right\rceil, \left\lfloor \frac{\mathbf{y}_e}{\alpha_e} \right\rceil \right).
+\CompressY(y_0, \mathbf{y}_s, \mathbf{y}_e) = \left( \left\lfloor \frac{y_0}{\alpha_1} \right\rceil, \left\lfloor \frac{\mathbf{y}_s}{\alpha_s} \right\rceil, \left\lfloor \frac{\mathbf{y}_e}{\alpha_e} \right\rceil \right).
 \]
 By fine-tuning these block-wise scaling parameters for each security level, we are able to use a \emph{single, unified standard deviation} $r = 825$ for the wide Gaussian sampler across all three security categories \textcolor{red}{(NIST Level I, III, and V)}. This unification allows all parameter sets to share the exact same precomputed reverse cumulative distribution table (RCDT), drastically reducing storage overhead and simplifying hardware design.
 
@@ -132,12 +132,12 @@ In our scheme, the secret key is sampled from the discrete Gaussian distribution
 \[
     B'_k
     \le
-    \|\mathsf{StretchS}(1,\mathbf{s}_1,\mathbf{s}'_2)\|_2
+    \|\StretchS(1,\mathbf{s}_1,\mathbf{s}'_2)\|_2
     \le
     B_k .
 \]
 
-Unlike \cite{gartner2025compact}, we impose both a lower and an upper threshold on this stretched norm. The lower threshold $B'_k=290$ helps the iterative rejection-sampling procedure reach the target error level more quickly. The upper threshold $B_k$ excludes rare extreme cases in which $\|\mathsf{StretchS}(1,\mathbf{s}_1,\mathbf{s}'_2)\|_2$ is unusually large and would otherwise skew the worst-case error bound; because each $B_k$ sits essentially at the median of the stretched-norm distribution, the upper bound alone rejects about half of the candidates.
+Unlike \cite{gartner2025compact}, we impose both a lower and an upper threshold on this stretched norm. The lower threshold $B'_k=290$ helps the iterative rejection-sampling procedure reach the target error level more quickly. The upper threshold $B_k$ excludes rare extreme cases in which $\|\StretchS(1,\mathbf{s}_1,\mathbf{s}'_2)\|_2$ is unusually large and would otherwise skew the worst-case error bound; because each $B_k$ sits essentially at the median of the stretched-norm distribution, the upper bound alone rejects about half of the candidates.
 
 This two-sided truncation makes the accepted key distribution more concentrated and therefore entails a modest security loss in the LWE analysis. For our concrete parameter sets, Monte Carlo sampling (Table~\ref{tab:keygen-rejection-empirical}) yields acceptance rates of \textbf{34\%--47\%} per candidate draw---substantially below a naive ``$\approx$73\%'' estimate that would apply to an unstretched norm window. The resulting LWE penalty is correspondingly somewhat larger than a nominal $0.5$-bit heuristic, but remains fully absorbed by the MLWE margin of Table~\ref{tab:suf-parameters} (estimated MLWE levels $138/281/662$ bits versus target $\lambda=128/256/512$).
 
