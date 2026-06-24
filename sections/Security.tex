@@ -766,19 +766,30 @@ The UF-NMA security of the uncompressed version of our scheme is almost directly
 \begin{lemma}
 Let $\mathcal{A}$ be an adversary against the UF-NMA security of our signature scheme. Then, there exist two adversaries $\mathcal{B}$ and $\mathcal{B}'$, each using $\mathcal{A}$ once and performing negligible additional work, such that
 \[
-\Adv^{\text{UF-NMA}}(\mathcal{A}) \le 1/\delta\cdot \Adv_{q, m, \ell, \mathcal{D}_{\mathcal{R}, \sigma}}^{\mathsf{MLWE}}(\mathcal{B}) + \Adv_{\mathsf{H}, q, m, \ell, B_v}^{\mathsf{BimodalSelfTargetMSIS}}(\mathcal{B}'),
+\Adv^{\text{UF-NMA}}(\mathcal{A}) \le \frac{1}{\delta}\left( \Adv_{q, m, \ell, \mathcal{D}_{\mathcal{R}, \sigma}}^{\mathsf{MLWE}}(\mathcal{B}) + \Adv_{\mathsf{H}, q, m, \ell, B_v}^{\mathsf{BimodalSelfTargetMSIS}}(\mathcal{B}') \right),
 \]
 where $\delta$ is the probability of an accepted secret key occurring.
 \end{lemma}
 
 \begin{proof}
-We define two games with $\mathsf{Game}_0,\mathsf{Game}_1$. $\mathsf{Game}_0$ represents the \text{UF-NMA} security experiment for our scheme. The advantage of an adversary $\mathcal{A}$ in $\mathsf{Game}_0$ corresponds directly to the advantage $\Adv^{\text{UF-NMA}}(\mathcal{A})$ against the real scheme.
-For $\mathsf{Game}_1$, $\mathbf{A}_0$ and $\mathbf{b}$ in the public key are uniformly random instead of given by an MLWE instance. The advantage of the adversary $\mathcal{A}$ in $\mathsf{Game}_1$ is defined as $G_1$.
+We define two games $\mathsf{Game}_0$ and $\mathsf{Game}_1$. $\mathsf{Game}_0$ represents the \text{UF-NMA} security experiment for our scheme, so the advantage of $\mathcal{A}$ in $\mathsf{Game}_0$ corresponds directly to $\Adv^{\text{UF-NMA}}(\mathcal{A})$ against the real scheme. For $\mathsf{Game}_1$, $\mathbf{A}_0$ and $\mathbf{b}$ in the public key are uniformly random instead of given by an MLWE instance; the advantage of $\mathcal{A}$ in $\mathsf{Game}_1$ is denoted $G_1$.
 
-For the proof, we consider that if $\mathcal{A}$ has different advantages against the two games, this can be used to solve the decisional MLWE problem. 
-Formally, the adversary $\mathcal{B}$ is given an instance $(\mathbf{A}_0,\mathbf{b})$. $\mathcal{B}$ sets $(\mathbf{A}_0,\mathbf{b})$ as the verification key of our scheme for $\mathcal{A}$, with the probability $\delta$. The probability $\delta$ exists due to the key rejection. Under the condition that $(\mathbf{A}, \mathbf{b})$ is successfully embedded, if a forgery is created by $\mathcal{A}$ under $(\mathbf{A}, \mathbf{b})$, then $\mathcal{B}$ outputs $1$; otherwise, it outputs $0$. In the case where $(\mathbf{A}, \mathbf{b})$ is not successfully embedded, $\mathcal{B}$ outputs $1$ with probability $1/2$. 
+The key observation is that the honestly generated verification key is distributed as an MLWE sample \emph{conditioned} on passing the norm-based key-acceptance test of $\mathsf{KeyGen}$ (the two-sided bound on $\NormTwo{\StretchS(1,\s,\e')}$), an event we denote $\mathsf{acc}$ with $\Pr[\mathsf{acc}] = \delta$.
 
-Next, we analyze the advantage of $\mathcal{B}$ in solving the decisional MLWE problem. If $(\mathbf{A}, \mathbf{b})$ is an MLWE instance, the probability that $\mathcal{B}$ outputs $1$ is $\delta \cdot \Adv^{\text{UF-NMA}}(\mathcal{A}) + (1 - \delta) \cdot 1/2$. If $(\mathbf{A}, \mathbf{b})$ is sampled uniformly at random, the probability that $\mathcal{B}$ outputs $1$ is $\delta \cdot G_1 + (1 - \delta) \cdot 1/2$. Therefore, we conclude that the advantage of $\mathcal{B}$ in solving the MLWE problem is $$\Adv_{q, m, \ell, \mathcal{D}_{\mathcal{R}, \sigma}}^{\mathsf{MLWE}}(\mathcal{B}) = \delta \cdot |\Adv^{\text{UF-NMA}}(\mathcal{A}) - G_1|.$$
+To bound the gap between the two games, the MLWE distinguisher $\mathcal{B}$ is given an instance $(\mathbf{A}_0,\mathbf{b})$, sets it \emph{directly} as the verification key for $\mathcal{A}$ (performing \emph{no} key rejection), and outputs $1$ if and only if $\mathcal{A}$ produces a valid forgery. If $(\mathbf{A}_0,\mathbf{b})$ is an MLWE instance, then $\mathbf{b}$ follows the \emph{unconditioned} key distribution; writing $\Adv^{\text{UF-NMA}}(\mathcal{A})$ for the forgery probability against the real scheme (i.e.\ conditioned on $\mathsf{acc}$), we have
+\[
+\Pr[\mathcal{B}=1 \mid \mathsf{MLWE}] = \Pr[\mathsf{forge}] \ge \Pr[\mathsf{forge} \wedge \mathsf{acc}] = \delta \cdot \Adv^{\text{UF-NMA}}(\mathcal{A}).
+\]
+If $(\mathbf{A}_0,\mathbf{b})$ is uniform, then $\Pr[\mathcal{B}=1 \mid \mathsf{uniform}] = G_1$. Since the MLWE distinguishing advantage is defined with an absolute value, the inequality $|x|\ge x$ gives
+\[
+\Adv_{q, m, \ell, \mathcal{D}_{\mathcal{R}, \sigma}}^{\mathsf{MLWE}}(\mathcal{B})
+= \bigl| \Pr[\mathcal{B}=1 \mid \mathsf{MLWE}] - \Pr[\mathcal{B}=1 \mid \mathsf{uniform}] \bigr|
+\ge \delta \cdot \Adv^{\text{UF-NMA}}(\mathcal{A}) - G_1 ,
+\]
+which rearranges to
+\[
+\delta \cdot \Adv^{\text{UF-NMA}}(\mathcal{A}) \le \Adv_{q, m, \ell, \mathcal{D}_{\mathcal{R}, \sigma}}^{\mathsf{MLWE}}(\mathcal{B}) + G_1 .
+\]
 
 %If a forgery is created by $\mathcal{A}$ under $(\mathbf{A}_0,\mathbf{b})$,  $\mathcal{B}$ determines the input to be an MLWE instances   defined to exploit this potential difference in the behavior of $\mathcal{A}$ by using an input decision MLWE instance to construct the verification key for $\mathcal{A}$. If a forgery is created, it determines the input to be an MLWE instances and otherwise it determines it to be uniformly random.
 
