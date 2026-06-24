@@ -1750,21 +1750,31 @@ Each call to $\SamplerU$ consumes randomness in the fixed order below; every
 $\XOFSqueeze$ updates $\mathit{ctx}$ before the next draw.
 \begin{enumerate}
     \item \textbf{Exponent block ($\kappa_a$ bits).}
-          Squeeze $\lceil \kappa_a/8\rceil$ bytes $\rho_a$, set
-          $R \gets \BytesToBits(\rho_a,\lceil \kappa_a/8\rceil)[1:\kappa_a]$
-          (the first squeezed bit is $R_1$, the most significant bit), and
-          compute $z \gets \mathsf{CLZ}(R)$.
+          Squeeze $\lceil \kappa_a/8\rceil$ bytes $\rho_a$ and set
+          $R \gets \BytesToBits(\rho_a,\lceil \kappa_a/8\rceil)$
+          (the first squeezed bit is $R_1$, the most significant bit). Because
+          $\kappa_a=80$ is a whole number of bytes,
+          $\lceil\kappa_a/8\rceil\cdot 8=\kappa_a$, so $R$ already has exactly
+          $\kappa_a$ bits and no truncation $[1{:}\kappa_a]$ is needed. Set the
+          exponent
+          \[
+              a \gets \mathsf{CLZ}(R)+1 ,
+          \]
+          the $1$-indexed position of the first one-bit, equivalently one plus
+          the number of leading zeros. (When $R$ is the all-zero string,
+          $\mathsf{CLZ}(R)=\kappa_a$ and $a=\kappa_a+1$, the collapsed tail.)
     \item \textbf{Mantissa block ($\kappa_b$ bits).}
           Squeeze $\lceil \kappa_b/8\rceil$ bytes $\rho_b$, let
           $M \gets \BytesToBits(\rho_b,\lceil \kappa_b/8\rceil)[1:\kappa_b]$, and set
           $m \gets \sum_{i=1}^{\kappa_b} M_i\,2^{\kappa_b-i}$
           (MSB-first integer in $\{0,\ldots,2^{\kappa_b}-1\}$).
 \end{enumerate}
-The exponent $a$ and mantissa $b=1+m/2^{\kappa_b}$ are then derived from
-$(R,m)$ as in Algorithm~\ref{alg:sampler-u}. We set $\kappa_a=80$, so that the
-exponent block occupies exactly $\lceil\kappa_a/8\rceil=10$ whole bytes with no
-discarded bit (the same $10$-byte squeeze previously used for $\kappa_a=79$ now
-uses its last bit as well).
+The exponent $a$ (above) and the mantissa $b=1+m/2^{\kappa_b}$ are then consumed
+by Algorithm~\ref{alg:sampler-u}. We set $\kappa_a=80$, so that the exponent
+block occupies exactly $\lceil\kappa_a/8\rceil=10$ whole bytes with no discarded
+bit (the same $10$-byte squeeze previously used for $\kappa_a=79$ now uses its
+last bit as well); the mantissa block occupies $\lceil\kappa_b/8\rceil=8$ bytes,
+of which the low $8\lceil\kappa_b/8\rceil-\kappa_b=7$ bits are discarded.
 
 \begin{algorithm}[H]
 \caption{$\SamplerU(\mathit{ctx}, \kappa_a, \kappa_b)$}
@@ -1777,18 +1787,17 @@ uses its last bit as well).
        $\ell$ of $\log_2 u$
 
 \State $(\mathit{ctx}, \rho_a) \gets \XOFSqueeze(\mathit{ctx}, \lceil \kappa_a/8\rceil)$
-\State $R \gets \BytesToBits(\rho_a, \lceil \kappa_a/8\rceil)[1:\kappa_a]$
-\Comment{first squeezed bit is $R_1$ (MSB)}
-\State $z \gets \mathsf{CLZ}(R)+1$
-\Comment{number of leading zero bits}
+\State $R \gets \BytesToBits(\rho_a, \lceil \kappa_a/8\rceil)$
+\Comment{$\kappa_a=80$ whole bytes: all $\kappa_a$ bits used; $R_1$ is the MSB}
+\State $a \gets \mathsf{CLZ}(R)+1$
+\Comment{exponent $=1+(\#\text{leading zeros})$; $a=\kappa_a+1$ if $R$ all-zero}
 
 \State $(\mathit{ctx}, \rho_b) \gets \XOFSqueeze(\mathit{ctx}, \lceil \kappa_b/8\rceil)$
 \State $M \gets \BytesToBits(\rho_b, \lceil \kappa_b/8\rceil)[1:\kappa_b]$
 \State $m \gets \sum_{i=1}^{\kappa_b} M_i \cdot 2^{\kappa_b-i}$
-\Comment{MSB-first top $\kappa_b$ bits}
-\State $b \gets 1+m/2^{\kappa_b}$
-\Comment{mantissa; $j$ and $x$ inside $\ApproxLog$ are bit-slices of $m$}
+\Comment{MSB-first top $\kappa_b$ bits; mantissa $b=1+m/2^{\kappa_b}\in[1,2)$}
 \State $\ell \gets \ApproxLog(a,m)$
+\Comment{$\ApproxLog$ derives $j,x$ from $m$; $\ell\approx\log_2(2^{-a}b)$}
 \State \Return $(\mathit{ctx}, \ell)$
 \end{algorithmic}
 \end{algorithm}
