@@ -1744,18 +1744,19 @@ XOF context $\mathit{ctx}$ threaded in from $\IRS$.
 
 \paragraph{Bit consumption in $\SamplerU$.}
 Let $\BytesToBits(B,\ell)$ expand an $\ell$-byte string into a bit string
-$(R_1,\ldots,R_{8\ell})$ by reading the bytes in squeeze order and, within each
-byte, taking bits from most significant to least significant.
+$(R_0,\ldots,R_{8\ell-1})$ by reading the bytes in squeeze order and, within each
+byte, taking bits from most significant to least significant. Indices are
+$0$-based, and a slice $[\,p{:}q\,]$ denotes the inclusive run $R_p,\ldots,R_q$.
 Each call to $\SamplerU$ consumes randomness in the fixed order below; every
 $\XOFSqueeze$ updates $\mathit{ctx}$ before the next draw.
 \begin{enumerate}
     \item \textbf{Exponent block ($\kappa_a$ bits).}
           Squeeze $\lceil \kappa_a/8\rceil$ bytes $\rho_a$ and set
           $R \gets \BytesToBits(\rho_a,\lceil \kappa_a/8\rceil)$
-          (the first squeezed bit is $R_1$, the most significant bit). Because
+          (the first squeezed bit is $R_0$, the most significant bit). Because
           $\kappa_a=80$ is a whole number of bytes,
           $\lceil\kappa_a/8\rceil\cdot 8=\kappa_a$, so $R$ already has exactly
-          $\kappa_a$ bits and no truncation $[1{:}\kappa_a]$ is needed. Set the
+          $\kappa_a$ bits and no truncation $[0{:}\kappa_a-1]$ is needed. Set the
           exponent
           \[
               a \gets \mathsf{CLZ}(R)+1 ,
@@ -1765,8 +1766,8 @@ $\XOFSqueeze$ updates $\mathit{ctx}$ before the next draw.
           $\mathsf{CLZ}(R)=\kappa_a$ and $a=\kappa_a+1$, the collapsed tail.)
     \item \textbf{Mantissa block ($\kappa_b$ bits).}
           Squeeze $\lceil \kappa_b/8\rceil$ bytes $\rho_b$, let
-          $M \gets \BytesToBits(\rho_b,\lceil \kappa_b/8\rceil)[1:\kappa_b]$, and set
-          $m \gets \sum_{i=1}^{\kappa_b} M_i\,2^{\kappa_b-i}$
+          $M \gets \BytesToBits(\rho_b,\lceil \kappa_b/8\rceil)[0{:}\kappa_b-1]$, and set
+          $m \gets \sum_{i=0}^{\kappa_b-1} M_i\,2^{\kappa_b-1-i}$
           (MSB-first integer in $\{0,\ldots,2^{\kappa_b}-1\}$).
 \end{enumerate}
 The exponent $a$ (above) and the mantissa $b=1+m/2^{\kappa_b}$ are then consumed
@@ -1788,13 +1789,13 @@ of which the low $8\lceil\kappa_b/8\rceil-\kappa_b=7$ bits are discarded.
 
 \State $(\mathit{ctx}, \rho_a) \gets \XOFSqueeze(\mathit{ctx}, \lceil \kappa_a/8\rceil)$
 \State $R \gets \BytesToBits(\rho_a, \lceil \kappa_a/8\rceil)$
-\Comment{$\kappa_a=80$ whole bytes: all $\kappa_a$ bits used; $R_1$ is the MSB}
+\Comment{$\kappa_a=80$ whole bytes: all $\kappa_a$ bits used; $R_0$ is the MSB}
 \State $a \gets \mathsf{CLZ}(R)+1$
 \Comment{exponent $=1+(\#\text{leading zeros})$; $a=\kappa_a+1$ if $R$ all-zero}
 
 \State $(\mathit{ctx}, \rho_b) \gets \XOFSqueeze(\mathit{ctx}, \lceil \kappa_b/8\rceil)$
-\State $M \gets \BytesToBits(\rho_b, \lceil \kappa_b/8\rceil)[1:\kappa_b]$
-\State $m \gets \sum_{i=1}^{\kappa_b} M_i \cdot 2^{\kappa_b-i}$
+\State $M \gets \BytesToBits(\rho_b, \lceil \kappa_b/8\rceil)[0{:}\kappa_b-1]$
+\State $m \gets \sum_{i=0}^{\kappa_b-1} M_i \cdot 2^{\kappa_b-1-i}$
 \Comment{MSB-first top $\kappa_b$ bits; mantissa $b=1+m/2^{\kappa_b}\in[1,2)$}
 \State $\ell \gets \ApproxLog(a,m)$
 \Comment{$\ApproxLog$ derives $j,x$ from $m$; $\ell\approx\log_2(2^{-a}b)$}
@@ -1808,9 +1809,9 @@ $\SamplerU$ outputs a particular exponent $a=j$ is
     \Pr[a=j]
     =
     \Pr[
-        R_1=\cdots=R_{j-1}=0
+        R_0=\cdots=R_{j-2}=0
         \ \wedge\
-        R_j=1
+        R_{j-1}=1
     ]
     =
     2^{-j}.
