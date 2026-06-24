@@ -786,21 +786,21 @@ The algorithm $\mathcal{B}'$ instead relies on whatever advantage $\mathcal{A}$ 
 
 For the compressed version of our signature scheme, the random oracle that $\mathcal{B}'$ provides when simulating $\mathcal{A}$ is given by
 \[
-\mathsf{H}_\mathsf{ch}(\mathsf{EncodeCom}(\mathbf{w}_h, \mathbf{w}_0')\Vert \mu) = \mathsf{H}(\mathbf{w}' + \mathbf{w}_0, \mu)
+\mathsf{H}_\mathsf{ch}(\mathsf{EncodeCom}(\mathbf{w}_h, \mathbf{w}_0')\Vert \mu) = \mathsf{H}(\alpha_h\mathbf{w}_h + \mathbf{w}_0', \mu)
 \]
-where $\mathsf{H}$ is the random oracle for the BimodalSelfTargetMSIS instance. A forgery from the signature scheme consists of a signature $(\mathbf{z}_1, \mathbf{h}, c)$ and a message $\mu$ such that
+where $\mathsf{H}$ is the random oracle for the BimodalSelfTargetMSIS instance. A forgery from the signature scheme consists of a signature $(\mathbf{z}_1, \mathbf{h}, c)$ and a hashed message $\mu$ such that
 \[
-\mathsf{H}_\mathsf{ch}(\mathbf{w}', w_0, \mu) = \mathsf{H}(\mathbf{w}' + w_0, \mu) = c
+\mathsf{H}_\mathsf{ch}(\mathsf{EncodeCom}(\mathbf{w}_h, \mathbf{w}_0')\Vert \mu) = \mathsf{H}(\alpha_h\mathbf{w}_h + \mathbf{w}_0', \mu) = c~ \footnote{In the detailed description of the signing algorithm, the output of $\mathsf{H}_\mathsf{ch}$ is a seed $seed_c$, which will be used to derive $c$. This does not affect the security analysis; therefore, we directly assume that the output is $c$.}
 \]
-for $\mathbf{w}'$ and $w_0$ defined as in $\text{Verify}((\mathbf{z}_1, \mathbf{h}, c), \mathbf{A}, \mu)$. A valid forgery additionally corresponds to a vector $\mathbf{z}' = [\mathbf{z}_1^T, \mathbf{z}_2^T]^T$ such that $\|\mathbf{z}'\|_2 \le B_v$, where $\mathbf{z}_2' = (\mathbf{w}' + w_0 - \mathbf{\tilde{w}}')/2$. Given such a forgery, we claim that $(\mathbf{z}', c, \mu)$ solves the target SelfTargetMSIS instance. This is the case as
+for $\mathbf{w}_h$ and $\mathbf{w}_0'$ defined as in $\text{Verify}(\cdot)$ algorithm.  A valid forgery additionally corresponds to a vector $\mathbf{z}'=(\mathbf{z}_1,\mathbf{z}_2')$ such that $\|\mathbf{z}'\|_2 \le B_v$, where $\mathbf{z}_2' = (\alpha_h\mathbf{w}_h + \mathbf{w}_0' - \mathbf{A}_1\mathbf{z}_1+ q c \mathbf{j})/2$. Given such a forgery, we claim that $(\mathbf{z}', c, \mu)$ solves the target BimodalSelfTargetMSIS instance. This is the case as
 \[
-\mathbf{A}\mathbf{z}' = \mathbf{A}_1\mathbf{z}_1 + 2\mathbf{z}_2' = \mathbf{w}' + w_0 + q c \mathbf{j}
+\mathbf{A}\mathbf{z}' = \mathbf{A}_1\mathbf{z}_1 + 2\mathbf{z}_2' = \alpha_h\mathbf{w}_h + \mathbf{w}_0' + q c \mathbf{j}
 \]
 and thus
 \[
-\mathsf{H}(\mathbf{A}\mathbf{z}' - q c \mathbf{j}, \mu) = \mathsf{H}(\mathbf{w}' + w_0, \mu) = c
+\mathsf{H}(\mathbf{A}\mathbf{z}' - q c \mathbf{j}, \mu) = \mathsf{H}(\alpha_h\mathbf{w}_h + \mathbf{w}_0', \mu) = c
 \]
-as claimed. Furthermore, valid signatures satisfy that $\|\mathbf{z}'\|_2 \le B_v$ and therefore the norm bound for the SelfTargetMSIS instance is satisfied. That is $G_1\leq \Adv_{\mathsf{H}, q, m, \ell, B_v}^{\mathsf{SelfTargetMSIS}}(\mathcal{B}')$. 
+as claimed. Furthermore, valid signatures satisfy that $\|\mathbf{z}'\|_2 \le B_v$ and therefore the norm bound for the BimodalSelfTargetMSIS instance is satisfied. That is $G_1\leq \Adv_{\mathsf{H}, q, m, \ell, B_v}^{\mathsf{BimodalSelfTargetMSIS}}(\mathcal{B}')$. 
 \end{proof}
 
 
