@@ -1177,6 +1177,19 @@ We further define the parameter-dependent constant
     }.
 \]
 
+The logarithm component is realized in \emph{base two}
+(Section~\ref{subsec:uniform-log-approximation}): $\SamplerU$ returns
+$\ell=\ApproxLog(a,m)\approx\log_2 U$, and the transition test forms the
+natural-logarithm comparison value by the single multiplication
+$\mathsf{log}_{\mathrm{rel}}(u)=(\ln 2)\,\ell\approx\ln U$. The theorem below is
+stated in natural-logarithm terms, with which it is applied here; the
+corresponding additive error is
+$\delta_{\log}=(\ln 2)\sup_{a,m}|\Delta_{a,b}|$, where $\Delta_{a,b}=\log_2 u-\ell$
+is the base-two error bounded in Section~\ref{subsec:uniform-log-approximation}.
+With the realized $|\Delta_{a,b}|\le 2^{-59.37}$ this gives
+$\delta_{\log}\le(\ln 2)\,2^{-59.37}\le 2^{-59.9}$, comfortably within the budget
+$\eta_{\log}\le 2^{-57}$.
+
 \begin{theorem}[From absolute logarithm error to relative transition error]
 \label{thm:log-approximation-relative-error}
 Let $\mathsf{log}_{\mathrm{rel}}$ be the logarithm component used by the
@@ -1549,7 +1562,7 @@ where
     \le
     B\cdot\frac{\eta_{\log}}{r^2}.
 \]
-Here, the logarithm approximation error is interpreted as a conditional probability bound: for fixed $y$ and $v$, the finite-precision interval test differs from the exact interval test only when the ideal value $u=2r^2\log U$ lies within distance $\eta_{\log}$ of one of the $B$ tested interval boundaries.
+Here, the logarithm approximation error is interpreted as a conditional probability bound: for fixed $y$ and $v$, the finite-precision interval test differs from the exact interval test only when the ideal value $u=2r^2\ln U$ lies within distance $\eta_{\log}$ of one of the $B$ tested interval boundaries.
 
 Let $\rho'_v = \mathsf T_v(\rho_g)$ and $\widetilde{\rho}'_v = \widetilde{\mathsf T}_v(\rho_g)$ be the output distributions of the ideal and implemented transitions, respectively, when the input distribution is the target Gaussian $\rho_g$. By expanding the transition step, we have
 \[
