@@ -106,7 +106,7 @@ By fine-tuning these block-wise scaling parameters for each security level, we a
 Based on the architectural choices above, our concrete parameters are carefully chosen to balance extreme compactness, computational efficiency, and robust security. Any valid parameter set must simultaneously satisfy the following three core mathematical requirements:
 
 \paragraph{Requirement 1: Hardness of SIS and LWE.}
-For a parameter set to be admissible, the hardness of the underlying SIS and LWE instances shall both provide at least $\lambda$ bits of quantum security. These security levels are estimated using the standard lattice estimator.
+For a parameter set to be admissible, the hardness of the underlying SIS and LWE instances shall both provide at least $\lambda$ bits of classical security. These security levels are estimated using the standard lattice estimator.
 For the SIS instance, we evaluate the advantage $\mathsf{Adv}_{q,m,l+1,2B_v}^{\mathrm{SIS}}$ based on the verification bound $B_v$. For the LWE instance, we evaluate the advantage $\mathsf{Adv}_{q,m,l,\chi_1,\chi_2}^{\mathrm{LWE}}$ based on the secret key distributions. The parameter set must satisfy:
 \[
 \log_2 \left( \frac{1}{\mathsf{Adv}_{q,m,l+1,2B_v}^{\mathrm{SIS}}} \right) \ge \lambda
