@@ -119,7 +119,7 @@ The overall computational security level is determined by the smaller of the two
 Let $\mathcal{C}$ denote the challenge space. In this scheme, each challenge is represented by a polynomial with coefficients in $\{0,1\}$ and a fixed Hamming weight exactly $\tau$. Therefore, the number of possible challenges is $|\mathcal{C}|=\binom{n}{\tau}$.
 To prevent guessing attacks and ensure the zero-knowledge property in the Fiat-Shamir transform, the parameter set must satisfy:
 \[
-\log_2 \binom{n}{\tau} \ge \max\lambda.
+\log_2 \binom{n}{\tau} \ge \max\{\lambda,\lambda_q\}.
 \]
 Note that because our security proof relies on collision-style bounds for challenges, we enforce the stronger condition $H_{\mathcal{C}} \ge max{\lambda,2\lambda_q}$  to ensure full $\lambda$-bit security against transcript-to-challenge collisions.
 
