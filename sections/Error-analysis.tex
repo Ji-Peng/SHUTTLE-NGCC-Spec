@@ -1053,14 +1053,14 @@ Then
 
 The sampler performs at most
 \[
-    \tau\leq114
+    \tau\leq115
 \]
 transition steps. To ensure that the accumulated truncation error is at
 most $2^{-45}$, it suffices to require
 \[
     C_{v,r}B_{N-2}(v,r)
     \leq
-    \frac{2^{-45}}{114}.
+    \frac{2^{-45}}{115}.
 \]
 
 Retaining $N=28$ terms is already sufficient. Indeed, the relevant
@@ -1072,9 +1072,9 @@ Lemma~2 parameter for the negative output is $t=N-2=26$, for which
 \]
 Consequently,
 \[
-    114\,C_{v,r}B_{26}(v,r)
+    115\,C_{v,r}B_{26}(v,r)
     \approx
-    2^{-45.75}
+    2^{-45.73}
     <
     2^{-45}.
 \]
@@ -1091,12 +1091,12 @@ the corresponding Lemma~2 parameter is $t=N-2=27$, and
     \approx
     2^{-57.31}.
 \]
-Hence, after at most $114$ transition steps, the accumulated truncation
+Hence, after at most $115$ transition steps, the accumulated truncation
 error is bounded by
 \[
-    114\,C_{v,r}B_{27}(v,r)
+    115\,C_{v,r}B_{27}(v,r)
     \approx
-    2^{-50.47}
+    2^{-50.46}
     <
     2^{-45}.
 \]
@@ -1520,7 +1520,7 @@ It follows that
 \]
 The iterative sampler performs at most
 \[
-    \tau\leq114
+    \tau\leq115
 \]
 transition steps. Given an overall relative-error budget of $2^{-45}$,
 it is therefore sufficient to require the pointwise absolute error of
@@ -1536,7 +1536,7 @@ in this small-error regime, the accumulated error is bounded by
 \[
     \tau C_{\mathbf v,r}\delta_{\log}
     <
-    114\cdot 2^{5.02}\cdot2^{-57}
+    115\cdot 2^{5.02}\cdot2^{-57}
     <
     2^{-45}.
 \]
@@ -1899,14 +1899,14 @@ obtain
 \hline
 128 & 42  & -51.80 & -46.40 \\
 256 & 58  & -51.36 & -45.50 \\
-512 & 114 & -52.72 & -45.89
+512 & 115 & -52.72 & -45.87
 \end{array}
 \]
 where we used
 \[
     \log_2 42 \approx 5.39,\qquad
     \log_2 58 \approx 5.86,\qquad
-    \log_2 114 \approx 6.83.
+    \log_2 115 \approx 6.85.
 \]
 Therefore, all three parameter sets satisfy the target
 $\delta_\tau\le 2^{-45}$ at the intrinsic-error level.
@@ -1940,7 +1940,7 @@ Substituting the values above gives
 \hline
 128 & -46.40 & -84.80 \\
 256 & -45.50 & -83.00 \\
-512 & -45.89 & -83.78
+512 & -45.87 & -83.74
 \end{array}
 \]
 Consequently, for every proposed parameter set, the intrinsic contribution to
@@ -2030,11 +2030,11 @@ Table~\ref{tab:suf-parameters} gives
 \hline
 128 & 42  & -57.31 & -51.92 \\
 256 & 58  & -57.31 & -51.45 \\
-512 & 114 & -57.31 & -50.48
+512 & 115 & -57.31 & -50.46
 \end{array}
 \]
 where we used $\log_2 42\approx5.39$, $\log_2 58\approx5.86$, and
-$\log_2 114\approx6.83$. Thus the accumulated truncation error is below
+$\log_2 115\approx6.85$. Thus the accumulated truncation error is below
 $2^{-50}$ for every parameter set, more than five bits under the target
 $\delta_\tau\le2^{-45}$.
 
@@ -2060,7 +2060,7 @@ Substituting the accumulated values above gives
 \hline
 128 & -51.92 & -95.84 \\
 256 & -51.45 & -94.90 \\
-512 & -50.48 & -92.96
+512 & -50.46 & -92.92
 \end{array}
 \]
 Hence the truncation-induced R\'enyi-divergence increment satisfies
