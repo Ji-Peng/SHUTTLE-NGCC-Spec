@@ -98,7 +98,7 @@ To optimize the implementation footprint for resource-constrained and hardware p
 \StretchS(x_0, \mathbf{x}_s, \mathbf{x}_e) = (\alpha_1 x_0, \alpha_s \mathbf{x}_s, \alpha_e \mathbf{x}_e),
 \]
 \[
-\CompressY(y_0, \mathbf{y}_s, \mathbf{y}_e) = \left( \left\lfloor \frac{y_0}{\alpha_1} \right\rceil, \left\lfloor \frac{\mathbf{y}_s}{\alpha_s} \right\rceil, \left\lfloor \frac{\mathbf{y}_e}{\alpha_e} \right\rceil \right).
+\CompressY(y_0, \mathbf{y}_s, \mathbf{y}_e) = \left( \left\lfloor \frac{y_0}{\alpha_1} + \frac{1}{2} \right\rfloor, \left\lfloor \frac{\mathbf{y}_s}{\alpha_s} + \frac{1}{2} \right\rfloor, \left\lfloor \frac{\mathbf{y}_e}{\alpha_e} + \frac{1}{2} \right\rfloor \right).
 \]
 By fine-tuning these block-wise scaling parameters for each security level, we are able to use a \emph{single, unified standard deviation} $r = 825$ for the wide Gaussian sampler across all three security categories \textcolor{red}{(NIST Level I, III, and V)}. This unification allows all parameter sets to share the exact same precomputed reverse cumulative distribution table (RCDT), drastically reducing storage overhead and simplifying hardware design.
 
