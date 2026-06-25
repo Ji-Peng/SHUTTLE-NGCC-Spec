@@ -1216,11 +1216,12 @@ $\mathbf{x}=(x_0,\mathbf{x}_s,\mathbf{x}_e)
 \State \textbf{Output:}
 $\mathbf{x}'\in R^{1+\lenS+\lenE}$
 
-\State $x_0' \gets \left\lfloor x_0/\alpha_1 \right\rceil $
+\State $x_0' \gets \left\lfloor x_0/\alpha_1 + 1/2 \right\rfloor $
 \State $\mathbf{x}_s'
-    \gets \left\lfloor \mathbf{x}_s/\alpha_s \right\rceil $
+    \gets \left\lfloor \mathbf{x}_s/\alpha_s + 1/2 \right\rfloor $
+\Comment{applied coefficient-wise}
 \State $\mathbf{x}_e'
-    \gets \left\lfloor \mathbf{x}_e/\alpha_e \right\rceil $
+    \gets \left\lfloor \mathbf{x}_e/\alpha_e + 1/2 \right\rfloor $
 \State \Return
 $\mathbf{x}'=(x_0',\mathbf{x}_s',\mathbf{x}_e')$
 \end{algorithmic}
@@ -1248,22 +1249,19 @@ $\widetilde{\mathbf{x}}
 \end{algorithmic}
 \end{algorithm}
 
-Here, $\lfloor\cdot\rceil$ is applied coefficient-wise. Both $\StretchS$ and
+Here $\lfloor\cdot+1/2\rfloor$ is applied coefficient-wise. Both $\StretchS$ and
 $\CompressY$ perform \emph{no} modular reduction: $\StretchS$ is the exact
 integer scaling $\mathbf{x}_i\mapsto\alpha_i\mathbf{x}_i$ and $\CompressY$ the
-matching coefficient-wise rounded division. Consequently the inversion and
-translation identities
+matching coefficient-wise shifted floor. Consequently the translation identity
 \[
-\CompressY(\StretchS(\mathbf{x}))=\mathbf{x},
-\qquad
 \CompressY\bigl(\mathbf{y}+\StretchS(\mathbf{x})\bigr)
 =\CompressY(\mathbf{y})+\mathbf{x}
 \]
-hold \emph{unconditionally} for all $\mathbf{x},\mathbf{y}\in R^{1+\lenS+\lenE}$
-over the integers: the first because $\lfloor\alpha_i x_i/\alpha_i\rceil=x_i$ for
-integer $x_i$, and the second because nearest-integer rounding commutes with the
-integer shift $\mathbf{x}$, i.e.\ $\lfloor(y+\alpha_i x_i)/\alpha_i\rceil
-=\lfloor y/\alpha_i\rceil+x_i$.
+holds \emph{unconditionally} for all $\mathbf{x},\mathbf{y}\in R^{1+\lenS+\lenE}$
+over the integers, because the integer shift $\mathbf{x}$ passes through the
+floor coefficient-wise:
+$\lfloor(y+\alpha_i x_i)/\alpha_i+1/2\rfloor=\lfloor y/\alpha_i+1/2\rfloor+x_i$
+for all $y$ and integer $x_i$.
 
 
 Consequently, if the iterative sampler outputs
