@@ -1116,14 +1116,40 @@ as claimed. Furthermore, valid signatures satisfy that $\|\mathbf{z}'\|_2 \le B_
 We rely on the Core-SVP model~\cite{AlkimDPS16} to derive concrete security estimates in Table~\ref{tab:suf-parameters}. This model adopts a conservative approach by equating the runtime of the BKZ algorithm (with block size $\beta$) to that of a single SVP oracle query in the same dimension $\beta$. When $\beta$ is sufficiently large, the most efficient SVP solver is sieving, whose currently best known complexity is $2^{0.292\beta}$~\cite{BeckerDGL16} in the classical setting and $2^{0.257\beta}$~\cite{ChaillouxL21} in the quantum setting.
 
 \subsubsection{Cost of MLWE}
-Our security evaluation for MLWE accounts for the main attack families against module-lattice schemes, namely primal attack~\cite{AlkimDPS16,AlbrechtGVW17}, dual attacks~\cite{CMST25,MATZOV}, and hybrid attack variants~\cite{howgrave2007hybrid,albrecht2019exploring,HJO26}. Other approaches such as BKW attack~\cite{AlbrechtCFFP15}, algebraic attack~\cite{AroraG11} and combinatorial attacks~\cite{May21,LeeLW24} are excluded from our analysis because they are less competitive than primal and dual attacks in the parameter regime of \algname{}.
-To evaluate the hardness of MLWE, one usually first transformed MLWE instances into standard LWE instances and then assess the concrete computational complexity. However, the study in \cite{HJO26}  exploits the special structure of $\mathbb{Z}_q[X]/(X^n+1)$ to speed up primal hybrid attacks \cite{howgrave2007hybrid,albrecht2019exploring} and dual attack in \cite{CMST25}. We further observed that the difference in $\sigma_1$ and $\sigma_2$ can be exploited to accelerate the dual attack in \cite{CMST25}.
+Our security evaluation for MLWE accounts for the main attack families against module-lattice schemes: primal attack~\cite{AlkimDPS16,AlbrechtGVW17}, BDD (hybrid) attacks~\cite{howgrave2007hybrid,albrecht2019exploring,HJO26} and dual attacks~\cite{CMST25,MATZOV}. Other approaches such as BKW attack~\cite{AlbrechtCFFP15}, algebraic attack~\cite{AroraG11} and combinatorial attacks~\cite{May21,LeeLW24} are excluded from our analysis because they are less competitive than primal and dual attacks in the parameter regime of \algname{}.
+To evaluate the hardness of MLWE, one usually first transformed MLWE instances into standard LWE instances and then assess the concrete attack costs. The study in \cite{HJO26}  exploits the special structure of $\mathbb{Z}_q[X]/(X^n+1)$ to speed up BDD hybrid attacks \cite{howgrave2007hybrid,albrecht2019exploring} and dual attack in \cite{CMST25}. We further observed that the difference in $\sigma_1$ and $\sigma_2$ can be exploited to accelerate the dual attack in \cite{CMST25}.
 Additionally, we also consider it prudent to include the dual attack from~\cite{MATZOV} in our cost estimates, as noted in~\cite{GlabushLNPSV25}, notwithstanding the controversial assumptions underlying~\cite{MATZOV}. 
 We incorporate all the above-mentioned methods into our security evaluation of MLWE. 
-The security estimates reported in Table~\ref{tab:suf-parameters} are obtained using the lattice estimator \cite{albrecht2015concrete} and our adapted evaluation code from~\cite{CMST25}.
+
+Table~\ref{tab:attack_costs} lists the individual MLWE attack costs for each parameter set under the Core-SVP model, obtained using the lattice estimator \cite{albrecht2015concrete} together with our adapted evaluation code from~\cite{CMST25}. The minimum cost in each row is bolded.
+
+\begin{table}[htbp]
+	\centering
+	\caption{Attack costs against \algname{}'s underlying MLWE instance in the Core-SVP model.}
+	\label{tab:attack_costs}
+	\small
+	\begin{tabular}{lcccc}
+		\toprule
+		\textbf{Cost model} & \textbf{Primal} & \textbf{BDD} & \textbf{Dual~\cite{MATZOV}} & \textbf{Dual~\cite{CMST25}} \\
+		\midrule
+		\multicolumn{5}{c}{\textbf{\algname-SUF-128}} \\ \midrule
+		\quad Classical & 144.2 & 145.2 & 138.5 & \textbf{138.0} \\
+		\quad Quantum   & 127.0 & 127.9 & \textbf{123.4} & 133.1 \\
+		\midrule
+		\multicolumn{5}{c}{\textbf{\algname-SUF-256}} \\ \midrule
+		\quad Classical & 300.8 & 301.8 & 333.7 & \textbf{279.7} \\
+		\quad Quantum   & 264.7 & 265.7 & 297.9 & \textbf{252.0} \\
+		\midrule
+		\multicolumn{5}{c}{\textbf{\algname-SUF-512}} \\ \midrule
+		\quad Classical & 661.7 & 662.5 & $\infty$ & \textbf{625.0} \\
+		\quad Quantum   & 582.4 & 583.2 & $\infty$ & \textbf{554.7} \\
+		\bottomrule
+	\end{tabular}
+\end{table}
+
 
 \subsubsection{Cost of MSIS}\label{Cost of MSIS}
-For the MSIS problem, one often transforms the MSIS instances into SIS instances to solve \cite{DucasKLLSSS18}. Solving the SIS problem under the $\ell_2$-norm is reduced to finding a short vector in a $q$-ary lattice. The lattice estimator carries out this evaluation automatically: it determines the minimum BKZ block size required to find a vector of the specified length, and then estimates the computational cost. All our MSIS security estimates are obtained through this tool.
+For the MSIS problem, one often transforms the MSIS instance into SIS instances to solve \cite{DucasKLLSSS18}. Solving the SIS problem under the $\ell_2$-norm is reduced to finding a short vector in a $q$-ary lattice. The lattice estimator carries out this evaluation automatically: it determines the minimum BKZ block size required to find a vector of the specified length, and then estimates the attack cost in the Core-SVP moel. All our MSIS security estimates in Table~\ref{tab:suf-parameters} are obtained through the lattice estimator.
 
 \subsubsection{Cost of Self-Target-MSIS}
 The unforgeability of \algname\ ultimately rests on the $\mathsf{BimodalSelfTargetMSIS}$ problem defined above---a bimodal variant, following HAETAE~\cite{HAETAE}, of the $\mathsf{SelfTargetMSIS}$ problem introduced for Dilithium~\cite{DucasKLLSSS18}. We estimate its hardness exactly as in HAETAE. Because $\mathsf{H}_0$ is modeled as a random oracle, the challenge $c=\mathsf{H}_0(\cdot)$ is uniform and independent of its argument, and the oracle is oblivious to the algebraic structure of its input. Consequently the only known strategy for an adversary is to (i) choose a target commitment $\mathbf{w}\in\mathcal{R}_{2q}^{m}$, (ii) obtain $c=\mathsf{H}_0(\mathbf{w},\mu)$ for some message $\mu$, and (iii) compute a short vector $\mathbf{z}$ with $\NormTwo{\mathbf{z}}<B_v$ satisfying
