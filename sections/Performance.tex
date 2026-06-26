@@ -18,7 +18,7 @@ schemes.
 
 Table~\ref{tab:perf-comparison} gives exact classical security estimates,
 public-key size, signature size, their sum, and the median cycle counts for
-KeyGen, Sign, and Verify.  The rows are
+KeyGen, Sign, and Verify together with the 99th-percentile signing time.  The rows are
 partitioned by security level.  Within each partition, reference
 implementations are listed first, followed by AVX2 implementations; \algname\
 additionally includes an AVX-512 implementation.  Following current naming, we
@@ -26,8 +26,8 @@ refer to Dilithium as ML-DSA.
 
 \begin{table}[htbp]
 \centering
-\caption{Size and performance comparison.  Security is in classical bits;
-sizes are in bytes; timings are median CPU cycles ($p50$) in thousands.}
+\caption{Size and performance comparison.  Sec. is in classical bits; sizes are in bytes; timings are CPU cycles in
+thousands, rounded to the nearest integer.}
 \label{tab:perf-comparison}
 \scriptsize
 \setlength{\tabcolsep}{2.5pt}
@@ -35,46 +35,46 @@ sizes are in bytes; timings are median CPU cycles ($p50$) in thousands.}
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{lllrrrrrrr}
 \toprule
-\textbf{Algorithm} & \textbf{Security} & \textbf{Impl.} &
+\textbf{Algorithm} & \textbf{Sec.} & \textbf{Impl.} &
 \textbf{$|pk|$} & \textbf{$|\sigma|$} & \textbf{$|pk|+|\sigma|$} &
-\textbf{KeyGen} & \textbf{Sign} & \textbf{Verify} \\
+\textbf{KeyGen} & \textbf{Sign} & \textbf{Sign-p99} & \textbf{Verify} \\
 \midrule
-\algname-128 & 138.0 & ref & 1264 & 1183 & 2447 & 2015.1 & 2082.6 & 424.9 \\
-ML-DSA-44 & 123 & ref & 1312 & 2420 & 3732 & 286.8 & 1008.0 & 315.2 \\
-Falcon-512 & 120 & ref & 897 & 666 & 1563 & 10445.3 & 823.9 & 46.7 \\
-HAETAE2 & 119 & ref & 992 & 1474 & 2466 & 1020.8 & 3065.4 & 212.1 \\
-\cmidrule(lr){1-9}
-\algname-128 & 138.0 & avx2 & 1264 & 1183 & 2447 & 566.1 & 614.3 & 131.0 \\
-ML-DSA-44 & 123 & avx2 & 1312 & 2420 & 3732 & 80.4 & 185.9 & 85.5 \\
-HAETAE2 & 119 & avx2 & 992 & 1474 & 2466 & 413.3 & 1163.4 & 92.2 \\
-\algname-128 & 138.0 & avx512 & 1264 & 1183 & 2447 & 366.7 & 444.2 & 111.9 \\
+\algname-128 & 138 & ref & 1264 & 1183 & 2447 & 2015 & 2083 & 2162 & 425 \\
+ML-DSA-44 & 123 & ref & 1312 & 2420 & 3732 & 287 & 1008 & 4392 & 315 \\
+Falcon-512 & 120 & ref & 897 & 666 & 1563 & 10445 & 824 & 852 & 47 \\
+HAETAE2 & 119 & ref & 992 & 1474 & 2466 & 1021 & 3065 & 18857 & 212 \\
+\cmidrule(lr){1-10}
+\algname-128 & 138 & avx2 & 1264 & 1183 & 2447 & 566 & 614 & 638 & 131 \\
+ML-DSA-44 & 123 & avx2 & 1312 & 2420 & 3732 & 80 & 186 & 758 & 86 \\
+HAETAE2 & 119 & avx2 & 992 & 1474 & 2466 & 413 & 1163 & 7074 & 92 \\
+\algname-128 & 138 & avx512 & 1264 & 1183 & 2447 & 367 & 444 & 468 & 112 \\
 \midrule
-ML-DSA-65 & 183 & ref & 1952 & 3309 & 5261 & 526.0 & 1700.9 & 504.2 \\
-HAETAE3 & 180 & ref & 1472 & 2349 & 3821 & 1683.3 & 4662.3 & 373.4 \\
-\cmidrule(lr){1-9}
-ML-DSA-65 & 183 & avx2 & 1952 & 3309 & 5261 & 137.5 & 309.7 & 139.2 \\
-HAETAE3 & 180 & avx2 & 1472 & 2349 & 3821 & 623.4 & 1537.3 & 147.1 \\
+ML-DSA-65 & 183 & ref & 1952 & 3309 & 5261 & 526 & 1701 & 7047 & 504 \\
+HAETAE3 & 180 & ref & 1472 & 2349 & 3821 & 1683 & 4662 & 24205 & 373 \\
+\cmidrule(lr){1-10}
+ML-DSA-65 & 183 & avx2 & 1952 & 3309 & 5261 & 137 & 310 & 1232 & 139 \\
+HAETAE3 & 180 & avx2 & 1472 & 2349 & 3821 & 623 & 1537 & 7529 & 147 \\
 \midrule
-\algname-256 & 266.3 & ref & 1952 & 2417 & 4369 & 2992.9 & 3636.3 & 671.1 \\
-ML-DSA-87 & 252 & ref & 2592 & 4627 & 7219 & 768.8 & 2059.3 & 806.0 \\
-Falcon-1024 & 273 & ref & 1793 & 1280 & 3073 & 38050.1 & 1662.5 & 88.9 \\
-HAETAE5 & 256 & ref & 2080 & 2948 & 5028 & 1450.7 & 5774.8 & 461.0 \\
-\cmidrule(lr){1-9}
-\algname-256 & 266.3 & avx2 & 1952 & 2417 & 4369 & 786.8 & 1058.3 & 196.7 \\
-ML-DSA-87 & 252 & avx2 & 2592 & 4627 & 7219 & 215.4 & 388.4 & 216.5 \\
-HAETAE5 & 256 & avx2 & 2080 & 2948 & 5028 & 666.1 & 1804.2 & 172.6 \\
-\algname-256 & 266.3 & avx512 & 1952 & 2417 & 4369 & 500.0 & 764.7 & 166.6 \\
+\algname-256 & 266 & ref & 1952 & 2417 & 4369 & 2993 & 3636 & 3704 & 671 \\
+ML-DSA-87 & 252 & ref & 2592 & 4627 & 7219 & 769 & 2059 & 7720 & 806 \\
+Falcon-1024 & 273 & ref & 1793 & 1280 & 3073 & 38050 & 1663 & 1702 & 89 \\
+HAETAE5 & 256 & ref & 2080 & 2948 & 5028 & 1451 & 5775 & 33899 & 461 \\
+\cmidrule(lr){1-10}
+\algname-256 & 266 & avx2 & 1952 & 2417 & 4369 & 787 & 1058 & 1077 & 197 \\
+ML-DSA-87 & 252 & avx2 & 2592 & 4627 & 7219 & 215 & 388 & 1285 & 217 \\
+HAETAE5 & 256 & avx2 & 2080 & 2948 & 5028 & 666 & 1804 & 10856 & 173 \\
+\algname-256 & 266 & avx512 & 1952 & 2417 & 4369 & 500 & 765 & 785 & 167 \\
 \midrule
-\algname-512 & 522.4 & ref & 3648 & 5001 & 8649 & 5879.9 & 8366.9 & 1321.6 \\
-\algname-512 & 522.4 & avx2 & 3648 & 5001 & 8649 & 1544.4 & 2478.2 & 375.7 \\
-\algname-512 & 522.4 & avx512 & 3648 & 5001 & 8649 & 961.8 & 1841.3 & 312.4 \\
+\algname-512 & 522 & ref & 3648 & 5001 & 8649 & 5880 & 8367 & 8450 & 1322 \\
+\algname-512 & 522 & avx2 & 3648 & 5001 & 8649 & 1544 & 2478 & 2508 & 376 \\
+\algname-512 & 522 & avx512 & 3648 & 5001 & 8649 & 962 & 1841 & 1880 & 312 \\
 \bottomrule
 \end{tabular}%
 }
 \vspace{2pt}
 \begin{minipage}{0.97\textwidth}
 \footnotesize
-\emph{Notes.}  The security column reports exact classical security estimates:
+\emph{Notes.}  The Sec. column reports exact classical security estimates:
 for \algname, the minimum of the MLWE and MSIS-sUF estimates in
 Table~\ref{tab:suf-parameters}; for ML-DSA, Falcon, and HAETAE, the values
 from the comparison table in the Lithium paper.  The ML-DSA, Falcon, and HAETAE
