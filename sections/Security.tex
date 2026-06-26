@@ -671,9 +671,199 @@ The identification scheme corresponding to our signature algorithm and its zero-
     \label{fig:cid_standard}
 \end{figure}
 
-\noindent \textbf{Commitment min-entropy.} we note that the commitment min-entropy of the compressed scheme is easily lower-bounded by close to $n$ bits. This is the case as $\mathbf{w}_0 = \text{LSB}(\mathbf{y}_0)_j$ is part of the commitment, where $\mathbf{y}_0$ is sampled from a discrete Gaussian distribution with a relatively large standard deviation. As such, the coefficients of the first element of $\mathbf{w}_0$ are statistically close to uniformly random, and $\mathbf{w}_0$ therefore has a min-entropy that is not significantly smaller than $n$.
+\noindent \textbf{Commitment min-entropy.} ```latex
+\begin{lemma}[Min-entropy of rounded discrete-Gaussian LSBs]
+Let \(A=\alpha_1\in \mathbb Z_{>0}\) and let
+\(\sigma=825\).  Let \(X_1,\ldots,X_{256}\) be independent
+samples from the discrete Gaussian over \(\mathbb Z\) with standard
+deviation \(\sigma\), namely
+\[
+    \Pr[X_i=x]
+    =
+    \frac{\exp(-x^2/(2\sigma^2))}
+    {\sum_{z\in\mathbb Z}\exp(-z^2/(2\sigma^2))}.
+\]
+Define
+\[
+    Y_i=\left\lfloor \frac{X_i}{A}+\frac12\right\rfloor,
+    \qquad
+    B_i=Y_i\bmod 2,
+\]
+and let
+\[
+    B=(B_1,\ldots,B_{256})\in\{0,1\}^{256}.
+\]
+Set
+\[
+    \lambda_A=\frac{\pi^2\sigma^2}{2A^2}
+    =
+    \frac{\pi^2\cdot 825^2}{2A^2},
+\]
+and
+\[
+    \varepsilon_A
+    =
+    \frac{2e^{-\lambda_A}}{1-e^{-3\lambda_A}}.
+\]
+Then
+\[
+    H_\infty(B)
+    >
+    256\left(
+        1-\log_2(1+2\varepsilon_A)
+    \right).
+\]
+Equivalently,
+\[
+    H_\infty(B)
+    >
+    256\left(
+        1-\log_2\left(
+            1+
+            \frac{4e^{-\lambda_A}}{1-e^{-3\lambda_A}}
+        \right)
+    \right).
+\]
+\end{lemma}
 
-Note, however, that this should significantly underestimate the commitment min-entropy of the scheme, as it only accounts for the min-entropy in $\mathbf{w}_0$. Although we do not prove this, similarly to in HAETAE \cite{HAETAE}, we feel that it is safe to assume that the actual commitment min-entropy is significantly larger than this. We therefore ignore terms which depend on the min-entropy when we use Theorem 2. Furthermore, we note that the uncompressed variant of the scheme obviously has at least as high min-entropy as the compressed variant.
+\begin{proof}
+Let \(q=2A\).  For one coordinate, write
+\[
+    R=X_i\bmod q.
+\]
+The bit \(B_i\) is a deterministic function of \(R\), because
+\[
+    \left\lfloor \frac{x+2A}{A}+\frac12\right\rfloor
+    =
+    \left\lfloor \frac{x}{A}+\frac12\right\rfloor+2.
+\]
+Moreover, shifting \(x\) by \(A\) flips the parity:
+\[
+    \left\lfloor \frac{x+A}{A}+\frac12\right\rfloor
+    =
+    \left\lfloor \frac{x}{A}+\frac12\right\rfloor+1.
+\]
+Hence among the \(q=2A\) residue classes modulo \(q\), exactly \(A\)
+classes give \(B_i=0\), and exactly \(A\) classes give \(B_i=1\).
+
+We first bound the distance between \(R\) and the uniform distribution
+on \(\mathbb Z/q\mathbb Z\).  For \(r\in\mathbb Z/q\mathbb Z\),
+\[
+    \Pr[R=r]
+    =
+    \frac{
+        \sum_{k\in\mathbb Z}
+        \exp(-(r+kq)^2/(2\sigma^2))
+    }{
+        \sum_{z\in\mathbb Z}
+        \exp(-z^2/(2\sigma^2))
+    }.
+\]
+By the Poisson summation formula,
+\[
+    \sum_{k\in\mathbb Z}
+    \exp(-(r+kq)^2/(2\sigma^2))
+    =
+    \frac{\sqrt{2\pi}\sigma}{q}
+    \sum_{m\in\mathbb Z}
+    \exp\left(-\frac{2\pi^2\sigma^2m^2}{q^2}\right)
+    e^{2\pi i mr/q}.
+\]
+Also,
+\[
+    \sum_{z\in\mathbb Z}
+    \exp(-z^2/(2\sigma^2))
+    =
+    \sqrt{2\pi}\sigma
+    \sum_{m\in\mathbb Z}
+    \exp(-2\pi^2\sigma^2m^2).
+\]
+Let
+\[
+    \eta_q
+    =
+    2\sum_{m=1}^\infty
+    \exp\left(-\frac{2\pi^2\sigma^2m^2}{q^2}\right).
+\]
+The preceding Fourier expansion implies
+\[
+    \Delta(R,U_q)\le \eta_q,
+\]
+where \(U_q\) is the uniform distribution on \(\mathbb Z/q\mathbb Z\).
+
+Since \(q=2A\), we have
+\[
+    \frac{2\pi^2\sigma^2}{q^2}
+    =
+    \frac{\pi^2\sigma^2}{2A^2}
+    =
+    \lambda_A.
+\]
+Therefore
+\[
+    \eta_q
+    =
+    2\sum_{m=1}^\infty e^{-\lambda_A m^2}.
+\]
+Using \(m^2\ge 1+3(m-1)\) for every \(m\ge 1\), we get
+\[
+    \eta_q
+    \le
+    2\sum_{m=1}^\infty e^{-\lambda_A(1+3(m-1))}
+    =
+    \frac{2e^{-\lambda_A}}{1-e^{-3\lambda_A}}
+    =
+    \varepsilon_A.
+\]
+Thus
+\[
+    \Delta(R,U_q)\le \varepsilon_A.
+\]
+
+Let \(S_0\subseteq \mathbb Z/q\mathbb Z\) be the set of residues giving
+\(B_i=0\).  Since \(|S_0|=q/2\), we have \(U_q(S_0)=1/2\).  Hence
+\[
+    \left|\Pr[B_i=0]-\frac12\right|
+    =
+    \left|\Pr[R\in S_0]-U_q(S_0)\right|
+    \le
+    \Delta(R,U_q)
+    \le
+    \varepsilon_A.
+\]
+The same bound holds for \(B_i=1\).  Therefore
+\[
+    \max_{b\in\{0,1\}}\Pr[B_i=b]
+    \le
+    \frac12+\varepsilon_A.
+\]
+
+The variables \(B_1,\ldots,B_{256}\) are independent, since they are
+deterministic functions of the independent variables
+\(X_1,\ldots,X_{256}\).  Hence
+\[
+    \max_{b\in\{0,1\}^{256}}\Pr[B=b]
+    \le
+    \left(\frac12+\varepsilon_A\right)^{256}.
+\]
+By the definition of min-entropy,
+\[
+    H_\infty(B)
+    =
+    -\log_2
+    \max_{b\in\{0,1\}^{256}}\Pr[B=b].
+\]
+Therefore
+\[
+    H_\infty(B)
+    \ge
+    -256\log_2\left(\frac12+\varepsilon_A\right)
+    =
+    256\left(1-\log_2(1+2\varepsilon_A)\right).
+\]
+This proves the claimed lower bound.
+\end{proof}
+
 
 \noindent \textbf{Divergence, verifiability, and min-entropy of the HVZK simulator.}
 Because the R\'enyi divergence admits no direct triangle inequality, we instantiate Definition~\ref{def:rhvzk-int} through a chain of \emph{seven} transcript distributions $P_0,\dots,P_6$ and bound the six consecutive steps separately, each at its own R\'enyi order $a_k$. Writing $\lambda$ for the per-mode security level, the wide Gaussian sampler is charged at the order used in its concrete analysis ($a=2\lambda-1$ for $\ApproxExp$, $a=2\lambda+1$ for the table-driven $\BaseSampler$), while every iterative-rejection-sampler step is charged at the order $a=2\lambda$ used in the error analysis (Section~\ref{subsubsec:concrete-renyi-estimate}). The distributions differ in a single component at a time:
@@ -829,7 +1019,11 @@ as claimed. Furthermore, valid signatures satisfy that $\|\mathbf{z}'\|_2 \le B_
 We rely on the Core-SVP model~\cite{AlkimDPS16} to derive concrete security estimates in Table~\ref{tab:suf-parameters}. This model adopts a conservative approach by equating the runtime of the BKZ algorithm (with block size $\beta$) to that of a single SVP oracle query in the same dimension $\beta$. When $\beta$ is sufficiently large, the most efficient SVP solver is sieving, whose currently best known complexity is $2^{0.292\beta}$~\cite{BeckerDGL16} in the classical setting and $2^{0.257\beta}$~\cite{ChaillouxL21} in the quantum setting.
 
 \subsubsection{Cost of MLWE}
-Common methods for solving LWE include primal attacks \cite{AlkimDPS16,AlbrechtGVW17}, dual attacks \cite{MATZOV,CMST25,Albrecht17,GJ21}, BKW attacks \cite{AlbrechtCFFP15} and algebraic attacks \cite{AroraG11}. However, BKW attacks and algebraic attacks are far less competitive than primal and dual attacks. To evaluate the hardness of MLWE, one usually first transformed MLWE instances into standard LWE instances and then assess the concrete computational complexity. However, the study in \cite{HJO26}  exploits the special structure of $\mathbb{Z}_q[X]/(X^n+1)$ to speed up primal hybrid attacks \cite{howgrave2007hybrid,albrecht2019exploring} and dual attack in \cite{CMST25}. We further observed that the difference in $\sigma_1$ and $\sigma_2$ can be exploited to accelerate the dual attack in \cite{CMST25}. We incorporate all these methods into our security evaluation of MLWE. The security estimates reported in Table~\ref{tab:suf-parameters} are obtained using the lattice estimator \cite{albrecht2015concrete} and our adapted evaluation code from~\cite{CMST25}.
+Our security evaluation for MLWE accounts for the main attack families against module-lattice schemes, namely primal attack~\cite{AlkimDPS16,AlbrechtGVW17}, dual attacks~\cite{CMST25,MATZOV}, and hybrid attack variants~\cite{howgrave2007hybrid,albrecht2019exploring,HJO26}. Other approaches such as BKW attack~\cite{AlbrechtCFFP15}, algebraic attack~\cite{AroraG11} and combinatorial attacks~\cite{May21,LeeLW24} are excluded from our analysis because they are less competitive than primal and dual attacks in the parameter regime of \algname{}.
+To evaluate the hardness of MLWE, one usually first transformed MLWE instances into standard LWE instances and then assess the concrete computational complexity. However, the study in \cite{HJO26}  exploits the special structure of $\mathbb{Z}_q[X]/(X^n+1)$ to speed up primal hybrid attacks \cite{howgrave2007hybrid,albrecht2019exploring} and dual attack in \cite{CMST25}. We further observed that the difference in $\sigma_1$ and $\sigma_2$ can be exploited to accelerate the dual attack in \cite{CMST25}.
+Additionally, we also consider it prudent to include the dual attack from~\cite{MATZOV} in our cost estimates, as noted in~\cite{GlabushLNPSV25}, notwithstanding the controversial assumptions underlying~\cite{MATZOV}. 
+We incorporate all the above-mentioned methods into our security evaluation of MLWE. 
+The security estimates reported in Table~\ref{tab:suf-parameters} are obtained using the lattice estimator \cite{albrecht2015concrete} and our adapted evaluation code from~\cite{CMST25}.
 
 \subsubsection{Cost of MSIS}\label{Cost of MSIS}
 For the MSIS problem, one often transforms the MSIS instances into SIS instances to solve \cite{DucasKLLSSS18}. Solving the SIS problem under the $\ell_2$-norm is reduced to finding a short vector in a $q$-ary lattice. The lattice estimator carries out this evaluation automatically: it determines the minimum BKZ block size required to find a vector of the specified length, and then estimates the computational cost. All our MSIS security estimates are obtained through this tool.
