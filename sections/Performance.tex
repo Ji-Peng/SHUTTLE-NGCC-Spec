@@ -16,8 +16,9 @@ schemes.
 \subsection{Benchmarking Results}
 \label{subsec:performance-results}
 
-Table~\ref{tab:perf-comparison} gives public-key size, signature size, their
-sum, and the median cycle counts for KeyGen, Sign, and Verify.  The rows are
+Table~\ref{tab:perf-comparison} gives exact classical security estimates,
+public-key size, signature size, their sum, and the median cycle counts for
+KeyGen, Sign, and Verify.  The rows are
 partitioned by security level.  Within each partition, reference
 implementations are listed first, followed by AVX2 implementations; \algname\
 additionally includes an AVX-512 implementation.  Following current naming, we
@@ -25,8 +26,8 @@ refer to Dilithium as ML-DSA.
 
 \begin{table}[htbp]
 \centering
-\caption{Size and performance comparison.  Sizes are in bytes; timings are
-median CPU cycles ($p50$) in thousands.}
+\caption{Size and performance comparison.  Security is in classical bits;
+sizes are in bytes; timings are median CPU cycles ($p50$) in thousands.}
 \label{tab:perf-comparison}
 \scriptsize
 \setlength{\tabcolsep}{2.5pt}
@@ -38,51 +39,61 @@ median CPU cycles ($p50$) in thousands.}
 \textbf{$|pk|$} & \textbf{$|\sigma|$} & \textbf{$|pk|+|\sigma|$} &
 \textbf{KeyGen} & \textbf{Sign} & \textbf{Verify} \\
 \midrule
-\algname-128 & 128 & ref & 1264 & 1183 & 2447 & 2015.1 & 2082.6 & 424.9 \\
-ML-DSA-44 & 120 & ref & 1312 & 2420 & 3732 & 286.8 & 1008.0 & 315.2 \\
+\algname-128 & 138.0 & ref & 1264 & 1183 & 2447 & 2015.1 & 2082.6 & 424.9 \\
+ML-DSA-44 & 123 & ref & 1312 & 2420 & 3732 & 286.8 & 1008.0 & 315.2 \\
 Falcon-512 & 120 & ref & 897 & 666 & 1563 & 10445.3 & 823.9 & 46.7 \\
-HAETAE2 & 120 & ref & 992 & 1474 & 2466 & 1020.8 & 3065.4 & 212.1 \\
+HAETAE2 & 119 & ref & 992 & 1474 & 2466 & 1020.8 & 3065.4 & 212.1 \\
 \cmidrule(lr){1-9}
-\algname-128 & 128 & avx2 & 1264 & 1183 & 2447 & 566.1 & 614.3 & 131.0 \\
-ML-DSA-44 & 120 & avx2 & 1312 & 2420 & 3732 & 80.4 & 185.9 & 85.5 \\
-HAETAE2 & 120 & avx2 & 992 & 1474 & 2466 & 413.3 & 1163.4 & 92.2 \\
-\algname-128 & 128 & avx512 & 1264 & 1183 & 2447 & 366.7 & 444.2 & 111.9 \\
+\algname-128 & 138.0 & avx2 & 1264 & 1183 & 2447 & 566.1 & 614.3 & 131.0 \\
+ML-DSA-44 & 123 & avx2 & 1312 & 2420 & 3732 & 80.4 & 185.9 & 85.5 \\
+HAETAE2 & 119 & avx2 & 992 & 1474 & 2466 & 413.3 & 1163.4 & 92.2 \\
+\algname-128 & 138.0 & avx512 & 1264 & 1183 & 2447 & 366.7 & 444.2 & 111.9 \\
 \midrule
-ML-DSA-65 & 180 & ref & 1952 & 3309 & 5261 & 526.0 & 1700.9 & 504.2 \\
+ML-DSA-65 & 183 & ref & 1952 & 3309 & 5261 & 526.0 & 1700.9 & 504.2 \\
 HAETAE3 & 180 & ref & 1472 & 2349 & 3821 & 1683.3 & 4662.3 & 373.4 \\
 \cmidrule(lr){1-9}
-ML-DSA-65 & 180 & avx2 & 1952 & 3309 & 5261 & 137.5 & 309.7 & 139.2 \\
+ML-DSA-65 & 183 & avx2 & 1952 & 3309 & 5261 & 137.5 & 309.7 & 139.2 \\
 HAETAE3 & 180 & avx2 & 1472 & 2349 & 3821 & 623.4 & 1537.3 & 147.1 \\
 \midrule
-\algname-256 & 256 & ref & 1952 & 2417 & 4369 & 2992.9 & 3636.3 & 671.1 \\
-ML-DSA-87 & 260 & ref & 2592 & 4627 & 7219 & 768.8 & 2059.3 & 806.0 \\
-Falcon-1024 & 260 & ref & 1793 & 1280 & 3073 & 38050.1 & 1662.5 & 88.9 \\
-HAETAE5 & 260 & ref & 2080 & 2948 & 5028 & 1450.7 & 5774.8 & 461.0 \\
+\algname-256 & 266.3 & ref & 1952 & 2417 & 4369 & 2992.9 & 3636.3 & 671.1 \\
+ML-DSA-87 & 252 & ref & 2592 & 4627 & 7219 & 768.8 & 2059.3 & 806.0 \\
+Falcon-1024 & 273 & ref & 1793 & 1280 & 3073 & 38050.1 & 1662.5 & 88.9 \\
+HAETAE5 & 256 & ref & 2080 & 2948 & 5028 & 1450.7 & 5774.8 & 461.0 \\
 \cmidrule(lr){1-9}
-\algname-256 & 256 & avx2 & 1952 & 2417 & 4369 & 786.8 & 1058.3 & 196.7 \\
-ML-DSA-87 & 260 & avx2 & 2592 & 4627 & 7219 & 215.4 & 388.4 & 216.5 \\
-HAETAE5 & 260 & avx2 & 2080 & 2948 & 5028 & 666.1 & 1804.2 & 172.6 \\
-\algname-256 & 256 & avx512 & 1952 & 2417 & 4369 & 500.0 & 764.7 & 166.6 \\
+\algname-256 & 266.3 & avx2 & 1952 & 2417 & 4369 & 786.8 & 1058.3 & 196.7 \\
+ML-DSA-87 & 252 & avx2 & 2592 & 4627 & 7219 & 215.4 & 388.4 & 216.5 \\
+HAETAE5 & 256 & avx2 & 2080 & 2948 & 5028 & 666.1 & 1804.2 & 172.6 \\
+\algname-256 & 266.3 & avx512 & 1952 & 2417 & 4369 & 500.0 & 764.7 & 166.6 \\
 \midrule
-\algname-512 & 512 & ref & 3648 & 5001 & 8649 & 5879.9 & 8366.9 & 1321.6 \\
-\algname-512 & 512 & avx2 & 3648 & 5001 & 8649 & 1544.4 & 2478.2 & 375.7 \\
-\algname-512 & 512 & avx512 & 3648 & 5001 & 8649 & 961.8 & 1841.3 & 312.4 \\
+\algname-512 & 522.4 & ref & 3648 & 5001 & 8649 & 5879.9 & 8366.9 & 1321.6 \\
+\algname-512 & 522.4 & avx2 & 3648 & 5001 & 8649 & 1544.4 & 2478.2 & 375.7 \\
+\algname-512 & 522.4 & avx512 & 3648 & 5001 & 8649 & 961.8 & 1841.3 & 312.4 \\
 \bottomrule
 \end{tabular}%
 }
 \vspace{2pt}
 \begin{minipage}{0.97\textwidth}
 \footnotesize
-\emph{Notes.}  The ML-DSA, Falcon, and HAETAE logs include public-key and
-signature sizes, so the comparison uses $|pk|+|\sigma|$.  We do not include
-Falcon optimized rows because the comparison target is Falcon-Ref.  All
-\algname\ rows use SHA3/SHAKE for fair comparison with the other schemes; the
-same code base also supports an SM3-based mode.  Tail behavior is materially
-different across Fiat--Shamir-with-aborts schemes: our measurements give
-ML-DSA signing $p99/p50$ ratios of about $3.31$--$4.36$ and HAETAE ratios of
-about $4.90$--$6.15$, while \algname\ stays near one ($1.01$--$1.05$ across the
-reported SHA3/SHAKE rows).  This confirms that the fixed-iteration signing
-design removes the long signing-time tail.
+\emph{Notes.}  The security column reports exact classical security estimates:
+for \algname, the minimum of the MLWE and MSIS-sUF estimates in
+Table~\ref{tab:suf-parameters}; for ML-DSA, Falcon, and HAETAE, the values
+from the comparison table in the Lithium paper.  The ML-DSA, Falcon, and HAETAE
+logs include public-key and signature sizes, so the comparison uses
+$|pk|+|\sigma|$.  The third-party benchmark sources are ML-DSA/Dilithium
+(\url{https://github.com/pq-crystals/dilithium.git}, commit
+\texttt{bba9534a3c5cbef66481cd6518d786e23ae601b5}), Falcon-Ref
+(\url{https://github.com/pornin/c-fn-dsa.git}, commit
+\texttt{3aa50485d5f992adbca8ce32a307401d1ed37dc8}), and HAETAE
+(\url{https://github.com/kpqc-cryptocraft/KpqClean_ver2.git}, commit
+\texttt{0896ebec2441804f13ce2fca9c942f32fc62805c}, tag \texttt{v2.0.0}).
+We do not include Falcon optimized rows because the comparison target is
+Falcon-Ref.  All \algname\ rows use SHA3/SHAKE for fair comparison with the
+other schemes; the same code base also supports an SM3-based mode.  Tail
+behavior is materially different across Fiat--Shamir-with-aborts schemes: our
+measurements give ML-DSA signing $p99/p50$ ratios of about $3.31$--$4.36$ and
+HAETAE ratios of about $4.90$--$6.15$, while \algname\ stays near one
+($1.01$--$1.05$ across the reported SHA3/SHAKE rows).  This confirms that the
+fixed-iteration signing design removes the long signing-time tail.
 \end{minipage}
 \end{table}
 

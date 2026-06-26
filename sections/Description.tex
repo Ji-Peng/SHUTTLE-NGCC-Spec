@@ -2366,13 +2366,13 @@ a uniformly random fixed-length hash output that is incompressible; it is
 therefore stored verbatim and never entered into the rANS stream.  The
 signature packet is
 \[
- \sigma=\mathit{com}\parallel\mathit{uncom},\qquad
- \mathit{uncom}=R\parallel\seedC,
+ \sigma=\seedC\parallel\mathit{rlen}\parallel\mathit{com}\parallel R,
 \]
-where $R$ concatenates the raw low bits of all split coefficients and $\seedC$
-occupies its fixed $\challengeSeedBytes$-byte length.  The variable-length
-part $\mathit{com}$ holds the rANS stream together with its explicitly
-serialized final state.
+where $R$ concatenates the raw low bits of all split coefficients,
+$\mathit{rlen}$ is the two-byte little-endian length of the actual rANS stream,
+and $\mathit{com}$ is a fixed-size reserve containing that rANS stream followed
+by zero padding.  The rANS stream itself holds the explicitly serialized final
+state followed by the emitted renormalization bytes.
 
 The fixed signature length is therefore not a fitted constant but the sum of
 the fixed fields
