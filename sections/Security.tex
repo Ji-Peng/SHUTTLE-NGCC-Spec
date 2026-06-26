@@ -863,6 +863,103 @@ Therefore
 \]
 This proves the claimed lower bound.
 \end{proof}
+```latex
+\begin{lemma}[Min-entropy transfer from rooted Renyi divergence]
+Let \(a>1\), and let \(P_1,P_2\) be two probability distributions over
+the same discrete domain \(\Omega\).  Define the rooted order-\(a\) Renyi
+divergence by
+\[
+    R_a(P_1\|P_2)
+    =
+    \left(
+        \sum_{x\in\Omega} P_1(x)^a P_2(x)^{1-a}
+    \right)^{1/(a-1)}.
+\]
+Suppose that
+\[
+    R_a(P_1\|P_2)\le M
+\]
+and
+\[
+    H_\infty(P_2)\ge \alpha.
+\]
+Then
+\[
+    H_\infty(P_1)
+    \ge
+    \frac{a-1}{a}
+    \left(
+        \alpha-\log_2 M
+    \right).
+\]
+Equivalently,
+\[
+    \max_{x\in\Omega} P_1(x)
+    \le
+    \left(M\cdot 2^{-\alpha}\right)^{(a-1)/a}.
+\]
+\end{lemma}
+
+\begin{proof}
+By the definition of min-entropy,
+\[
+    H_\infty(P_2)\ge \alpha
+\]
+means that for every \(x\in\Omega\),
+\[
+    P_2(x)\le 2^{-\alpha}.
+\]
+Fix any \(x\in\Omega\).  Since the term indexed by \(x\) is one of the
+nonnegative terms in the Renyi divergence sum, we have
+\[
+    P_1(x)^a P_2(x)^{1-a}
+    \le
+    \sum_{z\in\Omega} P_1(z)^a P_2(z)^{1-a}
+    =
+    R_a(P_1\|P_2)^{a-1}
+    \le
+    M^{a-1}.
+\]
+Therefore,
+\[
+    P_1(x)^a
+    \le
+    M^{a-1} P_2(x)^{a-1}.
+\]
+Taking \(a\)-th roots gives
+\[
+    P_1(x)
+    \le
+    M^{(a-1)/a} P_2(x)^{(a-1)/a}.
+\]
+Using \(P_2(x)\le 2^{-\alpha}\), we obtain
+\[
+    P_1(x)
+    \le
+    M^{(a-1)/a} 2^{-\alpha(a-1)/a}
+    =
+    \left(M\cdot 2^{-\alpha}\right)^{(a-1)/a}.
+\]
+Since this holds for every \(x\in\Omega\),
+\[
+    \max_{x\in\Omega} P_1(x)
+    \le
+    \left(M\cdot 2^{-\alpha}\right)^{(a-1)/a}.
+\]
+Hence
+\[
+    H_\infty(P_1)
+    =
+    -\log_2\max_{x\in\Omega}P_1(x)
+    \ge
+    \frac{a-1}{a}
+    \left(
+        \alpha-\log_2 M
+    \right).
+\]
+This proves the claim.
+\end{proof}
+
 
 
 \noindent \textbf{Divergence, verifiability, and min-entropy of the HVZK simulator.}
