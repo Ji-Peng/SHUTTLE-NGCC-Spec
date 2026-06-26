@@ -74,6 +74,8 @@ $\LiftToModTwoQ(\bar{x},b)=\bar{x}+q$.
 
 % Concretely, if the representative $\bar{x} \in \{0,\ldots,q-1\}$ already has parity $b$ then $\LiftToModTwoQ(\bar{x},b) = \bar{x}$; otherwise $\LiftToModTwoQ(\bar{x},b) = \bar{x} + q$.
 
+For a real number $x$, the rounding bracket $\lfloor x \rceil := \lfloor x + 1/2 \rfloor$ denotes rounding to the nearest integer with ties resolved \emph{upward} (round-half-up). This convention is shift-invariant under integer translation, i.e.\ $\lfloor x + k \rceil = \lfloor x \rceil + k$ for $k \in \mathbb{Z}$, which is required for the commitment-reconstruction identity used by $\CompressY$, $\MakeHint$, and $\UseHint$ to hold for both odd and even divisors.
+
 For polynomials and vectors, all of these functions are applied coefficient-wise.
 
 \subsubsection{Number Theoretic Transform (NTT)}
@@ -320,6 +322,16 @@ q \mathbf{j}
 The same structure of $\pkA$ also fixes the parity of any product $\pkA\mathbf u$,
 a fact used by both $\mathsf{Sign}$ and $\UseHint$ to lift a commitment computed
 modulo $q$ to its representative modulo $2q$.
+
+\paragraph{Implementation note (cached matrix).} An implementation that evaluates
+the matrix--vector products of $\mathsf{Sign}$ and $\UseHint$ in the NTT domain
+caches $\pkA$ column-wise in $\NTT$ form. For the constant column, the factor $2$
+and the shift $q\mathbf{j}$ are applied during the modulo-$2q$ lift, so the cached
+NTT slot must hold $\NTT\bigl((\pkb-\agen)\bmod q\bigr)$ rather than $\NTT(\pkb)$:
+the subtraction $\pkb-\agen$ is performed in the coefficient domain \emph{before}
+the transform. With this convention the constant term contributes
+$(\agen-\pkb)\circ x_0$, which is consistent with the derived column
+$2(\agen-\pkb)+q\mathbf{j}$ above.
 
 \begin{lemma}[Commitment parity]
 \label{lem:commitment-parity}
@@ -1286,8 +1298,6 @@ The signer first forms $\widetilde{\comY}=\comY-2\z_2 \bmod 2q$. It then separat
 \State \textbf{Output:} $\hint$
 
 \State $\widetilde{\comY} \gets \comY - 2\z_2 \bmod 2q$
-% \State $\comY_h \gets \left\lfloor \comY / \alpha_h \right\rceil \bmod 2(q-1)/\alpha_h$
-% \State $\widetilde{\comY}_h \gets \left\lfloor \widetilde{\comY} / \alpha_h \right\rceil \bmod 2(q-1)/\alpha_h$
 \State $\hint \gets \left\lfloor \comY / \alpha_h \right\rceil - \left\lfloor \widetilde{\comY} / \alpha_h \right\rceil \bmod \Hh$
 \State \Return $\hint$
 \end{algorithmic}
@@ -1317,26 +1327,6 @@ Together with the reconstructed least significant bit $\comY'_0$, this yields an
 \State \Return $(\comY_h, \z_2')$
 \end{algorithmic}
 \end{algorithm}
-
-% \begin{algorithm}[H]
-% \caption{$\UseHint(\hint,\z_1,\comY'_0,\hat{\pkA_1},\ch)$}
-% \label{alg:usehint}
-% \begin{algorithmic}[1]
-% \State \textbf{Input:} $\hint$, $\z_1$, $\comY'_0$, $\hat{\pkA_1}$, $\ch$
-% \State \textbf{Output:} $\comY_h$, $\z_2'$
-
-% \State $\widetilde{\comY} \gets \iNTT(\hat{\pkA_1} \circ \NTT(\z_1)) - q\ch \mathbf{j} \bmod 2q$
-% \Comment{recompute the modified commitment}
-% \State $\comY_h \gets \hint + \left\lfloor \widetilde{\comY} / \alpha_h \right\rceil \bmod 2(q-1)/\alpha_h$
-% \Comment{recover the high-order part}
-% \State $\comY^{\mathrm{app}} \gets \alpha_h \comY_h + \comY'_0 \bmod 2(q-1)/\alpha_h $
-% \Comment{form an approximate commitment value}
-% \State $\z_2' \gets (\comY^{\mathrm{app}} - \widetilde{\comY})/2 \bmod^{\pm} q$
-% \Comment{recover the omitted response part}
-% \State \Return $(\comY_h,\z_2')$
-% \end{algorithmic}
-% \end{algorithm}
-
 
 \subsubsection{RejectSampling}
 
@@ -2616,6 +2606,7 @@ $\kappa_b$ & 57 & 57 & 57 & $\SamplerU$ mantissa bits ($\lceil\kappa_b/8\rceil=8
 $(g,d,Q)$ & $(2,13,62)$ & $(2,13,62)$ & $(2,13,62)$ & $\ApproxLog$ segments $2^g$, degree, Q-scale (Table~\ref{tab:approxlog-coeffs}) \\
 $\Bv$ & 7356.68 & 10385.53 & 25194.90 & Verification bound \\
 pk size & 1264 & 1952 & 3648 & Public key size \\
+sk size & 2288 & 3680 & 7104 & Secret key size \\
 Sign size & 1183 & 2417 & 5001 & Signature size, computed as in Table~\ref{tab:rans-size-constants} \\
 Combined & 2447 & 4369 & 8649 & Public key plus signature size \\
 MLWE & 138.0 (123.4)  & 279.7 (252.0)& 625.0 (554.7)& Estimated MLWE security in classical (quantum) Core-SVP model \\
