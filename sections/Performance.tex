@@ -1,136 +1,102 @@
 % ==========================================
-% 4. 性能评估与实现分析 (Performance Evaluation and Implementation Analysis)
+% 4. Performance Evaluation and Implementation Analysis
 % ==========================================
 \section{Performance Evaluation and Implementation Analysis}
 \label{sec:performance}
 
-This section presents a comprehensive evaluation of the proposed scheme's performance across different software platforms. We analyze the computational complexity, storage requirements, and communication overhead, demonstrating the algorithm's efficiency for both high-performance desktop processors and resource-constrained embedded devices.
+This section reports the measured software performance of \algname\ and compares
+it with representative lattice signatures.  All measurements in this section
+were taken on the same Intel Core i7-11700K platform under Linux 6.11, with
+Turbo Boost and Hyper-Threading disabled.  Cycle counts are the median
+($p50$) over $10{,}000$ runs.  For \algname\ we report the SHA3/SHAKE mode only;
+the implementation also supports an SM3-based NGCC mode, but using SHA3/SHAKE
+keeps the hash and extendable-output functions aligned with the comparison
+schemes.
 
-% ---------------------------------------------------------
-% 4.1 测试环境设定
-% ---------------------------------------------------------
-\subsection{Evaluation Methodology and Platforms}
-To ensure reproducibility and demonstrate the scheme's versatility, we define the benchmarking environments as follows:
+\subsection{Benchmarking Results}
+\label{subsec:performance-results}
 
-\begin{itemize}
-    \item \textbf{High-Performance Platform (x86\_64):} 
-    Intel Core i7-1185G7 (Tiger Lake) @ 3.0GHz, 16GB RAM. 
-    \begin{itemize}
-        \item \textit{Compiler:} \texttt{gcc 11.2}
-        \item \textit{Flags:} \texttt{-O3 -fomit-frame-pointer -march=native -mavx2}
-    \end{itemize}
-    
-    \item \textbf{Embedded Platform (32-bit ARM):} 
-    STM32F407 Discovery Board (ARM Cortex-M4) @ 168MHz, 192KB SRAM, 1MB Flash.
-    \begin{itemize}
-        \item \textit{Compiler:} \texttt{arm-none-eabi-gcc 10.3}
-        \item \textit{Flags:} \texttt{-O3 -mthumb -mcpu=cortex-m4 -mfloat-abi=hard -mfpu=fpv4-sp-d16}
-    \end{itemize}
+Table~\ref{tab:perf-comparison} gives public-key size, signature size, their
+sum, and the median cycle counts for KeyGen, Sign, and Verify.  The rows are
+partitioned by security level.  Within each partition, reference
+implementations are listed first, followed by AVX2 implementations; \algname\
+additionally includes an AVX-512 implementation.  Following current naming, we
+refer to Dilithium as ML-DSA.
 
-    \item \textbf{Metric Definition:} Performance is measured in CPU cycles (median of 10,000 runs). For the embedded platform, we also report stack usage to demonstrate suitability for memory-constrained environments.
-\end{itemize}
-
-% ---------------------------------------------------------
-% 4.2 软件性能：x86 (Ref vs AVX2)
-% ---------------------------------------------------------
-\subsection{Software Performance on x86 Processors}
-We provide two implementations for the x86 platform: a portable ISO C99 reference implementation and an optimized implementation utilizing AVX2 instruction set extensions.
-
-\subsubsection{Benchmarking Results (Intel Core i7)}
-Table \ref{tab:x86_perf} compares the cycle counts for the three protocol stages: Key Generation (KeyGen), Encapsulation (Encaps), and Decapsulation (Decaps).
-
-\begin{table}[h]
+\begin{table}[htbp]
 \centering
-\caption{Performance (CPU Cycles) on Intel Core i7 (Tiger Lake)}
-\label{tab:x86_perf}
-\renewcommand{\arraystretch}{1.2}
-\begin{tabular}{llrrr}
+\caption{Size and performance comparison.  Sizes are in bytes; timings are
+median CPU cycles ($p50$) in thousands.}
+\label{tab:perf-comparison}
+\scriptsize
+\setlength{\tabcolsep}{2.5pt}
+\renewcommand{\arraystretch}{1.05}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lllrrrrrrr}
 \toprule
-\textbf{Parameter Set} & \textbf{Implementation} & \textbf{KeyGen} & \textbf{Encaps} & \textbf{Decaps} \\
+\textbf{Algorithm} & \textbf{Security} & \textbf{Impl.} &
+\textbf{$|pk|$} & \textbf{$|\sigma|$} & \textbf{$|pk|+|\sigma|$} &
+\textbf{KeyGen} & \textbf{Sign} & \textbf{Verify} \\
 \midrule
-\multirow{2}{*}{\textbf{Algo-Level1}} 
- & Reference (C99) & 120,000 & 145,000 & 160,000 \\
- & Optimized (AVX2) & \textbf{15,000} & \textbf{18,000} & \textbf{21,000} \\
+\algname-128 & 128 & ref & 1264 & 1183 & 2447 & 2015.1 & 2082.6 & 424.9 \\
+ML-DSA-44 & 120 & ref & 1312 & 2420 & 3732 & 286.8 & 1008.0 & 315.2 \\
+Falcon-512 & 120 & ref & 897 & 666 & 1563 & 10445.3 & 823.9 & 46.7 \\
+HAETAE2 & 120 & ref & 992 & 1474 & 2466 & 1020.8 & 3065.4 & 212.1 \\
+\cmidrule(lr){1-9}
+\algname-128 & 128 & avx2 & 1264 & 1183 & 2447 & 566.1 & 614.3 & 131.0 \\
+ML-DSA-44 & 120 & avx2 & 1312 & 2420 & 3732 & 80.4 & 185.9 & 85.5 \\
+HAETAE2 & 120 & avx2 & 992 & 1474 & 2466 & 413.3 & 1163.4 & 92.2 \\
+\algname-128 & 128 & avx512 & 1264 & 1183 & 2447 & 366.7 & 444.2 & 111.9 \\
 \midrule
-\multirow{2}{*}{\textbf{Algo-Level3}} 
- & Reference (C99) & 250,000 & 290,000 & 310,000 \\
- & Optimized (AVX2) & \textbf{32,000} & \textbf{38,000} & \textbf{42,000} \\
+ML-DSA-65 & 180 & ref & 1952 & 3309 & 5261 & 526.0 & 1700.9 & 504.2 \\
+HAETAE3 & 180 & ref & 1472 & 2349 & 3821 & 1683.3 & 4662.3 & 373.4 \\
+\cmidrule(lr){1-9}
+ML-DSA-65 & 180 & avx2 & 1952 & 3309 & 5261 & 137.5 & 309.7 & 139.2 \\
+HAETAE3 & 180 & avx2 & 1472 & 2349 & 3821 & 623.4 & 1537.3 & 147.1 \\
+\midrule
+\algname-256 & 256 & ref & 1952 & 2417 & 4369 & 2992.9 & 3636.3 & 671.1 \\
+ML-DSA-87 & 260 & ref & 2592 & 4627 & 7219 & 768.8 & 2059.3 & 806.0 \\
+Falcon-1024 & 260 & ref & 1793 & 1280 & 3073 & 38050.1 & 1662.5 & 88.9 \\
+HAETAE5 & 260 & ref & 2080 & 2948 & 5028 & 1450.7 & 5774.8 & 461.0 \\
+\cmidrule(lr){1-9}
+\algname-256 & 256 & avx2 & 1952 & 2417 & 4369 & 786.8 & 1058.3 & 196.7 \\
+ML-DSA-87 & 260 & avx2 & 2592 & 4627 & 7219 & 215.4 & 388.4 & 216.5 \\
+HAETAE5 & 260 & avx2 & 2080 & 2948 & 5028 & 666.1 & 1804.2 & 172.6 \\
+\algname-256 & 256 & avx512 & 1952 & 2417 & 4369 & 500.0 & 764.7 & 166.6 \\
+\midrule
+\algname-512 & 512 & ref & 3648 & 5001 & 8649 & 5879.9 & 8366.9 & 1321.6 \\
+\algname-512 & 512 & avx2 & 3648 & 5001 & 8649 & 1544.4 & 2478.2 & 375.7 \\
+\algname-512 & 512 & avx512 & 3648 & 5001 & 8649 & 961.8 & 1841.3 & 312.4 \\
 \bottomrule
-\end{tabular}
+\end{tabular}%
+}
+\vspace{2pt}
+\begin{minipage}{0.97\textwidth}
+\footnotesize
+\emph{Notes.}  The ML-DSA, Falcon, and HAETAE logs include public-key and
+signature sizes, so the comparison uses $|pk|+|\sigma|$.  We do not include
+Falcon optimized rows because the comparison target is Falcon-Ref.  All
+\algname\ rows use SHA3/SHAKE for fair comparison with the other schemes; the
+same code base also supports an SM3-based mode.  Tail behavior is materially
+different across Fiat--Shamir-with-aborts schemes: our measurements give
+ML-DSA signing $p99/p50$ ratios of about $3.31$--$4.36$ and HAETAE ratios of
+about $4.90$--$6.15$, while \algname\ stays near one ($1.01$--$1.05$ across the
+reported SHA3/SHAKE rows).  This confirms that the fixed-iteration signing
+design removes the long signing-time tail.
+\end{minipage}
 \end{table}
 
-The AVX2 optimization achieves a speedup factor of approximately $6\times$ to $8\times$ compared to the reference implementation, primarily due to the parallelization of polynomial arithmetic using 256-bit vector registers.
+\subsection{Implementation Analysis}
+\label{subsec:implementation-analysis}
 
-% ---------------------------------------------------------
-% 4.3 嵌入式性能：ARM Cortex-M4 (新增部分)
-% ---------------------------------------------------------
-\subsection{Performance on Embedded Systems (ARM Cortex-M4)}
-To verify the applicability of the proposed scheme in IoT scenarios, we evaluated the performance on a 32-bit ARM Cortex-M4 microcontroller.
+\algname\ provides a portable ISO C reference implementation and optimized AVX2
+and AVX-512 implementations.  The vectorized backends preserve the same byte
+format and KAT boundary as the reference implementation.  The main speedups come
+from vectorized NTT arithmetic, multi-stream SHAKE expansion, batched Gaussian
+sampling, and vectorized arithmetic in the iterative sampling decision.
 
-\subsubsection{Benchmarking Results (STM32F4)}
-Table \ref{tab:m4_perf} details the cycle counts and stack usage. The implementation is optimized for 32-bit arithmetic but remains written in C for portability.
-
-\begin{table}[h]
-\centering
-\caption{Performance on ARM Cortex-M4 (STM32F407 @ 168MHz)}
-\label{tab:m4_perf}
-\renewcommand{\arraystretch}{1.2}
-\begin{tabular}{lrrrr}
-\toprule
-\multirow{2}{*}{\textbf{Parameter Set}} & \multicolumn{3}{c}{\textbf{CPU Cycles ($\times 10^3$)}} & \textbf{Stack Usage} \\
-\cmidrule(lr){2-4}
- & \textbf{KeyGen} & \textbf{Encaps} & \textbf{Decaps} & \textbf{(Bytes)} \\
-\midrule
-\textbf{Algo-Level1} & 850 & 920 & 1,050 & 4,096 \\
-\textbf{Algo-Level3} & 1,600 & 1,850 & 2,100 & 6,144 \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-The results demonstrate that the scheme can execute KeyGen, Encaps, and Decaps operations within reasonable timeframes (under 10ms for Level 1 at 168MHz) while maintaining a low memory footprint suitable for embedded devices.
-
-% ---------------------------------------------------------
-% 4.4 核心优化技术
-% ---------------------------------------------------------
-\subsection{Optimization Techniques}
-\label{subsec:optimizations}
-To achieve the performance metrics reported above, we employed specific optimization strategies targeting the characteristics of each platform.
-
-\subsubsection{Vectorization with AVX2 (x86)}
-Our high-performance implementation leverages the 256-bit wide registers of the AVX2 instruction set:
-\begin{itemize}
-    \item \textbf{Parallel NTT:} We utilize a vectorized Number Theoretic Transform (NTT) where 16 coefficients (16-bit) are processed simultaneously in a single AVX2 register.
-    \item \textbf{Vectorized Montgomery Reduction:} We implement modular multiplication using \texttt{vpmullw} and \texttt{vpmulhw} instructions to perform reduction without expensive division operations.
-    \item \textbf{Register Allocation:} To minimize memory access latency, we carefully schedule the NTT layers to keep intermediate results within the CPU registers as long as possible (lazy reduction).
-\end{itemize}
-
-% \subsubsection{Optimizations for 32-bit Embedded Systems}
-% For the ARM Cortex-M4 implementation, we focused on efficient 32-bit arithmetic and memory management:
-% \begin{itemize}
-%     \item \textbf{32-bit Friendly Modulo Arithmetic:} Since the Cortex-M4 lacks 64-bit vector instructions, we optimized the modular reduction (Barrett/Montgomery) to operate efficiently within 32-bit general-purpose registers, avoiding unnecessary 64-bit promotion where possible.
-%     \item \textbf{Stack Optimization:} We minimized recursive calls and reused memory buffers for intermediate polynomial calculations to ensure the stack usage remains within the limits of typical microcontrollers (e.g., < 8KB).
-%     \item \textbf{Flash Memory Alignment:} Constant polynomials and tables are aligned to flash memory page boundaries to utilize the MCU's pre-fetch buffer efficiently.
-% \end{itemize}
-
-% ---------------------------------------------------------
-% 4.5 通信与存储开销 (保持不变)
-% ---------------------------------------------------------
-\subsection{Transmission and Storage Overhead}
-\label{subsec:bandwidth}
-Minimizing bandwidth is critical for network protocols. Table \ref{tab:sizes} presents the sizes of the public key ($pk$) and ciphertext ($ct$).
-
-\begin{table}[h]
-\centering
-\caption{Communication Sizes and Protocol Compatibility}
-\label{tab:sizes}
-\begin{tabular}{lcccc}
-\toprule
-\textbf{Parameter Set} & \textbf{$|pk|$ (Bytes)} & \textbf{$|ct|$ (Bytes)} & \textbf{Total (Bytes)} & \textbf{Fits in Ethernet MTU?} \\
-\midrule
-Algo-Level1 & 800 & 768 & 1568 & \textbf{Yes (Jumbo)} / Frag \\
-Algo-Level3 & 1184 & 1088 & 2272 & Requires Frag \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-Our scheme (Level 1) is specifically optimized to fit within standard MTU limits when possible, significantly reducing the probability of packet fragmentation and loss in UDP-based protocols.
+The size measurements in Table~\ref{tab:perf-comparison} use the rANS signature
+format specified in Section~\ref{subsubsec:rans}.  In particular, the realized
+signature sizes are $1183$, $2417$, and $5001$ bytes for the 128-, 256-, and
+512-bit parameter sets, and the combined public-key-plus-signature sizes are
+$2447$, $4369$, and $8649$ bytes.

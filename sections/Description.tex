@@ -2374,9 +2374,41 @@ occupies its fixed $\challengeSeedBytes$-byte length.  The variable-length
 part $\mathit{com}$ holds the rANS stream together with its explicitly
 serialized final state.
 
+The fixed signature length is therefore not a fitted constant but the sum of
+the fixed fields
+\[
+ |\sigma|=\challengeSeedBytes+2+R_{\mathrm{rans}}
+          +\Bigl\lceil\frac{n b_0}{8}\Bigr\rceil
+          +\Bigl\lceil\frac{\lenS n b_s}{8}\Bigr\rceil ,
+\]
+where the two-byte field records the actual rANS stream length inside the
+zero-padded reserve $R_{\mathrm{rans}}$, and $b_0,b_s$ are the block-specific
+low-bit widths.  The reserve is selected from the measured source model with a
+per-stream overflow target of $2^{-35}$; i.e., the fixed packet is large enough
+that the probability of an rANS stream exceeding the reserve is bounded by the
+design target $2^{-35}$ before the signer restarts.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Concrete rANS packet-size constants used by $\sigEncode$.}
+\label{tab:rans-size-constants}
+\begin{tabular}{lrrrrrrr}
+\toprule
+Mode & $\challengeSeedBytes$ & $b_0$ & $b_s$ & $R_{\mathrm{rans}}$ & $|R_0|$ & $|R_s|$ & $|\sigma|$ \\
+\midrule
+SHUTTLE-SUF-128 & 32  & 2 & 6 & 509  & 64  & 576  & 1183 \\
+SHUTTLE-SUF-256 & 64  & 2 & 7 & 879  & 128 & 1344 & 2417 \\
+SHUTTLE-SUF-512 & 128 & 2 & 7 & 1927 & 256 & 2688 & 5001 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
 \paragraph{Static rANS codec.}
 Each block is coded by a static byte-renormalized rANS coder sharing a common
-denominator $M$.  Its model is built once from the (truncated) target law of
+denominator $M=2^{10}=1024$, with byte-renormalization interval
+$[L,256L)=[2^{23},2^{31})$ and two interleaved rANS streams. Its model is
+built once from the (truncated) target law of
 that block: the ideal probabilities $p_s$ are quantized to integer frequencies
 $f_s=\max(1,\lfloor Mp_s\rfloor)$, adjusted on the largest-residual symbols
 until $\sum_s f_s=M$, with cumulatives $F_s=\sum_{u<s}f_u$; every in-support
@@ -2398,10 +2430,29 @@ so the decoder reproduces the symbol sequence exactly.  The encoder rejects and
 restarts the signing iteration if any quotient falls outside its modelled
 support; the discarded Gaussian tail mass is negligible.
 
-The per-mode dimensions, supports, and the concrete frequency/cumulative tables
-for the quotient blocks $Q_0,\mathbf Q_s$ and the hint $h$ are generated
-mechanically from the parameters of Table~\ref{tab:suf-parameters} by the
-quantization procedure above, and are therefore omitted here.
+The per-mode dimensions and supports for the quotient blocks $Q_0,\mathbf Q_s$
+and the hint $h$ are fixed in Table~\ref{tab:rans-model-constants}.  The
+frequency and cumulative tables are then the unique tables obtained by applying
+the quantization rule above with $M=1024$ and with every in-support symbol kept
+nonzero.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Concrete rANS model constants.  $Q_0$ and $Q_s$ use contiguous
+supports $[\mathrm{lo},\mathrm{lo}+N-1]$; $h$ uses the full support
+$[0,H)$, where $H=2(q-1)/\alpha_h$.}
+\label{tab:rans-model-constants}
+\begin{tabular}{lrrrrrrrr}
+\toprule
+Mode & $Q_0$ lo & $Q_0$ $N$ & $Q_s$ lo & $Q_s$ $N$ & $h$ lo & $h$ $N$ & $M$ & $L$ \\
+\midrule
+SHUTTLE-SUF-128 & $-26$ & 52 & $-15$ & 30 & 0 & 30  & 1024 & $2^{23}$ \\
+SHUTTLE-SUF-256 & $-17$ & 35 & $-15$ & 30 & 0 & 120 & 1024 & $2^{23}$ \\
+SHUTTLE-SUF-512 & $-16$ & 33 & $-24$ & 48 & 0 & 58  & 1024 & $2^{23}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \paragraph{Canonical decoding and strong unforgeability.}
 The decoder rejects before verification unless every one of the following
@@ -2565,8 +2616,8 @@ $\kappa_b$ & 57 & 57 & 57 & $\SamplerU$ mantissa bits ($\lceil\kappa_b/8\rceil=8
 $(g,d,Q)$ & $(2,13,62)$ & $(2,13,62)$ & $(2,13,62)$ & $\ApproxLog$ segments $2^g$, degree, Q-scale (Table~\ref{tab:approxlog-coeffs}) \\
 $\Bv$ & 7356.68 & 10385.53 & 25194.90 & Verification bound \\
 pk size & 1264 & 1952 & 3648 & Public key size \\
-Sign size & 1005 & 2155 & 4552 & Signature size \\
-Combined & 2269 & 4107 & 8200 & Total size \\
+Sign size & 1183 & 2417 & 5001 & Signature size, computed as in Table~\ref{tab:rans-size-constants} \\
+Combined & 2447 & 4369 & 8649 & Public key plus signature size \\
 MLWE & 138.0 (123.4)  & 279.7 (252.0)& 625.0 (554.7)& Estimated MLWE security in classical (quantum) Core-SVP model \\
 MSIS-sUF & 165.3 (145.5) & 266.3 (234.4) & 522.4 (459.8) & Estimated MSIS-sUF security in classical (quantum) Core-SVP model\\
 \hline
@@ -2601,4 +2652,3 @@ SUF-$512$ & $292.76$ & $37.6\%$ & $62.4\%$ & $11.8\%$ & $50.6\%$ \\
 \bottomrule
 \end{tabular}
 \end{table}
-
