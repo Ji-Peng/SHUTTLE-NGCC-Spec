@@ -122,8 +122,7 @@ For a vector of polynomials, $\PolyToBytes$ is applied to each component in turn
 \label{subsubsec:xof}
 Several subroutines of \algname---the seed expansions in key generation and signing, the secret-vector and masking-vector samplers, and the challenge sampler---require a stream of pseudorandom bytes derived deterministically from a seed. We abstract this stream through an \emph{extendable-output function} (XOF) exposing the incremental, sponge-style interface below. It mirrors the absorb/squeeze API of the SHAKE functions built on the Keccak sponge construction of FIPS~202~\cite{FIPS202}: a seed is absorbed once, after which an arbitrary number of output bytes can be squeezed off a single deterministic stream.
 \begin{itemize}
-    \item \phantomsection\label{proc:xofinit} $\mathit{ctx} \gets \XOFInitSym()$: initialize a fresh XOF context $\mathit{ctx}$.
-    \item \phantomsection\label{proc:xofabsorb} $\mathit{ctx} \gets \XOFAbsorbSym(\mathit{ctx}, \mathit{str})$: absorb the byte string $\mathit{str}$ into the context.
+    \item \phantomsection\label{proc:xofinit} $\mathit{ctx} \gets \XOFInitSym(\mathit{str})$: initialize a fresh XOF context $\mathit{ctx}$ and absorb the byte string $\mathit{str}$ into it.
     \item \phantomsection\label{proc:xofsqueeze} $(\mathit{ctx}, B) \gets \XOFSqueezeSym(\mathit{ctx}, \ell)$: extract $\ell$ output bytes $B$ from the squeezing phase and update the context $\mathit{ctx}$, so that a subsequent $\XOFSqueezeSym$ continues the same byte stream.
 \end{itemize}
 As with the unified hash $\Hash$ of the following subsection, this XOF is treated as a black-box primitive instantiated by the unified cryptographic API provided by the institute (via \texttt{API\_PKC.zip}); the sponge interface above is the only structural property our algorithms rely on.
@@ -132,12 +131,12 @@ Regarding the security level required of the XOF, the subroutines split into two
 
 \paragraph{Domain separation.}
 Every XOF-driven subroutine prepends a distinct one-byte domain tag to its
-input before absorbing, so that no two subroutines ever evaluate the underlying
+input before passing it to $\XOFInit$, so that no two subroutines ever evaluate the underlying
 sponge on the same string; domain separation is therefore enforced explicitly by
 the tags rather than implicitly by the assumption that inputs happen to differ.
 We also write $\XOF(S,\ell)$ for the one-shot call that initializes a fresh
-context, absorbs the (already tagged) byte string $S$, and squeezes $\ell$ output
-bytes, i.e.\ $\mathit{ctx}\gets\XOFInit()$;\ $\mathit{ctx}\gets\XOFAbsorb(\mathit{ctx},S)$;\
+context on the (already tagged) byte string $S$ and squeezes $\ell$ output
+bytes, i.e.\ $\mathit{ctx}\gets\XOFInit(S)$;\
 $(\mathit{ctx},B)\gets\XOFSqueeze(\mathit{ctx},\ell)$; return $B$. The tag assignment is fixed as follows.
 \begin{center}
 \begin{tabular}{ll}
@@ -521,8 +520,7 @@ Next, the response vector $\z$ is computed from $\y$, the challenge $\ch$, and t
 
     \State $\widetilde{\sk} \gets \StretchS(\sk)$
     \Comment{stretch the full secret vector}
-    \State $\mathit{ctx}_\mathsf{R} \gets \XOFInit()$
-    \State $\mathit{ctx}_\mathsf{R} \gets \XOFAbsorb(\mathit{ctx}_\mathsf{R}, \texttt{0x09}\parallel\seedY)$
+    \State $\mathit{ctx}_\mathsf{R} \gets \XOFInit(\texttt{0x09}\parallel\seedY)$
     \Comment{IRS randomness: same $\seedY$ as $\SampleY$, domain-separated by \texttt{0x09}}
     \State $(\mathit{ctx}_\mathsf{R}, \widetilde{\z}) \gets \IRS(\mathit{ctx}_\mathsf{R}, \y, \ch, \widetilde{\sk})$
     \Comment{iterative rejection sampling (Algorithm~\ref{alg:RejectSample})}
@@ -805,12 +803,12 @@ The deterministic seed expansion in KeyGen is governed by the function
 $\ExpandSeeds(S, \ell)$, which maps a seed string $S \in \mathbb{B}^*$ to an
 $\ell$-byte output. This function is dedicated exclusively to expanding the
 initial entropy during key generation; it prepends the domain tag \texttt{0x00}
-to $S$, absorbs the result into a fresh XOF context, and squeezes the requested
+to $S$, initializes a fresh XOF context on the result, and squeezes the requested
 $\ell$ output bytes:
 \[
     \ExpandSeeds(S,\ell) := T,
 \]
-where $\mathit{ctx} \gets \XOFInit()$;\; $\mathit{ctx} \gets \XOFAbsorb(\mathit{ctx}, \texttt{0x00}\parallel S)$;\;
+where $\mathit{ctx} \gets \XOFInit(\texttt{0x00}\parallel S)$;\;
 and $(\mathit{ctx}, T) \gets \XOFSqueeze(\mathit{ctx}, \ell)$.
 During $\mathsf{KeyGen}$ (Algorithm~\ref{alg:keygen-internal}), the joint seed 
 material is derived by invoking:
@@ -845,13 +843,13 @@ The deterministic derivation of ephemeral randomness during signing is governed
 by the function $\ExpandSigningSeeds(S, \ell)$, which maps a seed string
 $S \in \mathbb{B}^*$ to an $\ell$-byte output. This function is dedicated
 exclusively to deriving the masking seed $\seedY$; like $\ExpandSeeds$, it
-prepends its domain tag \texttt{0x01} to $S$, absorbs the result into a fresh XOF
-context, and squeezes the requested $\ell$ bytes:
+prepends its domain tag \texttt{0x01} to $S$, initializes a fresh XOF
+context on the result, and squeezes the requested $\ell$ bytes:
 \phantomsection\label{proc:expandsigning}
 \[
     \ExpandSigningSeeds(S,\ell) := \seedY,
 \]
-where $\mathit{ctx} \gets \XOFInit()$;\; $\mathit{ctx} \gets \XOFAbsorb(\mathit{ctx}, \texttt{0x01}\parallel S)$;\;
+where $\mathit{ctx} \gets \XOFInit(\texttt{0x01}\parallel S)$;\;
 and $(\mathit{ctx}, \seedY) \gets \XOFSqueeze(\mathit{ctx}, \ell)$.
 Although $\ExpandSeeds$ and $\ExpandSigningSeeds$ invoke the same underlying XOF,
 their distinct domain tags \texttt{0x00} and \texttt{0x01} place the two streams
@@ -1055,8 +1053,7 @@ To expose sufficient parallelism for a vectorized XOF implementation, the output
 \State $d_q \gets \lceil\log_2 q\rceil$, \quad $b_q \gets \lceil d_q / 8\rceil$, \quad $P \gets 16$
 \Comment{coeff.\ bit/byte length; $P$ parallel lanes for the vectorized XOF}
 \For{$t = 0$ to $P-1$}
-    \State $\mathit{ctx}_t \gets \XOFInit()$
-    \State $\mathit{ctx}_t \gets \XOFAbsorb(\mathit{ctx}_t,\ \texttt{0x02}\parallel\seedA\parallel\IntegerToBytes(t,2))$
+    \State $\mathit{ctx}_t \gets \XOFInit(\texttt{0x02}\parallel\seedA\parallel\IntegerToBytes(t,2))$
 \EndFor
 \State view $\agen$ as the flat array $\bar a[\,0\,..\,\lenE\,n - 1\,]$;\quad $w_a \gets \lenE\, n / P$
 \Comment{flattening is zero-cost}
@@ -1104,8 +1101,7 @@ As in $\ExpandA$, and to expose sufficient parallelism for a vectorized XOF impl
 \State $P \gets 16$
 \Comment{parallel lanes for the vectorized XOF}
 \For{$t = 0$ to $P-1$}
-    \State $\mathit{ctx}_t \gets \XOFInit()$
-    \State $\mathit{ctx}_t \gets \XOFAbsorb(\mathit{ctx}_t,\ \texttt{0x03}\parallel\seedsk\parallel\IntegerToBytes(t,2))$
+    \State $\mathit{ctx}_t \gets \XOFInit(\texttt{0x03}\parallel\seedsk\parallel\IntegerToBytes(t,2))$
 \EndFor
 \State view $\s$ as the flat array $\bar s[\,0\,..\,\lenS\,n - 1\,]$;\quad $w_s \gets \lenS\, n / P$
 \Comment{flattening is zero-cost}
@@ -1173,8 +1169,7 @@ block.
 \State $P \gets 16$
 \Comment{parallel lanes for the vectorized XOF}
 \For{$t = 0$ to $P-1$}
-    \State $\mathit{ctx}_t \gets \XOFInit()$
-    \State $\mathit{ctx}_t \gets \XOFAbsorb(\mathit{ctx}_t,\ \texttt{0x08}\parallel\seedY\parallel\IntegerToBytes(t,2))$
+    \State $\mathit{ctx}_t \gets \XOFInit(\texttt{0x08}\parallel\seedY\parallel\IntegerToBytes(t,2))$
 \EndFor
 \State view $\y$ as the flat array $\bar y[\,0\,..\,(\lenS+\lenE+1)\,n - 1\,]$;\quad $w_y \gets (\lenS+\lenE+1)\, n / P$
 \Comment{flattening is zero-cost}
@@ -1338,7 +1333,7 @@ $j\in\{0,\ldots,n-1\}$ in ascending order, if the $j$-th coefficient
 $\ch_j=1$, the corresponding shift is $v=\widetilde{\sk}\cdot X^{j}$, where
 $\widetilde{\sk}=\StretchS(\sk)$ is the stretched secret vector. At each
 iteration, the transition procedure $\R(\mathit{ctx},y,v,V)$ draws its randomness
-from the XOF context $\mathit{ctx}$ (initialized in $\mathsf{Sign}$ by absorbing
+from the XOF context $\mathit{ctx}$ (initialized in $\mathsf{Sign}$ on
 $\texttt{0x09}\parallel\seedY$) and decides whether the current state
 should be shifted in the positive or negative direction of $v$. Hence, after all
 non-zero coefficients have been processed in this deterministic order, the output has the form
@@ -1363,8 +1358,8 @@ $\ExpandSigningSeeds$ (domain tag \texttt{0x01}). The masking vector $\y$ and
 the IRS transitions consume independent XOF streams from the \emph{same}
 $\seedY$, separated only by the domain tags \texttt{0x08} ($\SampleY$) and
 \texttt{0x09} ($\IRS$). Before calling $\IRS$, $\mathsf{Sign}$ initializes
-$\mathit{ctx}_\mathsf{R}\gets\XOFInit()$ and absorbs
-$\texttt{0x09}\parallel\seedY$; this context is threaded through
+$\mathit{ctx}_\mathsf{R}\gets\XOFInit(\texttt{0x09}\parallel\seedY)$;
+this context is threaded through
 $\IRS\to\R\to\SamplerU$, with every $\XOFSqueeze$ updating $\mathit{ctx}_\mathsf{R}$
 (as in $\SampleDGauss$). Because $\RejectSample$ applies transitions in
 strictly increasing index order $j=0,\ldots,n-1$ (Algorithm~\ref{alg:RejectSample}),
@@ -1521,8 +1516,7 @@ when $\seedC'=\seedC$, pinning the seed to a unique value.
 \State \textbf{Output:} Challenge polynomial $\ch \in \{0,1\}^n$ of Hamming weight $\tau$
 \State $d_n \gets \lceil \log_2 n \rceil$, \quad $b_n \gets \lceil d_n / 8\rceil$
 \Comment{index bit-length and byte-length}
-\State $\mathit{ctx} \gets \XOFInit()$
-\State $\mathit{ctx} \gets \XOFAbsorb(\mathit{ctx}, \texttt{0x07}\parallel\seedC)$
+\State $\mathit{ctx} \gets \XOFInit(\texttt{0x07}\parallel\seedC)$
 \State $\ch \gets (0,0,\dots,0) \in \{0,1\}^n$
 \Comment{$n$ coefficients, all zero}
 \For{$i = n - \tau$ \textbf{to} $n - 1$}
