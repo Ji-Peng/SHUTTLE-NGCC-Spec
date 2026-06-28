@@ -532,10 +532,14 @@ Next, the response vector $\z$ is computed from $\y$, the challenge $\ch$, and t
     \State $\hint \gets \MakeHint(\z_2,\comY)$
     \Comment{generate auxiliary information for verification}
 
-   \State $\comY^{\mathrm{app}} \gets \alpha_h\comY_h+\comY_0$
-   \Comment{approximate commitment value in $[0,2q)$}
-   \State $\z_2' \gets \bigl((\comY^{\mathrm{app}}-\comY+2\z_2) \bmodpm 2q\bigr)/2$
-    \Comment{verifier-side omitted response; the bracket is even by parity, so $\z_2'$ is integral}
+   \State $\z_0 \gets$ first polynomial component of $\z_1$;\quad $\comY'_0 \gets \LSB(\z_0-\ch)\,\mathbf{j}$
+   \Comment{reconstruct the low bit exactly as the verifier does; $\comY'_0=\comY_0$ by Lemma~\ref{lem:commitment-parity}}
+   \State $\widetilde{\comY} \gets \comY-2\z_2 \bmod 2q$
+   \Comment{the $\MakeHint$ tilde, formed directly since the signer holds $\comY$ and $\z_2$ (the verifier's matrix--vector product is unnecessary here)}
+   \State $\comY^{\mathrm{app}} \gets \alpha_h\bigl(\hint+\lfloor\widetilde{\comY}/\alpha_h\rceil \bmod \Hh\bigr)+\comY'_0$
+   \Comment{recover the high-order part from the hint and reassemble, exactly as $\UseHint$ does}
+   \State $\z_2' \gets (\comY^{\mathrm{app}}-\widetilde{\comY})/2 \bmodpm q$
+    \Comment{the verifier-side omitted response, identical to $\UseHint$'s output; equivalently the direct form $(\alpha_h\comY_h+\comY_0-\comY+2\z_2)/2 \bmodpm q$ of Fig.~\ref{fig:cid_standard}}
     \If{$\NormTwo{(\z_1,\z_2')} > \Bv$}
         \State \textbf{continue}
     \EndIf
@@ -2560,7 +2564,7 @@ It remains to prove that the reconstructed response satisfies the verification b
 \[
 \NormTwo{(\z_1,\z_2')} \le \Bv.
 \]
-Because verification applies the same deterministic formulas through $\UseHint$ to the inputs $(\hint,\z_1,\comY_0,\hat{\pkA_1},\ch)$ recovered from the signature and public key, the verifier obtains the same reconstructed component $\z_2'$. Hence the verification bound check succeeds, and the verification algorithm returns \textsf{accept}.
+Because verification applies the same deterministic formulas through $\UseHint$ to the inputs $(\hint,\z_1,\comY'_0,\hat{\pkA_1},\ch)$ recovered from the signature and public key, the verifier obtains the same reconstructed component $\z_2'$ (the signer having formed the identical value from $\widetilde{\comY}=\comY-2\z_2$ and $\comY'_0$). Hence the verification bound check succeeds, and the verification algorithm returns \textsf{accept}.
 \end{proof}
 
 
