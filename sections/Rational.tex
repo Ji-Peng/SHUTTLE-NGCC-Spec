@@ -116,12 +116,25 @@ For the SIS instance, we evaluate the advantage $\mathsf{Adv}_{q,m,l+1,2B_v}^{\m
 The overall computational security level is determined by the smaller of the two estimates.
 
 \paragraph{Requirement 2: Challenge Space Size.}
-Let $\mathcal{C}$ denote the challenge space. In this scheme, each challenge is represented by a polynomial with coefficients in $\{0,1\}$ and a fixed Hamming weight exactly $\tau$. Therefore, the number of possible challenges is $|\mathcal{C}|=\binom{n}{\tau}$.
-To prevent guessing attacks and ensure the zero-knowledge property in the Fiat-Shamir transform, the parameter set must satisfy:
+Let $\mathcal{C}$ denote the challenge space. In \algname{}, each challenge 
+is represented by a polynomial with coefficients in $\{0,1\}$ and a fixed 
+Hamming weight exactly $\tau$. Therefore, the number of possible challenges 
+is $|\mathcal{C}|=\binom{n}{\tau}$.
+
+To prevent guessing and collision attacks in both classical and quantum settings, 
+the parameter set must simultaneously satisfy the target classical security level 
+$\lambda$ and the post-quantum security level $\lambda_q$ (where $\lambda_q \in \{80, 128, 256\}$ 
+is determined by specific security category requirements). Due to the quadratic 
+speedup of Grover's search algorithm in the Quantum Random Oracle Model (QROM), 
+the quantum search complexity is bounded by $O(\sqrt{|\mathcal{C}|})$. 
+Therefore, to guarantee full $\lambda$-bit classical security and $\lambda_q$-bit 
+post-quantum security, the entropy of the challenge space must satisfy:
 \[
-\log_2 \binom{n}{\tau} \ge \max\{\lambda,\lambda_q\}.
+\log_2 \binom{n}{\tau} \ge \max\{\lambda, 2\lambda_q\}.
 \]
-Note that because our security proof relies on collision-style bounds for challenges, we enforce the stronger condition $H_{\mathcal{C}} \ge \max\{\lambda,2\lambda_q\}$  to ensure full $\lambda$-bit security against transcript-to-challenge collisions.
+This dual-bound constraint ensures that the probability of an adversary 
+successfully finding a challenge collision or forging a signature remains 
+strictly negligible under both classical and quantum computing paradigms.
 
 \paragraph{Requirement 3: Relative Error of Iterative Rejection Sampling.}
 Because the masking vector is produced by an \emph{approximate} iterative rejection sampling (IRS) procedure rather than an exact Gaussian sampler, the accepted output distribution deviates from the ideal one. An admissible parameter set must keep this deviation small enough that it does not erode the claimed security. Concretely, the per-step approximation is required to respect the additive logarithm-approximation budget $\eta_{\log}\le 2^{-57}$, and its accumulation over the $\tau$ transition steps must stay within the target R\'enyi divergence used in the reduction. This budget, together with the intrinsic and truncation contributions, is established in the error analysis of Section~\ref{subsec:distributional-deviation-airs} (concrete R\'enyi estimate in Section~\ref{subsubsec:concrete-renyi-estimate}, log-approximation bound in Theorem~\ref{thm:log-approximation-relative-error}), where the realized error is shown to lie far below the overall target $2^{-82}$ for all three parameter sets.
