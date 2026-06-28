@@ -45,10 +45,19 @@ foundation of ML-DSA. To eliminate the size penalty of the MLWE secret key
 structure---specifically, the extra components that must be masked during
 rejection sampling---we introduce a tailored asymmetric stretch-and-compress
 mechanism. This technique aggressively compresses the $\ell_2$-norm of the
-response vector $z$. Consequently, \algname{} reduces the combined public
-key and signature size by approximately 40\% compared to ML-DSA (e.g., 2269
-bytes for Level 1), approaching the compactness of Falcon within 30\% while
-retaining pure, robust integer-only arithmetic.
+response vector $z$. 
+
+Consequently, \algname{} achieves a dramatic reduction in communication overhead. 
+At security Level 1, the combined public key and signature size of \algname{} is 
+only 2447 bytes, representing an approximate 34.4\% savings compared to ML-DSA-44 (3732 bytes). 
+More importantly, in practical deployment scenarios where the public key is pre-distributed, 
+cached, or transmitted out-of-band, the bandwidth advantage of \algname{} becomes 
+even more pronounced. When comparing the standalone signature size $|\sigma|$ alone, 
+\algname{} requires only 1183 bytes, which is a \emph{51.1\% reduction} compared to 
+ML-DSA-44 (2420 bytes). This brings the signature size of our pure integer-based 
+scheme remarkably close to that of the floating-point-based Falcon-512 (666 bytes), 
+making \algname{} exceptionally well-suited for bandwidth-constrained network protocols 
+and resource-limited IoT applications.
 
 \paragraph{Elimination of the ``Long-Tail'' Rejection Bottleneck for Real-Time Systems.}
 A major, often overlooked drawback of conventional Fiat-Shamir with aborts
@@ -61,6 +70,21 @@ bus authentication, industrial control loops, high-frequency trading, and
 embedded IoT devices---cryptographic operations must fit within strict,
 deterministic \textit{fixed time-windows}. A sudden spike in signing latency
 due to multiple rejection aborts can cause critical system failures.
+
+\algname{} completely resolves this bottleneck through its rejection-free iterative 
+sampling mechanism, delivering an exceptionally stable and flat execution profile. 
+As demonstrated by our extensive benchmarks over 10,000 runs (Table \ref{tab:perf-comparison}), 
+traditional schemes suffer from extreme tail latency: ML-DSA-44 exhibits a 
+99th-percentile (p99) to median (p50) signing time ratio of approximately 
+$3.3\times$ to $4.4\times$ (jumping from 186k to 758k cycles in AVX2), while 
+HAETAE2 suffers from an even more severe $6.1\times$ tail spike (jumping from 
+1163k to 7074k cycles). In stark contrast, the p99 signing latency of \algname{}-128 
+remains virtually identical to its median latency, maintaining a ratio of 
+remarkably \emph{$1.01\times$ to $1.05\times$} across all implementation backends 
+(e.g., 614k vs. 638k cycles for AVX2). This near-perfect isochronism eliminates 
+the long-tail latency risk entirely, guaranteeing worst-case optimal performance 
+and making \algname{} uniquely qualified for mission-critical, real-time deployments.
+
 
 \algname{} resolves this by employing a novel rejection-free iterative
 sampling mechanism. Instead of strictly enforcing that each intermediate step
@@ -85,8 +109,19 @@ and splitting complex probability checks into simple, nested integer interval
 comparisons, we reduce the computational overhead from approximately 100
 transcendental operations per iteration to just a single logarithmic
 evaluation on public randomness. Crucially, the secret key material is
-completely decoupled from any non-linear arithmetic. This allows our portable
-reference C implementation to remain highly competitive, while our AVX2
-implementation achieves a $3\times$ speedup over state-of-the-art bimodal
-schemes like HAETAE \cite{HAETAE}, seamlessly combining embedded-friendly
-integer arithmetic with high performance.
+completely decoupled from any non-linear arithmetic. 
+
+This mathematical streamlining translates directly into outstanding software 
+performance, as evidenced by the benchmarking results in Table \ref{tab:perf-comparison}. 
+In portable reference implementations (`ref`), our \algname{}-128 signing 
+requires only 2083k cycles, outperforming HAETAE2 (3065k cycles) by \emph{$1.47\times$}. 
+When vectorized, the efficiency gap widens significantly: under AVX2, \algname{}-128 
+signing takes just 614k cycles, achieving a \emph{$1.90\times$ speedup} over HAETAE2 (1163k cycles). 
+At the 256-bit security level, \algname{}-256 (`avx2`) signs in 1058k cycles, which is 
+\emph{$1.71\times$ faster} than HAETAE5 (1804k cycles). 
+Furthermore, by leveraging AVX-512 vector extensions, \algname{} achieves a massive 
+performance leap: \algname{}-128 and \algname{}-256 signing times drop to a mere 
+\emph{444k and 765k cycles** respectively, representing a **$2.62\times$ and $2.36\times$ speedup** 
+compared to HAETAE's state-of-the-art AVX2 implementations. This seamlessly combines 
+embedded-friendly integer arithmetic with worst-case optimal, high-speed performance.
+
