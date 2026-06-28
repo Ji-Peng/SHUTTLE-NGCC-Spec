@@ -2074,16 +2074,21 @@ for every parameter set, more than ten bits below the intrinsic contribution
 The truncation error is therefore negligible relative to the intrinsic loss.
 
 \paragraph{Concrete logarithm-approximation error.}
-% TODO: fill in the concrete logarithm-approximation analysis here, mirroring
-% the three structure above (per-step relative error, accumulated error over
-% $\tau$ steps, and the induced R\'enyi-divergence increment for each of the
-% three parameter sets). Use the pinned POC fixed-point constants, the
-% $\eta_{\log}\leftrightarrow\delta_{\log}$ identification, and the per-step
-% bound $C_v(\mathcal S)\,B_{\mathrm{bdry}}\eta_{\log}/\Ry^2$ (equivalently
-% $C_{\mathbf v,r}\delta_{\log}$).
-\emph{[Placeholder: the concrete logarithm-approximation relative error and
-the corresponding R\'enyi-divergence values for the three parameter sets will
-be inserted here.]}
+The per-step logarithm-approximation relative error is controlled by
+Theorem~\ref{thm:log-approximation-relative-error}: with the realized base-two
+bound $|\Delta_{a,b}|\le 2^{-59.37}$ of
+Section~\ref{subsec:uniform-log-approximation}, the induced additive transition
+error is $\delta_{\log}\le(\ln 2)\,2^{-59.37}\le 2^{-59.9}$, comfortably within
+the budget $\eta_{\log}\le 2^{-57}$. This per-step bound is smaller than the
+per-step truncation bound $\varepsilon_{\mathrm{tr}}\approx 2^{-57.31}$
+established above, so its accumulation over the $\tau$ rejection steps
+(formed exactly as in the \emph{Accumulated truncation error} paragraph,
+$\delta_\tau^{\log}=(1+\delta_{\log})^\tau-1\approx\tau\,\delta_{\log}$) and the
+resulting R\'enyi-divergence increment (Lemma~\ref{lem:prest-relative-error},
+order $\alpha=2\lambda=512$) are no larger than the corresponding truncation
+contributions, hence likewise more than ten bits below the intrinsic loss and
+far below the overall target $2^{-82}$. The logarithm-approximation error is
+therefore negligible relative to the intrinsic loss.
 
 \paragraph{Conclusion.}
 For $q_s<2^{80}$ signing queries, we target

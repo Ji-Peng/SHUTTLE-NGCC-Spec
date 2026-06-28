@@ -2412,7 +2412,15 @@ re-injecting bytes while $x<L$.  The canonical $\mathit{com}$ is the explicitly
 serialized final state followed by the emitted renormalization bytes in reverse,
 so the decoder reproduces the symbol sequence exactly.  The encoder rejects and
 restarts the signing iteration if any quotient falls outside its modelled
-support; the discarded Gaussian tail mass is negligible.
+support; the discarded Gaussian tail mass is negligible.  Concretely, the
+Gaussian quotient blocks $Q_0$ and $\mathbf Q_s$ are truncated at $11\sigma$, so
+the per-coordinate truncation-failure probability is
+$\mathrm{erfc}(11/\sqrt 2)\approx 2^{-87.5}$, far below the per-stream overflow
+target $2^{-35}$; the hint block $h$ carries no Gaussian tail, as it is a
+bucket-crossing value range-checked into $[0,H)$ and therefore stays in range for
+every in-support coefficient.  Moreover, the signer's $\Bv$ norm gate means an
+accepted signature never reaches this tail, so the truncation can fire only on an
+already-rejected attempt.
 
 The per-mode dimensions and supports for the quotient blocks $Q_0,\mathbf Q_s$
 and the hint $h$ are fixed in Table~\ref{tab:rans-model-constants}.  The
@@ -2594,7 +2602,7 @@ $\Bk$ & 295.06 & 296.19 & 292.76 & Secret-key rejection bound \\
 $\Bk'$ & 290 & 290 & 290 & Lower bound of KeyGen norm window ($\Bk'\le\NormTwo{\StretchS(1,\s,\e')}\le\Bk$) \\
 $N$ & 29 & 29 & 29 & Alternating-series truncation length in $\R$ (Section~\ref{subsec:implementation-errors}) \\
 $B_{\mathrm{bdry}}$ & 15 & 15 & 15 & Interval boundaries per $\R$ call ($=\lceil N/2\rceil$; Algorithm~\ref{alg:Ryv}) \\
-$\eta_{\log}$ & $\le 2^{-57}$ & $\le 2^{-57}$ & $\le 2^{-57}$ & Additive log error budget (see red note below) \\
+$\eta_{\log}$ & $\le 2^{-57}$ & $\le 2^{-57}$ & $\le 2^{-57}$ & Additive log error budget (Theorem~\ref{thm:log-approximation-relative-error}) \\
 $\kappa_a$ & 80 & 80 & 80 & $\SamplerU$ exponent bits ($\lceil\kappa_a/8\rceil=10$ bytes; Algorithm~\ref{alg:sampler-u}) \\
 $\kappa_b$ & 57 & 57 & 57 & $\SamplerU$ mantissa bits ($\lceil\kappa_b/8\rceil=8$ bytes; $\ApproxLog$ strictly increasing for $\kappa_b\le61$) \\
 $(g,d,Q)$ & $(2,13,62)$ & $(2,13,62)$ & $(2,13,62)$ & $\ApproxLog$ segments $2^g$, degree, Q-scale (Table~\ref{tab:approxlog-coeffs}) \\

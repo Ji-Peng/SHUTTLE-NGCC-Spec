@@ -121,11 +121,10 @@ To prevent guessing attacks and ensure the zero-knowledge property in the Fiat-S
 \[
 \log_2 \binom{n}{\tau} \ge \max\{\lambda,\lambda_q\}.
 \]
-Note that because our security proof relies on collision-style bounds for challenges, we enforce the stronger condition $H_{\mathcal{C}} \ge max{\lambda,2\lambda_q}$  to ensure full $\lambda$-bit security against transcript-to-challenge collisions.
+Note that because our security proof relies on collision-style bounds for challenges, we enforce the stronger condition $H_{\mathcal{C}} \ge \max\{\lambda,2\lambda_q\}$  to ensure full $\lambda$-bit security against transcript-to-challenge collisions.
 
 \paragraph{Requirement 3: Relative Error of Iterative Rejection Sampling.}
-
-
+Because the masking vector is produced by an \emph{approximate} iterative rejection sampling (IRS) procedure rather than an exact Gaussian sampler, the accepted output distribution deviates from the ideal one. An admissible parameter set must keep this deviation small enough that it does not erode the claimed security. Concretely, the per-step approximation is required to respect the additive logarithm-approximation budget $\eta_{\log}\le 2^{-57}$, and its accumulation over the $\tau$ transition steps must stay within the target R\'enyi divergence used in the reduction. This budget, together with the intrinsic and truncation contributions, is established in the error analysis of Section~\ref{subsec:distributional-deviation-airs} (concrete R\'enyi estimate in Section~\ref{subsubsec:concrete-renyi-estimate}, log-approximation bound in Theorem~\ref{thm:log-approximation-relative-error}), where the realized error is shown to lie far below the overall target $2^{-82}$ for all three parameter sets.
 
 \subsection{Rejection Sampling on the Key}
 In our scheme, the secret key is sampled from the discrete Gaussian distributions $D_{\mathbb{Z},\sigma_1}$ and $D_{\mathbb{Z},\sigma_2}$ and then filtered through a rejection step, as is customary in schemes such as BLISS and HAETAE. After absorbing the public-key rounding error into $\mathbf{s}'_2$, KeyGen retains a candidate key only if the \emph{stretched} secret norm lies in a two-sided window (Table~\ref{tab:suf-parameters}, Table~\ref{tab:keygen-rejection-empirical}):
