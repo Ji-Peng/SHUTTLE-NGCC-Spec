@@ -2419,10 +2419,12 @@ SHUTTLE-SUF-512 & $-16$ & 33 & $-24$ & 48 & 0 & 58  & 1024 & $2^{23}$ \\
 The decoder rejects before verification unless every one of the following
 conditions holds.
 \begin{enumerate}
- \item The packet has exactly one split $\mathit{com}\parallel\mathit{uncom}$
-       with the fixed-length uncompressed suffix---the raw low bits of all
-       split coefficients followed by the $\challengeSeedBytes$-byte challenge
-       seed $\seedC$; all bytes and all symbols are consumed.
+ \item The packet parses exactly as $\seedC\parallel\mathit{rlen}\parallel\mathit{com}\parallel R$:
+       the verbatim $\challengeSeedBytes$-byte challenge seed $\seedC$, the
+       two-byte $\mathit{rlen}$, the fixed-size $\mathit{com}$ reserve holding one
+       rANS stream of length $\mathit{rlen}$ followed by zero padding, and the
+       fixed-length uncompressed tail $R$ (the raw low bits of all split
+       coefficients); all reserve bytes and all rANS symbols are consumed.
  \item Every retained quotient lies in its block-specific modelled support,
        every stored low part lies in $[0,2^{b})$ for that block's split width
        $b$, and reconstruction uses $z=2^{b}Q+R$ without modular reduction.
