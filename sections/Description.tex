@@ -505,7 +505,6 @@ Next, the response vector $\z$ is computed from $\y$, the challenge $\ch$, and t
     \State $\y' \gets \CompressY(y) $
 
     \State $\overline{\comY} \gets \iNTT(\hat{\pkA} \cdot \NTT(\y')) \bmod q$
-    \Comment{commitment modulo $q$ via the mod-$q$ NTT (matrix--vector product); the non-negative representative in $\{0,\dots,q-1\}$ is used}
 
     \State $\comY \gets \LiftToModTwoQ(\overline{\comY},\, \LSB(\y'_0)\,\mathbf{j})$
     \Comment{lift to $[0,2q)$ using the known low bit (Lemma~\ref{lem:commitment-parity})}
@@ -521,7 +520,6 @@ Next, the response vector $\z$ is computed from $\y$, the challenge $\ch$, and t
     \State $\widetilde{\sk} \gets \StretchS(\sk)$
     \Comment{stretch the full secret vector}
     \State $\mathit{ctx}_\mathsf{R} \gets \XOFInit(\texttt{0x09}\parallel\seedY)$
-    \Comment{IRS randomness: same $\seedY$ as $\SampleY$, domain-separated by \texttt{0x09}}
     \State $(\mathit{ctx}_\mathsf{R}, \widetilde{\z}) \gets \IRS(\mathit{ctx}_\mathsf{R}, \y, \ch, \widetilde{\sk})$
     \Comment{iterative rejection sampling (Algorithm~\ref{alg:RejectSample})}
     \State $\z \gets \CompressY( \widetilde{\z}) $
@@ -532,14 +530,14 @@ Next, the response vector $\z$ is computed from $\y$, the challenge $\ch$, and t
     \State $\hint \gets \MakeHint(\z_2,\comY)$
     \Comment{generate auxiliary information for verification}
 
-   \State $\z_0 \gets$ first polynomial component of $\z_1$;\quad $\comY'_0 \gets \LSB(\z_0-\ch)\,\mathbf{j}$
-   \Comment{reconstruct the low bit exactly as the verifier does; $\comY'_0=\comY_0$ by Lemma~\ref{lem:commitment-parity}}
+   \State $\z_0 \gets$ first polynomial of $\z_1$
+   \State $\comY'_0 \gets \LSB(\z_0-\ch)\,\mathbf{j}$
+   \Comment{reconstruct the low bit exactly as the verifier does}
    \State $\widetilde{\comY} \gets \comY-2\z_2 \bmod 2q$
-   \Comment{the $\MakeHint$ tilde, formed directly since the signer holds $\comY$ and $\z_2$ (the verifier's matrix--vector product is unnecessary here)}
+%    \Comment{the $\MakeHint$ tilde, formed directly since the signer holds $\comY$ and $\z_2$ (the verifier's matrix--vector product is unnecessary here)}
    \State $\comY^{\mathrm{app}} \gets \alpha_h\bigl(\hint+\lfloor\widetilde{\comY}/\alpha_h\rceil \bmod \Hh\bigr)+\comY'_0$
-   \Comment{recover the high-order part from the hint and reassemble, exactly as $\UseHint$ does}
+   \Comment{reassemble as $\UseHint$ does}
    \State $\z_2' \gets (\comY^{\mathrm{app}}-\widetilde{\comY})/2 \bmodpm q$
-    \Comment{the verifier-side omitted response, identical to $\UseHint$'s output; equivalently the direct form $(\alpha_h\comY_h+\comY_0-\comY+2\z_2)/2 \bmodpm q$ of Fig.~\ref{fig:cid_standard}}
     \If{$\NormTwo{(\z_1,\z_2')} > \Bv$}
         \State \textbf{continue}
     \EndIf
