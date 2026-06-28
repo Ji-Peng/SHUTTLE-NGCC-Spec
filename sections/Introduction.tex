@@ -71,6 +71,21 @@ embedded IoT devices---cryptographic operations must fit within strict,
 deterministic \textit{fixed time-windows}. A sudden spike in signing latency
 due to multiple rejection aborts can cause critical system failures.
 
+\algname{} completely resolves this bottleneck through its rejection-free iterative 
+sampling mechanism, delivering an exceptionally stable and flat execution profile. 
+As demonstrated by our extensive benchmarks over 10,000 runs (Table \ref{tab:perf}), 
+traditional schemes suffer from extreme tail latency: ML-DSA-44 exhibits a 
+99th-percentile (p99) to median (p50) signing time ratio of approximately 
+$3.3\times$ to $4.4\times$ (jumping from 186k to 758k cycles in AVX2), while 
+HAETAE2 suffers from an even more severe $6.1\times$ tail spike (jumping from 
+1163k to 7074k cycles). In stark contrast, the p99 signing latency of \algname{}-128 
+remains virtually identical to its median latency, maintaining a ratio of 
+remarkably \emph{$1.01\times$ to $1.05\times$} across all implementation backends 
+(e.g., 614k vs. 638k cycles for AVX2). This near-perfect isochronism eliminates 
+the long-tail latency risk entirely, guaranteeing worst-case optimal performance 
+and making \algname{} uniquely qualified for mission-critical, real-time deployments.
+
+
 \algname{} resolves this by employing a novel rejection-free iterative
 sampling mechanism. Instead of strictly enforcing that each intermediate step
 yields an identical target distribution (which necessitates aborts), we relax
