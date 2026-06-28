@@ -117,11 +117,11 @@ In portable reference implementations (`ref`), our \algname{}-128 signing
 requires only 2083k cycles, outperforming HAETAE2 (3065k cycles) by \emph{$1.47\times$}. 
 When vectorized, the efficiency gap widens significantly: under AVX2, \algname{}-128 
 signing takes just 614k cycles, achieving a \emph{$1.90\times$ speedup} over HAETAE2 (1163k cycles). 
-At the 256-bit security level, \algname{}-256 (`avx2`) signs in 1058k cycles, which is 
+At the 256-bit security level, \algname{}-256 (`avx2') signs in 1058k cycles, which is 
 \emph{$1.71\times$ faster} than HAETAE5 (1804k cycles). 
 Furthermore, by leveraging AVX-512 vector extensions, \algname{} achieves a massive 
 performance leap: \algname{}-128 and \algname{}-256 signing times drop to a mere 
-\emph{444k and 765k cycles** respectively, representing a **$2.62\times$ and $2.36\times$ speedup** 
+\emph{444k and 765k cycles} respectively, representing a \emph{$2.62\times$ and $2.36\times$ speedup} 
 compared to HAETAE's state-of-the-art AVX2 implementations. This seamlessly combines 
 embedded-friendly integer arithmetic with worst-case optimal, high-speed performance.
 
