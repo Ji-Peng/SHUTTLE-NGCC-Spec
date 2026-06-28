@@ -15,8 +15,9 @@ signature sizes. However, \algname{} introduces a fundamental paradigm shift
 by proposing a novel \textit{rejection-free iterative sampling} mechanism. 
 This ``two-birds-with-one-stone'' construction simultaneously resolves two of the 
 most critical vulnerabilities in lattice-based signatures: 
-(1) it completely eliminates the risk of timing and cache side-channel leakage 
-inherent in secret-dependent aborts, and 
+(1) it removes the secret-dependent abort branch, thereby eliminating the
+primary timing- and cache-observable leakage channel associated with
+rejection decisions, and
 (2) it eradicates the notorious ``long-tail'' latency bottleneck, delivering a 
 perfectly deterministic and isochronous execution profile essential for real-time systems. 
 
@@ -29,7 +30,7 @@ the compactness of the floating-point-based Falcon within 30\% while retaining
 pure, robust integer-only arithmetic. Crucially, this extreme compactness does not 
 come at the cost of speed; thanks to our logarithmic-domain optimizations, \algname{} 
 maintains highly competitive signing and verification performance, outperforming 
-state-of-the-art bimodal schemes like HAETAE\cite{HAETAE} by up to $1.9\times$ in AVX2. 
+state-of-the-art bimodal schemes like HAETAE \cite{HAETAE} by up to $1.9\times$ in AVX2. 
 This makes \algname{} exceptionally well-suited for high-throughput, bandwidth-constrained, 
 and real-time network protocols such as IPsec \cite{IKEv2} and TLS 1.3 \cite{RFC8446}.
 

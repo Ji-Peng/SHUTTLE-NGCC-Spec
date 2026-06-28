@@ -100,7 +100,7 @@ To optimize the implementation footprint for resource-constrained and hardware p
 \[
 \CompressY(y_0, \mathbf{y}_s, \mathbf{y}_e) = \left( \left\lfloor \frac{y_0}{\alpha_1} + \frac{1}{2} \right\rfloor, \left\lfloor \frac{\mathbf{y}_s}{\alpha_s} + \frac{1}{2} \right\rfloor, \left\lfloor \frac{\mathbf{y}_e}{\alpha_e} + \frac{1}{2} \right\rfloor \right).
 \]
-By fine-tuning these block-wise scaling parameters for each security level, we are able to use a \emph{single, unified standard deviation} $r = 825$ for the wide Gaussian sampler across all three security categories \textcolor{red}{(NIST Level I, III, and V)}. This unification allows all parameter sets to share the exact same precomputed reverse cumulative distribution table (RCDT), drastically reducing storage overhead and simplifying hardware design.
+By fine-tuning these block-wise scaling parameters for each security level, we are able to use a \emph{single, unified standard deviation} $r = 825$ for the wide Gaussian sampler across all three security categories (128-, 256-, and 512-bit security levels). This unification allows all parameter sets to share the exact same precomputed reverse cumulative distribution table (RCDT), drastically reducing storage overhead and simplifying hardware design.
 
 \subsection{Parameter Selection Strategy}
 Based on the architectural choices above, our concrete parameters are carefully chosen to balance extreme compactness, computational efficiency, and robust security. Any valid parameter set must simultaneously satisfy the following three core mathematical requirements:
