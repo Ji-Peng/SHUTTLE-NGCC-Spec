@@ -1,7 +1,7 @@
 \section{Introduction}
 \label{sec:intro}
 
-This document provides the complete specification, security analysis, and
+TThis document provides the complete specification, security analysis, and
 performance evaluation for \algname{}, a lattice-based digital signature
 scheme submitted to the New Generation Commercial Cryptography (NGCC)
 algorithm call. \algname{} is designed to achieve an optimal balance
@@ -9,18 +9,30 @@ between high computational efficiency, extremely compact transmission sizes,
 and robust post-quantum security.
 
 At its core, \algname{} builds upon the Fiat-Shamir with Aborts paradigm
-\cite{Lyubashevsky09, Lyubashevsky12} but introduces a paradigm shift in how
-rejection sampling and secret key structures are handled. We adopt a
-``Compactness through Iteration'' design philosophy: by fundamentally
-redesigning the sampling control flow and aggressively compressing the
-response vectors, we achieve signature sizes that rival floating-point-based
-schemes without sacrificing the simplicity of integer arithmetic. Instead of
-relying on aggressive or non-standard assumptions to reduce key sizes, we
-leverage a highly efficient iterative sampling mechanism combined with
-structural compression. This approach allows \algname{} to achieve highly
-competitive bandwidth profiles perfectly suited for real-world network
-protocols (such as IPsec \cite{IKEv2} and TLS 1.3 \cite{RFC8446}) without
-sacrificing the rigorous security guarantees required by NGCC.
+\cite{Lyubashevsky09, Lyubashevsky12} and inherits the compact, iterative 
+framework of G{\"a}rtner \cite{gartner2025compact} to achieve remarkably small 
+signature sizes. However, \algname{} introduces a fundamental paradigm shift 
+by proposing a novel \textit{rejection-free iterative sampling} mechanism. 
+This ``two-birds-with-one-stone'' construction simultaneously resolves two of the 
+most critical vulnerabilities in lattice-based signatures: 
+(1) it completely eliminates the risk of timing and cache side-channel leakage 
+inherent in secret-dependent aborts, and 
+(2) it eradicates the notorious ``long-tail'' latency bottleneck, delivering a 
+perfectly deterministic and isochronous execution profile essential for real-time systems. 
+
+By combining this rejection-free design with a tailored asymmetric structural 
+compression mechanism under standard MLWE and MSIS assumptions, \algname{} achieves 
+unprecedented compactness without relying on non-standard algebraic assumptions. 
+At security Level 1, \algname{} requires only 1183 bytes for a standalone signature 
+$\sigma$---a \emph{51.1\% reduction} compared to ML-DSA-44 (2420 bytes)---approaching 
+the compactness of the floating-point-based Falcon within 30\% while retaining 
+pure, robust integer-only arithmetic. Crucially, this extreme compactness does not 
+come at the cost of speed; thanks to our logarithmic-domain optimizations, \algname{} 
+maintains highly competitive signing and verification performance, outperforming 
+state-of-the-art bimodal schemes like HAETAE\cite{HAETAE} by up to $1.9\times$ in AVX2. 
+This makes \algname{} exceptionally well-suited for high-throughput, bandwidth-constrained, 
+and real-time network protocols such as IPsec \cite{IKEv2} and TLS 1.3 \cite{RFC8446}.
+
 
 \subsection{Main Features and Advantages}
 
