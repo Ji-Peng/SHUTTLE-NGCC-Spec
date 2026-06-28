@@ -617,7 +617,9 @@ Taking the expectation with respect to $Q$ on both sides and applying the law of
 \]
 This proves $\bar{D}_a(f(P)\|f(Q)) \le \bar{D}_a(P\|Q)$; raising both sides to the power $1/(a-1) > 0$ yields $R_a(f(P)\|f(Q)) \le R_a(P\|Q)$.
 \end{proof}
-\subsubsection{CID}
+\subsubsection{Security and Correctness of the Canonical Identification Scheme}
+\label{subsubsec:cid_security_correctness}
+
 The identification scheme corresponding to our signature algorithm and its zero-knowledge simulator are shown in the figure.
 \begin{figure}[htbp]
     \centering
@@ -902,13 +904,9 @@ Equivalently,
 
 \begin{proof}
 By the definition of min-entropy,
-\[
-    H_\infty(P_2)\ge \alpha
-\]
+$H_\infty(P_2)\ge \alpha$
 means that for every \(x\in\Omega\),
-\[
-    P_2(x)\le 2^{-\alpha}.
-\]
+ $   P_2(x)\le 2^{-\alpha}.$
 Fix any \(x\in\Omega\).  Since the term indexed by \(x\) is one of the
 nonnegative terms in the Renyi divergence sum, we have
 \[
@@ -1006,7 +1004,7 @@ with probability exactly $1$, i.e.\ $\gamma=1$, and the only correctness slack i
 the restart probability $\beta$ analysed in
 Section~\ref{sec:rationale}.
 
-\noindent \textbf{CUR}
+\paragraph{Computational Uniqueness of Response (CUR).}
 The adversary $\mathcal{A}$ would instead produce
 $w_0, c, z_{a,1}, h_a, z_{b,1}, h_b$, with $(z_{a,1}, h_a) \neq (z_{b,1}, h_b)$.
 Assuming that this guarantees that the reconstructed $z'_a$ and $z'_b$ differ,

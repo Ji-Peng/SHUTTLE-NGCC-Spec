@@ -1113,9 +1113,7 @@ bound on the single-step transition probabilities.
 
 For fixed $\mathbf y$ and a nonzero vector $\mathbf v$, it suffices to
 consider the case
-\[
-    \langle\mathbf y,\mathbf v\rangle\geq 0.
-\]
+$ \langle\mathbf y,\mathbf v\rangle\geq 0.$
 The other case is handled in Algorithm $R$ in the same way by replacing
 $\mathbf y$ with $-\mathbf y$.
 
@@ -1244,11 +1242,11 @@ By the definition of $\Delta_u$,
 \[
 \begin{aligned}
     \log u_k'
-    &=
+    =
     \mathsf{log}_{\mathrm{rel}}(u_k')
     +
-    \Delta_{u_k'}\\
-    &=
+    \Delta_{u_k'}
+    =
     A_k(\mathbf y,\mathbf v)
     +
     \Delta_{u_k'}.
@@ -1258,10 +1256,10 @@ It follows that
 \[
 \begin{aligned}
     u_k'
-    &=
+    =
     \exp\bigl(A_k(\mathbf y,\mathbf v)\bigr)
-    \exp(\Delta_{u_k'})\\
-    &=
+    \exp(\Delta_{u_k'})
+    =
     a_k\exp(\Delta_{u_k'}).
 \end{aligned}
 \]
@@ -1350,14 +1348,14 @@ For every $k\geq0$,
 \[
 \begin{aligned}
     \frac{a_{k+1}}{a_k}
-    &=
+    =
     \exp\left(
         -\frac{
             2\langle\mathbf y,\mathbf v\rangle
             +(2k+1)\NormTwo{\mathbf v}^{2}
         }{2r^{2}}
-    \right)\\
-    &\leq
+    \right)
+    \leq
     \exp\left(
         -\frac{\NormTwo{\mathbf v}^{2}}{2r^{2}}
     \right).
@@ -1428,12 +1426,12 @@ We next consider the output $-$. Similarly,
 \[
 \begin{aligned}
     |\widetilde p_{-}-p_{-}|
-    &=
+    =
     \left|
     \sum_{k=1}^{N}
     (-1)^{k+1}(\widetilde a_k-a_k)
-    \right|\\
-    &\leq
+    \right|
+    \leq
     \bigl(e^{\delta_{\log}}-1\bigr)
     \sum_{k=1}^{N}a_k.
 \end{aligned}
@@ -1515,10 +1513,7 @@ It follows that
 \[
     C_{\mathbf v,r}<2^{5.02}.
 \]
-The iterative sampler performs at most
-\[
-    \tau\leq115
-\]
+The iterative sampler performs at most     $\tau\leq115$
 transition steps. Given an overall relative-error budget of $2^{-45}$,
 it is therefore sufficient to require the pointwise absolute error of
 the logarithm approximation to satisfy
@@ -1788,17 +1783,11 @@ This follows the same rule of thumb as the practical Prest-style analysis: the
 R\'enyi-loss slack is chosen slightly below the inverse of the maximum number
 of signing queries. Ignoring the negligible factor
 $(1-\delta_\tau)^{-(2\lambda+1)}$, it suffices to require
-\[
-    \lambda\delta_\tau^2\le 2^{-82}.
-\]
+$ \lambda\delta_\tau^2\le 2^{-82}.$
 For $\lambda\le 256$, this condition is implied by
-\[
-    2^8\delta_\tau^2\le 2^{-82},
-\]
-or equivalently
-\[
-    \delta_\tau\le 2^{-45}.
-\]
+$2^8\delta_\tau^2\le 2^{-82},
+$or equivalently
+$  \delta_\tau\le 2^{-45}.$
 Thus, in the concrete analysis below, it is sufficient to show that the final
 accumulated relative error satisfies $\delta_\tau\le 2^{-45}$.
 

@@ -2,13 +2,79 @@
 % 5. 特点声明 (Features Statement)
 % ==========================================
 \section{Features Statement}
-% NGCC Requirement 3.3.5: 创新性、简洁性、灵活性、兼容性、可扩展性。
 \label{sec:features}
+
+In accordance with the New Generation Commercial Cryptography (NGCC) submission 
+guidelines, this section highlights the distinctive theoretical and engineering 
+advantages of \algname{}. By shifting the design paradigm of lattice-based 
+signatures, \algname{} achieves an unprecedented combination of security, 
+compactness, and deterministic real-time performance.
+
 \subsection{Innovation}
-Highlight the "Dancing with Imperfection" philosophy: trading minor decryption failures for significant bandwidth gains via the IND-CPAF framework.
+The core innovation of \algname{} lies in its ``Two-Birds-with-One-Stone'' 
+design philosophy, which harmonizes post-quantum compactness with constant-time 
+execution. 
+\begin{itemize}
+    \item \textbf{Rejection-Free Iterative Sampling:} Unlike traditional 
+    Fiat-Shamir with aborts schemes (e.g., ML-DSA and HAETAE) that rely on 
+    secret-dependent restarts, \algname{} introduces a novel approximate 
+    iterative transition mechanism. By bounding the accumulated statistical drift 
+    via R\'enyi divergence, we completely eliminate intermediate abort branches. 
+    This simultaneously eradicates the risk of timing/cache side-channel leakage 
+    and the notorious ``long-tail'' signing latency.
+    \item \textbf{Asymmetric Structural Compression:} To overcome the size penalty 
+    inherent in standard MLWE, we introduce a tailored stretch-and-compress 
+    mechanism. By scaling the constant component of the secret by $\alpha_1$, 
+    we compress the response vector $\z$ aggressively. This achieves signature 
+    sizes that rival floating-point-based schemes (like Falcon) while retaining 
+    the simplicity and robustness of integer-only arithmetic.
+    \item \textbf{Logarithmic-Domain Decision Logic:} We map the randomized decision 
+    logic into the logarithmic domain. By leveraging the monotonicity of base-two 
+    logarithms, we replace heavy transcendental evaluations (infinite Gaussian sums 
+    and exponentials) with simple, nested integer interval comparisons, reducing 
+    computational overhead to just a single logarithmic evaluation on public randomness.
+\end{itemize}
 
 \subsection{Compatibility and Real-World Applicability}
-Explain how this Key Exchange protocol perfectly integrates with existing IKEv2 state machines. By keeping the KE payload under the UDP MTU, it avoids IP fragmentation and eliminates the need for the \texttt{IKE\_INTERMEDIATE} exchange, saving a full Round Trip Time (RTT).
+\algname{} is engineered for seamless integration into existing security 
+infrastructures and bandwidth-constrained network protocols.
+\begin{itemize}
+    \item \textbf{Standardized Cryptographic API Compatibility:} In strict 
+    compliance with NGCC guidelines, \algname{} treats the extendable-output 
+    function (XOF) as a black-box primitive. It is fully compatible with standard 
+    hash functions (such as SHA3/SHAKE) and can be seamlessly transitioned to 
+    the SM3-based commercial cryptography suite without altering the underlying 
+    signature logic.
+    \item \textbf{IPsec and TLS 1.3 Friendly Bandwidth Profile:} At security Level 1, 
+    the combined public key and signature size of \algname{}-128 is only 2447 bytes 
+    (a \emph{34.4\% reduction} compared to ML-DSA-44's 3732 bytes). This compact size 
+    comfortably fits within the standard Ethernet Maximum Transmission Unit (MTU) of 
+    1500 bytes for standalone signatures ($\sigma = 1183$ bytes), preventing IP 
+    fragmentation and packet loss in high-throughput network protocols like 
+    TLS 1.3 \cite{RFC8446} and IPsec/IKEv2 \cite{IKEv2}.
+    \item \textbf{Deterministic Real-Time Scheduling:} By eliminating the signing 
+    rejection loop, \algname{} guarantees a nearly flat signing latency profile 
+    (with a $p99/p50$ ratio of $1.01$--$1.05$). This deterministic execution is 
+    essential for time-triggered networks and real-time systems, such as automotive 
+    CAN bus authentication and industrial control loops, where sudden latency spikes 
+    cannot be tolerated.
+\end{itemize}
 
 \subsection{Flexibility and Scalability}
-Discuss how the protocol can be paired with standard signature schemes (e.g., SM2 or future PQC signatures) in the \texttt{IKE\_AUTH} phase, maintaining the established dual-certificate PKI architecture.
+The mathematical and structural architecture of \algname{} offers excellent 
+adaptability across diverse hardware and software ecosystems.
+\begin{itemize}
+    \item \textbf{Unified Hardware Footprint:} By fine-tuning the block-wise 
+    scaling parameters ($\alpha_1, \alpha_s, \alpha_e$) for each security level, 
+    all three security categories (128-, 256-, and 512-bit) utilize a single, 
+    unified wide Gaussian standard deviation $r = 825$. This allows all parameter 
+    sets to share the exact same precomputed Reverse Cumulative Distribution Table 
+    (RCDT), drastically reducing the storage footprint and simplifying coprocessor 
+    design for resource-constrained IoT and smart card devices.
+    \item \textbf{Cross-Platform Vectorization Scalability:} The integer-only 
+    design of \algname{} avoids any floating-point or emulation overhead. 
+    The implementation scales naturally from low-end embedded microcontrollers 
+    (e.g., ARM Cortex-M4) to high-performance servers, where it can leverage 
+    AVX2 and AVX-512 vector extensions to achieve up to $2.6\times$ speedups 
+    over state-of-the-art bimodal schemes.
+\end{itemize}
