@@ -72,6 +72,8 @@ $\bar{x}\bmod 2=b$, then
 $\LiftToModTwoQ(\bar{x},b)=\bar{x}$; otherwise
 $\LiftToModTwoQ(\bar{x},b)=\bar{x}+q$.
 
+\emph{Implementation note (parity source).} At the call sites $\comY\gets\LiftToModTwoQ(\overline{\comY},\LSB(\y'_0)\,\mathbf j)$ in $\mathsf{Sign}$ and $\widetilde{\comY}\gets\LiftToModTwoQ(\overline{\comY},\comY'_0)$ in $\UseHint$, the parity bit $b$ must be the low bit of the \emph{original signed} coefficient, $b=x\bmod 2=(x\bmod 2q)\bmod 2$ (equivalently $x\,\&\,1$), which is exactly $\LSB(\cdot)$ as defined above. It must \emph{not} be taken from the mod-$q$ representative as $(x\bmod q)\,\&\,1$: since $q$ is odd, reducing mod $q$ adds an odd $q$ to negative coefficients and flips their parity, and the inputs $\y'_0,\ch$ are signed, so a freeze-then-$\&1$ shortcut would corrupt the lift.
+
 % Concretely, if the representative $\bar{x} \in \{0,\ldots,q-1\}$ already has parity $b$ then $\LiftToModTwoQ(\bar{x},b) = \bar{x}$; otherwise $\LiftToModTwoQ(\bar{x},b) = \bar{x} + q$.
 
 For a real number $x$, the rounding bracket $\lfloor x \rceil := \lfloor x + 1/2 \rfloor$ denotes rounding to the nearest integer with ties resolved \emph{upward} (round-half-up). This convention is shift-invariant under integer translation, i.e.\ $\lfloor x + k \rceil = \lfloor x \rceil + k$ for $k \in \mathbb{Z}$, which is required for the commitment-reconstruction identity used by $\CompressY$, $\MakeHint$, and $\UseHint$ to hold for both odd and even divisors.
@@ -156,6 +158,8 @@ Tag & Subroutine \\
 \bottomrule
 \end{tabular}
 \end{center}
+
+\paragraph{Per-MODE instantiation.} The unified $\XOF$ admits two concrete instantiations defining two distinct KAT sets; within each, the \texttt{ref}, AVX2, and AVX512 backends are byte-exact. Under the default \textbf{NGCC} mode the API collapses onto a single SM3 Hash-DRBG, so the public-strength and full-strength instantiations (the two security classes above) are byte-identical---the split is a placeholder for a future NGCC hash of $256$-bit strength. Each $\XOFSqueeze$ is then one DRBG \emph{generate} that advances the state once regardless of the requested length; consequently the per-routine fixed squeeze-block size---$392$ bytes per $\ExpandS$ mini-batch, the sign-stream-plus-mini-batch block of $\SampleY$, and the analogous fixed blocks of the other samplers---is part of the byte schedule and is pinned identically across the three backends. Under \textbf{SHA-3} mode the two classes are genuinely distinct, $\mathsf{SHAKE128}$ for public material (tag $\texttt{0x02}$) and $\mathsf{SHAKE256}$ for all secret/signature routines (tags $\texttt{0x00}/\texttt{0x01}/\texttt{0x03}$--$\texttt{0x09}$); its rate-buffered squeeze makes the byte stream independent of the squeeze granularity.
 
 \subsubsection{Message Hashing and Challenge Generation}
 \label{subsubsec:hashing}
@@ -798,7 +802,13 @@ positive integer), the canonical commitment encoding is
 Every coefficient of $\comY_h$ must lie in $[0,\Hh)$ and every coefficient of
 $\comY_0$ in $\{0,1\}$; the coefficients are serialized in the polynomial-major,
 coefficient-major order of $\PolyToBytes$. Inputs violating these ranges are
-rejected as non-canonical.
+rejected as non-canonical. Decoding reverses this exactly: each $d_h$-bit field
+is read verbatim and \emph{range-checked} into $[0,\Hh)$, with the gap
+$[\Hh,2^{d_h})$ \emph{rejected}---never folded modulo $\Hh$ (the moduli
+$\Hh\in\{30,120,58\}$ are not powers of two, so a mod-$\Hh$ reduction would alias
+distinct codewords). The hint carried in a signature is decoded by the same
+range-check-then-reject rule. Rejecting rather than reducing makes both encodings
+injective, a property the strong-unforgeability (SUF-CMA) argument relies on.
 
 \paragraph{KeyGen Seed Expansion.}
 The deterministic seed expansion in KeyGen is governed by the function
@@ -1090,53 +1100,33 @@ To expose sufficient parallelism for a vectorized XOF implementation, the output
 
 
 \paragraph{Expansion of the secret key.}
-The subroutine $\ExpandS$ deterministically derives the secret vectors $\s$ and $\e$ from the seed $\seedsk$. Since the standard deviations $\sigma_1$ and $\sigma_2$ are small (see Table~\ref{tab:suf-parameters}), the convolution and exponential rejection steps of $\SampleDGauss$ are unnecessary; instead, each coefficient of $\s$ and $\e$ is sampled by a direct call to $\BaseSampler$ (Algorithm~\ref{alg:basesampler}) with the mode-dependent RCDT table $\mathrm{RCDT}_{\sigma}$ for the corresponding $\sigma$, fed with $96$ uniform bits ($12$ bytes), followed by a sign flip to lift the one-sided distribution $D_{\mathbb{Z}^+,\sigma}$ to the two-sided $D_{\mathbb{Z},\sigma}$. At $x=0$, where the $+0$ and $-0$ branches collapse to the same point, a fold correction rejects the sample with probability $1/2$ to restore the correct two-sided density. The single fold-correction bit and the single sign bit are each obtained by squeezing one byte and keeping its least-significant bit (i.e.\ $\BytesToInteger(\cdot,1) \mathbin{\&}\, \texttt{0x01}$); this is mildly wasteful but is optimized in the implementation.
+The subroutine $\ExpandS$ deterministically derives the secret vectors $\s$ and $\e$ from the seed $\seedsk$. Since the standard deviations $\sigma_1$ and $\sigma_2$ are small (Table~\ref{tab:suf-parameters}), the convolution and exponential rejection steps of $\SampleDGauss$ are unnecessary: each coefficient is the signed value $(-1)^{b}x$ of one $\BaseSampler$ draw $x\sim D_{\mathbb{Z}^+,\sigma}$ from the mode-dependent table $\mathrm{RCDT}_{\sigma}$ ($\sigma=\sigma_1$ for $\s$, $\sigma=\sigma_2$ for $\e$). At $x=0$ the $+0$ and $-0$ branches coincide, so a fold bit $f$ rejects half of the zero mass to restore the two-sided density of $D_{\mathbb{Z},\sigma}$.
 
-As in $\ExpandA$, and to expose sufficient parallelism for a vectorized XOF implementation, the randomness is drawn from $P = 16$ independent XOF contexts: context $t$ (for $0 \le t < 16$) is initialized by absorbing $\texttt{0x03}\parallel\seedsk\parallel\IntegerToBytes(t,2)$, where the one-byte tag $\texttt{0x03}$ separates $\ExpandS$ from the other subroutines and the two-byte index separates the $16$ contexts. The vector $\s$ is flattened into a one-dimensional array of $\lenS\, n$ coefficients and split into $16$ equal contiguous chunks, chunk $t$ being filled from context $t$; the vector $\e$ is partitioned in the same way over its $\lenE\, n$ coefficients. Both flattenings are zero-cost in the implementation, since each vector is already laid out as a single contiguous memory block.
+As in $\ExpandA$, $P = 16$ independent XOF contexts expose lane parallelism: context $t$ is initialized \emph{once} by $\XOFInit(\texttt{0x03}\parallel\seedsk\parallel\IntegerToBytes(t,2))$ (the one-byte tag $\texttt{0x03}$ separates $\ExpandS$, the two-byte index the $16$ contexts) and is thereafter only squeezed. The flat coefficient arrays of $\s$ (length $\lenS\,n$) and then $\e$ (length $\lenE\,n$) are split into $16$ equal contiguous chunks, chunk $t$ filled from context $t$ over the shared stream (flattening is zero-cost). To match the vectorized implementation byte-for-byte, the stream is consumed in fixed mini-batches of $G=32$ candidates---a block of $\beta=12G+G/4=392$ bytes per mini-batch, \emph{not} one squeeze per coefficient: the first $12G=384$ bytes carry $G$ base-sampler inputs in the batched limb-major layout used by $\BaseSampler$ (defined with Algorithm~\ref{alg:basesampler}), and the trailing $G/4=8$ bytes carry $G$ two-bit fields packed $4$ per byte, LSB first, so candidate $j$ uses bits $2(j\bmod 4)$ and $2(j\bmod 4)+1$ of byte $384+\lfloor j/4\rfloor$---bit $0$ the sign $b$, bit $1$ the fold bit $f$. The whole mini-batch is consumed unconditionally; candidate $j$ is \emph{skipped} (its output slot left to a later candidate) iff $x=0$ and $f=1$.
 
 \begin{algorithm}[H]
 \caption{$\ExpandS(\seedsk)$}
 \label{alg:expands}
 \begin{algorithmic}[1]
-\State \textbf{Input:} Seed $\seedsk$
-\State \textbf{Output:} $\s \in R^{\lenS}$ and $\e \in R^{\lenE}$
-\State $P \gets 16$
-\Comment{parallel lanes for the vectorized XOF}
-\For{$t = 0$ to $P-1$}
-    \State $\mathit{ctx}_t \gets \XOFInit(\texttt{0x03}\parallel\seedsk\parallel\IntegerToBytes(t,2))$
-\EndFor
-\State view $\s$ as the flat array $\bar s[\,0\,..\,\lenS\,n - 1\,]$;\quad $w_s \gets \lenS\, n / P$
-\Comment{flattening is zero-cost}
-\For{$t = 0$ to $P-1$}
-    \For{$k = t\,w_s$ to $(t{+}1)\,w_s - 1$}
-        \Repeat
-            \State $(\mathit{ctx}_t, \rho_u) \gets \XOFSqueeze(\mathit{ctx}_t, 12)$
-            \Comment{$96$-bit uniform input ($12$ bytes, $\bmod\,2^{96}$)}
-            \State $x \gets \BaseSampler(\mathrm{RCDT}_{\sigma_1}, \rho_u)$
-            \Comment{$x \sim D_{\mathbb{Z}^+,\sigma_1}$}
-            \State $(\mathit{ctx}_t, B) \gets \XOFSqueeze(\mathit{ctx}_t, 1)$;\quad $f \gets \BytesToInteger(B,1) \mathbin{\&} \texttt{0x01}$
-        \Until{$x \neq 0$ \textbf{or} $f = 1$}
-        \Comment{fold correction at $x=0$}
-        \State $(\mathit{ctx}_t, B) \gets \XOFSqueeze(\mathit{ctx}_t, 1)$;\quad $b \gets \BytesToInteger(B,1) \mathbin{\&} \texttt{0x01}$
-        \State $\bar s[k] \gets (-1)^b \cdot x$
-        \Comment{lift to two-sided $D_{\mathbb{Z},\sigma_1}$}
-    \EndFor
-\EndFor
-\State view $\e$ as the flat array $\bar e[\,0\,..\,\lenE\,n - 1\,]$;\quad $w_e \gets \lenE\, n / P$
-\Comment{flattening is zero-cost}
-\For{$t = 0$ to $P-1$}
-    \For{$k = t\,w_e$ to $(t{+}1)\,w_e - 1$}
-        \Repeat
-            \State $(\mathit{ctx}_t, \rho_u) \gets \XOFSqueeze(\mathit{ctx}_t, 12)$
-            \Comment{$96$-bit uniform input ($12$ bytes, $\bmod\,2^{96}$)}
-            \State $x \gets \BaseSampler(\mathrm{RCDT}_{\sigma_2}, \rho_u)$
-            \Comment{$x \sim D_{\mathbb{Z}^+,\sigma_2}$}
-            \State $(\mathit{ctx}_t, B) \gets \XOFSqueeze(\mathit{ctx}_t, 1)$;\quad $f \gets \BytesToInteger(B,1) \mathbin{\&} \texttt{0x01}$
-        \Until{$x \neq 0$ \textbf{or} $f = 1$}
-        \Comment{fold correction at $x=0$}
-        \State $(\mathit{ctx}_t, B) \gets \XOFSqueeze(\mathit{ctx}_t, 1)$;\quad $b \gets \BytesToInteger(B,1) \mathbin{\&} \texttt{0x01}$
-        \State $\bar e[k] \gets (-1)^b \cdot x$
-        \Comment{lift to two-sided $D_{\mathbb{Z},\sigma_2}$}
+\State \textbf{Input:} Seed $\seedsk$ \quad \textbf{Output:} $\s \in R^{\lenS}$, $\e \in R^{\lenE}$
+\State $P \gets 16$;\quad $G \gets 32$;\quad $\beta \gets 12G + G/4$
+\Comment{$16$ lanes; mini-batch of $G$; block $\beta = 392$ bytes}
+\For{$t = 0$ to $P-1$}\ \ $\mathit{ctx}_t \gets \XOFInit(\texttt{0x03}\parallel\seedsk\parallel\IntegerToBytes(t,2))$ \EndFor
+\For{$(\bar v,\sigma,w) \in \{(\bar s,\sigma_1,\lenS n/P),\ (\bar e,\sigma_2,\lenE n/P)\}$}
+\Comment{$\s$ then $\e$, shared stream}
+    \For{$t = 0$ to $P-1$}
+        \State $c \gets 0$
+        \Comment{accepted count in lane chunk $t$}
+        \While{$c < w$}
+            \State $(\mathit{ctx}_t, \rho) \gets \XOFSqueeze(\mathit{ctx}_t, \beta)$
+            \Comment{one fixed mini-batch block}
+            \For{$j = 0$ to $G-1$}
+                \State $x \gets \BaseSampler(\mathrm{RCDT}_{\sigma}, \rho_u^{(j)})$;\quad $m \gets j \bmod 4$
+                \Comment{$\rho_u^{(j)}$: limb-major slot $j$}
+                \State $g \gets \rho[384 + \lfloor j/4\rfloor]$;\quad $b \gets (g \gg 2m)\,\&\,1$;\quad $f \gets (g \gg (2m{+}1))\,\&\,1$
+                \If{$c < w$ \textbf{and} $\lnot(x = 0 \wedge f = 1)$}\ \ $\bar v[t w + c] \gets (-1)^b x$;\ \ $c \gets c + 1$ \EndIf
+            \EndFor
+        \EndWhile
     \EndFor
 \EndFor
 \State \Return $(\s,\e)$
@@ -1145,42 +1135,31 @@ As in $\ExpandA$, and to expose sufficient parallelism for a vectorized XOF impl
 
 
 \paragraph{$\SampleY$}
-The internal sampling algorithm $\SampleY$ takes as input a seed $\seedY$
-and outputs a masking vector $\y \in R^{\lenS+\lenE+1}$, so that the masking
-randomness used during signing can be reproduced from the seed alone. As in
-$\ExpandA$ and $\ExpandS$, and to expose sufficient parallelism for a vectorized
-XOF implementation, it draws randomness from $P = 16$ independent XOF contexts:
-context $t$ (for $0 \le t < 16$) is initialized by absorbing
-$\texttt{0x08}\parallel\seedY\parallel\IntegerToBytes(t,2)$, where the one-byte
-tag $\texttt{0x08}$ separates $\SampleY$ from the other subroutines and the
-two-byte index separates the $16$ contexts. The vector $\y$ is flattened into a
-one-dimensional array of $(\lenS+\lenE+1)\,n$ coefficients and split into $16$
-equal contiguous chunks; chunk $t$ is filled by successive calls to
-$\SampleDGauss$ (Algorithm~\ref{alg:samplegauss}) with the rate parameter $\Ry$,
-each drawing from context $t$. The flattening is zero-cost in the
-implementation, since $\y$ is already laid out as a single contiguous memory
-block.
-
+$\SampleY$ takes a seed $\seedY$ and outputs the masking vector $\y \in R^{\lenS+\lenE+1}$, reproducible from the seed alone. As in $\ExpandA$ and $\ExpandS$, $P=16$ independent XOF contexts expose lane parallelism: context $t$ is initialized \emph{once} by $\XOFInit(\texttt{0x08}\parallel\seedY\parallel\IntegerToBytes(t,2))$ (tag $\texttt{0x08}$ separating $\SampleY$) and thereafter only squeezed. The flat array of $(\lenS+\lenE+1)\,n$ coefficients is split into $16$ equal contiguous chunks of width $w=(\lenS+\lenE+1)n/P$, chunk $t$ filled from context $t$. To match the vectorized implementation byte-for-byte, each lane consumes its stream in two stages. First it reads an \emph{output-indexed} sign stream of $\lceil w/8\rceil$ bytes: the sign $b$ of the $c$-th accepted coefficient is bit $c$ of this stream (LSB first), \emph{not} a per-candidate draw. It then fills the chunk in fixed mini-batches of $G=32$ candidates, each a block of $21G=672$ bytes laid out as $384$ bytes of $G$ base-sampler inputs (batched limb-major layout), then $G$ low-part bytes $y$, then $G$ eight-byte Bernoulli words $u$. The whole mini-batch is consumed unconditionally; a candidate accepted by $\SampleDGauss$ is placed at the next free slot, advancing the sign index only on a placement. The folded zero correction reuses the output sign bit, so it needs no extra byte (Algorithm~\ref{alg:samplegauss}).
 
 \begin{algorithm}[H]
 \caption{$\SampleY(\seedY)$}
 \label{alg:sampley}
 \begin{algorithmic}[1]
-\State \textbf{Input:} Seed $\seedY$
-\State \textbf{Output:} $\y \in R^{\lenS+\lenE+1}$
-\State $P \gets 16$
-\Comment{parallel lanes for the vectorized XOF}
+\State \textbf{Input:} Seed $\seedY$ \quad \textbf{Output:} $\y \in R^{\lenS+\lenE+1}$
+\State $P \gets 16$;\quad $G \gets 32$;\quad $w \gets (\lenS+\lenE+1)\,n / P$
+\For{$t = 0$ to $P-1$}\ \ $\mathit{ctx}_t \gets \XOFInit(\texttt{0x08}\parallel\seedY\parallel\IntegerToBytes(t,2))$ \EndFor
 \For{$t = 0$ to $P-1$}
-    \State $\mathit{ctx}_t \gets \XOFInit(\texttt{0x08}\parallel\seedY\parallel\IntegerToBytes(t,2))$
+    \State $(\mathit{ctx}_t, S) \gets \XOFSqueeze(\mathit{ctx}_t, \lceil w/8\rceil)$
+    \Comment{output-indexed sign stream}
+    \State $c \gets 0$
+    \While{$c < w$}
+        \State $(\mathit{ctx}_t, \rho) \gets \XOFSqueeze(\mathit{ctx}_t, 21G)$
+        \Comment{one mini-batch block}
+        \For{$j = 0$ to $G-1$}
+            \State $x \gets \BaseSampler(\mathrm{RCDT}_{\sigma_s}, \rho_u^{(j)})$
+            \Comment{$\rho_u^{(j)}$: limb-major slot $j$}
+            \State $y \gets \rho[384 + j]$;\quad $u \gets \BytesToInteger(\rho[416 + 8j : 416 + 8j + 8], 8)$
+            \State $b \gets (S[\lfloor c/8\rfloor] \gg (c \bmod 8))\,\&\,1$;\quad $(a, z) \gets \SampleDGauss(x, y, u, b)$
+            \If{$c < w$ \textbf{and} $a = 1$}\ \ $\bar y[t w + c] \gets z$;\ \ $c \gets c + 1$ \EndIf
+        \EndFor
+    \EndWhile
 \EndFor
-\State view $\y$ as the flat array $\bar y[\,0\,..\,(\lenS+\lenE+1)\,n - 1\,]$;\quad $w_y \gets (\lenS+\lenE+1)\, n / P$
-\Comment{flattening is zero-cost}
-\For{$t = 0$ to $P-1$}
-    \For{$k = t\,w_y$ to $(t{+}1)\,w_y - 1$}
-        \State $(\mathit{ctx}_t, \bar y[k]) \gets \SampleDGauss(\mathit{ctx}_t,\Ry)$
-    \EndFor
-\EndFor
-
 \State \Return $\y$
 \end{algorithmic}
 \end{algorithm}
@@ -1363,7 +1342,7 @@ $\seedY$, separated only by the domain tags \texttt{0x08} ($\SampleY$) and
 $\mathit{ctx}_\mathsf{R}\gets\XOFInit(\texttt{0x09}\parallel\seedY)$;
 this context is threaded through
 $\IRS\to\R\to\SamplerU$, with every $\XOFSqueeze$ updating $\mathit{ctx}_\mathsf{R}$
-(as in $\SampleDGauss$). Because $\RejectSample$ applies transitions in
+(as in $\SampleY$). Because $\RejectSample$ applies transitions in
 strictly increasing index order $j=0,\ldots,n-1$ (Algorithm~\ref{alg:RejectSample}),
 the output $\widetilde{\z}$ is fully determined by $(\seedY,\ch,\widetilde{\sk})$
 even though $\SampleC$ places its $\tau$ nonzero coefficients via an unordered
@@ -1407,6 +1386,8 @@ the reproducible constant
 (with $2r^2=1{,}361{,}250$). Carrying $\ell$ in base two makes the integer
 exponent contribution exact and confines the whole logarithm error budget
 $\eta_{\log}$ to the approximation of $\log_2 b$ on $b\in[1,2)$.
+
+\emph{Fixed-point form (implementation note).} For bit-level reproducibility this constant is held as the $\mathrm{Q}44$ integer $K=\lfloor 2r^2\ln 2\cdot 2^{44}\rceil=16599047320634951608$, and $u$ is formed in signed $\mathrm{Q}44$ from the two parts of $\ell$ returned by $\SamplerU$---its $\mathrm{Q}62$ fraction $\mathrm{frac}$ and integer exponent $a$, with $\ell=\mathrm{frac}/2^{62}-a$---as $u=\bigl((K\cdot\mathrm{frac}+2^{61})\gg 62\bigr)-K a$ (the fractional term rounds to nearest, the exponent term is exact); the interval bounds of Algorithm~\ref{alg:Ryv} are compared after the same left shift by $44$.
 
 A naive evaluation of the interval bounds would recompute the squared norms
 $\NormTwo{y+mv}^2$ for every shift $m$ inside the loop. We avoid this by
@@ -1915,7 +1896,7 @@ $\lceil\kappa_b/8\rceil=8$ bytes.
 \subsubsection{Gaussian Sampler Specification}
 \label{subsubsec:gaussian_sampler}
 
-The subroutine $\SampleDGauss(\cdot,\Ry)$ used in $\SampleY$ produces independent samples from the centered discrete Gaussian distribution $D_{\mathbb{Z},\Ry}$ over the integers. All three SUF parameter sets share a single wide standard deviation $\Ry = 825$ (Table~\ref{tab:suf-parameters}), so one wide-Gaussian sampler instance serves every mode. We adopt the BLISS-style convolution sampler of \cite{bliss2013}, in the variant formalized as Algorithm 12 of \cite{Ros20}: a wide Gaussian over $\mathbb{Z}$ is realized as $z = k \cdot x + y$, where $x$ is drawn from a small one-sided Gaussian via a cumulative distribution table and $y$ is drawn uniformly from $\{0,\dots,k-1\}$, followed by an exponential rejection step. Throughout this section we fix the convolution multiplier
+The wide Gaussian sampling driven by $\SampleY$ produces independent samples from the centered discrete Gaussian distribution $D_{\mathbb{Z},\Ry}$ over the integers, with the per-candidate convolution kernel $\SampleDGauss$ (Algorithm~\ref{alg:samplegauss}). All three SUF parameter sets share a single wide standard deviation $\Ry = 825$ (Table~\ref{tab:suf-parameters}), so one wide-Gaussian sampler instance serves every mode. We adopt the BLISS-style convolution sampler of \cite{bliss2013}, in the variant formalized as Algorithm 12 of \cite{Ros20}: a wide Gaussian over $\mathbb{Z}$ is realized as $z = k \cdot x + y$, where $x$ is drawn from a small one-sided Gaussian via a cumulative distribution table and $y$ is drawn uniformly from $\{0,\dots,k-1\}$, followed by an exponential rejection step. Throughout this section we fix the convolution multiplier
 \[
     k = 256,\qquad \sigma_s \;=\; \Ry / k \;=\; 825/256 \;=\; 3.22265625 .
 \]
@@ -1952,37 +1933,23 @@ Algorithm \ref{alg:basesampler} samples a non-negative integer $x$ approximately
 \end{algorithmic}
 \end{algorithm}
 
+\paragraph{Batched limb-major input layout.}
+When a block of $G$ base-sampler inputs is squeezed at once---as in $\ExpandS$ and $\SampleDGauss$---the $12G$ magnitude bytes are read in the grouped, limb-major order of the vectorized implementation, \emph{not} as $G$ contiguous $12$-byte strings. The batch is partitioned into groups of $8$ candidates; within group $\gamma$ (byte base $96\gamma$), candidate $s\in\{0,\dots,7\}$ (batch index $j=8\gamma+s$) takes the three little-endian $32$-bit limbs of its $96$-bit input $\rho_u^{(j)}$ from byte offsets $96\gamma+4s$, $96\gamma+4s+32$, and $96\gamma+4s+64$, so that $\rho_u^{(j)}=\sum_{i=0}^{2}\mathrm{limb}_i\,2^{32i}$ is then consumed exactly as in Algorithm~\ref{alg:basesampler}.
+
 \paragraph{Discrete Gaussian sampler.}
-The full sampler $\SampleDGauss$ is given in Algorithm \ref{alg:samplegauss}. It draws all of its randomness from the XOF context $\mathit{ctx}$ threaded in from $\SampleY$, and returns the updated context alongside the sample. It follows the BLISS-style convolution \cite[Algorithm 12]{Ros20}: it draws a small one-sided Gaussian $x$ via $\BaseSampler$ (feeding it $12$ freshly squeezed bytes), a uniform low part $y \in \{0,\dots,k-1\}$, sets the candidate $z = k\cdot x + y$, and accepts it with the conditional probability $\exp\!\left(-y(y+2kx)/(2\Ry^2)\right)$. Since $k = 256$, the low part $y$ is exactly one squeezed byte. The exponential rejection compensates exactly for the difference between the convolved candidate distribution and the target $D_{\mathbb{Z}^+,\Ry}$. A folded-distribution correction halves the acceptance probability on the singular event $z = 0$ to restore the correct two-sided density. A final uniform sign is applied to lift the half-line distribution to $D_{\mathbb{Z},\Ry}$.
+The per-candidate kernel $\SampleDGauss$ (Algorithm~\ref{alg:samplegauss}) realizes the BLISS-style convolution \cite[Algorithm 12]{Ros20}. Given a small one-sided Gaussian $x\sim D_{\mathbb{Z}^+,\sigma_s}$ from $\BaseSampler$, a uniform low part $y\in\{0,\dots,k-1\}$, a $64$-bit Bernoulli word $u$, and a sign bit $b$, it forms the candidate $z=kx+y$ and accepts it with probability $\exp(-y(y+2kx)/(2\Ry^2))$ through the test $u<\widehat p$, where $\widehat p=\ApproxExp(x,y)\approx 2^{64}\exp(\cdot)$ compensates exactly for the convolution. Since $k=256$, $y$ is one byte. The fold correction needs no extra randomness: an accepted $z=0$ with $b=1$ is dropped, halving the mass at $z=0$, and the signed output is $(-1)^b z\sim D_{\mathbb{Z},\Ry}$. All four inputs are supplied by $\SampleY$ from its mini-batch block (the sign bit $b$ from a separate output-indexed stream), so the kernel itself draws no randomness.
 
 \begin{algorithm}[H]
-\caption{$\SampleDGauss(\mathit{ctx}, \Ry)$}
+\caption{$\SampleDGauss(x, y, u, b)$}
 \label{alg:samplegauss}
 \begin{algorithmic}[1]
-\State \textbf{Input:} XOF context $\mathit{ctx}$ (seeded by $\seedY$) and standard deviation $\Ry$, with $k = 256$ and $\sigma_s = \Ry/k$.
-\State \textbf{Output:} The updated context $\mathit{ctx}$ and a sample $z \sim D_{\mathbb{Z},\Ry}$.
-
-\Loop
-    \State $(\mathit{ctx}, \rho_u) \gets \XOFSqueeze(\mathit{ctx}, 12)$
-    \Comment{$96$-bit uniform input}
-    \State $x \gets \BaseSampler(\mathrm{RCDT}_{\sigma_s}, \rho_u)$ \Comment{$x \sim D_{\mathbb{Z}^+,\sigma_s}$}
-    \State $(\mathit{ctx}, B) \gets \XOFSqueeze(\mathit{ctx}, 1)$;\quad $y \gets \BytesToInteger(B, 1)$
-    \Comment{$k = 256 \Rightarrow$ one byte}
-    \State $z \gets k \cdot x + y$
-    \State $\widehat p \gets \ApproxExp(x, y)$
-    \Comment{Q64 accept probability $\widehat p \approx 2^{64}\exp\!\bigl(-y(y+2kx)/(2\Ry^2)\bigr)$}
-    \State $(\mathit{ctx}, B) \gets \XOFSqueeze(\mathit{ctx}, 8)$;\quad
-           $u \gets \BytesToInteger(B, 8) \bmod 2^{64}$
-    \State \textbf{if} $u \ge \widehat p$ \textbf{restart the loop}
-    \Comment{Bernoulli rejection at scale $2^{64}$}
-    \If{$z = 0$}
-        \State $(\mathit{ctx}, B) \gets \XOFSqueeze(\mathit{ctx}, 1)$;\quad $t \gets \BytesToInteger(B,1) \mathbin{\&} \texttt{0x01}$
-        \State \textbf{if} $t = 1$ \textbf{restart the loop}
-        \Comment{fold correction, probability $1/2$}
-    \EndIf
-    \State $(\mathit{ctx}, B) \gets \XOFSqueeze(\mathit{ctx}, 1)$;\quad $b \gets \BytesToInteger(B,1) \mathbin{\&} \texttt{0x01}$
-    \State \Return $(\mathit{ctx},\; (-1)^b \cdot z)$
-\EndLoop
+\State \textbf{Input:} magnitude $x$, low part $y\in\{0,\dots,k{-}1\}$, Bernoulli word $u\in\{0,\dots,2^{64}{-}1\}$, sign bit $b$; $k=256$
+\State \textbf{Output:} accept flag $a\in\{0,1\}$ and signed sample $z_{\mathrm{out}}\sim D_{\mathbb{Z},\Ry}$
+\State $z \gets k x + y$;\quad $\widehat p \gets \ApproxExp(x, y)$
+\Comment{$\widehat p \approx 2^{64}\exp\!\bigl(-y(y+2kx)/(2\Ry^2)\bigr)$}
+\State $a \gets \llbracket u < \widehat p \rrbracket \wedge \lnot(z = 0 \wedge b = 1)$
+\Comment{Bernoulli accept, then drop the negative zero (fold)}
+\State \Return $(a,\ (-1)^b z)$
 \end{algorithmic}
 \end{algorithm}
 
