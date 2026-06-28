@@ -45,10 +45,19 @@ foundation of ML-DSA. To eliminate the size penalty of the MLWE secret key
 structure---specifically, the extra components that must be masked during
 rejection sampling---we introduce a tailored asymmetric stretch-and-compress
 mechanism. This technique aggressively compresses the $\ell_2$-norm of the
-response vector $z$. Consequently, \algname{} reduces the combined public
-key and signature size by approximately 40\% compared to ML-DSA (e.g., 2269
-bytes for Level 1), approaching the compactness of Falcon within 30\% while
-retaining pure, robust integer-only arithmetic.
+response vector $z$. 
+
+Consequently, \algname{} achieves a dramatic reduction in communication overhead. 
+At security Level 1, the combined public key and signature size of \algname{} is 
+only 2447 bytes, representing an approximate 34.4\% savings compared to ML-DSA-44 (3732 bytes). 
+More importantly, in practical deployment scenarios where the public key is pre-distributed, 
+cached, or transmitted out-of-band, the bandwidth advantage of \algname{} becomes 
+even more pronounced. When comparing the standalone signature size $|\sigma|$ alone, 
+\algname{} requires only 1183 bytes, which is a \emph{51.1\% reduction} compared to 
+ML-DSA-44 (2420 bytes). This brings the signature size of our pure integer-based 
+scheme remarkably close to that of the floating-point-based Falcon-512 (666 bytes), 
+making \algname{} exceptionally well-suited for bandwidth-constrained network protocols 
+and resource-limited IoT applications.
 
 \paragraph{Elimination of the ``Long-Tail'' Rejection Bottleneck for Real-Time Systems.}
 A major, often overlooked drawback of conventional Fiat-Shamir with aborts
