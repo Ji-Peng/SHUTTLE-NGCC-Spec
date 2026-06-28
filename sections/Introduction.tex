@@ -68,8 +68,10 @@ signing time exhibits a high-variance, ``long-tail'' distribution \cite{devevey2
 In many critical, real-time industrial applications---such as automotive CAN
 bus authentication, industrial control loops, high-frequency trading, and
 embedded IoT devices---cryptographic operations must fit within strict,
-deterministic \textit{fixed time-windows}. A sudden spike in signing latency
-due to multiple rejection aborts can cause critical system failures.
+deterministic \textit{fixed time-windows} \cite{howe2020isochronous, sethi2021pqc}. 
+A sudden spike in signing latency due to multiple rejection aborts can disrupt 
+the scheduling of time-triggered networks and cause critical system failures \cite{wasicek2015aspects}.
+
 
 \algname{} completely resolves this bottleneck through its rejection-free iterative 
 sampling mechanism, delivering an exceptionally stable and flat execution profile. 
