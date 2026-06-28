@@ -521,3 +521,99 @@
   year         = {2025},
   url          = {https://doi.org/10.62056/ayivom2hd}
 }
+% --- Side-channel attack history of BLISS + GALACTICS (added for the Implementation Security section) ---
+% --- NEW: BLISS side-channel attack history + GALACTICS (constant-time BLISS) ---
+
+% Flush, Gauss, and Reload --- cache attack on the BLISS CDT sampler, CHES 2016
+@inproceedings{BHLY16,
+  author    = {Leon Groot Bruinderink and Andreas H{\"{u}}lsing and Tanja Lange and Yuval Yarom},
+  editor    = {Benedikt Gierlichs and Axel Y. Poschmann},
+  title     = {Flush, Gauss, and Reload --- {A} Cache Attack on the {BLISS} Lattice-Based Signature Scheme},
+  booktitle = {Cryptographic Hardware and Embedded Systems --- {CHES} 2016},
+  pages     = {323--345},
+  publisher = {Springer},
+  year      = {2016},
+  doi       = {10.1007/978-3-662-53140-2\_16},
+  url       = {https://doi.org/10.1007/978-3-662-53140-2\_16}
+}
+
+% Espitau, Fouque, Gerard, Tibouchi --- branch tracing + EM + relative-norm, CCS 2017
+@inproceedings{EFGT17,
+  author    = {Thomas Espitau and Pierre{-}Alain Fouque and Beno{\^{\i}}t G{\'{e}}rard and Mehdi Tibouchi},
+  editor    = {Bhavani Thuraisingham and David Evans and Tal Malkin and Dongyan Xu},
+  title     = {Side-Channel Attacks on {BLISS} Lattice-Based Signatures: Exploiting Branch Tracing against strongSwan and Electromagnetic Emanations in Microcontrollers},
+  booktitle = {Proceedings of the 2017 {ACM} {SIGSAC} Conference on Computer and Communications Security, {CCS} 2017},
+  pages     = {1857--1874},
+  publisher = {{ACM}},
+  year      = {2017},
+  doi       = {10.1145/3133956.3134028},
+  url       = {https://doi.org/10.1145/3133956.3134028}
+}
+
+% Bootle, Delaplace, Espitau, Fouque, Tibouchi --- Integer-LWE, ASIACRYPT 2018
+@inproceedings{BDEFT18,
+  author    = {Jonathan Bootle and Claire Delaplace and Thomas Espitau and Pierre{-}Alain Fouque and Mehdi Tibouchi},
+  editor    = {Thomas Peyrin and Steven D. Galbraith},
+  title     = {{LWE} Without Modular Reduction and Improved Side-Channel Attacks Against {BLISS}},
+  booktitle = {Advances in Cryptology --- {ASIACRYPT} 2018},
+  series    = {Lecture Notes in Computer Science},
+  volume    = {11272},
+  pages     = {494--524},
+  publisher = {Springer},
+  year      = {2018},
+  doi       = {10.1007/978-3-030-03326-2\_17},
+  url       = {https://doi.org/10.1007/978-3-030-03326-2\_17}
+}
+
+% Tibouchi, Wallet --- One Bit is All It Takes (sign-flip timing), JMC 2021
+@article{TW21,
+  author  = {Mehdi Tibouchi and Alexandre Wallet},
+  title   = {One Bit is All It Takes: A Devastating Timing Attack on {BLISS}'s Non-Constant-Time Sign Flipping},
+  journal = {Journal of Mathematical Cryptology},
+  volume  = {15},
+  number  = {1},
+  pages   = {131--142},
+  year    = {2021},
+  doi     = {10.1515/jmc-2020-0079},
+  url     = {https://doi.org/10.1515/jmc-2020-0079}
+}
+
+% Barthe, Belaid, Espitau, Fouque, Rossi, Tibouchi --- GALACTICS (constant-time BLISS), CCS 2019
+@inproceedings{BBE19,
+  author    = {Gilles Barthe and Sonia Bela{\"{\i}}d and Thomas Espitau and Pierre{-}Alain Fouque and M{\'{e}}lissa Rossi and Mehdi Tibouchi},
+  editor    = {Lorenzo Cavallaro and Johannes Kinder and XiaoFeng Wang and Jonathan Katz},
+  title     = {{GALACTICS}: {Gaussian} Sampling for Lattice-Based Constant-Time Implementation of Cryptographic Signatures, Revisited},
+  booktitle = {Proceedings of the 2019 {ACM} {SIGSAC} Conference on Computer and Communications Security, {CCS} 2019},
+  pages     = {2147--2164},
+  publisher = {{ACM}},
+  year      = {2019},
+  doi       = {10.1145/3319535.3363223},
+  url       = {https://doi.org/10.1145/3319535.3363223}
+}
+
+% Marzougui, Wisiol, Gersch, Kramer, Seifert --- ML power attack on GALACTICS, ARES 2022
+@inproceedings{MWG22,
+  author    = {Soundes Marzougui and Nils Wisiol and Patrick Gersch and Juliane Kr{\"{a}}mer and Jean{-}Pierre Seifert},
+  title     = {Machine-Learning Side-Channel Attacks on the {GALACTICS} Constant-Time Implementation of {BLISS}},
+  booktitle = {{ARES} 2022: The 17th International Conference on Availability, Reliability and Security},
+  pages     = {34:1--34:11},
+  publisher = {{ACM}},
+  year      = {2022},
+  doi       = {10.1145/3538969.3538980},
+  url       = {https://doi.org/10.1145/3538969.3538980}
+}
+
+% Espitau, Fouque, Gerard, Tibouchi --- loop-abort faults, SAC 2016
+@inproceedings{LoopAbort16,
+  author    = {Thomas Espitau and Pierre{-}Alain Fouque and Beno{\^{\i}}t G{\'{e}}rard and Mehdi Tibouchi},
+  editor    = {Roberto Avanzi and Howard M. Heys},
+  title     = {Loop-Abort Faults on Lattice-Based {Fiat}--{Shamir} and Hash-and-Sign Signatures},
+  booktitle = {Selected Areas in Cryptography --- {SAC} 2016},
+  series    = {Lecture Notes in Computer Science},
+  volume    = {10532},
+  pages     = {140--158},
+  publisher = {Springer},
+  year      = {2016},
+  doi       = {10.1007/978-3-319-69453-5\_8},
+  url       = {https://doi.org/10.1007/978-3-319-69453-5\_8}
+}

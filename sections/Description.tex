@@ -1044,8 +1044,8 @@ The function $\RoundB$ takes the raw public vector $\pkb_0 \in R^{\lenE}$ and co
 
 \noindent The returned value coincides with $\pkb_0$ modulo $\alpha_b$, so the rounding error $\delta_{\pkb} = \pkb - \pkb_0$ is bounded in each coefficient by $\alpha_b/2$. This error is absorbed into the secret error vector $\e$ during key generation (Algorithm~\ref{alg:keygen-internal}, line~\ref{line:absorb-error}), which preserves the shifted public relation $\pkA \cdot [1,\s,\e']^T = q\mathbf{j} \pmod{2q}$.
 
-\paragraph{Signature Encoding ($\sigEncode$ / $\sigDecode$):}\label{proc:sigencode}\label{proc:sigdecode}
-A signature canonically encodes the triple $(\seedC,\z_1,\hint)$. The response quotients and hint coefficients are entropy-coded with static rANS models, a block-dependent number of low bits of each response coefficient is stored verbatim, and the challenge seed $\seedC$---an incompressible fixed-length hash output---is copied in verbatim without compression. The normative byte layout, static models, rejection conditions, and canonical-decoding checks are specified in Section~\ref{subsubsec:rans}. If any component lies outside its allowed support, $\sigEncode$ returns $\bot$, triggering a fresh signing iteration.
+\paragraph{Signature Encoding ($\sigEncode$ / $\sigDecode$):}
+A signature canonically encodes the triple $(\seedC,\z_1,\hint)$. The response quotients and hint coefficients are entropy-coded with static rANS models, a block-dependent number of low bits of each response coefficient is stored verbatim, and the challenge seed $\seedC$---an incompressible fixed-length hash output---is copied in verbatim without compression. The normative byte layout, static models, rejection conditions, canonical-decoding checks, and the encoding/decoding procedures $\sigEncode$ and $\sigDecode$ themselves (Algorithms~\ref{proc:sigencode} and~\ref{proc:sigdecode}) are specified in Section~\ref{subsubsec:rans}. If any component lies outside its allowed support, $\sigEncode$ returns $\bot$, triggering a fresh signing iteration.
 \subsubsection{Pseudorandom Sampling}
 
 
@@ -2415,9 +2415,105 @@ SHUTTLE-SUF-512 & $-16$ & 33 & $-24$ & 48 & 0 & 58  & 1024 & $2^{23}$ \\
 \end{tabular}
 \end{table}
 
+\paragraph{Codec and serialization algorithms.}
+Algorithms~\ref{alg:rans-encode} and~\ref{alg:rans-decode} specify the static
+codec above as a single $\Ns=2$-stream coder over the merged symbol sequence
+$T=(Q_0\parallel\mathbf Q_s\parallel\hint)$, where position $t$ selects model
+$\mathrm{md}(t)\in\{Q_0,Q_s,h\}$ from its block and stream $s=t\bmod\Ns$; the
+encoder pushes symbols in reverse $t$ and the decoder pulls them in forward $t$.
+The per-model constants are $\mathrm{lo}_{\mathrm{md}}$, $N_{\mathrm{md}}$,
+frequencies $f^{\mathrm{md}}[\cdot]$ (Table~\ref{tab:rans-model-constants},
+$M=1024$), and their prefix sums $F^{\mathrm{md}}[\cdot]$. Algorithms~\ref{proc:sigencode}
+and~\ref{proc:sigdecode} wrap this codec into the full signature serialization:
+$\sigEncode$ performs the block-adaptive low-bit split, rANS-codes the quotient
+and hint symbols, and emits $\seedC\parallel\mathit{rlen}\parallel\mathit{com}\parallel R$;
+$\sigDecode$ reverses it and additionally enforces the canonical checks below.
+
+\begin{algorithm}[H]
+\caption{$\mathsf{rANSEncode}(Q_0,\mathbf Q_s,\hint;\,\mathrm{cap})$ \textemdash{} merged static codec, $\Ns=2$ streams}
+\label{alg:rans-encode}
+\begin{algorithmic}[1]
+\State \textbf{Input:} symbol blocks $Q_0,\mathbf Q_s,\hint$; reserve $\mathrm{cap}=R_{\mathrm{rans}}$ \quad \textbf{Output:} stream $\mathit{com}$, or $\bot$
+\State $T \gets (Q_0\parallel\mathbf Q_s\parallel\hint)$ of length $N$;\quad $x_0 \gets L$;\ $x_1 \gets L$;\ $\mathit{pos} \gets \mathrm{cap}$
+\Comment{write backward}
+\For{$t = N-1$ \textbf{downto} $0$}
+    \State $s \gets t \bmod \Ns$;\quad $\mathit{slot} \gets T[t] - \mathrm{lo}_{\mathrm{md}(t)}$
+    \If{$\mathit{slot} \notin [0,N_{\mathrm{md}(t)})$ \textbf{or} $\mathit{pos} < 4\Ns+4$}\ \ \Return $\bot$ \EndIf
+    \Comment{out-of-support $\Rightarrow$ resign}
+    \State $f \gets f^{\mathrm{md}(t)}[\mathit{slot}]$;\quad $F \gets F^{\mathrm{md}(t)}[\mathit{slot}]$
+    \While{$x_s \ge (256L/M)\,f$}\ \ $\mathit{out}[\,{-}{-}\mathit{pos}\,] \gets x_s \bmod 256$;\ $x_s \gets \lfloor x_s/256\rfloor$ \EndWhile
+    \State $x_s \gets \lfloor x_s/f\rfloor\,M + (x_s \bmod f) + F$
+    \Comment{$C(x,s)$}
+\EndFor
+\For{$s = 0$ \textbf{to} $\Ns-1$}\ \ prepend the $4$ big-endian bytes of $x_s$ to $\mathit{out}[\,{-}{-}\mathit{pos}\,]$ \EndFor
+\State \Return $\mathit{com} \gets \mathit{out}[\mathit{pos}\mathinner{\ldotp\ldotp}\mathrm{cap})$
+\end{algorithmic}
+\end{algorithm}
+
+\begin{algorithm}[H]
+\caption{$\mathsf{rANSDecode}(\mathit{com},\mathit{rlen};\,n_{q0},n_{qs},n_h)$ \textemdash{} canonical static decode}
+\label{alg:rans-decode}
+\begin{algorithmic}[1]
+\State \textbf{Input:} stream $\mathit{com}$ of length $\mathit{rlen}$; block sizes $n_{q0},n_{qs},n_h$ \quad \textbf{Output:} $(Q_0,\mathbf Q_s,\hint)$, or $\bot$
+\If{$\mathit{rlen} < 4\Ns$}\ \ \Return $\bot$ \EndIf
+\State $\mathit{bp} \gets 0$
+\For{$s = \Ns-1$ \textbf{downto} $0$}
+    \State $x_s \gets$ next $4$ bytes of $\mathit{com}$ as a big-endian integer;\quad $\mathit{bp} \gets \mathit{bp}+4$
+    \If{$x_s \notin [L,256L)$}\ \ \Return $\bot$ \EndIf
+    \Comment{initial-state range check}
+\EndFor
+\For{$t = 0$ \textbf{to} $N-1$}
+    \State $s \gets t \bmod \Ns$;\quad $u \gets x_s \bmod M$;\quad $\mathit{slot} \gets$ unique $j$ with $F^{\mathrm{md}(t)}[j] \le u < F^{\mathrm{md}(t)}[j{+}1]$
+    \State $T[t] \gets \mathrm{lo}_{\mathrm{md}(t)} + \mathit{slot}$;\quad $x_s \gets f^{\mathrm{md}(t)}[\mathit{slot}]\,\lfloor x_s/M\rfloor + u - F^{\mathrm{md}(t)}[\mathit{slot}]$
+    \Comment{$D(x,s)$}
+    \While{$x_s < L$}\ \ \textbf{if} $\mathit{bp} \ge \mathit{rlen}$ \textbf{then return} $\bot$;\ \ $x_s \gets 256\,x_s + \mathit{com}[\mathit{bp}{+}{+}]$ \EndWhile
+\EndFor
+\If{$\mathit{bp} \ne \mathit{rlen}$ \textbf{or} $x_s \ne L$ for some $s$}\ \ \Return $\bot$ \EndIf
+\Comment{full-consume + terminal state}
+\State \Return the three blocks $(Q_0,\mathbf Q_s,\hint)$ of $T$
+\end{algorithmic}
+\end{algorithm}
+
+\begin{algorithm}[H]
+\caption{$\sigEncode(\seedC,\z_1,\hint)$}
+\label{proc:sigencode}
+\begin{algorithmic}[1]
+\State \textbf{Input:} seed $\seedC$, response $\z_1=(z_0,\mathbf z_s)\in R^{1+\lenS}$, hint $\hint\in R^{\lenE}$ \quad \textbf{Output:} $\sigma$, or $\bot$
+\State $Q_0[k] \gets \lfloor z_0[k]/2^{b_0}\rfloor$;\ \ $\mathbf Q_s[i,k] \gets \lfloor \mathbf z_{s,i}[k]/2^{b_s}\rfloor$\ \ (all $k$, $i<\lenS$)
+\Comment{heads}
+\State $\mathit{com} \gets \mathsf{rANSEncode}(Q_0,\mathbf Q_s,\hint;\,R_{\mathrm{rans}})$, \textbf{or return} $\bot$
+\Comment{out-of-support $\Rightarrow$ resign}
+\State $\mathit{rlen} \gets |\mathit{com}|$;\quad pad $\mathit{com}$ to $R_{\mathrm{rans}}$ bytes with zeros
+\State $R \gets \langle\, z_0[k]\bmod^+2^{b_0} \,\rangle_k \parallel \langle\, \mathbf z_{s,i}[k]\bmod^+2^{b_s} \,\rangle_{i,k}$
+\Comment{raw low bits, LSB-first}
+\State \Return $\sigma \gets \seedC \parallel \IntegerToBytes(\mathit{rlen},2) \parallel \mathit{com} \parallel R$
+\end{algorithmic}
+\end{algorithm}
+
+\begin{algorithm}[H]
+\caption{$\sigDecode(\sigma)$}
+\label{proc:sigdecode}
+\begin{algorithmic}[1]
+\State \textbf{Input:} $\sigma$ \quad \textbf{Output:} $(\seedC,\z_1,\hint)$, or $\bot$
+\State parse $\sigma = \seedC \parallel \mathit{lenfield} \parallel \mathit{com} \parallel R$ with $|\seedC|=\challengeSeedBytes$, $|\mathit{com}|=R_{\mathrm{rans}}$
+\State $\mathit{rlen} \gets \BytesToInteger(\mathit{lenfield},2)$
+\If{$\mathit{rlen} > R_{\mathrm{rans}}$ \textbf{or} $\mathit{com}[\mathit{rlen}\mathinner{\ldotp\ldotp}R_{\mathrm{rans}})$ is not all-zero}\ \ \Return $\bot$ \EndIf
+\Comment{length + zero-padding}
+\State $(Q_0,\mathbf Q_s,\hint) \gets \mathsf{rANSDecode}(\mathit{com}[0\mathinner{\ldotp\ldotp}\mathit{rlen}),\mathit{rlen};\,n,\lenS n,\lenE n)$;\ \ \textbf{if} $=\bot$ \textbf{then return} $\bot$
+\For{each hint coefficient $h$}\ \ \textbf{if} $h \notin [0,H)$ \textbf{then return} $\bot$ \EndFor
+\Comment{range-check, never reduce mod $H$}
+\State $z_0[k] \gets 2^{b_0}Q_0[k] + R^{(0)}_k$;\quad $\mathbf z_{s,i}[k] \gets 2^{b_s}\mathbf Q_s[i,k] + R^{(s)}_{i,k}$
+\Comment{$R^{(\cdot)}$: low bits from $R$; no mod}
+\State $\mathit{com}' \gets \mathsf{rANSEncode}(Q_0,\mathbf Q_s,\hint;\,R_{\mathrm{rans}})$
+\If{$\mathit{com}' \ne \mathit{com}[0\mathinner{\ldotp\ldotp}\mathit{rlen})$}\ \ \Return $\bot$ \EndIf
+\Comment{byte-for-byte re-encode (injectivity)}
+\State \Return $(\seedC,\z_1,\hint)$
+\end{algorithmic}
+\end{algorithm}
+
 \paragraph{Canonical decoding and strong unforgeability.}
-The decoder rejects before verification unless every one of the following
-conditions holds.
+The decoder $\sigDecode$ (Algorithm~\ref{proc:sigdecode}) rejects before
+verification unless every one of the following conditions holds.
 \begin{enumerate}
  \item The packet parses exactly as $\seedC\parallel\mathit{rlen}\parallel\mathit{com}\parallel R$:
        the verbatim $\challengeSeedBytes$-byte challenge seed $\seedC$, the
