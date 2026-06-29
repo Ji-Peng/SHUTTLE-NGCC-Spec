@@ -1113,7 +1113,23 @@ R_{2\lambda-1}\le\Bigl(1+\tfrac{(2\lambda-1)(2\lambda-2)\delta_{\exp}^2}{2(1-\de
 \]
 and, multiplying over the $(\lenE+\lenS+1)\,n$ coordinates of one mask,
 \[
-M_1:=R_{a_1}(P_0\,\|\,P_1)\le\Bigl(1+\tfrac{(2\lambda-1)(2\lambda-2)\delta_{\exp}^2}{2(1-\delta_{\exp})^{2\lambda}}\Bigr)^{\!(\lenE+\lenS+1)n/(2\lambda-2)},\]
+\begin{aligned}
+M_1 := R_{a_1}(P_0 \| P_1)
+&\le
+\left(
+1+
+\frac{(2\lambda-1)(2\lambda-2)2^{-106.98}}
+{2(1-2^{-53.49})^{2\lambda}}
+\right)^{
+\frac{(m+l+1)n}{2\lambda-2}
+} \\
+&\le 1+2^{-84},
+\end{aligned}
+\]
+\[
+(\lambda,n,l,m)\in
+\{(128,256,3,3),(256,512,3,2),(512,1024,3,2)\}.
+\]
 Condition~\eqref{eq:hprr-c1} is exactly the requirement that this loss stay within one bit when aggregated over all $Q_{\exp}$ emitted samples of the key lifetime.
 
 \noindent\emph{Step $M_2$ ($P_1$ vs.\ $P_2$; perfect $\BaseSampler$; order $a_2=2\lambda+1$).} The masks differ only by replacing the table-driven half-Gaussian of Algorithm~\ref{alg:basesampler} with the ideal $D_{\mathbb{Z}^+,\sigma_s}$. The \emph{single-draw} divergence is, by Theorem~\ref{thm:wide-sampler}, condition~\eqref{eq:hprr-c2}, $R_{2\lambda+1}\bigl(\BaseSampler\,\|\,D_{\mathbb{Z}^+,\sigma_s}\bigr)=1+2^{-95.40}\le 1+2^{-94.91}$ at the binding SUF-$512$ level. The mask $\y\in\mathcal{R}^{\lenS+\lenE+1}$ has $\lenS+\lenE+1$ ring-element components, each obtained from $n$ independent such draws, so the per-component divergence is $(1+2^{-95.40})^{n}$ and, raising it over the $\lenS+\lenE+1$ components by multiplicativity,
