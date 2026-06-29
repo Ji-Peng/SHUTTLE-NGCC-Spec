@@ -1436,7 +1436,7 @@ Auditors are right to scrutinise Gaussian-plus-rejection signatures, because the
 The reference and AVX2/AVX512 implementations of \algname{} are constant-time by construction and verified by the multi-tool audit matrix above, with the object-code forbidden-mnemonic scan as the authoritative instruction-level gate. The only timing-observable quantity in the entire signing path is the public Fiat--Shamir-with-aborts signing-attempt count---a function of public and declassified data that is independent of the secret key.
 
 \subsubection{Power/EM and other implementation analysis.}
-Unlike timing attacks on high-performance CPUs, \algname{} does not provide intrinsic resistance against power/EM-based analysis: without proper countermeasures (e.g. masking), a destined attacker can always
+Unlike timing attacks on high-performance CPUs, \algname{} does not provide intrinsic resistance against power/EM-based analysis: without proper countermeasures (e.g. masking), a destined attacker could attempt to exploit many intermediate states to recovery  
 
 For application scenarios where such SCA-security is required, developers must choose proper 
 
