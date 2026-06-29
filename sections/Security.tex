@@ -10,7 +10,43 @@
 \subsection{Theoretical Security}
 \subsubsection{UF-CMA and sUF-CMA Security}
 
+\paragraph{Proof strategy.}
+We establish the UF-CMA and sUF-CMA security of our scheme by adapting the modular
+framework of Devevey, Fallahpour, Passel\`egue and Stehl\'e~\cite{devevey2023detailed}
+to our concrete, finite-precision instantiation. The argument proceeds in two stages.
+In the first stage we work with the \emph{bounded} variant $\mathrm{SIG}_B$ of our
+scheme, i.e.\ the Fiat--Shamir-with-aborts signature in which the signer performs at most
+$B$ rejection-sampling iterations before giving up. Theorems~3 and~4 below reduce,
+respectively, the UF-CMA and the sUF-CMA security of $\mathrm{SIG}_B$ to its UF-NMA
+security: starting from the genuine UF-CMA/sUF-CMA game, the honest signing oracle is
+replaced, query by query, with the zero-knowledge simulator, and the cost of each
+replacement is charged to a R\'enyi divergence between the corresponding transcript
+distributions. In the second stage, Theorem~5 lifts the result from the bounded scheme
+$\mathrm{SIG}_B$ to our actual (unbounded) scheme $\mathrm{SIG}_\infty=\mathrm{FS}_\infty[\Sigma,H]$:
+it bounds the gap between the UF-CMA/sUF-CMA advantages of the two schemes by a term that
+decays geometrically in $B$ (of order $Q_S\,\beta^{B}$). Composing the two stages yields a
+UF-CMA/sUF-CMA-to-UF-NMA reduction for our actual scheme.
 
+A distinctive feature of our reduction is that it accounts for the way the signer is
+\emph{actually} implemented: rather than sampling from the ideal discrete-Gaussian /
+ideal rejection-sampling distribution, the honest signing procedure incurs five concrete
+sources of numerical error, and the simulated transcript must be related to the honest one
+through all of them. Accordingly, the R\'enyi-HVZK simulator of
+Definition~\ref{def:rhvzk-int} interposes five intermediate distributions, and the
+security proof traverses five intermediate games $G_{2.1},\dots,G_{2.5}$, one per error
+source, each adjacent pair of games being controlled by its own R\'enyi divergence of
+order $a_k$:
+\begin{enumerate}
+\item the computation of the exponential function (the \textsf{ApproxExp} routine);
+\item the discrete-Gaussian base sampler;
+\item the truncation of the infinite series;
+\item the no-rejection error introduced by the rejection-sampling step;
+\item the computation of the logarithm.
+\end{enumerate}
+A final, \emph{exact} step then removes the secret key via the bimodal identity, producing
+the simulator distribution. Telescoping the six per-step R\'enyi bounds via H\"older's
+inequality yields the closed-form prefactor $\prod_{k=1}^{6}\mathrm{M}_k^{B Q_S\,e_k}$ in
+front of the UF-NMA advantage, as stated in Theorems~3 and~4.
 
 \begin{definition}[R\'enyi Honest-Verifier Zero-Knowledge with Intermediate Distributions]
 \label{def:rhvzk-int}
