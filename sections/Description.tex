@@ -2717,6 +2717,7 @@ $\kappa_a$ & 80 & 80 & 80 & $\SamplerU$ exponent bits ($\lceil\kappa_a/8\rceil=1
 $\kappa_b$ & 57 & 57 & 57 & $\SamplerU$ mantissa bits ($\lceil\kappa_b/8\rceil=8$ bytes; $\ApproxLog$ strictly increasing for $\kappa_b\le61$) \\
 $(g,d,Q)$ & $(2,13,62)$ & $(2,13,62)$ & $(2,13,62)$ & $\ApproxLog$ segments $2^g$, degree, Q-scale (Table~\ref{tab:approxlog-coeffs}) \\
 $\Bv$ & 7356.68 & 10385.53 & 25194.90 & Verification bound \\
+$\beta$ & $2^{-30}$ & $2^{-30}$ & $2^{-30}$ & Signing-loop rejection rate \\
 pk size & 1264 & 1952 & 3648 & Public key size \\
 sk size & 2288 & 3680 & 7104 & Secret key size \\
 Sign size & 1183 & 2417 & 5001 & Signature size, computed as in Table~\ref{tab:rans-size-constants} \\
