@@ -1406,9 +1406,11 @@ The corresponding results are reported in Table~\ref{tab:msis-suf-security}.
 
 \subsection{Side-Channel Resistance and Implementation Security}
 \label{subsec:side-channel}
-
+\subsubsection{Timing attacks.}
 \paragraph{Scope and trust model.}
-The implementation-security claim made for \algname{} is \emph{constant-time execution}: across the reference and the AVX2/AVX512 backends, neither the program control flow nor the sequence of memory-access addresses depends on any secret value. Concretely, this is the guarantee that resists \emph{timing} and \emph{cache-timing} attacks, in which the adversary may repeatedly trigger signing and observe wall-clock latency and microarchitectural cache state (e.g.\ \textsc{Flush+Reload} or \textsc{Prime+Probe} on a shared core), but obtains no power or electromagnetic trace. Power and EM analysis are out of scope for a software specification; they are a deployment-time concern addressed by masking, and we return to that boundary in the BLISS contrast below. The data treated as secret are: the signing key $(s,e)$ and the seeds from which it is unpacked; all per-signature randomness ($\mathit{rnd}$, $\rho'$, $\seedY$); the discrete-Gaussian mask $y$ and every intermediate Gaussian/uniform sample, sign bit, and acceptance value produced by the samplers of Algorithm~\ref{alg:samplegauss}, Algorithm~\ref{alg:basesampler}, Algorithm~\ref{alg:approxexp}, Algorithm~\ref{alg:approx-log}, Algorithm~\ref{alg:sampler-u}, and Algorithm~\ref{alg:RejectSample}; the Iterated-Rejection-Sampler (IRS) internal state; and the response $z$ and its parts $(z_1,z_2')$ \emph{before} they are committed to the public signature. Once a value is written into the public key or an emitted signature it is \emph{declassified} and may thereafter drive data-dependent code. The single quantity an adversary is permitted to observe in time is the Fiat--Shamir-with-aborts \emph{signing-attempt count}; we show this is a function only of public/declassified data and is independent of the key.
+The implementation-security claim made for \algname{} is \emph{constant-time execution}: across the reference and the AVX2/AVX512 backends, neither the program control flow nor the sequence of memory-access addresses depends on any secret value. Concretely, this is the guarantee that resists \emph{timing} and \emph{cache-timing} attacks, in which the adversary may repeatedly trigger signing and observe wall-clock latency and microarchitectural cache state (e.g.\ \textsc{Flush+Reload} or \textsc{Prime+Probe} on a shared core), but obtains no power or electromagnetic trace. 
+%Power and EM analysis are out of scope for a software specification; they are a deployment-time concern addressed by masking, and we return to that boundary in the BLISS contrast below. 
+The data treated as secret are: the signing key $(s,e)$ and the seeds from which it is unpacked; all per-signature randomness ($\mathit{rnd}$, $\rho'$, $\seedY$); the discrete-Gaussian mask $y$ and every intermediate Gaussian/uniform sample, sign bit, and acceptance value produced by the samplers of Algorithm~\ref{alg:samplegauss}, Algorithm~\ref{alg:basesampler}, Algorithm~\ref{alg:approxexp}, Algorithm~\ref{alg:approx-log}, Algorithm~\ref{alg:sampler-u}, and Algorithm~\ref{alg:RejectSample}; the Iterated-Rejection-Sampler (IRS) internal state; and the response $z$ and its parts $(z_1,z_2')$ \emph{before} they are committed to the public signature. Once a value is written into the public key or an emitted signature it is \emph{declassified} and may thereafter drive data-dependent code. The single quantity an adversary is permitted to observe in time is the Fiat--Shamir-with-aborts \emph{signing-attempt count}; we show this is a function only of public/declassified data and is independent of the key.
 
 \paragraph{Constant-time by construction: the per-kernel argument.}
 Every secret-dependent computation in the signing path is realised with data-oblivious arithmetic; we walk through them in execution order.
@@ -1456,6 +1458,11 @@ Auditors are right to scrutinise Gaussian-plus-rejection signatures, because the
 
 \paragraph{Summary.}
 The reference and AVX2/AVX512 implementations of \algname{} are constant-time by construction and verified by the multi-tool audit matrix above, with the object-code forbidden-mnemonic scan as the authoritative instruction-level gate. The only timing-observable quantity in the entire signing path is the public Fiat--Shamir-with-aborts signing-attempt count---a function of public and declassified data that is independent of the secret key.
+
+\subsubection{Power/EM and other implementation analysis.}
+Unlike timing attacks on high-performance CPUs, \algname{} does not provide intrinsic resistance against power/EM-based analysis: without proper countermeasures (e.g. masking), a destined attacker could attempt to exploit many intermediate states to recovery  
+
+For application scenarios where such SCA-security is required, developers must choose proper 
 
 
 \subsection{Other Security Properties}
