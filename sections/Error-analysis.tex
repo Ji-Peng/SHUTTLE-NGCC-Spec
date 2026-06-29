@@ -2135,47 +2135,4 @@ loss within the same concrete security budget.
 % divergence of order $\delta^2$.
 % \end{lemma}
 
-\subsubsection{R\'enyi Divergence}
-\label{subsubsec:renyi-divergence}
-
-All deviation bounds of this section, and the R\'enyi-HVZK notion used in the
-security proof (Definition~\ref{def:rhvzk-int}), are expressed through the
-\emph{R\'enyi divergence}, which we fix here.
-
-\begin{definition}[R\'enyi divergence]
-\label{def:renyi-divergence}
-Let $P,Q$ be probability distributions over a common discrete (or measurable)
-space with $\mathrm{Supp}(P)\subseteq\mathrm{Supp}(Q)$. For a real order
-$a\in(1,\infty)$, the (multiplicative) R\'enyi divergence of order $a$ is
-\[
-R_a(P\,\|\,Q)
-:=\Biggl(\sum_{x\in\mathrm{Supp}(P)}\frac{P(x)^{a}}{Q(x)^{a-1}}\Biggr)^{\!\frac{1}{a-1}}
-=\Bigl(\mathbb{E}_{x\sim Q}\bigl[(P(x)/Q(x))^{a}\bigr]\Bigr)^{\frac{1}{a-1}},
-\]
-with the convention $0/0=0$. We write
-$\bar D_a(P\,\|\,Q):=\mathbb{E}_{Q}\bigl[(dP/dQ)^{a}\bigr]=R_a(P\,\|\,Q)^{\,a-1}$
-for the associated unnormalized order-$a$ divergence. The two boundary orders are
-recovered as limits: $R_1(P\|Q):=\exp\!\bigl(\mathrm{KL}(P\|Q)\bigr)$ as
-$a\to1^{+}$ and $R_\infty(P\|Q):=\max_{x\in\mathrm{Supp}(P)}P(x)/Q(x)$ as
-$a\to\infty$.
-\end{definition}
-
-\noindent We use the following standard properties throughout
-(see~\cite{prest2017sharper}); fix $a\in(1,\infty)$ and $P\ll Q$.
-\begin{itemize}
-\item \emph{Non-negativity and monotonicity.} $R_a(P\|Q)\ge1$, with equality iff
-$P=Q$, and $a\mapsto R_a(P\|Q)$ is non-decreasing.
-\item \emph{Probability preservation.} For every event $E\subseteq\mathrm{Supp}(Q)$,
-\[
-P(E)\;\le\;\bigl(R_a(P\,\|\,Q)\cdot Q(E)\bigr)^{\frac{a-1}{a}} .
-\]
-This is the inequality used to transport a success probability from $Q$ to $P$,
-keeping the divergence \emph{inside} the $(a-1)/a$ exponent.
-\item \emph{Multiplicativity.} For independent components,
-$R_a\bigl(\textstyle\prod_i P_i\,\|\,\prod_i Q_i\bigr)=\prod_i R_a(P_i\,\|\,Q_i)$;
-equivalently $\bar D_a$ tensorizes.
-\item \emph{Data-processing inequality.} For any (possibly randomized) map $f$,
-$R_a(f(P)\,\|\,f(Q))\le R_a(P\,\|\,Q)$ (Lemma~\ref{lem:renyi-dpi}).
-\end{itemize}
-
 
