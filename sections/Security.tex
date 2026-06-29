@@ -1109,9 +1109,7 @@ R_{2\lambda-1}\le\Bigl(1+\tfrac{(2\lambda-1)(2\lambda-2)\delta_{\exp}^2}{2(1-\de
 \]
 and, multiplying over the $(\lenE+\lenS+1)\,n$ coordinates of one mask,
 \[
-M_1:=R_{a_1}(P_0\,\|\,P_1)\le\Bigl(1+\tfrac{(2\lambda-1)(2\lambda-2)\delta_{\exp}^2}{2(1-\delta_{\exp})^{2\lambda}}\Bigr)^{\!(\lenE+\lenS+1)n/(2\lambda-2)},
-\qquad \log_2 M_1<2^{-84}.
-\]
+M_1:=R_{a_1}(P_0\,\|\,P_1)\le\Bigl(1+\tfrac{(2\lambda-1)(2\lambda-2)\delta_{\exp}^2}{2(1-\delta_{\exp})^{2\lambda}}\Bigr)^{\!(\lenE+\lenS+1)n/(2\lambda-2)},\]
 Condition~\eqref{eq:hprr-c1} is exactly the requirement that this loss stay within one bit when aggregated over all $Q_{\exp}$ emitted samples of the key lifetime.
 
 \noindent\emph{Step $M_2$ ($P_1$ vs.\ $P_2$; perfect $\BaseSampler$; order $a_2=2\lambda+1$).} The masks differ only by replacing the table-driven half-Gaussian of Algorithm~\ref{alg:basesampler} with the ideal $D_{\mathbb{Z}^+,\sigma_s}$. By Theorem~\ref{thm:wide-sampler}, condition~\eqref{eq:hprr-c2}, $R_{a_2}(P_1\,\|\,P_2)=:M_2=R_{2\lambda+1}\bigl(\BaseSampler\,\|\,D_{\mathbb{Z}^+,\sigma_s}\bigr)=1+2^{-95.40}\le 1+2^{-94.91}$ at the binding SUF-$512$ level.
