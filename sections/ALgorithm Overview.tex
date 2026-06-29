@@ -28,11 +28,10 @@ approximate transition step $\mathsf{T}_v(\mathbf{y})$ below.
 \Repeat
     \State $\mathbf{A}_0 \gets U(R_q^{m \times \ell})$
     \State $\mathbf{s}_0 \gets D_{\mathbb{Z},\sigma}^{\ell}$,\quad $\mathbf{e} \gets D_{\mathbb{Z},\sigma}^{m}$
-    \State $f_0 \gets D_{\mathbb{Z},\sigma}$,\quad $f \gets 2f_0 + 1$
-    \State \textbf{if} $f$ not invertible \textbf{goto} line 4
-    \State $\mathbf{b} \gets (\mathbf{A}_0\mathbf{s}_0 + \mathbf{e})/f \bmod q$
+
+    \State $\mathbf{b} \gets (\mathbf{A}_0\mathbf{s}_0 + \mathbf{e}) \bmod q$
     \State $\mathbf{A} \gets [\, q\mathbf{j} - 2\mathbf{b} \mid 2\mathbf{A}_0 \mid 2\mathbf{I}_m \,] \bmod 2q$
-    \State $\mathbf{s} \gets [\, f \mid \mathbf{s}_0^T \mid \mathbf{e}^T \,]^T$
+    \State $\mathbf{s} \gets [\, 1 \mid \mathbf{s}_0^T \mid \mathbf{e}^T \,]^T$
 \Until{$\NormTwo{\mathbf{s}} \le B_k$}
 \State \Return $pk = \mathbf{A}$,\quad $sk = \mathbf{s}$
 \end{algorithmic}
