@@ -1052,8 +1052,8 @@ exactly the deviations controlled by the wide-sampler theorem
 accept-branch distortion of the $\ApproxExp$ step (order $2\lambda-1$) and
 condition~\eqref{eq:hprr-c2} bounds
 $R_{2\lambda+1}(\BaseSampler\,\|\,D_{\mathbb{Z}^+,\sigma_s})$ of the
-$\BaseSampler$ step (order $2\lambda+1$). Taking the common order $a=2\lambda-1$, we
-bound each deviation by the relative-error lemma. The $\ApproxExp$ step has
+$\BaseSampler$ step (order $2\lambda+1$). We bound each step at its own order by
+the relative-error lemma. The $\ApproxExp$ step has
 per-coordinate emitted distortion $\delta_{\exp}=2\eta/(1-\eta)\le 2^{-53.49}$, so
 Lemma~\ref{lem:prest-relative-error} together with multiplicativity over the
 $(\lenE+\lenS+1)\,n$ mask coordinates gives
@@ -1065,27 +1065,38 @@ $(\lenE+\lenS+1)\,n$ mask coordinates gives
 The table-driven $\BaseSampler$ step has single-draw divergence
 $R_{2\lambda+1}(\BaseSampler\,\|\,D_{\mathbb{Z}^+,\sigma_s})=1+2^{-95.40}$
 (condition~\eqref{eq:hprr-c2}); raising the per-component divergence
-$(1+2^{-95.40})^{n}$ over the $\lenS+\lenE+1$ ring-element components of $\y$ and
-using monotonicity of $R_a$ in the order at $a=2\lambda-1$,
-$\mathrm{M}_2\le(1+2^{-95.40})^{(\lenS+\lenE+1)\,n}\le 1+2^{-82}$. Hence the
-order-$a$ R\'enyi divergence between the real and ideal mask obeys
-$M:=R_{a}(\y^{\mathrm{real}}\,\|\,\y^{\mathrm{ideal}})\le \mathrm{M}_1\mathrm{M}_2\le 1+2^{-81}$.
-Because $\LSB(\y'_0)$ is a deterministic
-function of $\y$, the data-processing inequality (Lemma~\ref{lem:renyi-dpi})
-gives $R_a\bigl(\LSB(\y'_0)^{\mathrm{real}}\,\|\,\LSB(\y'_0)^{\mathrm{ideal}}\bigr)\le M$.
-Lemma~\ref{lem:minent-transfer} with $P_2=\LSB(\y'_0)^{\mathrm{ideal}}$
-(min-entropy $\alpha_0$), $P_1=\LSB(\y'_0)^{\mathrm{real}}$ and divergence bound
-$M$ then yields
+$(1+2^{-95.40})^{n}$ over the $\lenS+\lenE+1$ ring-element components of $\y$,
+$\mathrm{M}_2:=R_{2\lambda+1}\bigl(\y^{\mathrm{real}}_{\mathrm{bs}}\,\|\,\y^{\mathrm{ideal}}\bigr)\le(1+2^{-95.40})^{(\lenS+\lenE+1)\,n}\le 1+2^{-82}$.
+Because $\LSB(\y'_0)$ is a deterministic function of $\y$, the data-processing
+inequality (Lemma~\ref{lem:renyi-dpi}) carries each \emph{single-step} mask
+divergence to the low-bit marginal. Write $L^{P}:=\LSB(\y'_0)^{P}$ for the low
+bit induced by a distribution $P$, and let $P_2$ be the fully ideal sampler,
+$P_1$ its $\exp$-exact variant (the table-driven $\BaseSampler$ still in place),
+and $P_0$ the implemented sampler; then
+$R_{2\lambda+1}(L^{P_1}\,\|\,L^{P_2})\le \mathrm{M}_2$ and
+$R_{2\lambda-1}(L^{P_0}\,\|\,L^{P_1})\le \mathrm{M}_1$. We therefore apply
+Lemma~\ref{lem:minent-transfer} \emph{twice} along the chain $P_2\to P_1\to P_0$,
+starting from $H_\infty(L^{P_2})=\alpha_0$:
 \[
-\alpha\;\ge\;H_\infty(\comY_0)\;\ge\;\frac{a-1}{a}\bigl(\alpha_0-\log_2 M\bigr)
-\;=\;\frac{2\lambda-2}{2\lambda-1}\bigl(\alpha_0-\log_2 M\bigr).
+H_\infty(L^{P_1})\ge\frac{2\lambda}{2\lambda+1}\bigl(\alpha_0-\log_2\mathrm{M}_2\bigr),
+\qquad
+H_\infty(L^{P_0})\ge\frac{2\lambda-2}{2\lambda-1}\bigl(H_\infty(L^{P_1})-\log_2\mathrm{M}_1\bigr).
+\]
+Composing the two applications,
+\[
+\alpha\ge H_\infty(\comY_0)=H_\infty(L^{P_0})\ge
+\frac{2\lambda-2}{2\lambda-1}\left(\frac{2\lambda}{2\lambda+1}\bigl(\alpha_0-\log_2\mathrm{M}_2\bigr)-\log_2\mathrm{M}_1\right).
 \]
 
 \emph{Concrete values.} For all three parameter sets $n=2\lambda$
 ($256=2\!\cdot\!128$, $512=2\!\cdot\!256$, $1024=2\!\cdot\!512$), so
-$\alpha_0> n-2^{-220}=2\lambda-2^{-220}$ and, with $M\le 1+2^{-81}$,
+$\alpha_0> 2\lambda-2^{-220}$. Since $\mathrm{M}_1\le 1+2^{-84}$ and
+$\mathrm{M}_2\le 1+2^{-82}$ make $\log_2\mathrm{M}_1$ and $\log_2\mathrm{M}_2$ both
+below $2^{-81}$, the two transfer factors $\frac{2\lambda-2}{2\lambda-1}$ and
+$\frac{2\lambda}{2\lambda+1}$ give
 \[
-\alpha\;\ge\;\frac{2\lambda-2}{2\lambda-1}\bigl(\alpha_0-\log_2 M\bigr)\;>\;2\lambda-2\;=\;n-2,
+\alpha\ge\frac{2\lambda-2}{2\lambda-1}\cdot\frac{2\lambda}{2\lambda+1}\cdot 2\lambda-2^{-79}
+\;>\;2\lambda-2\;=\;n-2,
 \]
 i.e.\ at least $254,\,510,\,1022$ bits for SUF-$128/256/512$, respectively. In
 every case the commitment min-entropy is $\approx 2\lambda$ bits and thus exceeds
