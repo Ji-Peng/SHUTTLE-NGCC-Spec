@@ -7,7 +7,96 @@
 
 \input{sections/Error-analysis}
 
+
 \subsection{Theoretical Security}
+\subsubsection{Security Models}
+We use the standard existential unforgeability notions for digital signatures,
+in both their ordinary and strong forms.  A signature scheme
+$\mathsf{SIG}=(\mathsf{KeyGen},\mathsf{Sign},\mathsf{Verify})$ consists of a
+randomized key-generation algorithm, a possibly randomized signing algorithm,
+and a deterministic verification algorithm.  For a public key $vk$ and message
+$\mu$, a pair $(\mu,\sigma)$ is valid if
+$\mathsf{Verify}(vk,\mu,\sigma)=1$.
+
+In the \emph{unforgeability under chosen-message attacks} experiment
+$\mathsf{UF\text{-}CMA}$, the adversary is given the verification key $vk$ and
+oracle access to $\mathsf{Sign}(sk,\cdot)$.  It may adaptively request
+signatures on messages of its choice and finally outputs a candidate forgery
+$(\mu^*,\sigma^*)$.  Let $\mathcal{M}$ be the set of messages queried to the
+signing oracle.  The adversary wins if
+\[
+  \mathsf{Verify}(vk,\mu^*,\sigma^*)=1
+  \qquad\text{and}\qquad
+  \mu^*\notin\mathcal{M}.
+\]
+The corresponding advantage is denoted
+\[
+  \mathsf{Adv}^{\mathsf{UF\text{-}CMA}}_{\mathsf{SIG}}(\mathcal{A})
+  :=
+  \Pr\!\left[
+    \mathcal{A} \text{ wins the } \mathsf{UF\text{-}CMA}
+    \text{ experiment}
+  \right].
+\]
+This is the usual existential unforgeability notion: after seeing signatures
+on adaptively chosen messages, the adversary must produce a valid signature on
+a new message.
+
+The \emph{strong unforgeability under chosen-message attacks} experiment
+$\mathsf{sUF\text{-}CMA}$ strengthens the winning condition.  The challenger now
+records the full set
+\[
+  \mathcal{Q}
+  :=
+  \{(\mu,\sigma): \sigma \leftarrow \mathsf{Sign}(sk,\mu)
+    \text{ was returned to } \mathcal{A}\}.
+\]
+The adversary wins if
+\[
+  \mathsf{Verify}(vk,\mu^*,\sigma^*)=1
+  \qquad\text{and}\qquad
+  (\mu^*,\sigma^*)\notin\mathcal{Q}.
+\]
+Thus, unlike in $\mathsf{UF\text{-}CMA}$, the forged message $\mu^*$ may have
+been queried before; what is forbidden is outputting exactly a signature that
+was already returned by the signing oracle.  Consequently, a successful
+$\mathsf{sUF\text{-}CMA}$ adversary may either forge a signature on a fresh
+message or produce a new, distinct valid signature on a previously signed
+message.  This stronger notion is particularly relevant for randomized or
+compressed signatures, where the same message may admit multiple syntactic
+signatures unless uniqueness of responses or an equivalent property is proved.
+
+We also use the weaker \emph{unforgeability under no-message attacks}
+experiment $\mathsf{UF\text{-}NMA}$ as an intermediate target in the reduction.
+In this experiment the adversary receives only the verification key and has no
+access to a signing oracle.  It wins if it outputs a valid pair
+$(\mu^*,\sigma^*)$.  Its advantage is denoted
+$\mathsf{Adv}^{\mathsf{UF\text{-}NMA}}_{\mathsf{SIG}}(\mathcal{A})$.  The
+purpose of the Fiat--Shamir proof below is to reduce adaptive chosen-message
+security to this no-message security notion: signing queries are gradually
+replaced by simulated transcripts, and the loss incurred in this replacement is
+measured by the R\'enyi divergence between the honest and simulated transcript
+distributions.
+
+All advantages considered below are parameterized by the number $Q_H$ of
+random-oracle queries, the number $Q_S$ of signing queries, the running time of
+the adversary, and the underlying oracle model.  We state the bounds both in the
+classical ROM and in the QROM.  In the QROM setting, the adversary is allowed to
+query the random oracle in quantum superposition, while signing queries remain
+classical.  For the QROM reductions, we distinguish between implementations with
+and without QRACM.  QRACM refers to the ability to access a classical table
+$x_1,\ldots,x_N$ coherently: given an index register in superposition, the
+corresponding classical entry can be loaded into a quantum work register without
+measuring the index.  Formally, such access is represented by the unitary
+\[
+  U_{\mathrm{QRACM}}:\ |i\rangle|y\rangle
+  \longmapsto |i\rangle|y\oplus x_i\rangle ,
+\]
+extended linearly to arbitrary superpositions over the index register.
+
+
+
+
 \subsubsection{UF-CMA and sUF-CMA Security}
 
 \paragraph{Proof strategy.}
@@ -99,9 +188,7 @@ Let $\mathcal{A}$ be any adversary against the UF-CMA security of
 \[
 \mathrm{SIG}_B = \mathsf{FSB}[\Sigma,H]
 \]
-that makes at most $Q_H$ queries to the random oracle $H$ and $Q_S$ classical queries to the signing oracle. Consider a scenario in which we have an array (a data structure) of $N$ classical
-strings $x_1,\ldots,x_N$. Quantum Random Access Classical Memory (QRACM)
-allows us to load this data into a quantum register in superposition. More precisely,
+that makes at most $Q_H$ queries to the random oracle $H$ and $Q_S$ classical queries to the signing oracle.  More precisely,
 a QRACM operation is defined by
 \[
 U_{\mathrm{QRACM}}:\; |i\rangle\,|y_i\rangle \;\longmapsto\; |i\rangle\,|y_i \oplus x_i\rangle
@@ -1434,7 +1521,20 @@ The data treated as secret are: the signing key $(s,e)$ and the seeds from which
 \paragraph{Constant-time by construction: the per-kernel argument.}
 Every secret-dependent computation in the signing path is realised with data-oblivious arithmetic; we walk through them in execution order.
 
-\emph{Discrete-Gaussian sampling (\textnormal{\textsc{SampleY}}/\textnormal{\textsc{SampleDGauss}}, Algorithm~\ref{alg:samplegauss}).} The wide coefficient is formed by the straight-line convolution $z = kx + y$ (a fixed multiply-add, no branch). Acceptance is a branchless unsigned compare $\mathsf{ct\_lt}(u,\hat p)$ between the $64$-bit Bernoulli draw $u$ and the $\mathrm{Q}64$ threshold $\hat p$, implemented with the Hacker's-Delight borrow identity rather than a compare-and-jump. The $z=0$ half-mass correction is folded as $\mathit{keep}=\mathit{accept}\wedge\bigl(1\oplus(z_0\wedge\mathit{sign})\bigr)$, where the zero test is a borrow $(x-1)\gg 32$, and the sign is applied by the masked select $\mathsf{ct\_sel}(\mathit{sign},-z,z)$. No candidate consumes a data-dependent number of random bytes: a full fixed mini-batch of pseudorandom material is consumed up front regardless of how many candidates are accepted, so the PRNG cursor advances identically for all inputs and the three backends stay byte-exact. The only quantity that escapes the kernel is the $\{0,1\}$ accept bit count, i.e.\ the classical rejection-timing signal, which is public. \textcolor{red}{Although this signal might contain some information about the input random bytes, in a random oracle model, it cannot reveal the secret random seed or any following randomness}. In terms of the sampled coefficients, \emph{this signal is information-theoretically inert.} Each emitted coefficient is produced by accept/reject sampling over i.i.d.\ candidates, so by the standard rejection-sampling argument the accepted value is distributed exactly as the target discrete Gaussian $D$ \emph{conditioned on acceptance}, and this conditional law does not depend on how many earlier candidates were rejected. Concretely, conditioning on the event ``the first acceptance occurs on attempt~$r$'' leaves the distribution of that accepted sample equal to ``the proposal given that it is accepted'' for every~$r$; the rejection count and the emitted value are functions of disjoint i.i.d.\ draws and are therefore \emph{independent} random variables. Observing that the first $r{-}1$ attempts failed reveals only that those $r{-}1$ particular draws happened to fall in the reject region; it does not shift the conditional distribution of the final output by a single bit. Hence an adversary who learns the rejection count---whether through timing or through the public mini-batch squeeze schedule---obtains no information about the accepted sample, the mask~$y$, or the secret key.
+\emph{Discrete-Gaussian sampling (\textnormal{\textsc{SampleY}}/\textnormal{\textsc{SampleDGauss}}, Algorithm~\ref{alg:samplegauss}).} The wide coefficient is formed by the straight-line convolution $z = kx + y$ (a fixed multiply-add, no branch). Acceptance is a branchless unsigned compare $\mathsf{ct\_lt}(u,\hat p)$ between the $64$-bit Bernoulli draw $u$ and the $\mathrm{Q}64$ threshold $\hat p$, implemented with the Hacker's-Delight borrow identity rather than a compare-and-jump. The $z=0$ half-mass correction is folded as $\mathit{keep}=\mathit{accept}\wedge\bigl(1\oplus(z_0\wedge\mathit{sign})\bigr)$, where the zero test is a borrow $(x-1)\gg 32$, and the sign is applied by the masked select $\mathsf{ct\_sel}(\mathit{sign},-z,z)$. No candidate consumes a data-dependent number of random bytes: a full fixed mini-batch of pseudorandom material is consumed up front regardless of how many candidates are accepted, so the PRNG cursor advances identically for all inputs and the three backends stay byte-exact. The only quantity that escapes the kernel is the $\{0,1\}$ accept bit count, i.e.\ the classical rejection-timing signal, which is public. The only value that escapes the kernel is the accept count of the current
+mini-batch. This count is a function solely of fresh sampler coins and public
+thresholds; it is not a function of the secret key or of any secret-dependent
+memory access. Under the random-oracle/XOF idealization for the seed expander,
+observing predicates of these fresh coins does not enable seed recovery or
+prediction of domain-separated future coins. Moreover, the count is statistically
+independent of the emitted Gaussian value: conditioning on the event that the
+first acceptance occurs at any fixed attempt $r$ leaves the accepted proposal
+distributed exactly as the proposal conditioned on acceptance. Hence the timing
+signal associated with the accept count carries no information about the secret
+key and does not bias or disclose the sampled mask $y$.
+
+
+In terms of the sampled coefficients, \emph{this signal is information-theoretically inert.} Each emitted coefficient is produced by accept/reject sampling over i.i.d.\ candidates, so by the standard rejection-sampling argument the accepted value is distributed exactly as the target discrete Gaussian $D$ \emph{conditioned on acceptance}, and this conditional law does not depend on how many earlier candidates were rejected. Concretely, conditioning on the event ``the first acceptance occurs on attempt~$r$'' leaves the distribution of that accepted sample equal to ``the proposal given that it is accepted'' for every~$r$; the rejection count and the emitted value are functions of disjoint i.i.d.\ draws and are therefore \emph{independent} random variables. Observing that the first $r{-}1$ attempts failed reveals only that those $r{-}1$ particular draws happened to fall in the reject region; it does not shift the conditional distribution of the final output by a single bit. Hence an adversary who learns the rejection count---whether through timing or through the public mini-batch squeeze schedule---obtains no information about the accepted sample, the mask~$y$, or the secret key.
 
 \emph{Base sampler (\textnormal{96-bit RCDT scan}, Algorithm~\ref{alg:basesampler}).} The cumulative-distribution table is never indexed by the sample. Instead the kernel performs a \emph{full-table} linear scan over all public rows with no value-dependent early exit, so its timing depends only on the public table length. Each row is compared against the secret $96$-bit draw $v=(v_0,v_1,v_2)$ by a single-compare borrow-fold chain $b_0=\mathsf{ct\_lt}(v_0,Z_0)$, $b_1=\mathsf{ct\_lt}(v_1,Z_1+b_0)$, $b_2=\mathsf{ct\_lt}(v_2,Z_2+b_1)$, with the borrow folded into the public threshold limb (never into $v$, which would underflow). A table invariant guaranteeing that no middle/high limb equals $\mathtt{0xFFFFFFFF}$ makes the single-compare form bit-exact to the textbook less-or-equal-with-borrow comparison; the invariant constrains only the public table and is asserted offline. The output index is accumulated by the unconditional add of a $\{0,1\}$ value. The AVX2 fork maps the unsigned order onto the signed comparator $\mathsf{vpcmpgtd}$ by a monotone bit-$63$ flip and a flip-commute identity, and the AVX512 fork uses the native $\mathsf{vpcmplt\_epu32}$ mask; both read the identical limb layout and are byte-exact to the scalar oracle. This is the precise countermeasure to the \textsc{Flush, Gauss, and Reload} cache attack on the BLISS CDT sampler~\cite{BHLY16}, whose binary-search touched a cache line determined by the secret sample.
 

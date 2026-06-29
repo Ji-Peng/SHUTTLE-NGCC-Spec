@@ -186,3 +186,62 @@ in kilobytes ($1\,\mathrm{KB}=1024$\,B), rounded to integers.\\[1pt]
 the other schemes.
 \end{minipage}
 \end{table}
+
+% ---------------------------------------------------------
+% 4.5 通信与存储开销 (Transmission and Storage Overhead)
+% ---------------------------------------------------------
+% ---------------------------------------------------------
+% 4.5 通信与存储开销 (Transmission and Storage Overhead)
+% ---------------------------------------------------------
+\subsection{Transmission and Storage Overhead}
+\label{subsec:bandwidth}
+
+Minimizing communication bandwidth and persistent key-storage overhead is a
+critical design goal for post-quantum signatures, especially in bandwidth-limited
+network protocols, embedded devices, and secure elements. Table~\ref{tab:sizes}
+reports the concrete sizes of the public key ($pk$), the serialized secret key
+($sk$), and the signature ($\sigma$) for the three parameter sets of \algname{}.
+
+\begin{table}[h]
+\centering
+\caption{Communication and Storage Sizes of \algname{}}
+\label{tab:sizes}
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Parameter Set}
+& \textbf{$|pk|$ (Bytes)}
+& \textbf{$|sk|$ (Bytes)}
+& \textbf{$|\sigma|$ (Bytes)}
+& \textbf{$|pk|+|\sigma|$ (Bytes)} \\
+\midrule
+\algname-128 & 1264 & 2288 & 1183 & 2447 \\
+\algname-256 & 1952 & 3680 & 2417 & 4369 \\
+\algname-512 & 3648 & 7104 & 5001 & 8649 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The public key and signature sizes determine the communication overhead transmitted
+over the network, whereas the secret-key size determines the amount of persistent
+secure storage required by a signer. In \algname{}, the secret key is stored in its
+fully expanded serialized form:
+\[
+  sk = (seed_A, b, K, tr, s_1, s_2') ,
+\]
+which contains the public matrix seed, the rounded public-key component, auxiliary
+hashing/randomization material, and the secret vectors needed for signing. This
+representation avoids repeated key expansion during the signing phase, thereby
+minimizing signing latency on performance-critical platforms.
+
+By virtue of our asymmetric structural compression and efficient rANS entropy
+coding, \algname{} achieves exceptional compactness. At the 128-bit security level,
+the standalone signature of \algname-128 requires only $1183$ bytes. This is
+highly advantageous for real-world network protocols, as it comfortably fits
+within the standard $1500$-byte Ethernet Maximum Transmission Unit (MTU) limit.
+Consequently, transmitting a standalone signature does not trigger IP-layer packet
+fragmentation, significantly reducing the packet loss rate and handshake latency
+in UDP-based protocols (e.g., DTLS or DNSSEC) and automotive CAN FD platforms.
+Even when the public key and signature are transmitted together, the combined
+overhead of $2447$ bytes remains highly competitive, requiring at most two standard
+Ethernet frames.
+
