@@ -1331,6 +1331,24 @@ as claimed. Furthermore, valid signatures satisfy that $\|\mathbf{z}'\|_2 \le B_
 
 
 
+\subsubsection{Reduction from BimodalSelfTargetMSIS to MSIS}
+\label{subsubsec:bstmsis-to-msis}
+The lemma above bounds the UF-NMA advantage by the hardness of $\mathsf{MLWE}$ and $\mathsf{BimodalSelfTargetMSIS}$. Modelling $\mathsf{H}_0$ as a random oracle, we now complete the chain by reducing $\mathsf{BimodalSelfTargetMSIS}$ itself to plain (homogeneous) $\mathsf{MSIS}$ via rewinding, so that the unforgeability of \algname{} rests entirely on the standard $\mathsf{MLWE}$ and $\mathsf{MSIS}$ assumptions; the concrete cost of the resulting $\mathsf{MSIS}$ instance is estimated in Section~\ref{Cost of MSIS}. Let $\mathcal{A}$ make at most $Q$ queries to $\mathsf{H}_0$ and solve $\mathsf{BimodalSelfTargetMSIS}_{\mathsf{H},q,m,\ell,B_v}$ with probability $\epsilon$. A winning output $(\mathbf{z},c,\mu)$ obeys $c=\mathsf{H}_0(\mathbf{w},\mu)$ with $\mathbf{w}=\mathbf{A}\mathbf{z}-qc\mathbf{j}\bmod 2q$; except with probability $1/|\mathcal{C}|$ the pair $(\mathbf{w},\mu)$ was queried, say as the $i^\star$-th distinct query. The solver $\mathcal{B}$ runs $\mathcal{A}$ a second time on identical coins and identical oracle answers through the $i^\star$-th query, but reprograms that answer to a fresh independent $c'\in\mathcal{C}$. By the general forking lemma~\cite{PointchevalS00,BellareN06}, with probability at least $\epsilon\bigl(\epsilon/Q-1/|\mathcal{C}|\bigr)$ the second run also wins and forks at the same query, returning $(\mathbf{z}',c',\mu)$ with the \emph{same} $(\mathbf{w},\mu)$ but $c'\neq c$.
+
+Both forgeries hash the same commitment, i.e.\ $\mathbf{A}\mathbf{z}-qc\mathbf{j}\equiv\mathbf{A}\mathbf{z}'-qc'\mathbf{j}\pmod{2q}$. Splitting $\mathbf{z}=(z_0,\mathbf{z}_1,\mathbf{z}_2)$ along the columns of $\mathbf{A}=[\,q\mathbf{j}-2\mathbf{b}\mid 2\mathbf{A}_0\mid 2\mathbf{I}\,]$ and writing $\boldsymbol{\Delta}=\mathbf{z}-\mathbf{z}'$, $\Delta c=c-c'$, the difference reads
+\[
+q(\Delta z_0-\Delta c)\,\mathbf{j}\;+\;2\bigl(\mathbf{A}_0\Delta\mathbf{z}_1+\Delta\mathbf{z}_2-\mathbf{b}\,\Delta z_0\bigr)\;\equiv\;\mathbf{0}\pmod{2q}.
+\]
+Reducing modulo $2$ and using that $q$ is odd and $\mathbf{j}=[1,0,\dots,0]^{\!\top}$ forces $\Delta z_0\equiv\Delta c\pmod 2$, so the bimodal term $q(\Delta z_0-\Delta c)\mathbf{j}$ is a multiple of $2q$ and drops out, leaving the homogeneous relation
+\[
+\mathbf{A}_0\Delta\mathbf{z}_1+\Delta\mathbf{z}_2-\mathbf{b}\,\Delta z_0\;\equiv\;\mathbf{0}\pmod{q}.
+\]
+Since $c\neq c'$ in $\mathcal{R}_2$ we have $\Delta c\not\equiv 0\pmod 2$, hence $\Delta z_0\neq 0$ and $\boldsymbol{\Delta}\neq\mathbf{0}$; moreover $\|\boldsymbol{\Delta}\|_2\le\|\mathbf{z}\|_2+\|\mathbf{z}'\|_2<2B_v$. Thus $(\Delta\mathbf{z}_1,\Delta\mathbf{z}_2,\Delta z_0)$ is a short nonzero solution of $\mathsf{MSIS}_{q,m,\ell+1,2B_v}$ for the uniform matrix $[\,\mathbf{A}_0\mid\mathbf{I}_m\mid-\mathbf{b}\,]$---exactly the twice-looser ($2B_v$) instance whose concrete hardness is estimated as $\mathsf{MSIS\text{-}sUF}$ in Section~\ref{Cost of MSIS}. Collecting the forking probability through $\mathsf{Adv}^{\mathsf{MSIS}}_{q,m,\ell+1,2B_v}(\mathcal{B})\ge\epsilon(\epsilon/Q-1/|\mathcal{C}|)$ yields
+\[
+\mathsf{Adv}^{\mathsf{BimodalSelfTargetMSIS}}_{\mathsf{H},q,m,\ell,B_v}(\mathcal{A})\;\le\;\frac{Q}{|\mathcal{C}|}\;+\;\sqrt{Q\cdot\mathsf{Adv}^{\mathsf{MSIS}}_{q,m,\ell+1,2B_v}(\mathcal{B})}\,.
+\]
+The factor-$Q$ and square-root loss is the standard Fiat--Shamir rewinding penalty; an analogous statement holds in the QROM with rewinding replaced by the measure-and-reprogram technique, at a comparable polynomial loss.
+
 \subsection{Concrete Security Estimates}
 % Provide the exact bit-security against known classical and quantum attacks (e.g., Core-SVP hardness).
 % \subsubsection{Cost Models for Lattice Reduction}
