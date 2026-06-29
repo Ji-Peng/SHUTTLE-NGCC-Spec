@@ -45,8 +45,8 @@ security proof traverses five intermediate games $G_{2.1},\dots,G_{2.5}$, one pe
 source, each adjacent pair of games being controlled by its own R\'enyi divergence of
 order $a_k$:
 \begin{enumerate}
-\item the computation of the exponential function (the \textsf{ApproxExp} routine);
 \item the discrete-Gaussian base sampler;
+\item the computation of the exponential function (the \textsf{ApproxExp} routine);
 \item the no-rejection error of the ideal (rejection-free) iterative transition;
 \item the truncation of the infinite series;
 \item the computation of the logarithm.
@@ -1053,49 +1053,50 @@ accept-branch distortion of the $\ApproxExp$ step (order $2\lambda-1$) and
 condition~\eqref{eq:hprr-c2} bounds
 $R_{2\lambda+1}(\BaseSampler\,\|\,D_{\mathbb{Z}^+,\sigma_s})$ of the
 $\BaseSampler$ step (order $2\lambda+1$). We bound each step at its own order by
-the relative-error lemma. The $\ApproxExp$ step has
-per-coordinate emitted distortion $\delta_{\exp}=2\eta/(1-\eta)\le 2^{-53.49}$, so
-Lemma~\ref{lem:prest-relative-error} together with multiplicativity over the
-$(\lenE+\lenS+1)\,n$ mask coordinates gives
-\[
-\mathrm{M}_1:=R_{2\lambda-1}\bigl(\y^{\mathrm{real}}_{\exp}\,\|\,\y^{\mathrm{ideal}}\bigr)
-\le\Bigl(1+\tfrac{(2\lambda-1)(2\lambda-2)\delta_{\exp}^2}{2(1-\delta_{\exp})^{2\lambda}}\Bigr)^{\!(\lenE+\lenS+1)n/(2\lambda-2)},
-\qquad \mathrm{M}_1\le 1+2^{-84}.
-\]
-The table-driven $\BaseSampler$ step has single-draw divergence
+the relative-error lemma. The table-driven $\BaseSampler$ step has single-draw divergence
 $R_{2\lambda+1}(\BaseSampler\,\|\,D_{\mathbb{Z}^+,\sigma_s})=1+2^{-95.40}$
 (condition~\eqref{eq:hprr-c2}); raising the per-component divergence
 $(1+2^{-95.40})^{n}$ over the $\lenS+\lenE+1$ ring-element components of $\y$,
-$\mathrm{M}_2:=R_{2\lambda+1}\bigl(\y^{\mathrm{real}}_{\mathrm{bs}}\,\|\,\y^{\mathrm{ideal}}\bigr)\le(1+2^{-95.40})^{(\lenS+\lenE+1)\,n}\le 1+2^{-82}$.
+\[
+\mathrm{M}_1:=R_{2\lambda+1}\bigl(\y^{\mathrm{real}}_{\mathrm{bs}}\,\|\,\y^{\mathrm{ideal}}\bigr)\le(1+2^{-95.40})^{(\lenS+\lenE+1)\,n}\le 1+2^{-82}.
+\]
+The $\ApproxExp$ step has per-coordinate emitted distortion
+$\delta_{\exp}=2\eta/(1-\eta)\le 2^{-53.49}$, so Lemma~\ref{lem:prest-relative-error}
+together with multiplicativity over the $(\lenE+\lenS+1)\,n$ mask coordinates gives
+\[
+\mathrm{M}_2:=R_{2\lambda-1}\bigl(\y^{\mathrm{real}}_{\exp}\,\|\,\y^{\mathrm{ideal}}\bigr)
+\le\Bigl(1+\tfrac{(2\lambda-1)(2\lambda-2)\delta_{\exp}^2}{2(1-\delta_{\exp})^{2\lambda}}\Bigr)^{\!(\lenE+\lenS+1)n/(2\lambda-2)},
+\qquad \mathrm{M}_2\le 1+2^{-84}.
+\]
 Because $\LSB(\y'_0)$ is a deterministic function of $\y$, the data-processing
 inequality (Lemma~\ref{lem:renyi-dpi}) carries each \emph{single-step} mask
 divergence to the low-bit marginal. Write $L^{P}:=\LSB(\y'_0)^{P}$ for the low
 bit induced by a distribution $P$, and let $P_2$ be the fully ideal sampler,
-$P_1$ its $\exp$-exact variant (the table-driven $\BaseSampler$ still in place),
-and $P_0$ the implemented sampler; then
-$R_{2\lambda+1}(L^{P_1}\,\|\,L^{P_2})\le \mathrm{M}_2$ and
-$R_{2\lambda-1}(L^{P_0}\,\|\,L^{P_1})\le \mathrm{M}_1$. We therefore apply
+$P_1$ its $\BaseSampler$-ideal variant (the implemented $\ApproxExp$ still in
+place), and $P_0$ the implemented sampler; then
+$R_{2\lambda-1}(L^{P_1}\,\|\,L^{P_2})\le \mathrm{M}_2$ and
+$R_{2\lambda+1}(L^{P_0}\,\|\,L^{P_1})\le \mathrm{M}_1$. We therefore apply
 Lemma~\ref{lem:minent-transfer} \emph{twice} along the chain $P_2\to P_1\to P_0$,
 starting from $H_\infty(L^{P_2})=\alpha_0$:
 \[
-H_\infty(L^{P_1})\ge\frac{2\lambda}{2\lambda+1}\bigl(\alpha_0-\log_2\mathrm{M}_2\bigr),
+H_\infty(L^{P_1})\ge\frac{2\lambda-2}{2\lambda-1}\bigl(\alpha_0-\log_2\mathrm{M}_2\bigr),
 \qquad
-H_\infty(L^{P_0})\ge\frac{2\lambda-2}{2\lambda-1}\bigl(H_\infty(L^{P_1})-\log_2\mathrm{M}_1\bigr).
+H_\infty(L^{P_0})\ge\frac{2\lambda}{2\lambda+1}\bigl(H_\infty(L^{P_1})-\log_2\mathrm{M}_1\bigr).
 \]
 Composing the two applications,
 \[
 \alpha\ge H_\infty(\comY_0)=H_\infty(L^{P_0})\ge
-\frac{2\lambda-2}{2\lambda-1}\left(\frac{2\lambda}{2\lambda+1}\bigl(\alpha_0-\log_2\mathrm{M}_2\bigr)-\log_2\mathrm{M}_1\right).
+\frac{2\lambda}{2\lambda+1}\left(\frac{2\lambda-2}{2\lambda-1}\bigl(\alpha_0-\log_2\mathrm{M}_2\bigr)-\log_2\mathrm{M}_1\right).
 \]
 
 \emph{Concrete values.} For all three parameter sets $n=2\lambda$
 ($256=2\!\cdot\!128$, $512=2\!\cdot\!256$, $1024=2\!\cdot\!512$), so
-$\alpha_0> 2\lambda-2^{-220}$. Since $\mathrm{M}_1\le 1+2^{-84}$ and
-$\mathrm{M}_2\le 1+2^{-82}$ make $\log_2\mathrm{M}_1$ and $\log_2\mathrm{M}_2$ both
-below $2^{-81}$, the two transfer factors $\frac{2\lambda-2}{2\lambda-1}$ and
-$\frac{2\lambda}{2\lambda+1}$ give
+$\alpha_0> 2\lambda-2^{-220}$. Since $\mathrm{M}_1\le 1+2^{-82}$ and
+$\mathrm{M}_2\le 1+2^{-84}$ make $\log_2\mathrm{M}_1$ and $\log_2\mathrm{M}_2$ both
+below $2^{-81}$, the two transfer factors $\frac{2\lambda}{2\lambda+1}$ and
+$\frac{2\lambda-2}{2\lambda-1}$ give
 \[
-\alpha\ge\frac{2\lambda-2}{2\lambda-1}\cdot\frac{2\lambda}{2\lambda+1}\cdot 2\lambda-2^{-79}
+\alpha\ge\frac{2\lambda}{2\lambda+1}\cdot\frac{2\lambda-2}{2\lambda-1}\cdot 2\lambda-2^{-79}
 \;>\;2\lambda-2\;=\;n-2,
 \]
 i.e.\ at least $254,\,510,\,1022$ bits for SUF-$128/256/512$, respectively. In
@@ -1107,8 +1108,8 @@ $\alpha$ used in Theorems~3--5.
 Because the R\'enyi divergence admits no direct triangle inequality, we instantiate Definition~\ref{def:rhvzk-int} through a chain of \emph{seven} transcript distributions $P_0,\dots,P_6$ and bound the six consecutive steps separately, each at its own R\'enyi order $a_k$. Writing $\lambda$ for the per-mode security level, the wide Gaussian sampler is charged at the order used in its concrete analysis ($a=2\lambda-1$ for $\ApproxExp$, $a=2\lambda+1$ for the table-driven $\BaseSampler$), while every iterative-rejection-sampler step is charged at the order $a=2\lambda$ used in the error analysis (Section~\ref{subsubsec:concrete-renyi-estimate}). The distributions differ in a single component at a time:
 \begin{itemize}
 \item $P_0$ --- the honest signing distribution: the mask is produced by the real wide Gaussian sampler $\SampleY$ (finite-precision $\ApproxExp$ in the acceptance test, table-driven $\BaseSampler$, truncated alternating series $S_v$, finite-precision logarithm in the interval test) and shaped by the iterative rejection sampler $\IRS$ with the secret key;
-\item $P_1$ --- identical to $P_0$ except that the exponential in the acceptance test is computed \emph{exactly}, i.e.\ the implemented $\ApproxExp$ (Algorithm~\ref{alg:approxexp}) is replaced by the ideal $\exp$;
-\item $P_2$ --- identical to $P_1$ except that the table-driven $\BaseSampler$ (Algorithm~\ref{alg:basesampler}) is replaced by a perfect half-Gaussian, so that the wide sampler emits an exact discrete Gaussian;
+\item $P_1$ --- identical to $P_0$ except that the table-driven $\BaseSampler$ (Algorithm~\ref{alg:basesampler}) is replaced by a perfect half-Gaussian (the acceptance test still uses the implemented $\ApproxExp$);
+\item $P_2$ --- identical to $P_1$ except that the exponential in the acceptance test is computed \emph{exactly}, i.e.\ the implemented $\ApproxExp$ (Algorithm~\ref{alg:approxexp}) is replaced by the ideal $\exp$, so that the wide sampler emits an exact discrete Gaussian;
 \item $P_3$ --- identical to $P_2$ except that the (rejection-free) ideal iterative transition is reinstated in place of a direct draw, so $P_2$ and $P_3$ differ only by the \emph{intrinsic} error of the ideal transition (the ``no-rejection'' vs.\ ``rejection'' step);
 \item $P_4$ --- identical to $P_3$ except that the alternating series $S_v$ is summed \emph{exactly} (the truncation after $N$ terms is undone);
 \item $P_5$ --- identical to $P_4$ except that the logarithm in the interval test is evaluated \emph{exactly}; thus $P_5$ is the exact target distribution of the iterative sampler, still using the secret key;
@@ -1116,7 +1117,13 @@ Because the R\'enyi divergence admits no direct triangle inequality, we instanti
 \end{itemize}
 Each adjacent pair applies the \emph{same} deterministic post-processing map ($\CompressY$, the commitment $\comY=\mathbf{A}\z-qc\mathbf{j}$, the hint, and the abort test) to two masks that differ only in the single component named above; by the R\'enyi data-processing inequality the transcript divergence is bounded by the corresponding mask divergence, which is exactly the quantity controlled in the error analysis.
 
-\noindent\emph{Step $M_1$ ($P_0$ vs.\ $P_1$; exact $\exp$; order $a_1=2\lambda-1$).} The masks differ only by replacing $\ApproxExp$ with the exact $\exp$ in the rejection test. By the emitted-sample analysis of Theorem~\ref{thm:wide-sampler}, each emitted coordinate carries relative distortion $\delta_{\exp}=2\eta/(1-\eta)\le 2^{-53.49}$ (accept-branch error $\eta\le 2^{-54.49}$), i.e.\ $1-\delta_{\exp}\le \ApproxExp(x)/\exp(x)\le 1+\delta_{\exp}$ pointwise. The relative-error bound for R\'enyi divergence (Lemma~\ref{lem:prest-relative-error}) at order $\alpha=2\lambda-1$ therefore gives, per coordinate,
+\noindent\emph{Step $M_1$ ($P_0$ vs.\ $P_1$; perfect $\BaseSampler$; order $a_1=2\lambda+1$).} The masks differ only by replacing the table-driven half-Gaussian of Algorithm~\ref{alg:basesampler} with the ideal $D_{\mathbb{Z}^+,\sigma_s}$. The \emph{single-draw} divergence is, by Theorem~\ref{thm:wide-sampler}, condition~\eqref{eq:hprr-c2}, $R_{2\lambda+1}\bigl(\BaseSampler\,\|\,D_{\mathbb{Z}^+,\sigma_s}\bigr)=1+2^{-95.40}\le 1+2^{-94.91}$ at the binding SUF-$512$ level. The mask $\y\in\mathcal{R}^{\lenS+\lenE+1}$ has $\lenS+\lenE+1$ ring-element components, each obtained from $n$ independent such draws, so the per-component divergence is $(1+2^{-95.40})^{n}$ and, raising it over the $\lenS+\lenE+1$ components by multiplicativity,
+\[
+M_1:=R_{a_1}(P_0\,\|\,P_1)\le\bigl((1+2^{-95.40})^{n}\bigr)^{\lenS+\lenE+1}
+=(1+2^{-95.40})^{(\lenS+\lenE+1)\,n}\le 1+2^{-82}.
+\]
+
+\noindent\emph{Step $M_2$ ($P_1$ vs.\ $P_2$; exact $\exp$; order $a_2=2\lambda-1$).} The masks differ only by replacing $\ApproxExp$ with the exact $\exp$ in the rejection test. By the emitted-sample analysis of Theorem~\ref{thm:wide-sampler}, each emitted coordinate carries relative distortion $\delta_{\exp}=2\eta/(1-\eta)\le 2^{-53.49}$ (accept-branch error $\eta\le 2^{-54.49}$), i.e.\ $1-\delta_{\exp}\le \ApproxExp(x)/\exp(x)\le 1+\delta_{\exp}$ pointwise. The relative-error bound for R\'enyi divergence (Lemma~\ref{lem:prest-relative-error}) at order $\alpha=2\lambda-1$ therefore gives, per coordinate,
 \[
 R_{2\lambda-1}\le\Bigl(1+\tfrac{(2\lambda-1)(2\lambda-2)\delta_{\exp}^2}{2(1-\delta_{\exp})^{2\lambda}}\Bigr)^{\frac{1}{2\lambda-2}}
 =1+\tfrac{2\lambda-1}{2}\delta_{\exp}^2+O(\delta_{\exp}^3),
@@ -1124,7 +1131,7 @@ R_{2\lambda-1}\le\Bigl(1+\tfrac{(2\lambda-1)(2\lambda-2)\delta_{\exp}^2}{2(1-\de
 and, multiplying over the $(\lenE+\lenS+1)\,n$ coordinates of one mask,
 \[
 \begin{aligned}
-M_1 := R_{a_1}(P_0 \| P_1)
+M_2 := R_{a_2}(P_1 \| P_2)
 &\le
 \left(
 1+
@@ -1142,12 +1149,6 @@ M_1 := R_{a_1}(P_0 \| P_1)
 \]
 Condition~\eqref{eq:hprr-c1} is exactly the requirement that this loss stay within one bit when aggregated over all $Q_{\exp}$ emitted samples of the key lifetime.
 
-\noindent\emph{Step $M_2$ ($P_1$ vs.\ $P_2$; perfect $\BaseSampler$; order $a_2=2\lambda+1$).} The masks differ only by replacing the table-driven half-Gaussian of Algorithm~\ref{alg:basesampler} with the ideal $D_{\mathbb{Z}^+,\sigma_s}$. The \emph{single-draw} divergence is, by Theorem~\ref{thm:wide-sampler}, condition~\eqref{eq:hprr-c2}, $R_{2\lambda+1}\bigl(\BaseSampler\,\|\,D_{\mathbb{Z}^+,\sigma_s}\bigr)=1+2^{-95.40}\le 1+2^{-94.91}$ at the binding SUF-$512$ level. The mask $\y\in\mathcal{R}^{\lenS+\lenE+1}$ has $\lenS+\lenE+1$ ring-element components, each obtained from $n$ independent such draws, so the per-component divergence is $(1+2^{-95.40})^{n}$ and, raising it over the $\lenS+\lenE+1$ components by multiplicativity,
-\[
-M_2:=R_{a_2}(P_1\,\|\,P_2)\le\bigl((1+2^{-95.40})^{n}\bigr)^{\lenS+\lenE+1}
-=(1+2^{-95.40})^{(\lenS+\lenE+1)\,n}\le 1+2^{-82}.
-\]
-
 \noindent\emph{Step $M_3$ ($P_2$ vs.\ $P_3$; ideal rejection transition; order $a_3=2\lambda$).} The masks differ by the intrinsic deviation of the ideal rejection-free iterative transition from the target Gaussian $\rho_g$. By the concrete intrinsic-error analysis (Section~\ref{subsubsec:concrete-renyi-estimate}), accumulated over the at most $\tau$ transition steps and converted through Lemma~\ref{lem:prest-relative-error}, $R_{a_3}(P_2\,\|\,P_3)=:M_3=R_{2\lambda}\bigl(\rho_\tau^{\mathrm{int}}\,\|\,\rho_g\bigr)<1+2^{-82}$.
 
 \noindent\emph{Step $M_4$ ($P_3$ vs.\ $P_4$; exact series; order $a_4=2\lambda$).} The masks differ by the truncation of the alternating series $S_v$ after $N=29$ terms. By the concrete truncation analysis (Section~\ref{subsubsec:concrete-renyi-estimate}), $R_{a_4}(P_3\,\|\,P_4)=:M_4=R_{2\lambda}\bigl(\rho_\tau^{\mathrm{tr}}\,\|\,\rho_g\bigr)<1+2^{-92}$.
@@ -1156,7 +1157,7 @@ M_2:=R_{a_2}(P_1\,\|\,P_2)\le\bigl((1+2^{-95.40})^{n}\bigr)^{\lenS+\lenE+1}
 
 \noindent\emph{Step $M_6$ ($P_5$ vs.\ $P_6$; secret removal; any order $a_6$).} The rejection-free iterative sampler is designed so that its exact output $\widetilde{\z}=\y+\StretchS(\sk)\,c'$ is distributed as the centered $\mathcal{D}_{\mathcal{R},\Ry}$, independently of the secret. Hence $P_5$ and $P_6$ apply the \emph{same} deterministic map $\widetilde{\z}\mapsto(\comY,c,\z)$ to the \emph{same} distribution $\mathcal{D}_{\mathcal{R},\Ry}$; the only difference is that $P_5$ forms the commitment with the secret while $P_6$ forms $\comY=\mathbf{A}\z-qc\mathbf{j}$ without it, and by $\mathbf{A}\circ[1,\s,\e]^{T}=q\mathbf{j}$ and the bimodal identity $qc'\mathbf{j}\equiv qc\mathbf{j}\bmod 2q$ the two coincide. Therefore $P_5=P_6$ and $R_{a_6}(P_5\,\|\,P_6)=:M_6=1$ for every order $a_6$.
 
-Hence the scheme is $(M_1,\dots,M_6,T_{\mathrm{Sim}})$-R\'enyi-HVZK of orders $(a_1,\dots,a_6)=(2\lambda-1,\,2\lambda+1,\,2\lambda,\,2\lambda,\,2\lambda,\,2\lambda)$. \emph{Verifiability:} the simulator applies the same $\z_2'$ reconstruction and bound $\Bv$ that $\mathsf{Verify}$ applies, so every non-aborting output ($\z\neq\bot$) is accepting; the simulator is therefore $\beta$-verifiable with $\beta=\Pr[\NormTwo{(\z_1,\z_2')}>\Bv]$. The commitment min-entropy is obtained by the same argument as above.
+Hence the scheme is $(M_1,\dots,M_6,T_{\mathrm{Sim}})$-R\'enyi-HVZK of orders $(a_1,\dots,a_6)=(2\lambda+1,\,2\lambda-1,\,2\lambda,\,2\lambda,\,2\lambda,\,2\lambda)$. \emph{Verifiability:} the simulator applies the same $\z_2'$ reconstruction and bound $\Bv$ that $\mathsf{Verify}$ applies, so every non-aborting output ($\z\neq\bot$) is accepting; the simulator is therefore $\beta$-verifiable with $\beta=\Pr[\NormTwo{(\z_1,\z_2')}>\Bv]$. The commitment min-entropy is obtained by the same argument as above.
 
 \noindent\emph{Correctness ($\gamma=1$).} The compressed CID protocol is
 $(\gamma,\beta)$-correct (Definition~\ref{def:gamma-beta-correct}) with
