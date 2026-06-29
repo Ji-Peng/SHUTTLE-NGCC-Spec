@@ -4,10 +4,10 @@
 \section{Performance Evaluation and Implementation Analysis}
 \label{sec:performance}
 
-This section reports the measured software performance of \algname\ on both high performance CPU (i.e. x86) and embedded MCU compares
+This section reports the measured software performance of \algname\ on both high performance CPU (i.e. x86) and embedded MCU (i.e. ARM Cortex-M4), compares
 it with representative lattice signatures. 
 
-
+\subsection{Performance on x86 architecture.}
 All measurements in this section
 were taken on the same Intel Core i7-11700K platform under Linux 6.11, with
 Turbo Boost and Hyper-Threading disabled.  Every operation is benchmarked over
@@ -18,7 +18,7 @@ the implementation also supports an SM3-based NGCC mode, but using SHA3/SHAKE
 keeps the hash and extendable-output functions aligned with the comparison
 schemes.
 
-\subsection{Benchmarking Results}
+\subsubsection{Benchmarking Results}
 \label{subsec:performance-results}
 
 Table~\ref{tab:perf-comparison} gives exact classical security estimates,
@@ -108,7 +108,7 @@ removes the long signing-time tail.
 \end{minipage}
 \end{table}
 
-\subsection{Implementation Analysis}
+\subsubsection{Implementation Analysis}
 \label{subsec:implementation-analysis}
 
 \algname\ provides a portable ISO C reference implementation and optimized AVX2
@@ -122,3 +122,67 @@ format specified in Section~\ref{subsubsec:rans}.  In particular, the realized
 signature sizes are $1183$, $2417$, and $5001$ bytes for the 128-, 256-, and
 512-bit parameter sets, and the combined public-key-plus-signature sizes are
 $2447$, $4369$, and $8649$ bytes.
+
+\subsection{Performance on ARM Cortex-M4}
+In this section, we evaluate \algname{} on an ARM Cortex-M4 microcontroller (STM32L4R5ZI). This platform is chosen because its 640\,KB SRAM is sufficient to accommodate even the reference implementation of \algname{}-512 without memory constraints. Cycle counts are measured using the ARM Data Watchpoint and Trace (DWT) unit integrated into the Cortex-M4 core. Each reported result is the median of $N_{\mathrm{test}}=100$ independent measurements. Stack usage is estimated following the methodology adopted by \textit{pqm4}~\cite{pqm4}: the available stack is first filled with a canary pattern, after which the maximum overwritten region is measured during execution.
+
+\subsubsection{Benchmark Results}
+
+Table~\ref{tab:m4_perf} summarizes the cycle counts and stack usage of \algname{} on the STM32L4R5ZI (ARM Cortex-M4). Following the benchmarking methodology of \textit{pqm4}~\cite{pqm4}, the MCU is clocked at 20\,MHz so that instruction fetches incur zero wait states.
+
+Compared with ML-DSA, the performance gap of \algname{} decreases as the security level increases. While \algname{}-128 requires approximately $7.8\times$ more cycles than ML-DSA-44 for key generation, the gap is reduced to $4.1\times$ for the reference implementation of \algname{}-256 versus ML-DSA-87, and further to only $2.7\times$ after assembly optimization. Notably, the optimized implementation of \algname{}-256 achieves a verification time lower than that of ML-DSA-87.
+
+\begin{table}[htbp]
+\centering
+\caption{Size and performance comparison.  Sec.\ is in classical bits; sizes are in bytes; timings are median MCU cycles in thousands; stack is peak usage in KB as KeyGen\,/\,Sign\,/\,Verify (ARM NUCLEO-L4R5ZI @ 20\,MHz).}
+\label{tab:m4_perf}
+\scriptsize
+\setlength{\tabcolsep}{2.5pt}
+\renewcommand{\arraystretch}{1.05}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lllrrrrrrr}
+\toprule
+\textbf{Algorithm} & \textbf{Sec.} & \textbf{Impl.} &
+\textbf{$|pk|$} & \textbf{$|\sigma|$} & \textbf{$|pk|+|\sigma|$} &
+\textbf{KeyGen} & \textbf{Sign} & \textbf{Verify} &
+\textbf{Stack [KB]} \\
+\midrule
+\algname-128 & 138 & ref & 1264 & 1183 & 2447 & 14432 & 14112 & 5070 &  39/105/ 54 \\
+ML-DSA-44    & 123 & clean & 1312 & 2420 & 3732 & 1871 & 5992 & 2063 &  37/ 51/ 35 \\
+
+\cmidrule(lr){1-10}
+\algname-128 & 138 & m4f & 1264 & 1183 & 2447 & 10636 & 11648 & 2194 &  38/105/ 54 \\
+ML-DSA-44    & 123 & m4f & 1312 & 2420 & 3732 & 1423 & 2965 & 1422 &  37/ 44/\quad 9 \\
+\midrule
+ML-DSA-65    & 183 & clean & 1952 & 3309 & 5261 & 3206 & 10673 & 3377 &  59/ 78/ 56 \\
+\cmidrule(lr){1-10}
+ML-DSA-65    & 183 & m4f & 1952 & 3309 & 5261 & 2516 & 4525 & 2416 &  59/ 67/ 10 \\
+\midrule
+\algname-256 & 266 & ref & 1952 & 2417 & 4369 & 21797 & 24576 & 8219 &  61/163/ 79 \\
+ML-DSA-87    & 252 & clean & 2592 & 4627 & 7219 & 5342 & 10789 & 5610 &  95/120/ 91 \\
+
+\cmidrule(lr){1-10}
+\algname-256 & 266 & m4f & 1952 & 2417 & 4369 & 11588 & 19161 & 3351 &  61/163/ 79 \\
+ML-DSA-87    & 252 & m4f & 2592 & 4627 & 7219 & 4275 & 7228 & 4193 &  95/105/ 12 \\
+\midrule
+\algname-512 & 522 & ref & 3648 & 5001 & 8649 & 43257 & 58445 & 17215 & 121/325/153 \\
+\cmidrule(lr){1-10}
+\algname-512 & 522 & m4f & 3648 & 5001 & 8649 & 29204 & 52418 & 6596 & 121/325/153 \\
+\midrule
+\bottomrule
+\end{tabular}%
+}
+\vspace{2pt}
+\begin{minipage}{\textwidth}
+\footnotesize
+\emph{Notes.}\\[1pt]
+\textbf{Benchmark sources.} 
+ML-DSA-clean (\url{https://github.com/pqclean/pqclean}, commit
+\texttt{c3e6861f}); ML-DSA-m4f (\url{https://github.com/mupq/pqm4}, commit
+\texttt{cc2c1b9}).\\[1pt]
+\textbf{Stack.}  Peak stack usage per operation (KeyGen\,/\,Sign\,/\,Verify),
+in kilobytes ($1\,\mathrm{KB}=1024$\,B), rounded to integers.\\[1pt]
+\textbf{Hashing.}  All \algname\ rows use SHA3/SHAKE for fair comparison with
+the other schemes.
+\end{minipage}
+\end{table}
