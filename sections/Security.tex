@@ -720,6 +720,7 @@ The identification scheme corresponding to our signature algorithm and its zero-
 
 \noindent \textbf{Commitment min-entropy.} 
 \begin{lemma}[Min-entropy of rounded discrete-Gaussian LSBs]
+\label{lem:lsb-minentropy}
 Let \(A=\alpha_1\in \mathbb Z_{>0}\) and let
 \(\sigma=825\).  Let \(X_1,\ldots,X_{256}\) be independent
 samples from the discrete Gaussian over \(\mathbb Z\) with standard
@@ -912,6 +913,7 @@ This proves the claimed lower bound.
 \end{proof}
 
 \begin{lemma}[Min-entropy transfer from rooted Renyi divergence]
+\label{lem:minent-transfer}
 Let \(a>1\), and let \(P_1,P_2\) be two probability distributions over
 the same discrete domain \(\Omega\).  Define the rooted order-\(a\) Renyi
 divergence by
@@ -1003,7 +1005,78 @@ Hence
 This proves the claim.
 \end{proof}
 
+\noindent\textbf{Concrete commitment min-entropy.}
+We now combine Lemmas~\ref{lem:lsb-minentropy} and~\ref{lem:minent-transfer} to
+bound the min-entropy $\alpha$ of the honest commitment for our concrete
+parameters. Since the commitment message is $(\comY_h,\comY_0)$ and min-entropy
+does not decrease under restriction, $\alpha=H_\infty(\comY_h,\comY_0)\ge
+H_\infty(\comY_0)$, so it suffices to bound the low bit $\comY_0$.
 
+\emph{Reduction to the first mask block.} In the CID scheme
+(Figure~\ref{fig:cid_standard}) the honest commitment is
+$\comY=\mathbf{A}\y'\bmod 2q$ with
+$\mathbf{A}=[\,2(\agen-\pkb)+q\mathbf{j}\mid 2\Agen\mid 2\mathbf{I}\,]$ and
+$\y'=\CompressY(\y)$. Every block of $\mathbf{A}$ except the first is divisible by
+$2$, and $q$ is odd, so reducing modulo $2$ leaves
+$\comY_0=\LSB(\comY)=\LSB(\y'_0)\,\mathbf{j}$ (Lemma~\ref{lem:commitment-parity}).
+Hence $\comY_0$ is a deterministic function of the first compressed block
+$\y'_0=\lfloor \y_0/\alpha_1\rceil\in\mathcal{R}$, and
+$H_\infty(\comY_0)=H_\infty\bigl(\LSB(\y'_0)\bigr)$ is the min-entropy of an
+$n$-bit vector. Note that the full mask $\y\leftarrow\SampleY\in
+\mathcal{R}^{\lenS+\lenE+1}$ has $(\lenE+\lenS+1)\,n$ Gaussian coordinates; only
+the $n$ coordinates of its first block $\y_0$ enter $\comY_0$.
+
+\emph{Ideal min-entropy (Lemma~\ref{lem:lsb-minentropy}).} Were the wide sampler
+ideal, $\y_0$ would consist of $n$ independent discrete Gaussians of width
+$\Ry=825$. Applying Lemma~\ref{lem:lsb-minentropy} with $A=\alpha_1$ and
+$\sigma=\Ry=825$ gives
+\[
+\alpha_0:=H_\infty\!\bigl(\LSB(\y_0)^{\mathrm{ideal}}\bigr)
+> n\bigl(1-\log_2(1+2\varepsilon)\bigr),
+\quad
+\varepsilon=\frac{2e^{-\lambda_A}}{1-e^{-3\lambda_A}},
+\quad
+\lambda_A=\frac{\pi^2\cdot 825^2}{2\alpha_1^2}.
+\]
+For the three sets $\alpha_1=90,135,144$ this yields
+$\lambda_A\approx 414.7,\,184.3,\,162.0$, hence $\varepsilon<2^{-232}$ and a
+per-bit defect $\log_2(1+2\varepsilon)<2^{-231}$: the ideal block is
+statistically indistinguishable from uniform and $\alpha_0> n-2^{-220}\approx n$.
+
+\emph{Passing to the implemented sampler (Lemma~\ref{lem:minent-transfer}).} The
+implemented $\SampleY$ deviates from this ideal only by (i)~replacing $\exp$ with
+$\ApproxExp$ and (ii)~replacing the half-Gaussian with the table-driven
+$\BaseSampler$. Over the full $(\lenE+\lenS+1)\,n$-coordinate mask these are
+exactly the deviations controlled by the wide-sampler theorem
+(Theorem~\ref{thm:wide-sampler}): condition~\eqref{eq:hprr-c1} bounds the
+accept-branch distortion of the $\ApproxExp$ step (order $2\lambda-1$) and
+condition~\eqref{eq:hprr-c2} bounds
+$R_{2\lambda+1}(\BaseSampler\,\|\,D_{\mathbb{Z}^+,\sigma_s})$ of the
+$\BaseSampler$ step (order $2\lambda+1$). Taking the common order $a=2\lambda-1$,
+the order-$a$ R\'enyi divergence between the real and ideal mask therefore obeys
+$M:=R_{a}(\y^{\mathrm{real}}\,\|\,\y^{\mathrm{ideal}})\le \mathrm{M}_1\mathrm{M}_2$
+with $\log_2 M\le 2$ (the two-bit probability-preservation budget of
+Theorem~\ref{thm:wide-sampler}). Because $\LSB(\y'_0)$ is a deterministic
+function of $\y$, the data-processing inequality (Lemma~\ref{lem:renyi-dpi})
+gives $R_a\bigl(\LSB(\y'_0)^{\mathrm{real}}\,\|\,\LSB(\y'_0)^{\mathrm{ideal}}\bigr)\le M$.
+Lemma~\ref{lem:minent-transfer} with $P_2=\LSB(\y'_0)^{\mathrm{ideal}}$
+(min-entropy $\alpha_0$), $P_1=\LSB(\y'_0)^{\mathrm{real}}$ and divergence bound
+$M$ then yields
+\[
+\alpha\;\ge\;H_\infty(\comY_0)\;\ge\;\frac{a-1}{a}\bigl(\alpha_0-\log_2 M\bigr)
+\;=\;\frac{2\lambda-2}{2\lambda-1}\bigl(\alpha_0-\log_2 M\bigr).
+\]
+
+\emph{Concrete values.} For all three parameter sets $n=2\lambda$
+($256=2\!\cdot\!128$, $512=2\!\cdot\!256$, $1024=2\!\cdot\!512$), so
+$\alpha_0\approx n=2\lambda$ and
+\[
+\alpha\;\ge\;\frac{2\lambda-2}{2\lambda-1}\,(2\lambda-2)\;>\;2\lambda-3\;=\;n-3,
+\]
+i.e.\ at least $253,\,509,\,1021$ bits for SUF-$128/256/512$, respectively. In
+every case the commitment min-entropy is $\approx 2\lambda$ bits and thus exceeds
+the security level $\lambda$ by roughly $\lambda$ bits, which is the value
+$\alpha$ used in Theorems~3--5.
 
 \noindent \textbf{Divergence, verifiability, and min-entropy of the HVZK simulator.}
 Because the R\'enyi divergence admits no direct triangle inequality, we instantiate Definition~\ref{def:rhvzk-int} through a chain of \emph{seven} transcript distributions $P_0,\dots,P_6$ and bound the six consecutive steps separately, each at its own R\'enyi order $a_k$. Writing $\lambda$ for the per-mode security level, the wide Gaussian sampler is charged at the order used in its concrete analysis ($a=2\lambda-1$ for $\ApproxExp$, $a=2\lambda+1$ for the table-driven $\BaseSampler$), while every iterative-rejection-sampler step is charged at the order $a=2\lambda$ used in the error analysis (Section~\ref{subsubsec:concrete-renyi-estimate}). The distributions differ in a single component at a time:
