@@ -1147,8 +1147,59 @@ on any out-of-range coefficient, so that a signature carrying a non-canonical hi
 rejected already at decoding. Consequently the map $(z_1,h)\mapsto z'$ is injective, and
 two distinct accepting transcripts for the compressed CID scheme imply two distinct
 reconstructed vectors $z'_a$ and $z'_b$, both of which have norm at most $B_v$.
- this directly yields a solution to the MSIS variant
-with bound $2 B_v$.
+This directly yields a short nonzero kernel vector of the verification matrix and hence,
+after replacing the public key by a uniform one via \textsf{MLWE}, a solution to \textsf{MSIS}
+with bound $2B_v$, as we now make precise.
+
+\smallskip
+\noindent\emph{Reduction from CUR to \textsf{MLWE} and \textsf{MSIS}.}
+A successful CUR adversary $\mathcal{C}$ outputs, for a single commitment--challenge pair
+$(\mathbf{w},c)$, two accepting transcripts whose reconstructed responses
+$\mathbf{z}'_a\neq\mathbf{z}'_b$ satisfy $\|\mathbf{z}'_a\|_2,\|\mathbf{z}'_b\|_2\le B_v$ and the
+\emph{same} verification relation
+\[
+\mathbf{A}\mathbf{z}'_a\equiv \alpha_h\mathbf{w}_h+\mathbf{w}_0'+qc\mathbf{j}\equiv\mathbf{A}\mathbf{z}'_b\pmod{2q},
+\qquad
+\mathbf{A}=[\,q\mathbf{j}-2\mathbf{b}\mid 2\mathbf{A}_0\mid 2\mathbf{I}\,].
+\]
+Subtracting the two relations, $\boldsymbol{\Delta}:=\mathbf{z}'_a-\mathbf{z}'_b$ is \emph{nonzero},
+has $\|\boldsymbol{\Delta}\|_2\le 2B_v$, and lies in the kernel of $\mathbf{A}$ modulo $2q$:
+\[
+\mathbf{A}\,\boldsymbol{\Delta}\equiv\mathbf{0}\pmod{2q}.
+\]
+When $(\mathbf{A}_0,\mathbf{b})$ is uniform, such a short nonzero $\boldsymbol{\Delta}$ is by definition a
+solution of $\mathsf{MSIS}_{q,m,\ell+1,2B_v}$ for $[\,q\mathbf{j}-2\mathbf{b}\mid 2\mathbf{A}_0\,]$ with the
+identity block $2\mathbf{I}$ (the last $m$ coordinates of $\boldsymbol{\Delta}$ being fixed modulo $q$ by
+the first $\ell+1$). The only gap to the real scheme is that there
+$\mathbf{b}=\mathbf{A}_0\mathbf{s}_1+\mathbf{s}_2$ is an \textsf{MLWE} sample; we close it with one game
+hop, exactly as in the UF-NMA lemma.
+
+Let $\mathsf{Game}_0$ be the real CUR experiment---honest key conditioned on the $\mathsf{KeyGen}$
+acceptance event $\mathsf{acc}$, $\Pr[\mathsf{acc}]=\delta$---and let $\mathsf{Game}_1$ be the same
+experiment with $(\mathbf{A}_0,\mathbf{b})$ uniform. An \textsf{MLWE} distinguisher $\mathcal{B}$ receives
+$(\mathbf{A}_0,\mathbf{t})$, installs $\mathbf{b}:=\mathbf{t}$ \emph{directly} as the verification key (no
+key rejection), runs $\mathcal{C}$, and outputs $1$ iff $\mathcal{C}$ returns a valid CUR collision.
+If $\mathbf{t}=\mathbf{A}_0\mathbf{s}_1+\mathbf{s}_2$ then $\mathbf{b}$ has the unconditioned key law, so
+$\Pr[\mathcal{B}=1\mid\mathsf{MLWE}]\ge\delta\cdot\mathsf{Adv}^{\mathsf{CUR}}_{\Sigma}(\mathcal{C})$;
+if $\mathbf{t}$ is uniform then $\Pr[\mathcal{B}=1\mid\mathsf{uniform}]=G_1'$. As the \textsf{MLWE}
+advantage is defined with an absolute value,
+\[
+\mathsf{Adv}^{\mathsf{MLWE}}_{q,m,\ell,\mathcal{D}_{\mathcal{R},\sigma}}(\mathcal{B})
+\ge \delta\cdot\mathsf{Adv}^{\mathsf{CUR}}_{\Sigma}(\mathcal{C})-G_1'.
+\]
+In $\mathsf{Game}_1$ the matrix $\mathbf{A}$ is built from uniform $(\mathbf{A}_0,\mathbf{b})$, so the
+collision $\boldsymbol{\Delta}$ is precisely an $\mathsf{MSIS}_{q,m,\ell+1,2B_v}$ solution and
+$G_1'\le\mathsf{Adv}^{\mathsf{MSIS}}_{q,m,\ell+1,2B_v}(\mathcal{B}')$ for the induced solver
+$\mathcal{B}'$. Combining the two inequalities,
+\[
+\mathsf{Adv}^{\mathsf{CUR}}_{\Sigma}(\mathcal{C})
+\le\frac{1}{\delta}\Bigl(
+\mathsf{Adv}^{\mathsf{MLWE}}_{q,m,\ell,\mathcal{D}_{\mathcal{R},\sigma}}(\mathcal{B})
++\mathsf{Adv}^{\mathsf{MSIS}}_{q,m,\ell+1,2B_v}(\mathcal{B}')\Bigr).
+\]
+Hence computational uniqueness of response reduces to \textsf{MLWE} (public-key
+indistinguishability) and \textsf{MSIS} with the doubled norm bound $2B_v$---the same twice-looser
+MSIS instance already used to assess strong unforgeability in Section~\ref{Cost of MSIS}.
 
 \newcommand{\Adv}{\mathsf{Adv}}
 
