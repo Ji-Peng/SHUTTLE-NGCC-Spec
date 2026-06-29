@@ -1060,18 +1060,17 @@ $(\lenE+\lenS+1)\,n$ mask coordinates gives
 \[
 \mathrm{M}_1:=R_{2\lambda-1}\bigl(\y^{\mathrm{real}}_{\exp}\,\|\,\y^{\mathrm{ideal}}\bigr)
 \le\Bigl(1+\tfrac{(2\lambda-1)(2\lambda-2)\delta_{\exp}^2}{2(1-\delta_{\exp})^{2\lambda}}\Bigr)^{\!(\lenE+\lenS+1)n/(2\lambda-2)},
-\qquad \log_2\mathrm{M}_1<2^{-84}.
+\qquad \mathrm{M}_1\le 1+2^{-84}.
 \]
 The table-driven $\BaseSampler$ step has single-draw divergence
 $R_{2\lambda+1}(\BaseSampler\,\|\,D_{\mathbb{Z}^+,\sigma_s})=1+2^{-95.40}$
 (condition~\eqref{eq:hprr-c2}); raising the per-component divergence
 $(1+2^{-95.40})^{n}$ over the $\lenS+\lenE+1$ ring-element components of $\y$ and
 using monotonicity of $R_a$ in the order at $a=2\lambda-1$,
-$\mathrm{M}_2\le(1+2^{-95.40})^{(\lenS+\lenE+1)\,n}$ with
-$\log_2\mathrm{M}_2<2^{-82}$. Hence the order-$a$ R\'enyi divergence between the
-real and ideal mask obeys
-$M:=R_{a}(\y^{\mathrm{real}}\,\|\,\y^{\mathrm{ideal}})\le \mathrm{M}_1\mathrm{M}_2$
-with $\log_2 M<2^{-81}$. Because $\LSB(\y'_0)$ is a deterministic
+$\mathrm{M}_2\le(1+2^{-95.40})^{(\lenS+\lenE+1)\,n}\le 1+2^{-82}$. Hence the
+order-$a$ R\'enyi divergence between the real and ideal mask obeys
+$M:=R_{a}(\y^{\mathrm{real}}\,\|\,\y^{\mathrm{ideal}})\le \mathrm{M}_1\mathrm{M}_2\le 1+2^{-81}$.
+Because $\LSB(\y'_0)$ is a deterministic
 function of $\y$, the data-processing inequality (Lemma~\ref{lem:renyi-dpi})
 gives $R_a\bigl(\LSB(\y'_0)^{\mathrm{real}}\,\|\,\LSB(\y'_0)^{\mathrm{ideal}}\bigr)\le M$.
 Lemma~\ref{lem:minent-transfer} with $P_2=\LSB(\y'_0)^{\mathrm{ideal}}$
@@ -1084,7 +1083,7 @@ $M$ then yields
 
 \emph{Concrete values.} For all three parameter sets $n=2\lambda$
 ($256=2\!\cdot\!128$, $512=2\!\cdot\!256$, $1024=2\!\cdot\!512$), so
-$\alpha_0> n-2^{-220}=2\lambda-2^{-220}$ and, with $\log_2 M<2^{-81}$,
+$\alpha_0> n-2^{-220}=2\lambda-2^{-220}$ and, with $M\le 1+2^{-81}$,
 \[
 \alpha\;\ge\;\frac{2\lambda-2}{2\lambda-1}\bigl(\alpha_0-\log_2 M\bigr)\;>\;2\lambda-2\;=\;n-2,
 \]
@@ -1135,8 +1134,7 @@ Condition~\eqref{eq:hprr-c1} is exactly the requirement that this loss stay with
 \noindent\emph{Step $M_2$ ($P_1$ vs.\ $P_2$; perfect $\BaseSampler$; order $a_2=2\lambda+1$).} The masks differ only by replacing the table-driven half-Gaussian of Algorithm~\ref{alg:basesampler} with the ideal $D_{\mathbb{Z}^+,\sigma_s}$. The \emph{single-draw} divergence is, by Theorem~\ref{thm:wide-sampler}, condition~\eqref{eq:hprr-c2}, $R_{2\lambda+1}\bigl(\BaseSampler\,\|\,D_{\mathbb{Z}^+,\sigma_s}\bigr)=1+2^{-95.40}\le 1+2^{-94.91}$ at the binding SUF-$512$ level. The mask $\y\in\mathcal{R}^{\lenS+\lenE+1}$ has $\lenS+\lenE+1$ ring-element components, each obtained from $n$ independent such draws, so the per-component divergence is $(1+2^{-95.40})^{n}$ and, raising it over the $\lenS+\lenE+1$ components by multiplicativity,
 \[
 M_2:=R_{a_2}(P_1\,\|\,P_2)\le\bigl((1+2^{-95.40})^{n}\bigr)^{\lenS+\lenE+1}
-=(1+2^{-95.40})^{(\lenS+\lenE+1)\,n},
-\qquad \log_2 M_2<2^{-82}.
+=(1+2^{-95.40})^{(\lenS+\lenE+1)\,n}\le 1+2^{-82}.
 \]
 
 \noindent\emph{Step $M_3$ ($P_2$ vs.\ $P_3$; ideal rejection transition; order $a_3=2\lambda$).} The masks differ by the intrinsic deviation of the ideal rejection-free iterative transition from the target Gaussian $\rho_g$. By the concrete intrinsic-error analysis (Section~\ref{subsubsec:concrete-renyi-estimate}), accumulated over the at most $\tau$ transition steps and converted through Lemma~\ref{lem:prest-relative-error}, $R_{a_3}(P_2\,\|\,P_3)=:M_3=R_{2\lambda}\bigl(\rho_\tau^{\mathrm{int}}\,\|\,\rho_g\bigr)<1+2^{-82}$.
