@@ -1407,6 +1407,7 @@ The corresponding results are reported in Table~\ref{tab:msis-suf-security}.
 \subsection{Side-Channel Resistance and Implementation Security}
 \label{subsec:side-channel}
 \subsubsection{Timing attacks.}
+\label{subsec:side-channel:timing}
 \paragraph{Scope and trust model.}
 The implementation-security claim made for \algname{} is \emph{constant-time execution}: across the reference and the AVX2/AVX512 backends, neither the program control flow nor the sequence of memory-access addresses depends on any secret value. Concretely, this is the guarantee that resists \emph{timing} and \emph{cache-timing} attacks, in which the adversary may repeatedly trigger signing and observe wall-clock latency and microarchitectural cache state (e.g.\ \textsc{Flush+Reload} or \textsc{Prime+Probe} on a shared core), but obtains no power or electromagnetic trace. 
 %Power and EM analysis are out of scope for a software specification; they are a deployment-time concern addressed by masking, and we return to that boundary in the BLISS contrast below. 
@@ -1460,7 +1461,9 @@ Auditors are right to scrutinise Gaussian-plus-rejection signatures, because the
 The reference and AVX2/AVX512 implementations of \algname{} are constant-time by construction and verified by the multi-tool audit matrix above, with the object-code forbidden-mnemonic scan as the authoritative instruction-level gate. The only timing-observable quantity in the entire signing path is the public Fiat--Shamir-with-aborts signing-attempt count---a function of public and declassified data that is independent of the secret key.
 
 \subsubsection{Power/EM and other implementation analysis.}
-Unlike timing attacks on high-performance CPUs, \algname{} does not provide intrinsic resistance against power/EM-based analysis: without proper countermeasures (e.g. masking), many intermediate states can be exploited if the attacker can observe the power/EM leakage from \algname{}'s execution. For application scenarios where such SCA-security is relevant, developers must deploy appropriate countermeasures to strength their implementations (as in most post-quantum signature scheme).  
+Unlike timing attacks on high-performance CPUs, \algname{} does not provide intrinsic resistance against power or EM side-channel analysis. Without appropriate countermeasures (e.g., masking), many intermediate states may leak sensitive information through power or EM emissions during \algname{}'s execution. For application scenarios where resistance to such side-channel attacks is required, developers should deploy appropriate implementation-level countermeasures, as is common practice for most post-quantum cryptographic schemes. Note that the discussion above concerns only data-dependent leakage. To mitigate instruction-dependent leakage, developers should also follow the guidance in Section~\ref{subsec:side-channel:timing} and eliminate any secret-dependent branches.
+
+Fault attacks, whether physically induced or caused by memory fault mechanisms (e.g., Rowhammer~\cite{Rowhammer2014}), also pose a serious threat to security-certified cryptographic devices. Protecting an implementation against fault attacks generally requires hardware-assisted or low-level implementation techniques (e.g., tamper detection, active shielding, or secure erase), which cannot be addressed solely at the algorithmic level.
 
 
 \subsection{Other Security Properties}
