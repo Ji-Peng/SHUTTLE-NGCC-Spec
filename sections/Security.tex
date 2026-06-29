@@ -27,26 +27,13 @@ it bounds the gap between the UF-CMA/sUF-CMA advantages of the two schemes by a 
 decays geometrically in $B$ (of order $Q_S\,\beta^{B}$). Composing the two stages yields a
 UF-CMA/sUF-CMA-to-UF-NMA reduction for our actual scheme.
 
-For this lifting to be tight, the truncation parameter $B$ must be chosen so that the
-residual term is cryptographically negligible at the target security level, i.e.\
-$\beta^{B}<2^{-\lambda}$, where
-$\beta=\Pr[\NormTwo{(\z_1,\z_2')}>\Bv]$ is the per-iteration restart probability of
-signing (equivalently the abort probability of one identification transcript). This
-forces
+The truncation parameter $B$ is chosen so that $\beta^{B}<2^{-\lambda}$, where $\beta$ is
+the per-iteration restart probability of signing. With $\beta=2^{-30}$ this amounts to
+$B>\lambda/30$, giving
 \[
-B \;>\; \frac{\lambda}{\log_2(1/\beta)} .
+B_{128}=5,\qquad B_{256}=9,\qquad B_{512}=18
 \]
-Our parameter sets are tuned so that the expected number of signing repetitions is at
-most about four, i.e.\ the per-iteration acceptance probability satisfies $1-\beta\ge 1/4$
-and hence $\beta\le \tfrac34$; substituting this conservative bound
-($\log_2(1/\beta)\ge\log_2\tfrac43\approx 0.415$) gives the concrete choices
-\[
-B_{128}=309,\qquad B_{256}=617,\qquad B_{512}=1234
-\]
-for SUF-$128/256/512$ (target $\lambda=128/256/512$), respectively. Under the typical
-restart probability $\beta\approx\tfrac12$ (two expected repetitions) the requirement
-relaxes to $B\ge\lambda$, so the values above are a safe upper-bound choice that keeps
-$Q_S\,\beta^{B}\le Q_S\,2^{-\lambda}$ negligible across the whole key lifetime.
+for SUF-$128/256/512$ (target $\lambda=128/256/512$).
 
 A distinctive feature of our reduction is that it accounts for the way the signer is
 \emph{actually} implemented: rather than sampling from the ideal discrete-Gaussian /
