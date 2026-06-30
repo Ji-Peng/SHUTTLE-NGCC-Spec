@@ -78,6 +78,49 @@ replaced by simulated transcripts, and the loss incurred in this replacement is
 measured by the R\'enyi divergence between the honest and simulated transcript
 distributions.
 
+Finally, we record a \emph{runtime-aware} refinement of $\mathsf{UF\text{-}CMA}$ that is
+needed to analyse the \emph{unbounded} signing algorithm of our scheme, whose
+iterative rejection sampler carries no a priori cap on the number of iterations.
+Let $T'=T'(\lambda)$ be a function of the security parameter. The experiment
+$T'\text{-}\mathsf{UF\text{-}CMA}$ is defined exactly as $\mathsf{UF\text{-}CMA}$ above,
+except that the adversary is \emph{additionally} declared the winner as soon as it
+issues a signing query on which $\mathsf{Sign}(sk,\cdot)$ runs for more than $T'$ steps
+before halting. Writing $\mathsf{slow}$ for this timeout event, the adversary wins if
+\[
+  \bigl(\mathsf{Verify}(vk,\mu^*,\sigma^*)=1 \ \wedge\ \mu^*\notin\mathcal{M}\bigr)
+  \ \vee\ \mathsf{slow},
+\]
+and the corresponding advantage is denoted
+$\mathsf{Adv}^{T'\text{-}\mathsf{UF\text{-}CMA}}_{\mathsf{SIG}}(\mathcal{A})$. The same
+modification applied to $\mathsf{sUF\text{-}CMA}$ (resp.\ to the single-signature variant
+$\mathsf{UF\text{-}CMA}_1$) yields $T'\text{-}\mathsf{sUF\text{-}CMA}$ (resp.\
+$T'\text{-}\mathsf{UF\text{-}CMA}_1$).
+
+Because the clause $\mathsf{slow}$ only \emph{adds} executions in which the adversary is
+deemed to win, $\mathsf{UF\text{-}CMA}$ is the \emph{weaker} of the two notions and
+$T'\text{-}\mathsf{UF\text{-}CMA}$ is a strengthening of it: for every scheme $\mathsf{SIG}$
+and every adversary $\mathcal{A}$,
+\[
+  \mathsf{Adv}^{\mathsf{UF\text{-}CMA}}_{\mathsf{SIG}}(\mathcal{A})
+  \;\le\;
+  \mathsf{Adv}^{T'\text{-}\mathsf{UF\text{-}CMA}}_{\mathsf{SIG}}(\mathcal{A}).
+\]
+The inequality holds unconditionally: running the two experiments on the same key,
+adversarial coins, and oracle answers, every run in which $\mathcal{A}$ wins the
+$\mathsf{UF\text{-}CMA}$ game---a valid forgery on a fresh message---is also a winning run
+of the $T'\text{-}\mathsf{UF\text{-}CMA}$ game, whose winning event is the union of that
+same forgery event with $\mathsf{slow}$; hence the latter probability, and thus the
+advantage, can only be larger. Consequently \emph{$T'\text{-}\mathsf{UF\text{-}CMA}$
+security implies $\mathsf{UF\text{-}CMA}$ security}: any upper bound established on the
+$T'\text{-}\mathsf{UF\text{-}CMA}$ advantage is at once an upper bound on the
+$\mathsf{UF\text{-}CMA}$ advantage. This is exactly the device that carries the analysis
+over to the actual unbounded scheme $\mathrm{SIG}_\infty$: the lifting theorem
+of~\cite{devevey2023detailed} below bounds
+$\mathsf{Adv}^{T'\text{-}\mathsf{UF\text{-}CMA}}_{\mathrm{SIG}_\infty}(\mathcal{A})$ in terms
+of the $\mathsf{UF\text{-}CMA}$ advantage of the bounded scheme $\mathrm{SIG}_B$ (for
+$T'>BT$, with $T$ the runtime of one iteration), and the inequality above then upgrades
+it to genuine $\mathsf{UF\text{-}CMA}$ security of $\mathrm{SIG}_\infty$ itself.
+
 All advantages considered below are parameterized by the number $Q_H$ of
 random-oracle queries, the number $Q_S$ of signing queries, the running time of
 the adversary, and the underlying oracle model.  We state the bounds both in the
