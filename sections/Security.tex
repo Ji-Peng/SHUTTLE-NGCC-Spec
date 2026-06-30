@@ -113,13 +113,7 @@ same forgery event with $\mathsf{slow}$; hence the latter probability, and thus 
 advantage, can only be larger. Consequently \emph{$T'\text{-}\mathsf{UF\text{-}CMA}$
 security implies $\mathsf{UF\text{-}CMA}$ security}: any upper bound established on the
 $T'\text{-}\mathsf{UF\text{-}CMA}$ advantage is at once an upper bound on the
-$\mathsf{UF\text{-}CMA}$ advantage. This is exactly the device that carries the analysis
-over to the actual unbounded scheme $\mathrm{SIG}_\infty$: the lifting theorem
-of~\cite{devevey2023detailed} below bounds
-$\mathsf{Adv}^{T'\text{-}\mathsf{UF\text{-}CMA}}_{\mathrm{SIG}_\infty}(\mathcal{A})$ in terms
-of the $\mathsf{UF\text{-}CMA}$ advantage of the bounded scheme $\mathrm{SIG}_B$ (for
-$T'>BT$, with $T$ the runtime of one iteration), and the inequality above then upgrades
-it to genuine $\mathsf{UF\text{-}CMA}$ security of $\mathrm{SIG}_\infty$ itself.
+$\mathsf{UF\text{-}CMA}$ advantage.
 
 All advantages considered below are parameterized by the number $Q_H$ of
 random-oracle queries, the number $Q_S$ of signing queries, the running time of
