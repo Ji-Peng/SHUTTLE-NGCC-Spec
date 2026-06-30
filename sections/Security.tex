@@ -91,10 +91,15 @@ before halting. Writing $\mathsf{slow}$ for this timeout event, the adversary wi
   \ \vee\ \mathsf{slow},
 \]
 and the corresponding advantage is denoted
-$\mathsf{Adv}^{T'\text{-}\mathsf{UF\text{-}CMA}}_{\mathsf{SIG}}(\mathcal{A})$. The same
-modification applied to $\mathsf{sUF\text{-}CMA}$ (resp.\ to the single-signature variant
-$\mathsf{UF\text{-}CMA}_1$) yields $T'\text{-}\mathsf{sUF\text{-}CMA}$ (resp.\
-$T'\text{-}\mathsf{UF\text{-}CMA}_1$).
+$\mathsf{Adv}^{T'\text{-}\mathsf{UF\text{-}CMA}}_{\mathsf{SIG}}(\mathcal{A})$. Likewise, the
+experiment $T'\text{-}\mathsf{sUF\text{-}CMA}$ is defined exactly as $\mathsf{sUF\text{-}CMA}$
+above, except that the adversary is \emph{additionally} declared the winner on the same
+timeout event $\mathsf{slow}$---so it wins if
+$\bigl(\mathsf{Verify}(vk,\mu^*,\sigma^*)=1 \ \wedge\ (\mu^*,\sigma^*)\notin\mathcal{Q}\bigr)\vee\mathsf{slow}$---and
+its advantage is denoted
+$\mathsf{Adv}^{T'\text{-}\mathsf{sUF\text{-}CMA}}_{\mathsf{SIG}}(\mathcal{A})$. The same
+modification applied to the single-signature variant $\mathsf{UF\text{-}CMA}_1$ yields
+$T'\text{-}\mathsf{UF\text{-}CMA}_1$.
 
 Because the clause $\mathsf{slow}$ only \emph{adds} executions in which the adversary is
 deemed to win, $\mathsf{UF\text{-}CMA}$ is the \emph{weaker} of the two notions and
