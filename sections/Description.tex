@@ -1487,9 +1487,10 @@ nonzero coefficient of $\ch$ in ascending index order yields the final response 
 \EndIf
 \EndFor
 
-\State \Return $(\mathit{ctx},\, y + \flag \cdot v)$
+\State \Return $(\mathit{ctx},\, y - \flag \cdot v)$\footnotemark
 \end{algorithmic}
 \end{algorithm}
+\footnotetext{An earlier version of this specification incorrectly returned $y + \flag\cdot v$ on this line, which swapped the two branches relative to the definition of $p_v(y)$ (probability of returning $y-v$). The present revision corrects that sign so that an interval hit ($\flag=+1$) applies $y-v$, matching the analysis and the intended transition.}
 
 \begin{algorithm}[H]
 \caption{\(\RejectSample(\mathit{ctx}, y, \ch, \widetilde{\sk})\)}
