@@ -204,6 +204,52 @@ Tag & Subroutine \\
 
 \paragraph{Per-MODE instantiation.} The unified $\XOF$ admits two concrete instantiations defining two distinct KAT sets; within each, the \texttt{ref}, AVX2, and AVX512 backends are byte-exact. Under the default \textbf{NGCC} mode the API collapses onto a single SM3 Hash-DRBG, so the public-strength and full-strength instantiations (the two security classes above) are byte-identical---the split is a placeholder for a future NGCC hash of $256$-bit strength. Each $\XOFSqueeze$ is then one DRBG \emph{generate} that advances the state once regardless of the requested length; consequently the per-routine fixed squeeze-block size---$392$ bytes per $\ExpandS$ mini-batch, the sign-stream-plus-mini-batch block of $\SampleY$, and the analogous fixed blocks of the other samplers---is part of the byte schedule and is pinned identically across the three backends. Under \textbf{SHA-3} mode the two classes are genuinely distinct, $\mathsf{SHAKE128}$ for public material (tag $\texttt{0x02}$) and $\mathsf{SHAKE256}$ for all secret/signature routines (tags $\texttt{0x00}/\texttt{0x01}/\texttt{0x03}$--$\texttt{0x09}$); its rate-buffered squeeze makes the byte stream independent of the squeeze granularity.
 
+\paragraph{Per-stream squeeze blocks (binding).}
+The paragraph above has a sharp consequence that must be spelled out, because it
+determines the KAT: under NGCC mode the bytes produced by $\XOFSqueeze(\mathit{ctx},\ell)$
+depend on how the requested length $\ell$ is split. An implementation that follows the
+per-coefficient and per-candidate squeezes of Algorithms~\ref{alg:expanda}
+and~\ref{alg:samplec} literally therefore does \emph{not} reproduce the reference
+$\mathsf{pk}/\mathsf{sk}/\sigma$. The prescribed schedule opens each stream once and
+advances it by fixed-size \emph{blocks} off the persisted context, slicing a block across
+its boundary where a logical unit straddles one. Writing $\mathsf{L}$ for the squeeze
+quantum ($\mathsf{L}=128$ bytes under NGCC, $\mathsf{L}=168$ under SHA-3) and
+$\lceil x\rceil_{\mathsf{L}}=\mathsf{L}\lceil x/\mathsf{L}\rceil$ for rounding up to a
+whole number of quanta, and using $p=8$ for the byte over-read pad of the vectorised
+$64$-bit window reads of $\SampleY$, the blocks are:
+
+\begin{center}
+\begin{tabular}{llccc}
+\toprule
+Routine & Block & Definition & NGCC & SHA-3 \\
+\midrule
+$\ExpandA$      & $\beta_A$ & $\lceil 2b_q\,\frac{\lenE n(1+\lenS)}{16}\rceil_{\mathsf{L}}$ & $768\,/\,1024\,/\,2048$ & $840\,/\,1176\,/\,2184$ \\
+$\ExpandS$      & $\beta$   & $12G+G/4$                                                        & $392$                    & $392$ \\
+$\SampleY$      & $\beta_Y$ & $\lceil w/8\rceil+p+21G$                                         & $694\,/\,704\,/\,728$    & $694\,/\,704\,/\,728$ \\
+$\SampleC$      & $\beta_C$ & $\lceil 2\tau b_n\rceil_{\mathsf{L}}$                            & $128\,/\,256\,/\,512$    & $168\,/\,336\,/\,504$ \\
+$\IRS$          & ---       & one squeeze of $18\tau$ bytes                                    & $756\,/\,1044\,/\,2070$  & $756\,/\,1044\,/\,2070$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\noindent
+The first row is right-sized: each lane needs about $\lenE n(1+\lenS)/(16b_q)$ candidates,
+so $2b_q$ bytes per candidate with a factor two of slack covers the whole lane in one
+block. The last row is not a per-transition block at all: $\RejectSample$ draws the
+complete $18\tau$-byte IRS stream in a \emph{single} squeeze and slices it in
+ascending-$j$ order. Two remarks.
+
+\begin{itemize}
+    \item Under SHA-3 the stream is rate-buffered and prefix-stable, so \emph{any} split
+    yields the same bytes; the blocks are nevertheless pinned identically for both modes
+    so that one schedule covers them.
+    \item The AVX2/AVX-512 implementations may pre-fetch $K_{\mathsf{b}}$ blocks per lane
+    N-way at a time ($K_{\mathsf{b}}=6/9/16$ for $\ExpandS$ and $5/7/13$ for $\SampleY$ at
+    levels 128/256/512). $K_{\mathsf{b}}$ is a pure performance knob: it changes neither
+    the bytes a lane consumes nor any KAT, which is why it is not part of the byte
+    schedule above.
+\end{itemize}
+
 \subsubsection{Message Hashing and Challenge Generation}
 \label{subsubsec:hashing}
 In the Fiat--Shamir with aborts paradigm, the signature must cryptographically bind the message $M$, the public key $pk$, and the prover's commitment $\comY$. All hashing is performed through the single extendable-output function $\XOF$ of Section~\ref{subsubsec:xof}, invoked with the disjoint one-byte domain tags fixed there. \textbf{In strict accordance with the NGCC submission guidelines}, $\XOF$ is treated as a black-box primitive instantiated by the unified cryptographic API provided by the institute (via \texttt{API\_PKC.zip}); it can be replaced by the ultimately standardized NGCC primitive without any change to the signature logic.
@@ -1115,7 +1161,7 @@ To expose sufficient parallelism for a vectorized XOF implementation, the output
 \For{$t = 0$ to $P-1$}
     \For{$k = t\,w_a$ to $(t{+}1)\,w_a - 1$}
         \Repeat
-            \State $(\mathit{ctx}_t, B) \gets \XOFSqueeze(\mathit{ctx}_t, b_q)$
+            \State $(\mathit{ctx}_t, B) \gets \XOFSqueeze(\mathit{ctx}_t, b_q)$\Comment{one $\beta_A$-byte block, sliced}
             \State $a \gets \BytesToInteger(B, b_q) \mathbin{\&} (2^{d_q} - 1)$
             \Comment{keep the low $d_q$ bits}
         \Until{$a < q$}
@@ -1128,7 +1174,7 @@ To expose sufficient parallelism for a vectorized XOF implementation, the output
 \For{$t = 0$ to $P-1$}
     \For{$k = t\,w_h$ to $(t{+}1)\,w_h - 1$}
         \Repeat
-            \State $(\mathit{ctx}_t, B) \gets \XOFSqueeze(\mathit{ctx}_t, b_q)$
+            \State $(\mathit{ctx}_t, B) \gets \XOFSqueeze(\mathit{ctx}_t, b_q)$\Comment{one $\beta_A$-byte block, sliced}
             \State $a \gets \BytesToInteger(B, b_q) \mathbin{\&} (2^{d_q} - 1)$
             \Comment{keep the low $d_q$ bits}
         \Until{$a < q$}
@@ -1384,7 +1430,7 @@ $\seedY$, separated only by the domain tags \texttt{0x08} ($\SampleY$) and
 \texttt{0x09} ($\IRS$). Before calling $\IRS$, $\mathsf{Sign}$ initializes
 $\mathit{ctx}_\mathsf{R}\gets\XOFInit(\texttt{0x09}\parallel\seedY)$;
 this context is threaded through
-$\IRS\to\R\to\SamplerU$, with every $\XOFSqueeze$ updating $\mathit{ctx}_\mathsf{R}$
+$\IRS\to\R\to\SamplerU$, with every $\XOFSqueeze$ updating $\mathit{ctx}_\mathsf{R}$; the whole $18\tau$-byte IRS stream is drawn in a single squeeze and sliced in ascending-$j$ order (block table in Section~\ref{subsubsec:xof})
 (as in $\SampleY$). Because $\RejectSample$ applies transitions in
 strictly increasing index order $j=0,\ldots,n-1$ (Algorithm~\ref{alg:RejectSample}),
 the output $\widetilde{\z}$ is fully determined by $(\seedY,\ch,\widetilde{\sk})$
@@ -1548,7 +1594,7 @@ when $\seedC'=\seedC$, pinning the seed to a unique value.
 \Comment{$n$ coefficients, all zero}
 \For{$i = n - \tau$ \textbf{to} $n - 1$}
     \Repeat
-        \State $(\mathit{ctx}, B) \gets \XOFSqueeze(\mathit{ctx}, b_n)$
+        \State $(\mathit{ctx}, B) \gets \XOFSqueeze(\mathit{ctx}, b_n)$\Comment{one $\beta_C$-byte block, sliced}
         \State $j \gets \BytesToInteger(B, b_n) \mathbin{\&} (2^{d_n} - 1)$
         \Comment{keep the low $d_n$ bits}
     \Until{$j \le i$}
@@ -1773,7 +1819,7 @@ of which the low $8\lceil\kappa_b/8\rceil-\kappa_b=7$ bits are discarded.
        Updated context $\mathit{ctx}$ and an approximation
        $\ell$ of $\log_2 u$
 
-\State $(\mathit{ctx}, \rho_a) \gets \XOFSqueeze(\mathit{ctx}, \lceil \kappa_a/8\rceil)$
+\State $(\mathit{ctx}, \rho_a) \gets \XOFSqueeze(\mathit{ctx}, \lceil \kappa_a/8\rceil)$\Comment{one $18\tau$-byte block per call}
 \State $R \gets \BytesToBits(\rho_a, \lceil \kappa_a/8\rceil)$
 \Comment{$\kappa_a=80$ whole bytes: all $\kappa_a$ bits used; $R_0$ is the MSB}
 \State $a \gets \mathsf{CLZ}(R)+1$
