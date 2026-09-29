@@ -2064,19 +2064,16 @@ The per-step logarithm-approximation relative error is controlled by
 Theorem~\ref{thm:log-approximation-relative-error}: with the realized base-two
 bound $|\Delta_{a,b}|\le 2^{-59.37}$ of
 Section~\ref{subsec:uniform-log-approximation}, the induced additive transition
-error is $\delta_{\log}\le(\ln 2)\,2^{-59.37}\le 2^{-59.9}$, comfortably within
-the budget $\eta_{\log}\le 2^{-57}$. Adding the $\SamplerU$ mantissa quantization
+error is $\delta_{\log}\le(\ln 2)\,2^{-59.37}\le 2^{-59.9}$, within the budget
+$\eta_{\log}\le 2^{-57}$. Adding the $\SamplerU$ mantissa quantization
 $\varepsilon_{\mathrm{q}}\le2^{-58}$ (Section~\ref{subsec:uniform-log-approximation})
-and amplifying both probability-level errors by the same worst-case factor
-$C_{v,r}$ used for the intrinsic analysis gives a per-step relative error
-$\delta^{\log}_{\mathrm{tot}}\le C_{v,r}\,(\mathrm{e}^{\delta_{\log}}-1+\varepsilon_{\mathrm{q}})
-\lesssim2^{-53}$, accumulated over the $\tau$ rejection steps exactly as in the
-\emph{Accumulated truncation error} paragraph,
-$\delta_\tau^{\log}=(1+\delta^{\log}_{\mathrm{tot}})^\tau-1\lesssim2^{-46}$, and
-converted by Lemma~\ref{lem:prest-relative-error} (order $\alpha=2\lambda$) into
-$M_5-1\le\lambda(\delta_\tau^{\log})^2<2^{-83}$ at the tightest (SUF-512) level.
-So $M_5$ is of the same order as the intrinsic term $M_3$ and, like it, far
-inside the overall target $2^{-82}$.
+and applying the same worst-case amplification $C_{v,r}$ as in the intrinsic
+analysis gives a per-step relative error
+$\delta^{\log}_{\mathrm{tot}}\le C_{v,r}(\mathrm{e}^{\delta_{\log}}-1+\varepsilon_{\mathrm{q}})
+\lesssim2^{-53}$, hence, as in the \emph{Accumulated truncation error} paragraph,
+$\delta_\tau^{\log}\lesssim2^{-46}$ and, through Lemma~\ref{lem:prest-relative-error},
+$M_5-1\le\lambda(\delta_\tau^{\log})^2<2^{-83}$ at the tightest (SUF-512) level---the
+same order as $M_3$ and, like it, inside the target $2^{-82}$.
 
 \paragraph{Conclusion.}
 For $q_s<2^{80}$ signing queries, we target

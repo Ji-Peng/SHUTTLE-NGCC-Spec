@@ -1933,7 +1933,7 @@ unchanged provided
     \quad\Longleftrightarrow\quad
     2N\,t+N^2V\le \kappa_a\,(\ln 2)\,2r^2 ,
 \]
-Retaining the $N+1=30$ shifts $m=0,\dots,N$ (the range the implemented test covers), the dominant term is $N^2V=841V$. With $\Ry=825$
+With the $N+1=30$ retained shifts $m=0,\dots,N$ (the implemented test's range), the dominant term is $N^2V=841V$. With $\Ry=825$
 ($2r^2=1{,}361{,}250$) and the largest admissible shift norm
 $\NormTwo{v}\le296.19$ (the largest of the three $\Bk$, attained at SUF-$256$;
 $V=87728.5$), this term alone contributes
@@ -1947,11 +1947,11 @@ $t=\langle y,v\rangle$:
     \kappa_a=80:\ t\lesssim1.20\times10^{5},
 \]
 the latter corresponding to an in-direction component $\NormTwo{y_{\parallel
-v}}\lesssim404$. This bound is \emph{not} satisfied on every reachable state; when
-it fails, the collapse merges only intervals whose Gaussian ratio already lies below
-$2^{-\kappa_a}$, perturbing the transition probability by at most $2\cdot2^{-80}$---an
-absolute error the budget absorbs; and the smallest retained threshold $a_{29}$ still
-exceeds $2^{-80}$ at $t=0$. We therefore set
+v}}\lesssim404$. This bound need not hold on every reachable state; when it fails the
+collapse merges only intervals whose Gaussian ratio is already below $2^{-\kappa_a}$,
+perturbing the transition probability by at most $2\cdot2^{-80}$ (absorbed by the
+budget), while the smallest retained threshold $a_{29}$ still exceeds $2^{-80}$ at
+$t=0$. We therefore set
     $\kappa_a=80$,
 which covers all $29$ comparisons of Algorithm~\ref{alg:Ryv} with one bit of
 margin beyond the minimal requirement, at no additional randomness cost since
@@ -1978,11 +1978,9 @@ cross-segment fixed-point rounding wobble, at most two units in the last place
 of the $\mathrm{Q}62$ output, i.e.\ $\le 2^{-61}$; this holds for every
 $\kappa_b\le 61$, and at $\kappa_b=57$ with more than three bits of margin, so
 $\ApproxLog$ is strictly increasing on the dyadic inputs
-$b\in\mathcal B_{\kappa_b}$. Second, the mantissa granularity $2^{-\kappa_b}$ is
-carried as an \emph{explicit} error term---a quantization of absolute probability
-$\varepsilon_{\mathrm{q}}\le2^{-58}$---in the $M_5$ accounting of
-Section~\ref{subsubsec:concrete-renyi-estimate}, rather than being silently
-absorbed into $\eta_{\log}$. The mantissa block then occupies
+$b\in\mathcal B_{\kappa_b}$. Second, the mantissa granularity $2^{-\kappa_b}$ is accounted
+for as an explicit absolute-probability term $\varepsilon_{\mathrm{q}}\le2^{-58}$ in $M_5$
+(Section~\ref{subsubsec:concrete-renyi-estimate}). The mantissa block then occupies
 $\lceil\kappa_b/8\rceil=8$ bytes.
 
 
