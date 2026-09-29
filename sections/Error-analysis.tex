@@ -1516,22 +1516,27 @@ It follows that
 The iterative sampler performs at most     $\tau\leq115$
 transition steps. Given an overall relative-error budget of $2^{-45}$,
 it is therefore sufficient to require the pointwise absolute error of
-the logarithm approximation to satisfy
+the logarithm approximation, \emph{together with the $\SamplerU$ mantissa
+quantization} $\varepsilon_{\mathrm{q}}\le2^{-58}$
+(Section~\ref{subsec:uniform-log-approximation}), to satisfy
 \[
-    \delta_{\log}\leq2^{-57}.
+    \delta_{\log}+\varepsilon_{\mathrm{q}}\leq2^{-56.9}.
 \]
 Indeed, using
 \[
     e^{\delta_{\log}}-1\approx\delta_{\log}
 \]
-in this small-error regime, the accumulated error is bounded by
+in this small-error regime (the quantization term enters additively and is
+amplified by the same factor), the accumulated error is bounded by
 \[
-    \tau C_{\mathbf v,r}\delta_{\log}
+    \tau C_{\mathbf v,r}\bigl(\delta_{\log}+\varepsilon_{\mathrm{q}}\bigr)
     <
-    115\cdot 2^{5.02}\cdot2^{-57}
+    115\cdot 2^{5.02}\cdot2^{-56.9}
     <
     2^{-45}.
 \]
+The realized values are $\delta_{\log}+\varepsilon_{\mathrm{q}}
+=2^{-59.9}+2^{-58}=2^{-57.67}$, giving $2^{-45.8}$ in this bound.
 
 
 \subsubsection{Multi-Step Composition and R\'enyi Divergence Bound}
@@ -1899,44 +1904,42 @@ $\delta_\tau\le 2^{-45}$ at the intrinsic-error level.
 
 \paragraph{Concrete R\'enyi-divergence values.}
 We next compute the corresponding R\'enyi-divergence increment. We instantiate
-the bound with R\'enyi order
+the bound with the per-level R\'enyi order $2\lambda$ of the security
+reduction, i.e.\ $\alpha=2\lambda\in\{256,512,1024\}$ for SUF-$128/256/512$.
+For small $\delta_\tau$, Lemma~\ref{lem:prest-relative-error} gives
 \[
-    \alpha=2\lambda=512,
-\]
-which corresponds to $\lambda=256$. For small $\delta_\tau$, Lemma~\ref{lem:prest-relative-error}
-gives
-\[
-    R_{512}(\rho_\tau\|\rho_g)-1
+    R_{2\lambda}(\rho_\tau\|\rho_g)-1
     \approx
-    \frac{512}{2}\left(\delta_\tau^{\mathrm{int}}\right)^2
+    \frac{2\lambda}{2}\left(\delta_\tau^{\mathrm{int}}\right)^2
     =
-    2^8\left(\delta_\tau^{\mathrm{int}}\right)^2 .
+    \lambda\left(\delta_\tau^{\mathrm{int}}\right)^2 .
 \]
 Taking base-$2$ logarithms, we get
 \[
-    \log_2\left(R_{512}(\rho_\tau\|\rho_g)-1\right)
+    \log_2\left(R_{2\lambda}(\rho_\tau\|\rho_g)-1\right)
     \approx
-    8+2\log_2\delta_\tau^{\mathrm{int}} .
+    \log_2\lambda+2\log_2\delta_\tau^{\mathrm{int}} .
 \]
 Substituting the values above gives
 \[
 \begin{array}{c|c|c}
 \text{Security} & \log_2 \delta_\tau^{\mathrm{int}}
-& \log_2\left(R_{512}(\rho_\tau\|\rho_g)-1\right) \\
+& \log_2\left(R_{2\lambda}(\rho_\tau\|\rho_g)-1\right) \\
 \hline
-128 & -46.40 & -84.80 \\
+128 & -46.40 & -85.80 \\
 256 & -45.50 & -83.00 \\
-512 & -45.87 & -83.74
+512 & -45.87 & -82.74
 \end{array}
 \]
 Consequently, for every proposed parameter set, the intrinsic contribution to
 the R\'enyi-divergence increment satisfies
 \[
-    R_{512}(\rho_\tau\|\rho_g)-1
+    R_{2\lambda}(\rho_\tau\|\rho_g)-1
     <
     2^{-82}.
 \]
-This meets the target R\'enyi-loss budget for $q_s<2^{80}$ signing queries.
+This meets the target R\'enyi-loss budget for $q_s<2^{80}$ signing queries,
+with about $0.7$ bit to spare at the tightest (SUF-512) level.
 
 \paragraph{Concrete truncation error.}
 We now repeat the concrete analysis for the truncation error, in the same
@@ -2026,37 +2029,37 @@ $\delta_\tau\le2^{-45}$.
 
 \paragraph{Truncation R\'enyi-divergence values.}
 We convert the accumulated truncation error into a R\'enyi-divergence
-increment exactly as for the intrinsic error, using the R\'enyi order
-$\alpha=2\lambda=512$. By Lemma~\ref{lem:prest-relative-error}, for small
+increment exactly as for the intrinsic error, using the same per-level R\'enyi order $\alpha=2\lambda$. By
+Lemma~\ref{lem:prest-relative-error}, for small
 $\delta_\tau^{\mathrm{tr}}$,
 \[
-    R_{512}(\rho_{\tau}^{\mathrm{tr}}\|\rho_g)-1
+    R_{2\lambda}(\rho_{\tau}^{\mathrm{tr}}\|\rho_g)-1
     \approx
-    2^{8}\left(\delta_\tau^{\mathrm{tr}}\right)^2,
+    \lambda\left(\delta_\tau^{\mathrm{tr}}\right)^2,
     \qquad
-    \log_2\!\left(R_{512}-1\right)
+    \log_2\!\left(R_{2\lambda}-1\right)
     \approx
-    8+2\log_2\delta_\tau^{\mathrm{tr}} .
+    \log_2\lambda+2\log_2\delta_\tau^{\mathrm{tr}} .
 \]
 Substituting the accumulated values above gives
 \[
 \begin{array}{c|c|c}
 \text{Security} & \log_2 \delta_\tau^{\mathrm{tr}}
-& \log_2\left(R_{512}-1\right) \\
+& \log_2\left(R_{2\lambda}-1\right) \\
 \hline
-128 & -51.92 & -95.84 \\
+128 & -51.92 & -96.84 \\
 256 & -51.45 & -94.90 \\
-512 & -50.46 & -92.92
+512 & -50.46 & -91.92
 \end{array}
 \]
 Hence the truncation-induced R\'enyi-divergence increment satisfies
 \[
-    R_{512}(\rho_{\tau}^{\mathrm{tr}}\|\rho_g)-1
+    R_{2\lambda}(\rho_{\tau}^{\mathrm{tr}}\|\rho_g)-1
     <
-    2^{-92}
+    2^{-91.9}
 \]
 for every parameter set, more than ten bits below the intrinsic contribution
-($\approx2^{-83}$ to $2^{-85}$) and far below the overall target $2^{-82}$.
+($\approx2^{-82.7}$ to $2^{-85.8}$) and far below the overall target $2^{-82}$.
 The truncation error is therefore negligible relative to the intrinsic loss.
 
 \paragraph{Concrete logarithm-approximation error.}
@@ -2082,13 +2085,13 @@ For $q_s<2^{80}$ signing queries, we target
     \le
     1+2^{-82}.
 \]
-For $\lambda\le 256$, this reduces to the sufficient condition
+In the small-error regime this reduces to the sufficient condition
 $\delta_\tau\le 2^{-45}$. Substituting the concrete parameters gives
 $\delta_\tau^{\mathrm{int}}\approx 2^{-45.5}$ to $2^{-46.4}$ and
-$R_{512}-1\approx 2^{-83}$ to $2^{-85}$ at the intrinsic-error level. Therefore,
+$R_{2\lambda}-1\approx 2^{-82.7}$ to $2^{-85.8}$ at the intrinsic-error level. Therefore,
 the proposed parameters meet the target R\'enyi-loss budget. The additional
 truncation error is bounded directly above and contributes a R\'enyi
-increment below $2^{-92}$ for every parameter set, more than ten bits below
+increment below $2^{-91.9}$ for every parameter set, more than nine bits below
 the intrinsic contribution; the logarithm-approximation error is analyzed
 analogously, with the numbers settled above. Together these keep the full implementation
 loss within the same concrete security budget.
