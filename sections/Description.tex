@@ -233,16 +233,19 @@ $\IRS$          & ---       & one squeeze of $18\tau$ bytes                     
 \end{center}
 
 \noindent
-The first row is right-sized: each lane needs about $\lenE n(1+\lenS)/(16b_q)$ candidates,
-so $2b_q$ bytes per candidate with a factor two of slack covers the whole lane in one
-block. The last row is not a per-transition block at all: $\RejectSample$ draws the
+The first row is right-sized: each lane needs about $\lenE n(1+\lenS)/16$ candidates,
+so $2b_q$ bytes per candidate with a factor two of slack covers the lane's mean
+demand; if a block is exhausted, the stream simply continues in further blocks of the
+same size. The last row is not a per-transition block at all: $\RejectSample$ draws the
 complete $18\tau$-byte IRS stream in a \emph{single} squeeze and slices it in
 ascending-$j$ order. Two remarks.
 
 \begin{itemize}
-    \item Under SHA-3 the stream is rate-buffered and prefix-stable, so \emph{any} split
-    yields the same bytes; the blocks are nevertheless pinned identically for both modes
-    so that one schedule covers them.
+    \item Under SHA-3 a lane's own stream is rate-buffered and prefix-stable, so how it is
+    split makes no difference; the N-way vectorised batch must nevertheless request each
+    lane's $K_{\mathsf{b}}\beta$ bytes \emph{contiguously}, since its blocks are
+    whole-rate and drop sub-rate tails. The block \emph{formulas} and the rounding rule
+    are the same in both modes, with the mode's quantum $\mathsf{L}$ substituted.
     \item The AVX2/AVX-512 implementations may pre-fetch $K_{\mathsf{b}}$ blocks per lane
     N-way at a time ($K_{\mathsf{b}}=6/9/16$ for $\ExpandS$ and $5/7/13$ for $\SampleY$ at
     levels 128/256/512). $K_{\mathsf{b}}$ is a pure performance knob: it changes neither
@@ -1234,11 +1237,11 @@ $\SampleY$ takes a seed $\seedY$ and outputs the masking vector $\y \in R^{\lenS
 \State $P \gets 16$;\quad $G \gets 32$;\quad $w \gets (\lenS+\lenE+1)\,n / P$
 \For{$t = 0$ to $P-1$}\ \ $\mathit{ctx}_t \gets \XOFInit(\texttt{0x08}\parallel\seedY\parallel\IntegerToBytes(t,2))$ \EndFor
 \For{$t = 0$ to $P-1$}
-    \State $(\mathit{ctx}_t, S) \gets \XOFSqueeze(\mathit{ctx}_t, \lceil w/8\rceil)$
+    \State $(\mathit{ctx}_t, S) \gets \XOFSqueeze(\mathit{ctx}_t, \lceil w/8\rceil)$\Comment{one $\beta_Y$-byte block: sign stream, pad, then mini-batches}
     \Comment{output-indexed sign stream}
     \State $c \gets 0$
     \While{$c < w$}
-        \State $(\mathit{ctx}_t, \rho) \gets \XOFSqueeze(\mathit{ctx}_t, 21G)$
+        \State $(\mathit{ctx}_t, \rho) \gets \XOFSqueeze(\mathit{ctx}_t, 21G)$\Comment{sliced from the same block}
         \Comment{one mini-batch block}
         \For{$j = 0$ to $G-1$}
             \State $x \gets \BaseSampler(\mathrm{RCDT}_{\sigma_s}, \rho_u^{(j)})$
@@ -1819,7 +1822,7 @@ of which the low $8\lceil\kappa_b/8\rceil-\kappa_b=7$ bits are discarded.
        Updated context $\mathit{ctx}$ and an approximation
        $\ell$ of $\log_2 u$
 
-\State $(\mathit{ctx}, \rho_a) \gets \XOFSqueeze(\mathit{ctx}, \lceil \kappa_a/8\rceil)$\Comment{one $18\tau$-byte block per call}
+\State $(\mathit{ctx}, \rho_a) \gets \XOFSqueeze(\mathit{ctx}, \lceil \kappa_a/8\rceil)$\Comment{first 10 B of the one-shot $18\tau$-byte IRS block}
 \State $R \gets \BytesToBits(\rho_a, \lceil \kappa_a/8\rceil)$
 \Comment{$\kappa_a=80$ whole bytes: all $\kappa_a$ bits used; $R_0$ is the MSB}
 \State $a \gets \mathsf{CLZ}(R)+1$
@@ -1921,15 +1924,15 @@ the test on the raw uniform $U=2^{-a}b$ against the Gaussian ratio
     =
     \exp\!\left(\frac{-2mt-m^2V}{2r^2}\right),
     \qquad
-    t=\langle y,v\rangle,\ \ m=0,1,\ldots,N-1 .
+    t=\langle y,v\rangle,\ \ m=0,1,\ldots,N .
 \]
 Thus the comparison thresholds used in a transition step are precisely
-$a_0,\ldots,a_{N-1}$, and since these ratios are decreasing in $m$, the
-smallest one is $a_{N-1}$. By the tail-collapse condition above, the collapse
+$a_0,\ldots,a_{N}$, and since these ratios are decreasing in $m$, the
+smallest one is $a_{N}$. By the tail-collapse condition above, the collapse
 $U<2^{-\kappa_a}\!\mapsto a=\kappa_a+1$ leaves every comparison result
 unchanged provided
 \[
-    a_{N-1}\ge 2^{-\kappa_a}
+    a_{N}\ge 2^{-\kappa_a}
     \quad\Longleftrightarrow\quad
     2N\,t+N^2V\le \kappa_a\,(\ln 2)\,2r^2 ,
 \]
@@ -1937,8 +1940,8 @@ With the $N+1=30$ retained shifts $m=0,\dots,N$ (the implemented test's range), 
 ($2r^2=1{,}361{,}250$) and the largest admissible shift norm
 $\NormTwo{v}\le296.19$ (the largest of the three $\Bk$, attained at SUF-$256$;
 $V=87728.5$), this term alone contributes
-$841V/(2r^2)\approx54.21$, i.e.\ $a_{29}\approx2^{-78.2}$ at $t=0$, already
-more than seven bits above $2^{-80}$. More generally, the condition above is an
+$841V/(2r^2)\approx54.20$, i.e.\ $a_{29}\approx2^{-78.2}$ at $t=0$, already
+about $1.8$ bits above $2^{-80}$. More generally, the condition above is an
 upper bound on the (sign-normalized, hence nonnegative) inner product
 $t=\langle y,v\rangle$:
 \[
@@ -1980,7 +1983,9 @@ $\kappa_b\le 61$, and at $\kappa_b=57$ with more than three bits of margin, so
 $\ApproxLog$ is strictly increasing on the dyadic inputs
 $b\in\mathcal B_{\kappa_b}$. Second, the mantissa granularity $2^{-\kappa_b}$ is accounted
 for as an explicit absolute-probability term $\varepsilon_{\mathrm{q}}\le2^{-58}$ in $M_5$
-(Section~\ref{subsubsec:concrete-renyi-estimate}). The mantissa block then occupies
+(Section~\ref{subsubsec:concrete-renyi-estimate}): $U'$ is uniform on a grid of spacing
+$2^{-a-\kappa_b}$ with $a\ge1$, whose Kolmogorov distance to $\mathcal{U}(0,1]$ is
+$2^{-\kappa_b-1}=2^{-58}$. The mantissa block then occupies
 $\lceil\kappa_b/8\rceil=8$ bytes.
 
 
