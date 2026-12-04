@@ -44,6 +44,10 @@ infrastructures and bandwidth-constrained network protocols.
     The scheme specifies this XOF itself: an SM3-based construction in the 
     default NGCC mode and SHAKE in SHA-3 mode. Another standardized hash can be 
     substituted without altering the underlying signature logic.
+    \item \phantomsection\label{par:hygiene}\textbf{Implementation Hygiene:} The implementations zeroize secret 
+    intermediates (seeds, secret vectors, masks and sampler buffers) before 
+    returning, and they keep no mutable global or static state, so KeyGen, Sign 
+    and Verify are safe to call concurrently from several threads.
     \item \textbf{IPsec and TLS 1.3 Friendly Bandwidth Profile:} At security Level 1, 
     the combined public key and signature size of \algname{}-128 is only 2447 bytes 
     (a \emph{34.4\% reduction} compared to ML-DSA-44's 3732 bytes). This compact size 
