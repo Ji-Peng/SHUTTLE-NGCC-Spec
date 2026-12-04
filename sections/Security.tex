@@ -1551,6 +1551,32 @@ The corresponding results are reported in Table~\ref{tab:msis-suf-security}.
 \end{tabular}
 \end{table}
 
+\subsubsection{Seed Lengths and Instantiation Caps}
+\label{subsubsec:seed-lengths}
+Two generic attacks act on the masking seed $\seedY$ rather than on the lattice problems. The seed determines the mask $\y$, hence $\y'=\CompressY(\y)$ and the commitment $\comY$, and it keys every coin of the iterative sampler through $\texttt{0x09}\parallel\seedY$. Write $T(pk,\mathit{seed}):=\EncodeCom(\comY_h,\comY_0)$ for the encoded commitment that $\mathsf{Sign}$ computes from $\mathit{seed}$. Anyone can evaluate $T$ from the public key alone, and the verifier recomputes the same value from every valid signature. Each transmitted response block $i\le\lenS$ satisfies $z_i=y'_i+\sk_i\cdot e$, where $\sk=[1,\s,\e']$ is the full secret vector (so $\sk_0=1$) and $e$ is a $\pm1$ polynomial on the challenge support. Hence one signature with a known seed reveals $\s$ through $z_i-y'_i$, and two signatures on different messages with a common seed reveal $\s$ through $z_i-z'_i=\sk_i(z_0-z'_0)$. An equivalent signing key then follows from the public key. The following lemma shows that a $2\lambda$-bit masking seed puts both routes out of reach within the query budget.
+
+\begin{lemma}[Masking-seed routes]
+\label{lem:seed-routes}
+Model the masking seeds of distinct signing iterations as independent and uniform over $\mathbb{B}^{\ellsec}$ with $\ellsec=2\lambda$, and let a single key produce $Q_s\le 2^{80}$ signatures.
+\begin{enumerate}
+\item The probability that two of the $Q_s$ signatures share a masking seed is at most $Q_s^2/2^{2\lambda+1}\le 2^{-97}$. A constant probability requires about $2^{\lambda}$ signatures.
+\item An adversary that evaluates $T(pk,\cdot)$ on $G$ candidate seeds matches some signature with probability at most $G\,Q_s/2^{2\lambda}$. A constant probability requires $G\ge 2^{2\lambda}/Q_s\ge 2^{2\lambda-80}\ge 2^{\lambda}$ evaluations.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+The first bound is the birthday bound over $Q_s$ uniform values in a set of size $2^{2\lambda}$; with $Q_s\le 2^{80}$ and $\lambda\ge 128$ it is at most $2^{160-257}$. For the second, each candidate equals one of the at most $Q_s$ seeds with probability at most $Q_s/2^{2\lambda}$, and a union bound over the $G$ candidates gives the claim. Since $\lambda\ge 80$, $2\lambda-80\ge\lambda$.
+\end{proof}
+
+The modelling assumption holds because $\seedY$ is the XOF output on an input that contains the $2\lambda$-bit secret $\masterSeed$ together with $(rnd,\mu,\kappa)$, which differs between signing iterations. Deterministic signing ($rnd=0^{\lambda}$) is covered as well: two signatures on the same message are then identical and reveal nothing, and signatures on different messages use different $\mu$. The same argument applies to the key-generation seed $\xi$. A guess of $\xi$ can be checked against $\seedA$ of every collected public key, so a $2\lambda$-bit $\xi$ keeps multi-key search over $U\le 2^{80}$ keys at cost at least $2^{\lambda}$. The signing randomness $rnd$ needs only $\lambda$ bits, because it is always hashed together with $\masterSeed$ and a guess of $rnd$ alone cannot be tested against public data. Finally, the commitment min-entropy $\alpha$ of the instantiated scheme is bounded by the seed length as well as by the bound of Section~\ref{subsubsec:cid_security_correctness}; with $\ellsec=2\lambda$ the seed is not the binding term, since $\alpha\ge n-2=2\lambda-2$.
+
+\paragraph{Caps from the instantiated XOF.}
+Lemma~\ref{lem:seed-routes} treats the XOF as ideal. The concrete instantiations impose the following caps, which we state as limitations of the current instantiation.
+\begin{itemize}
+\item \emph{Seed enumeration in NGCC mode.} Every output of $\XOF_{\SMthree}$ is a function of the $440$-bit state word $V$ fixed by $\XOFInitSym$ (Section~\ref{par:xof-sm3}), because $C$ is derived from $V$. An adversary can therefore enumerate $V$ instead of $\seedY$, and the enumeration route costs about $\min(2^{2\lambda},2^{440})/Q_s$. For \algname-128 the cap does not bind, since $2\lambda=256<440$. For \algname-256 it lowers the cost from $2^{512}/Q_s$ to $2^{440}/Q_s\ge 2^{360}$, which still exceeds $2^{256}$. For \algname-512 it caps the route at about $2^{440}/Q_s$, that is $2^{376}$ at $Q_s=2^{64}$ and $2^{360}$ at $Q_s=2^{80}$, below the $2^{512}$ target. The same cap applies to every other secret derived through $\XOF_{\SMthree}$, including the multi-key search over $\xi$. In SHA-3 mode the seed is squeezed from a $\mathsf{SHAKE256}$ state, and we know of no enumeration route of this kind below $2^{2\lambda}/Q_s$.
+\item \emph{Collision resistance of the transcript hashes.} The $2\lambda$-bit digests $tr$, $\mu$ and $\seedC$ give collision resistance $2^{\lambda}$ only if the XOF state does not bind first. In NGCC mode each digest is a function of $V=\HashDF(S)$, which is built from two $\SMthree$ digests of the same input $S$. Generic collisions in $V$ cost $2^{220}$, and combining $\SMthree$ collisions with Joux's multicollision technique costs on the order of $2^{135}$ $\SMthree$ evaluations. In SHA-3 mode the $512$-bit capacity of $\mathsf{SHAKE256}$ caps internal collisions at $2^{256}$. The collision terms of the SUF-CMA, BUFF and Self-Target-MSIS arguments therefore hold at the level $\min(2^{\lambda},2^{135})$ in NGCC mode and $\min(2^{\lambda},2^{256})$ in SHA-3 mode. Plain EUF-CMA, which needs only second preimages of $\HashCh$ (Section~\ref{subsubsec:hashing}), is not affected by these caps.
+\end{itemize}
+Both caps come from the $\SMthree$ instantiation and the $\mathsf{SHAKE256}$ capacity, not from the scheme. They disappear when the XOF is instantiated with a primitive whose state and capacity are at least $2\lambda$ bits, which is the purpose of keeping the public/secret split in the XOF interface (Section~\ref{subsubsec:xof}).
+
 \subsection{Side-Channel Resistance and Implementation Security}
 \label{subsec:side-channel}
 \subsubsection{Timing attacks.}

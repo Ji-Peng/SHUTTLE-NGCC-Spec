@@ -18,7 +18,7 @@ This section defines the mathematical spaces, rings, basic notations, and fundam
 \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.22\textwidth} >{\raggedright\arraybackslash}X@{}}
 $\mathbb{N}$ & the set of nonnegative integers \\
 $\mathbb{Z}$ & the ring of integers \\
-$\lambda$ & the target security level $\lambda\in\{128,256,512\}$ (Table~\ref{tab:suf-parameters}); the same parameter governs seed/hash/digest byte-lengths (e.g.\ $\seedBytes=\lambda/8$), R\'enyi budgets in Section~\ref{sec:security}, and security-game inputs $1^\lambda$ \\
+$\lambda$ & the target security level $\lambda\in\{128,256,512\}$ (Table~\ref{tab:suf-parameters}); the same parameter governs seed/hash/digest byte-lengths (e.g.\ $\seedBytes=\lambda/8$ for public seeds and $\secretSeedBytes=\lambda/4$ for secret seeds), R\'enyi budgets in Section~\ref{sec:security}, and security-game inputs $1^\lambda$ \\
 $\NormTwo{\mathbf{x}}$ & the Euclidean norm of vector $\mathbf{x}$ \\
 $\langle \mathbf{x_1}, \mathbf{x_2} \rangle$ & the inner product of vectors $\mathbf{x_1}$ and $\mathbf{x_2}$ \\
 $\Pr[\mathcal{E}]$ & the probability that event $\mathcal{E}$ occurs \\
@@ -217,9 +217,15 @@ that is, the first $55$ bytes of two counter-mode $\SMthree$ digests. A context 
 \end{itemize}
 These are the Instantiate and Generate functions of Hash\_DRBG with the XOF input as entropy input, an empty nonce and personalization string, and no additional input. Reseeding, prediction resistance and the reseed-interval check are not used. The largest single request made by \algname{} is $2070$ bytes, far below the per-request limit of SP~800-90A. Every $\XOFSqueeze$ is exactly one Generate call, and the call lengths are fixed by the schedule below; this makes the byte stream of $\XOF_{\SMthree}$ fully determined by the XOF input. The construction cannot fail on valid inputs. An implementation that detects an internal error (for example a failed resource allocation) must abort the calling operation and return an error; it must never continue with an unchanged or default state.
 
-\emph{Test vector.} For $S=\texttt{0x616263}$ (the ASCII string \texttt{abc}), $\XOFInitSym(S)$ followed by $\XOFSqueezeSym(\mathit{ctx},32)$ returns
-{\small\texttt{e014b6074c416a61ead0701d8a4bd8d225c0ca255aec292e24999b38ddfc0923}}, and a second call $\XOFSqueezeSym(\mathit{ctx},40)$ on the updated context returns
-{\small\texttt{413ebd4d9a3889845280c178a45377a3dee9196d35895d331f308398b6efd25d} \texttt{c484f20b4f2b80f8}}.
+\emph{Test vector.} Let $S=\texttt{0x616263}$ (the ASCII string \texttt{abc}). After $\mathit{ctx}\gets\XOFInitSym(S)$, two successive calls $\XOFSqueezeSym(\mathit{ctx},32)$ and $\XOFSqueezeSym(\mathit{ctx},40)$ return the following bytes (hexadecimal).
+\begin{center}
+\small
+\begin{tabular}{@{}ll@{}}
+first call ($32$ bytes) & \texttt{e014b6074c416a61ead0701d8a4bd8d2 25c0ca255aec292e24999b38ddfc0923} \\
+second call ($40$ bytes) & \texttt{413ebd4d9a3889845280c178a45377a3 dee9196d35895d331f308398b6efd25d} \\
+ & \texttt{c484f20b4f2b80f8}
+\end{tabular}
+\end{center}
 
 \paragraph{Per-stream squeeze blocks (binding).}
 The paragraph above has a sharp consequence that must be spelled out, because it
@@ -327,7 +333,7 @@ The fixed-length seed $\seedC$ is subsequently used to deterministically sample 
 
 
 
-The key generation algorithm $\mathsf{KeyGen}$ takes a seed $\xi$ as input and outputs a public key and a secret key, both encoded as byte strings. The seed $\xi$ is expanded as needed to produce a public seed $\seedA$, a secret seed $\seedsk$, and an auxiliary secret seed $\masterSeed$.
+The key generation algorithm $\mathsf{KeyGen}$ takes a seed $\xi\in\mathbb{B}^{2\lambdacat}$, drawn from the platform RBG, as input and outputs a public key and a secret key, both encoded as byte strings. The seed $\xi$ is expanded as needed to produce a public seed $\seedA$, a secret seed $\seedsk$, and an auxiliary secret seed $\masterSeed$.
 
 Using $\seedA$, the public parameters $\agen$ and $\Agen$ are pseudorandomly generated. Here, $\agen$ is a public vector and $\Agen$ is a public matrix; in implementation, $\Agen$ is typically stored or recomputed in NTT representation for efficiency in subsequent arithmetic. Using $\seedsk$, the secret vectors $\s$ and $\e$ are pseudorandomly sampled from the bimodal distribution specified by our scheme.
 
@@ -547,7 +553,7 @@ concrete distributional-error proof.
 \caption{KeyGen($\xi$)}
 \label{alg:keygen-internal}
 \begin{algorithmic}[1]
-\State \textbf{Input:} Seed $\xi\in \mathbb{B}^{\lambdacat}$
+\State \textbf{Input:} Seed $\xi\in \mathbb{B}^{2\lambdacat}$ ($\secretSeedBytes$ bytes)
 \State \textbf{Output:} Encoded public key $pk$ and encoded secret key $sk$
 
 \State $\kappa \gets 0$
@@ -623,7 +629,8 @@ Next, the response vector $\z$ is computed from $\y$, the challenge $\ch$, and t
 
 \State $\kappa \gets 0$
 \While{\textbf{true}}
-    \State $\seedY \gets \ExpandSigningSeeds(\masterSeed \| rnd \| \mu \| \IntegerToBytes(\kappa,4), \seedBytes)$
+    \State $\seedY \gets \ExpandSigningSeeds(\masterSeed \| rnd \| \mu \| \IntegerToBytes(\kappa,4), \secretSeedBytes)$
+    \Comment{$\seedY\in\mathbb{B}^{2\lambdacat}$}
     \State $\kappa \gets \kappa + 1$
 
     \State $\y \gets \SampleY(\seedY)$
@@ -813,11 +820,16 @@ multiple of eight, and write $\mathbb{B}^*$ for the set of all such strings.
 Throughout, $\lambda \in \{128,256,512\}$ denotes the \emph{target security
 level} (Table~\ref{tab:suf-parameters}); the same $\lambda$ fixes all seed, hash,
 and digest byte-lengths and enters the concrete R\'enyi bounds of
-Section~\ref{sec:security}. The expansion seeds $\seedA$, $\seedsk$, $\masterSeed$,
-and the masking seed $\seedY$ each use the base unit $\seedBytes = \lambda/8$
-bytes (with $\seedsk$ and $\masterSeed$ occupying two such units), whereas the
+Section~\ref{sec:security}. Only the public seed $\seedA$ and the signing
+randomness $rnd$ have $\lambda$ bits ($\seedBytes=\lambda/8$ bytes). Every
+secret seed has $\ellsec=2\lambda$ bits ($\secretSeedBytes=\lambda/4$ bytes):
+the key-generation seed $\xi$, the expanded secret seeds $\seedsk$ and
+$\masterSeed$, and the masking seed $\seedY$. A guess of $\xi$ or $\seedY$ can be
+tested against public data (the public key or a recomputed commitment), so these
+seeds must resist multi-target search and collisions over many keys and
+signatures; Section~\ref{subsubsec:seed-lengths} quantifies this. The
 collision-resistant transcript hashes $tr$, $\mu$ and the challenge seed $\seedC$
-are double-length, $\challengeSeedBytes = \lambda/4$ bytes.
+also have $2\lambda$ bits, $\challengeSeedBytes = \lambda/4$ bytes.
 
 \paragraph{Integer Serialization.}
 The conversion between non-negative integers and fixed-length byte strings is
@@ -959,7 +971,7 @@ material is derived by invoking:
         \frac{5\lambdacat}{8}
     \right) ,\label{proc:expandseeds}
 \]
-where $T \in \mathbb{B}^{5\lambdacat}$ is partitioned into the public seed 
+where $\xi\in\mathbb{B}^{2\lambdacat}$ is the $\secretSeedBytes$-byte key-generation seed and $T \in \mathbb{B}^{5\lambdacat}$ is partitioned into the public seed 
 $\seedA$, the secret seed $\seedsk$, and the master seed $\masterSeed$ as:
 \[
 \begin{aligned}
@@ -1004,10 +1016,10 @@ masking seed $\seedY$ is generated at each iteration by computing:
         \mu
         \parallel
         \IntegerToBytes(\kappa,4),
-        \seedBytes
+        \secretSeedBytes
     \right) .
 \]
-The resulting $\seedBytes$-byte seed $\seedY \in \mathbb{B}^{\lambdacat}$ is subsequently consumed by 
+The resulting $\secretSeedBytes$-byte seed $\seedY \in \mathbb{B}^{2\lambdacat}$ is subsequently consumed by 
 $\SampleY$ to sample the masking vector $\y$. The 
 four-byte little-endian encoding of the loop counter $\kappa$ ensures that 
 each rejection-loop iteration in the signing algorithm utilizes a fresh, 
@@ -2812,6 +2824,8 @@ Table \ref{tab:suf-parameters} lists the proposed parameter sets targeting the r
 Security & 128 & 256 & 512 & Description \\
 \hline
 $\lambda$ & 128 & 256 & 512 & Target security level (design $\lambda$; also fixes seed/hash/digest lengths) \\
+$\ellsec$ & 256 & 512 & 1024 & Bit length of the secret seeds $\xi,\seedsk,\masterSeed,\seedY$ ($=2\lambda$) \\
+$|rnd|$ & 128 & 256 & 512 & Bit length of the signing randomness $rnd$ ($=\lambda$) \\
 $n$ & 256 & 512 & 1024 & Ring dimension \\
 $q$ & 15361 & 61441 & 59393 & Modulus \\
 $\lenS$ & 3 & 3 & 3 & Number of polynomial components in $\s$ \\
