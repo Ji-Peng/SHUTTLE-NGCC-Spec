@@ -141,37 +141,14 @@
 
 
 \begin{abstract}
-This document provides the complete specification, design rationale, security analysis, 
-and performance evaluation for \algname{}, submitted to the New Generation Commercial 
-Cryptography (NGCC) algorithm call by the Commercial Cryptography Standard Research Institute. 
+This document specifies \algname{}, a compact post-quantum digital signature scheme submitted to the New Generation Commercial Cryptography (NGCC) algorithm call. Built on the standard Module Learning with Errors (MLWE) and Module Short Integer Solution (MSIS) assumptions within the Fiat--Shamir with aborts paradigm, \algname{} combines three core techniques: (1) asymmetric structural compression eliminating the MLWE response-size overhead; (2) rejection-free approximate iterative sampling with R\'enyi-bounded drift, eliminating secret-dependent abort branches and long-tail latency; and (3) logarithmic-domain integer interval tests replacing transcendental evaluations.
 
-\algname{} is an exceptionally compact, post-quantum digital signature scheme based on the 
-conservative Module Learning with Errors (MLWE) and Module Short Integer Solution (MSIS) 
-assumptions. Designed within the Fiat-Shamir with aborts paradigm, it leverages an advanced 
-rejection-free iterative sampling technique to achieve one of the smallest signature sizes 
-among integer-based lattice implementations. To address the inherent challenges of practical 
-deployment, \algname{} introduces three core innovations: (1) an asymmetric structural 
-compression mechanism tailored for MLWE that dramatically reduces transmission overhead; 
-(2) a rejection-free iterative sampling approach that ensures zero-knowledge simulatability 
-while completely eliminating timing side-channel vulnerabilities; and (3) logarithmic 
-optimizations for transcendental functions, which drastically reduce computational overhead. 
-
-Our comprehensive benchmarks demonstrate that \algname{} offers an outstanding balance of 
-compactness and high performance. At the 128-bit security level, \algname{}-128 achieves a 
-combined public key and signature size of just 2405 bytes, representing a $35.6\%$ size 
-reduction compared to the NIST standard ML-DSA-44 ($3732$ bytes), with its standalone 
-signature ($\sigma = 1141$ bytes) fitting comfortably within the standard $1500$-byte Ethernet MTU. 
-On the performance front, our AVX2-optimized signing implementation runs in only 614k cycles, 
-which is $1.9\times$ faster than the state-of-the-art bimodal lattice signature HAETAE-2 
-(1163k cycles). Crucially, by eliminating the data-dependent rejection loop, \algname{} 
-completely eradicates the long-tail latency bottleneck: its worst-case (p99) signing latency 
-is over $11\times$ faster than that of HAETAE-2 (638k vs. 7074k cycles). These results 
-confirm that \algname{} delivers a highly secure, hardware-friendly, and worst-case optimal 
-signature solution perfectly suited for both high-throughput servers and resource-constrained, 
-real-time embedded platforms.
+% TODO-BENCH: update cycle counts with improve-2612 cluster numbers (NGCC/SM3 mode)
+At 128-bit security, \algname{}-128 achieves a $1141$-byte signature (fitting within the $1500$-byte Ethernet MTU) and a $2405$-byte combined public-key-plus-signature size, a $35.6\%$ reduction over ML-DSA-44 ($3732$ bytes). In AVX2, signing runs in $614$k cycles ($1.9\times$ faster than HAETAE2 at $1163$k cycles) with worst-case p99 latency of $638$k cycles (over $11\times$ faster than HAETAE2 at $7074$k cycles), delivering compact, integer-only, worst-case predictable signatures for both servers and embedded platforms.
 \end{abstract}
 
 \newpage
+\setcounter{tocdepth}{2}
 \tableofcontents
 \newpage
 
@@ -194,5 +171,4 @@ real-time embedded platforms.
 \input{sections/Constants}
 \input{sections/Changes}
 % \input{sections/IPR}
-% \input{sections/KAT}
 \end{document}

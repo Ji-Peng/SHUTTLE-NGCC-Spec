@@ -1,142 +1,21 @@
 \section{Introduction}
 \label{sec:intro}
 
-This document provides the complete specification, security analysis, and
-performance evaluation for \algname{}, a lattice-based digital signature
-scheme submitted to the New Generation Commercial Cryptography (NGCC)
-algorithm call. \algname{} is designed to achieve an optimal balance
-between high computational efficiency, extremely compact transmission sizes,
-and robust post-quantum security.
-
-At its core, \algname{} builds upon the Fiat-Shamir with Aborts paradigm
-\cite{Lyubashevsky09, Lyubashevsky12} and inherits the compact, iterative 
-framework of G{\"a}rtner \cite{gartner2025compact} to achieve remarkably small 
-signature sizes. However, \algname{} introduces a fundamental paradigm shift 
-by proposing a novel \textit{rejection-free iterative sampling} mechanism. 
-This ``two-birds-with-one-stone'' construction simultaneously resolves two of the 
-most critical vulnerabilities in lattice-based signatures: 
-(1) it removes the secret-dependent abort branch, thereby eliminating the
-primary timing- and cache-observable leakage channel associated with
-rejection decisions, and
-(2) it eradicates the notorious ``long-tail'' latency bottleneck, delivering a 
-perfectly deterministic and isochronous execution profile essential for real-time systems. 
-
-By combining this rejection-free design with a tailored asymmetric structural 
-compression mechanism under standard MLWE and MSIS assumptions, \algname{} achieves 
-unprecedented compactness without relying on non-standard algebraic assumptions. 
-At security Level 1, \algname{} requires only 1141 bytes for a standalone signature 
-$\sigma$, a \emph{52.9\% reduction} compared to ML-DSA-44 (2420 bytes), approaching 
-the compactness of the floating-point-based Falcon within 30\% while retaining 
-pure, robust integer-only arithmetic. Crucially, this extreme compactness does not 
-come at the cost of speed; thanks to our logarithmic-domain optimizations, \algname{} 
-maintains highly competitive signing and verification performance, outperforming 
-state-of-the-art bimodal schemes like HAETAE \cite{HAETAE} by up to $1.9\times$ in AVX2. 
-This makes \algname{} exceptionally well-suited for high-throughput, bandwidth-constrained, 
-and real-time network protocols such as IPsec \cite{IKEv2} and TLS 1.3 \cite{RFC8446}.
-
+This document provides the complete specification, design rationale, security analysis, and performance evaluation for \algname{}, a lattice-based digital signature scheme submitted to the New Generation Commercial Cryptography (NGCC) algorithm call. Building on the Fiat--Shamir with aborts paradigm~\cite{Lyubashevsky09, Lyubashevsky12} and the iterative framework of G{\"a}rtner~\cite{gartner2025compact}, \algname{} combines standard Module-LWE (MLWE) and Module-SIS (MSIS) assumptions~\cite{LangloisS15} with pure integer arithmetic, compact signatures, and predictable signing latency.
 
 \subsection{Main Features and Advantages}
 
-The distinct advantages of \algname{} stem from three primary theoretical and
-engineering innovations, directly addressing the core limitations of existing
-NIST standards.
+Standardized lattice signature schemes present a sharp trade-off: ML-DSA (Dilithium)~\cite{DucasKLLSSS18, FIPS204} offers simple integer arithmetic over MLWE/MSIS at the cost of large signatures, whereas Falcon~\cite{Falcon18} achieves compact signatures using high-precision floating-point FFT Gaussian sampling that complicates constant-time embedded implementation. \algname{} bridges this gap through three core innovations.
 
-\paragraph{Standardized Security with Structural Compression (The Best of Both Worlds).}
-Lattice-based signature standards currently present a polarizing trade-off:
-ML-DSA (Dilithium) \cite{DucasKLLSSS18, FIPS204} is simple and relies on standard
-Module-LWE (MLWE) \cite{LangloisS15} and Module-SIS (MSIS) \cite{LangloisS15}
-assumptions, but suffers from relatively large public keys and signatures that
-complicate network integration. Conversely, Falcon \cite{Falcon18} is
-extremely compact but relies on complex, high-precision floating-point
-arithmetic and Fast Fourier Transforms (FFT) for its Gaussian sampling,
-making secure, constant-time implementation on embedded hardware notoriously
-difficult. 
+\paragraph{Standardized security with structural compression.}
+To avoid the size penalty of the MLWE secret vector without resorting to non-standard assumptions, \algname{} applies an asymmetric stretch-and-compress mechanism that reduces the $\ell_2$-norm of the response vector $\z$. Combined with static rANS coding, \algname{}-128 achieves a $1141$-byte signature (a $52.9\%$ reduction over ML-DSA-44's $2420$ bytes, approaching Falcon-512's $666$ bytes with integer-only arithmetic) and a $2405$-byte combined public-key-plus-signature size ($35.6\%$ smaller than ML-DSA-44's $3732$ bytes). Because the standalone signature fits comfortably within the $1500$-byte Ethernet MTU, it avoids IP fragmentation in bandwidth-constrained protocols such as TLS~1.3~\cite{RFC8446}, IPsec/IKEv2~\cite{IKEv2}, DTLS, and DNSSEC.
 
-\algname{} breaks this dichotomy. By strictly basing its security on the
-well-studied MLWE and MSIS problems, it inherits the conservative security
-foundation of ML-DSA. To eliminate the size penalty of the MLWE secret key
-structure---specifically, the extra components that must be masked during
-rejection sampling---we introduce a tailored asymmetric stretch-and-compress
-mechanism. This technique aggressively compresses the $\ell_2$-norm of the
-response vector $z$. 
+\paragraph{Elimination of the long-tail rejection bottleneck.}
+Conventional Fiat--Shamir with aborts schemes (ML-DSA~\cite{FIPS204}, HAETAE~\cite{HAETAE}) abort and restart whenever a masked response leaks secret information, causing both timing side-channel risk and high-variance signing latency~\cite{devevey2023detailed}. In real-time, time-triggered deployments such as automotive CAN bus authentication and industrial control loops, latency spikes disrupt fixed execution windows~\cite{HPRR20, skopik2012towards, wasicek2011security}. \algname{} replaces exact aborting transitions with rejection-free approximate iterative sampling whose accumulated drift is bounded via R\'enyi divergence~\cite{prest2017sharper, gartner2025compact}, guaranteeing zero internal aborts. Over $10{,}000$ runs (Table~\ref{tab:perf-comparison}), ML-DSA-44 exhibits a p99/p50 signing ratio of $3.3\times$--$4.4\times$ ($186$k to $758$k cycles in AVX2) and HAETAE2 reaches $6.1\times$ ($1163$k to $7074$k cycles), whereas \algname{}-128 maintains a flat ratio of $1.01\times$--$1.05\times$ ($614$k vs.\ $638$k cycles in AVX2).
 
-Consequently, \algname{} achieves a dramatic reduction in communication overhead. 
-At security Level 1, the combined public key and signature size of \algname{} is 
-only 2405 bytes, representing an approximate 35.6\% savings compared to ML-DSA-44 (3732 bytes). 
-More importantly, in practical deployment scenarios where the public key is pre-distributed, 
-cached, or transmitted out-of-band, the bandwidth advantage of \algname{} becomes 
-even more pronounced. When comparing the standalone signature size $|\sigma|$ alone, 
-\algname{} requires only 1141 bytes, which is a \emph{52.9\% reduction} compared to 
-ML-DSA-44 (2420 bytes). This brings the signature size of our pure integer-based 
-scheme remarkably close to that of the floating-point-based Falcon-512 (666 bytes), 
-making \algname{} exceptionally well-suited for bandwidth-constrained network protocols 
-and resource-limited IoT applications.
+\paragraph{Logarithmic-domain integer arithmetic.}
+Evaluating iterative Gaussian transition ratios directly requires many transcendental operations per iteration. \algname{} maps the decision test into the base-two logarithmic domain, replacing roughly $100$ transcendental evaluations per step with a single logarithm evaluation on public randomness followed by integer interval comparisons, decoupling secret material from non-linear arithmetic. As shown in Table~\ref{tab:perf-comparison}, \algname{}-128 signing runs in $2083$k cycles in portable C ($1.47\times$ faster than HAETAE2 at $3065$k), $614$k cycles in AVX2 ($1.90\times$ faster than HAETAE2 at $1163$k), and $444$k cycles in AVX-512 ($2.62\times$ faster than HAETAE2 AVX2); at 256-bit security, \algname{}-256 signs in $1058$k cycles in AVX2 ($1.71\times$ faster than HAETAE5 at $1804$k) and $765$k cycles in AVX-512 ($2.36\times$ faster).
 
-\paragraph{Elimination of the ``Long-Tail'' Rejection Bottleneck for Real-Time Systems.}
-A major, often overlooked drawback of conventional Fiat-Shamir with aborts
-schemes (such as ML-DSA \cite{FIPS204} and HAETAE \cite{HAETAE}) is their inherent
-rejection probability during signing. Because the signer must abort and
-restart the entire process if the response leaks secret information, the
-signing time exhibits a high-variance, ``long-tail'' distribution \cite{devevey2023detailed}.
-In many critical, real-time industrial applications---such as automotive CAN
-bus authentication, industrial control loops, high-frequency trading, and
-embedded IoT devices---cryptographic operations must fit within strict,
-deterministic \textit{fixed time-windows} \cite{HPRR20, skopik2012towards}.
-A sudden spike in signing latency due to multiple rejection aborts can disrupt 
-the scheduling of time-triggered networks and cause critical system failures \cite{wasicek2011security}.
-
-
-\algname{} completely resolves this bottleneck through its rejection-free iterative 
-sampling mechanism, delivering an exceptionally stable and flat execution profile. 
-As demonstrated by our extensive benchmarks over 10,000 runs (Table \ref{tab:perf-comparison}), 
-traditional schemes suffer from extreme tail latency: ML-DSA-44 exhibits a 
-99th-percentile (p99) to median (p50) signing time ratio of approximately 
-$3.3\times$ to $4.4\times$ (jumping from 186k to 758k cycles in AVX2), while 
-HAETAE2 suffers from an even more severe $6.1\times$ tail spike (jumping from 
-1163k to 7074k cycles). In stark contrast, the p99 signing latency of \algname{}-128 
-remains virtually identical to its median latency, maintaining a ratio of 
-remarkably \emph{$1.01\times$ to $1.05\times$} across all implementation backends 
-(e.g., 614k vs. 638k cycles for AVX2). This near-perfect isochronism eliminates 
-the long-tail latency risk entirely, guaranteeing worst-case optimal performance 
-and making \algname{} uniquely qualified for mission-critical, real-time deployments.
-
-
-\algname{} resolves this by employing a novel rejection-free iterative
-sampling mechanism. Instead of strictly enforcing that each intermediate step
-yields an identical target distribution (which necessitates aborts), we relax
-this constraint and instead bound the accumulated distributional drift via
-Rényi divergence~\cite{prest2017sharper, gartner2025compact}. This theoretical
-relaxation guarantees a \textit{zero rejection rate} during the internal
-iterations of the signing loop. By eliminating data-dependent aborts,
-\algname{} completely eradicates the long-tail latency bottleneck, delivering
-a regular, predictable, and constant-time execution profile that is highly
-isochronous~\cite{HPRR20} and perfectly compatible with real-time system
-constraints.
-
-\paragraph{Logarithmic Optimization for Streamlined Integer Arithmetic.}
-While iterative rejection sampling \cite{gartner2025compact} offers extreme
-compactness, evaluating the transition probabilities in prior frameworks
-required computing infinite Gaussian sums and heavy transcendental functions
-(such as exponentials), representing a massive computational bottleneck.
-\algname{} overcomes this by mapping the randomized decision logic into the
-logarithmic domain. By leveraging the monotonicity of logarithmic functions
-and splitting complex probability checks into simple, nested integer interval
-comparisons, we reduce the computational overhead from approximately 100
-transcendental operations per iteration to just a single logarithmic
-evaluation on public randomness. Crucially, the secret key material is
-completely decoupled from any non-linear arithmetic. 
-
-This mathematical streamlining translates directly into outstanding software 
-performance, as evidenced by the benchmarking results in Table \ref{tab:perf-comparison}. 
-In portable reference implementations (`ref`), our \algname{}-128 signing 
-requires only 2083k cycles, outperforming HAETAE2 (3065k cycles) by \emph{$1.47\times$}. 
-When vectorized, the efficiency gap widens significantly: under AVX2, \algname{}-128 
-signing takes just 614k cycles, achieving a \emph{$1.90\times$ speedup} over HAETAE2 (1163k cycles). 
-At the 256-bit security level, \algname{}-256 (`avx2') signs in 1058k cycles, which is 
-\emph{$1.71\times$ faster} than HAETAE5 (1804k cycles). 
-Furthermore, by leveraging AVX-512 vector extensions, \algname{} achieves a massive 
-performance leap: \algname{}-128 and \algname{}-256 signing times drop to a mere 
-\emph{444k and 765k cycles} respectively, representing a \emph{$2.62\times$ and $2.36\times$ speedup} 
-compared to HAETAE's state-of-the-art AVX2 implementations. This seamlessly combines 
-embedded-friendly integer arithmetic with worst-case optimal, high-speed performance.
+\paragraph{Document roadmap.}
+Section~\ref{sec:description} gives the normative specification, algorithms, correctness proof, and parameter sets (with precomputed constant tables in Appendix~\ref{app:constants}). Section~\ref{sec:rationale} details the mathematical design rationale, Section~\ref{sec:security} presents the distributional error analysis, formal ROM/QROM security proofs, and side-channel assessment, Section~\ref{sec:performance} reports x86 and Cortex-M4 benchmarks, and Section~\ref{sec:features} summarizes NGCC compliance and deployment properties.
 

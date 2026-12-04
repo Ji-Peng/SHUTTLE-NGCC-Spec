@@ -1,160 +1,73 @@
-% =========================================================================
-% Section 3: Design Rationale
-% =========================================================================
 \section{Design Rationale}
 \label{sec:rationale}
 
-In accordance with the NGCC submission guidelines, this section outlines the fundamental design rationale of \algname{}. We present a top-down exposition of our design choices: starting from the foundational hardness assumptions, proceeding to our architectural evolution and core technical innovations, and concluding with our concrete parameter selection strategy and failure analysis.
+This section explains the design choices of \algname{}: underlying lattice assumptions, the transition from G{\"a}rtner's iterative rejection sampling to our rejection-free formulation, parameter selection rules, KeyGen norm filtering, and signing restart rates.
 
 \subsection{Underlying Hard Problems}
-The security of \algname{} is fundamentally based on two well-studied, conservative lattice problems over the polynomial ring $R_q = \mathbb{Z}_q[X]/(X^n + 1)$. Crucially, our scheme relies on the exact same mathematical assumptions as the NIST standard ML-DSA (CRYSTALS-Dilithium)\cite{DucasKLLSSS18}, ensuring equivalent theoretical security foundations:
+\algname{} uses the same two module-lattice assumptions over $R_q = \mathbb{Z}_q[X]/(X^n + 1)$ as ML-DSA~\cite{DucasKLLSSS18}:
 \begin{itemize}
-    \item \textbf{Module Learning with Errors (MLWE):} The pseudo-randomness of the public key and the zero-knowledge property of our signing phase rely on the hardness of the MLWE problem. Unlike \cite{gartner2025compact} which relies on the non-standard NTWE assumption to achieve compactness, we specifically stick to standard MLWE. This ensures that our public keys are computationally indistinguishable from uniform, aligning our security foundation directly with that of ML-DSA and avoiding any potential algebraic vulnerabilities associated with NTRU-like or NTWE structures.
-    \item \textbf{Module Short Integer Solution (MSIS):} The unforgeability of the signature relies on the hardness of the MSIS problem. An attacker attempting to forge a signature without knowing the secret key must find a short vector satisfying the verification relation, which directly reduces to solving the standard MSIS problem. This is mathematically identical to the forgery-to-MSIS reduction used in ML-DSA, with the only difference being the concrete norm bounds and module dimensions.
+    \item \textbf{Module Learning with Errors (MLWE):} Public-key pseudorandomness and signing zero-knowledge reduce to standard MLWE rather than the non-standard NTWE assumption used in~\cite{gartner2025compact}, avoiding NTRU-like algebraic structure.
+    \item \textbf{Module Short Integer Solution (MSIS):} Signature unforgeability reduces directly to standard MSIS (differing from ML-DSA only in module dimensions and norm bounds).
 \end{itemize}
 
 \subsection{Architectural Evolution and Core Innovations}
 \label{subsec:rationale-evolution}
 
-To establish a self-contained and rigorous foundation for our design choices, we first review the mathematical mechanics of G{\"a}rtner's iterative rejection sampling (IRS) framework~\cite{gartner2025compact}, highlighting its core distribution-preserving equations, and then detail how \algname{} reformulates this paradigm through four core design innovations to eliminate its inherent engineering vulnerabilities.
-
-\paragraph{Mathematical Recapitulation of G{\"a}rtner's IRS.}
-Let the target distribution be a discrete Gaussian $\rho_g$ over a lattice $\Lambda$. In a Fiat-Shamir signature, the signer wishes to mask a secret-dependent shift vector $v \in \Lambda$ (which, in the iterative setting, is a short column of the secret matrix $\mathbf{s}$). Given an intermediate state $\mathbf{y}$, the transition step $\mathsf{R}_v$ must choose between two shifted candidates $\mathbf{y} - v$ and $\mathbf{y} + v$, corresponding to the sign selection of a challenge coefficient.
-
-To ensure that the output state $\mathbf{z}$ is distributed exactly according to $\rho_g$ (conditioned on success), the transition kernel must satisfy the \emph{local balance condition} of the probability mass. Specifically, G{\"a}rtner defines two transition probability functions, $f_v(\mathbf{y})$ and $g_v(\mathbf{y})$, representing the probabilities of transitioning to $\mathbf{y}-v$ and $\mathbf{y}+v$, respectively. The remaining probability $1 - f_v(\mathbf{y}) - g_v(\mathbf{y})$ corresponds to outputting the abort symbol $\bot$. 
-
-For the output distribution to preserve $\rho_g$ exactly under successful transitions, the probability of entering any state $\mathbf{z}$ from its preimages $\mathbf{z}+v$ and $\mathbf{z}-v$ must balance perfectly with the target density $\rho_g(\mathbf{z})$ scaled by a global repetition factor $M \ge 1$:
+\paragraph{G{\"a}rtner's exact IRS and its abort vulnerability.}
+Let $\rho_g$ be a discrete Gaussian over a lattice $\Lambda$. Given state $\mathbf{y}$ and secret shift $v \in \Lambda$, G{\"a}rtner's iterative transition $\mathsf{R}_v$~\cite{gartner2025compact} outputs $\mathbf{y}-v$ with probability $f_v(\mathbf{y})$, $\mathbf{y}+v$ with probability $g_v(\mathbf{y})$, or $\bot$ with probability $1 - f_v(\mathbf{y}) - g_v(\mathbf{y})$. Preserving $\rho_g$ exactly conditioned on success with global repetition factor $M \ge 1$ requires local mass balance:
 \begin{equation}
 \label{eq:gartner-balance}
 \rho_g(\mathbf{z}+v) f_v(\mathbf{z}+v) + \rho_g(\mathbf{z}-v) g_v(\mathbf{z}-v) = \frac{\rho_g(\mathbf{z})}{M}.
 \end{equation}
-By analyzing the one-dimensional lattice line $\mathbf{z} + \mathbb{Z}v$, G{\"a}rtner solved this recurrence relation. Under the boundary condition that the probabilities must vanish as $\|\mathbf{y}\| \to \infty$, the exact solutions are expressed as alternating infinite sums of Gaussian ratios:
+Solving this recurrence along $\mathbf{z} + \mathbb{Z}v$ (vanishing as $\|\mathbf{y}\|\to\infty$) yields
 \begin{equation}
 \label{eq:gartner-fv-gv-def}
-f_v(\mathbf{y}) = \frac{S_v(\mathbf{y})}{M} \quad \text{and} \quad g_v(\mathbf{y}) = \frac{S_v(-\mathbf{y})}{M},
+f_v(\mathbf{y}) = \frac{S_v(\mathbf{y})}{M}, \qquad g_v(\mathbf{y}) = \frac{S_v(-\mathbf{y})}{M},
 \end{equation}
-where the fundamental alternating sum $S_v(\mathbf{y})$ is defined as:
+with alternating Gaussian-ratio sum
 \begin{equation}
 \label{eq:sv-definition}
-S_v(\mathbf{y}) = \sum_{i=0}^{\infty} (-1)^i \frac{\rho_g(\mathbf{y} + iv)}{\rho_g(\mathbf{y})}.
+S_v(\mathbf{y}) = \sum_{i=0}^{\infty} (-1)^i \frac{\rho_g(\mathbf{y} + iv)}{\rho_g(\mathbf{y})},
 \end{equation}
-A crucial algebraic property of these ideal functions is their difference, which reveals how the probability mass is shifted across the lattice line to correct the Gaussian density:
+whose difference acts as the local drift corrector:
 \begin{equation}
 \label{eq:fv-minus-gv}
 f_v(\mathbf{y}) - g_v(\mathbf{y}) = \frac{1}{M} \sum_{i \in \mathbb{Z}} (-1)^i \frac{\rho_g(\mathbf{y} + iv)}{\rho_g(\mathbf{y})}.
 \end{equation}
-This difference $f_v(\mathbf{y}) - g_v(\mathbf{y})$ acts as a local drift corrector. When the transition is successful, this algebraic relation perfectly cancels out the secret-dependent bias of the shift $v$.
+Maintaining $f_v(\mathbf{y}) + g_v(\mathbf{y}) \le 1$ globally forces $M \ge \max_{\mathbf{y} \in K_v}(S_v(\mathbf{y}) + S_v(-\mathbf{y})) = \max_{\mathbf{y} \in K_v}\bigl(1 - \sum_{i \in \mathbb{Z}} (-1)^i \rho_g(\mathbf{y}+iv)/\rho_g(\mathbf{y})\bigr)$ over the middle strip $K_v = \{\mathbf{y} : |\langle \mathbf{y}, v\rangle| \le \|v\|_2^2\}$. Consequently, $\Pr[\mathsf{R}_v(\mathbf{y}) = \bot] = 1 - f_v(\mathbf{y}) - g_v(\mathbf{y})$ depends strongly on the secret inner product $\langle\mathbf{y}, v\rangle$ via~\eqref{eq:fv-minus-gv}, creating both side-channel leakage on aborts and variable-time restarts.
 
-\paragraph{The Vulnerability of Exactness.}
-While mathematically elegant, enforcing the exact invariant in Equation~\eqref{eq:gartner-balance} requires that $f_v(\mathbf{y}) + g_v(\mathbf{y}) \le 1$ holds globally. To prevent this sum from exceeding $1$ at the boundary of the transition region, G{\"a}rtner must set the scaling factor $M$ to its worst-case upper bound over the ``middle strip'' $K_v = \{ \mathbf{y} : |\langle \mathbf{y}, v \rangle| \le \|v\|_2^2 \}$:
-\[
-M \ge \max_{\mathbf{y} \in K_v} \left( S_v(\mathbf{y}) + S_v(-\mathbf{y}) \right) = \max_{\mathbf{y} \in K_v} \left( 1 - \sum_{i \in \mathbb{Z}} (-1)^i \frac{\rho_g(\mathbf{y} + iv)}{\rho_g(\mathbf{y})} \right).
-\]
-Consequently, whenever the state $\mathbf{y}$ falls into a region where the local density cannot be balanced within the probability budget $1/M$, the algorithm is forced to abort ($\bot$) with probability:
-\[
-\Pr[\mathsf{R}_v(\mathbf{y}) = \bot] = 1 - f_v(\mathbf{y}) - g_v(\mathbf{y}).
-\]
-This abort-driven control flow introduces severe vulnerabilities:
-\begin{enumerate}
-    \item \textbf{Side-Channel Leakage:} The abort probability is directly correlated with the secret-dependent term $f_v(\mathbf{y}) - g_v(\mathbf{y})$ in Equation~\eqref{eq:fv-minus-gv}, which depends heavily on the inner product $\langle \mathbf{y}, v \rangle$. An adversary observing the timing, cache, or power profiles of these aborts can easily exploit this correlation to recover the secret-dependent inner products, leading to complete key recovery.
-    \item \textbf{Long-Tail Latency:} In embedded or real-time systems (e.g., automotive CAN bus), cryptographic operations must execute within strict, deterministic \textit{fixed time-windows}. The variable number of restarts caused by $\bot$ outcomes during the iterations creates a long-tail latency distribution that is highly unacceptable.
-\end{enumerate}
-
-\algname{} resolves these theoretical and engineering bottlenecks through four core design innovations.
-
-\paragraph{Innovation 1: Rejection-Free Approximate Iterative Sampling.}
-To completely eliminate the side-channel leakage and timing variability of traditional IRS, \algname{} introduces the paradigm of \emph{Approximate Iterative Rejection Sampling}. We completely remove the abort branch $\bot$ from our transition kernel, defining a new transition $\mathsf{T}_v(\mathbf{y})$ that always returns one of the two shifted candidates ($\mathbf{y}-v$ or $\mathbf{y}+v$) with probabilities $p_v(\mathbf{y})$ and $1-p_v(\mathbf{y})$, respectively.
-
-To minimize the pointwise drift from the target Gaussian, we define $p_v(\mathbf{y})$ by adapting G{\"a}rtner's positive-definite regions:
+\paragraph{Rejection-free approximate iterative sampling.}
+\algname{} removes the abort symbol $\bot$ completely: its transition $\mathsf{T}_v(\mathbf{y})$ outputs $\mathbf{y}-v$ with probability $p_v(\mathbf{y})$ and $\mathbf{y}+v$ with probability $1 - p_v(\mathbf{y})$, where
 \begin{equation}
 \label{eq:shuttle-pv-def}
-p_v(\mathbf{y}) = 
+p_v(\mathbf{y}) =
 \begin{cases}
 S_v(\mathbf{y}), & \text{if } \langle \mathbf{y}, v \rangle \ge 0, \\
 1 - S_v(-\mathbf{y}), & \text{if } \langle \mathbf{y}, v \rangle < 0.
 \end{cases}
 \end{equation}
-Because we do not scale these probabilities by $1/M$ and do not include an abort branch, the sum of the transition probabilities is identically $1$ (i.e., $p_v(\mathbf{y}) + (1 - p_v(\mathbf{y})) = 1$). 
-
-This approximate transition introduces a small, bounded pointwise relative error $\varepsilon_v$ at each step. Under a Gaussian input $\rho_g$, the one-step output distribution $\rho'_{g,v}$ deviates from the target $\rho_g$ only within the middle strip $K_v$:
+Omitting the $1/M$ scaling introduces a bounded one-step relative error confined to $K_v$:
 \[
-\varepsilon_v = \max_{\mathbf{y} \in K_v} \left| \frac{\rho'_{g,v}(\mathbf{y})}{\rho_g(\mathbf{y})} - 1 \right| = \max_{\mathbf{y} \in K_v} \left| \frac{\sum_{i \in \mathbb{Z}} (-1)^i \rho_g(\mathbf{y} + iv)}{\rho_g(\mathbf{y})} \right|.
+\varepsilon_v = \max_{\mathbf{y} \in K_v} \left| \frac{\rho'_{g,v}(\mathbf{y})}{\rho_g(\mathbf{y})} - 1 \right| = \max_{\mathbf{y}\in K_v} \left| \sum_{i\in\mathbb{Z}}(-1)^i \frac{\rho_g(\mathbf{y}+iv)}{\rho_g(\mathbf{y})} \right|.
 \]
-Using Poisson summation, we bound this local drift as a function of the Gaussian flatness $\beta = r/\|v\|_2$ (Lemma~\ref{lem:gaussian-relative-error}). We then leverage the composition properties of relative errors (Lemma~\ref{lem:composition-relative-errors}) to show that the accumulated relative error after all $\tau$ iterations remains extremely small (e.g., $\delta_\tau \le 2^{-45}$). Finally, we apply R{\'e}nyi divergence (Lemma~\ref{lem:prest-relative-error}) to prove that the final signature distribution is statistically indistinguishable from the ideal Gaussian. By shifting the burden of exactness from the online algorithm (which required aborts) to the offline security proof (which bounds the divergence), \algname{} achieves a perfectly regular, constant-time, and side-channel-resistant signing flow.
+Poisson summation bounds $\varepsilon_v$ via the flatness ratio $\beta = r/\|v\|_2$ (Lemma~\ref{lem:gaussian-relative-error}); composition over $\tau$ steps keeps accumulated drift tiny ($\delta_\tau \le 2^{-45}$, Lemma~\ref{lem:composition-relative-errors}), and R\'enyi divergence (Lemma~\ref{lem:prest-relative-error}) carries security with zero internal aborts.
 
-\paragraph{Innovation 2: Logarithmic-Domain Transition Kernel.}
-Even after removing aborts, evaluating the transition probabilities naively requires computing infinite alternating sums of Gaussian ratios---essentially evaluating multiple transcendental $\exp$ functions over secret-dependent inner products $\langle \mathbf{y}, v \rangle$ inside the loop. To bypass this computational bottleneck, we algebraically transform the randomized decision process into the logarithmic domain.
+\paragraph{Logarithmic-domain transition kernel.}
+Evaluating $S_v(\mathbf{y})$ directly requires repeated $\exp$ computations on secret-dependent inner products. Transforming the interval test into the base-two logarithmic domain converts Gaussian-ratio thresholds into linear/quadratic expressions in $\langle \mathbf{y}, v\rangle$ and $\|v\|_2^2$ (Section~\ref{subsec:uniform-log-approximation}), reducing each transition to one logarithm evaluation on public randomness and fixed integer comparisons.
 
-By mapping the interval-membership tests into the logarithmic domain, the target Gaussian boundaries simplify algebraically into elementary squared-norm differences. Consequently, after a single evaluation of $\log u$ on public randomness, the entire secret-dependent transition loop reduces to simple integer interval comparisons. This mathematical simplification inherently protects the implementation from the side-channel vulnerabilities typically associated with high-precision or floating-point exponential approximations.
-
-\paragraph{Innovation 3: Overcoming MLWE Size Penalty via Asymmetric Scaling.}
-While G{\"a}rtner's extreme compactness relies on the non-standard NTWE assumption, instantiating the scheme over standard MLWE naively incurs a severe size penalty. Specifically, the MLWE secret vector inherently takes the form $\mathbf{s} = (1, \mathbf{s}_1, \mathbf{s}_2)$. The fixed component $1$ contributes zero entropy but still occupies a full ring element in the signature response, forcing a larger masking vector and inflating the signature size.
-
-To bridge this gap, we introduce an asymmetric stretch-and-compress mechanism. Because the first secret component is exactly $1$, it is significantly shorter than the rest of the secret. Therefore, we can artificially stretch this single constant component by a factor $\alpha_1$ during the sampling phase without meaningfully increasing the overall Euclidean norm of the secret. This asymmetry allows us to aggressively divide and compress the corresponding first component of the signature response by the same factor $\alpha_1$ before outputting it, effectively eliminating the redundant size overhead of the MLWE structure.
-
-\paragraph{Innovation 4: Unified Wide Gaussian Sampler with Block-wise Scaling.}
-To optimize the implementation footprint for resource-constrained and hardware platforms, we introduce a block-wise scaling mechanism. We partition the masking vector $\mathbf{x} = (x_0, \mathbf{x}_s, \mathbf{x}_e) \in R^{1+l+m}$ into three distinct blocks (constant, secret, and error blocks) and scale them by different parameters $\alpha_1$, $\alpha_s$, and $\alpha_e$ during the stretching map, and compress them via matching division during compression:
-\[
-\StretchS(x_0, \mathbf{x}_s, \mathbf{x}_e) = (\alpha_1 x_0, \alpha_s \mathbf{x}_s, \alpha_e \mathbf{x}_e),
-\]
-\[
-\CompressY(y_0, \mathbf{y}_s, \mathbf{y}_e) = \left( \left\lfloor \frac{y_0}{\alpha_1} + \frac{1}{2} \right\rfloor, \left\lfloor \frac{\mathbf{y}_s}{\alpha_s} + \frac{1}{2} \right\rfloor, \left\lfloor \frac{\mathbf{y}_e}{\alpha_e} + \frac{1}{2} \right\rfloor \right).
-\]
-By fine-tuning these block-wise scaling parameters for each security level, we are able to use a \emph{single, unified standard deviation} $r = 825$ for the wide Gaussian sampler across all three security categories (128-, 256-, and 512-bit security levels). This unification allows all parameter sets to share the exact same precomputed reverse cumulative distribution table (RCDT), drastically reducing storage overhead and simplifying hardware design.
+\paragraph{Asymmetric MLWE scaling and unified wide sampler.}
+In standard MLWE, the secret vector $\mathbf{s} = (1, \mathbf{s}_1, \mathbf{s}_2)$ carries a constant component $1$ that contributes zero entropy yet would occupy a full response polynomial. Stretching the three blocks by $(\alpha_1, \alpha_s, \alpha_e)$ via $\StretchS$ and compressing by $\CompressY$ (Section~\ref{subsubsec:compression_hint}) exploits the short constant block (large $\alpha_1$) to eliminate the MLWE size overhead. Tuning $(\alpha_1, \alpha_s, \alpha_e)$ per security level simultaneously fixes a single wide Gaussian standard deviation $r = 825$ across all three parameter sets, allowing all modes to share one precomputed RCDT table (Table~\ref{tab:rcdt-wide}).
 
 \subsection{Parameter Selection Strategy}
-Based on the architectural choices above, our concrete parameters are carefully chosen to balance extreme compactness, computational efficiency, and robust security. Any valid parameter set must simultaneously satisfy the following three core mathematical requirements:
-
-\paragraph{Requirement 1: Hardness of SIS and LWE.}
-For a parameter set to be admissible, the hardness of the underlying SIS and LWE instances shall both provide at least $\lambda$ bits of classical security. These security levels are estimated using the standard lattice estimator \cite{albrecht2015concrete}\footnote{https://github.com/malb/lattice-estimator.}.
-For the SIS instance, we evaluate the advantage $\mathsf{Adv}_{q,m,l+1,2B_v}^{\mathrm{SIS}}$ based on the verification bound $B_v$. For the LWE instance, we evaluate the advantage $\mathsf{Adv}_{q,m,l,\chi_1,\chi_2}^{\mathrm{LWE}}$ based on the secret key distributions. The parameter set must satisfy:
-\[
-\log_2 \left( \frac{1}{\mathsf{Adv}_{q,m,l+1,2B_v}^{\mathrm{SIS}}} \right) \ge \lambda
-\qquad\text{and}\qquad
-\log_2 \left( \frac{1}{\mathsf{Adv}_{q,m,l,\chi_1,\chi_2}^{\mathrm{LWE}}} \right) \ge \lambda.
-\]
-The overall computational security level is determined by the smaller of the two estimates.
-
-\paragraph{Requirement 2: Challenge Space Size.}
-Let $\mathcal{C}$ denote the challenge space. In \algname{}, each challenge 
-is represented by a polynomial with coefficients in $\{0,1\}$ and a fixed 
-Hamming weight exactly $\tau$. Therefore, the number of possible challenges 
-is $|\mathcal{C}|=\binom{n}{\tau}$.
-
-To prevent guessing and collision attacks in both classical and quantum settings, 
-the parameter set must simultaneously satisfy the target classical security level 
-$\lambda$ and the post-quantum security level $\lambda_q$ (where $\lambda_q \in \{80, 128, 256\}$ 
-is determined by specific security category requirements). Due to the quadratic 
-speedup of Grover's search algorithm in the Quantum Random Oracle Model (QROM), 
-the quantum search complexity is bounded by $O(\sqrt{|\mathcal{C}|})$. 
-Therefore, to guarantee full $\lambda$-bit classical security and $\lambda_q$-bit 
-post-quantum security, the entropy of the challenge space must satisfy:
-\[
-\log_2 \binom{n}{\tau} \ge \max\{\lambda, 2\lambda_q\}.
-\]
-This dual-bound constraint ensures that the probability of an adversary 
-successfully finding a challenge collision or forging a signature remains 
-strictly negligible under both classical and quantum computing paradigms.
-
-\paragraph{Requirement 3: Relative Error of Iterative Rejection Sampling.}
-Because the masking vector is produced by an \emph{approximate} iterative rejection sampling (IRS) procedure rather than an exact Gaussian sampler, the accepted output distribution deviates from the ideal one. An admissible parameter set must keep this deviation small enough that it does not erode the claimed security. Concretely, the per-step approximation is required to respect the additive logarithm-approximation budget $\eta_{\log}\le 2^{-57}$, and its accumulation over the $\tau$ transition steps must stay within the target R\'enyi divergence used in the reduction. This budget, together with the intrinsic and truncation contributions, is established in the error analysis of Section~\ref{subsec:distributional-deviation-airs} (concrete R\'enyi estimate in Section~\ref{subsubsec:concrete-renyi-estimate}, log-approximation bound in Theorem~\ref{thm:log-approximation-relative-error}), where the realized error is shown to lie far below the overall target $2^{-82}$ for all three parameter sets.
+Every admissible parameter set satisfies three mathematical constraints:
+\begin{itemize}
+    \item \textbf{SIS and LWE hardness:} Using the lattice estimator~\cite{albrecht2015concrete}\footnote{\url{https://github.com/malb/lattice-estimator}}, both $\log_2(1/\mathsf{Adv}_{q,m,l+1,2B_v}^{\mathrm{SIS}}) \ge \lambda$ and $\log_2(1/\mathsf{Adv}_{q,m,l,\chi_1,\chi_2}^{\mathrm{LWE}}) \ge \lambda$ must hold.
+    \item \textbf{Challenge space size:} Binary weight-$\tau$ challenges have space size $|\mathcal{C}| = \binom{n}{\tau}$. To withstand classical guessing and Grover's $O(\sqrt{|\mathcal{C}|})$ quantum search for post-quantum level $\lambda_q \in \{80, 128, 256\}$, we enforce $\log_2 \binom{n}{\tau} \ge \max\{\lambda, 2\lambda_q\}$.
+    \item \textbf{IRS distributional error:} Each transition respects $\eta_{\log} \le 2^{-57}$ (Theorem~\ref{thm:log-approximation-relative-error}), and the combined intrinsic, truncation, and log errors over $\tau$ steps stay well below the $2^{-82}$ target across all three parameter sets (Sections~\ref{subsec:distributional-deviation-airs} and~\ref{subsubsec:concrete-renyi-estimate}).
+\end{itemize}
 
 \subsection{Rejection Sampling on the Key}
-In our scheme, the secret key is sampled from the discrete Gaussian distributions $D_{\mathbb{Z},\sigma_1}$ and $D_{\mathbb{Z},\sigma_2}$ and then filtered through a rejection step, as is customary in schemes such as BLISS and HAETAE. After absorbing the public-key rounding error into $\mathbf{s}'_2$, KeyGen retains a candidate key only if the \emph{stretched} secret norm lies in a two-sided window (Table~\ref{tab:suf-parameters}, Table~\ref{tab:keygen-rejection-empirical}):
-\[
-    B'_k
-    \le
-    \|\StretchS(1,\mathbf{s}_1,\mathbf{s}'_2)\|_2
-    \le
-    B_k .
-\]
-
-Unlike \cite{gartner2025compact}, we impose both a lower and an upper threshold on this stretched norm. The lower threshold $B'_k=290$ helps the iterative rejection-sampling procedure reach the target error level more quickly. The upper threshold $B_k$ excludes rare extreme cases in which $\|\StretchS(1,\mathbf{s}_1,\mathbf{s}'_2)\|_2$ is unusually large and would otherwise skew the worst-case error bound; because each $B_k$ sits essentially at the median of the stretched-norm distribution, the upper bound alone rejects about half of the candidates.
-
-This two-sided truncation makes the accepted key distribution more concentrated and therefore entails a modest security loss in the LWE analysis. For our concrete parameter sets, Monte Carlo sampling (Table~\ref{tab:keygen-rejection-empirical}) yields acceptance rates of \textbf{34\%--47\%} per candidate draw---substantially below a naive ``$\approx$73\%'' estimate that would apply to an unstretched norm window. The resulting LWE penalty is correspondingly somewhat larger than a nominal $0.5$-bit heuristic, but remains fully absorbed by the MLWE margin of Table~\ref{tab:suf-parameters} (estimated MLWE levels $138/280/625$ bits versus target $\lambda=128/256/512$).
+After absorbing the public-key rounding error into $\mathbf{s}'_2$, KeyGen enforces the two-sided stretched-norm window $B'_k \le \|\StretchS(1,\mathbf{s}_1,\mathbf{s}'_2)\|_2 \le B_k$ (Tables~\ref{tab:suf-parameters} and~\ref{tab:keygen-rejection-empirical}). Unlike~\cite{gartner2025compact}, the lower bound $B'_k = 290$ keeps all keys within the fixed-parameter window of the iterative sampler, while the median-aligned upper bound $B_k$ prevents rare large-norm keys from degrading $\beta_{\min} = r/B_k$. Empirical acceptance rates are $34\%$--$47\%$ (below the naive $\approx 73\%$ unstretched heuristic); the resulting modest LWE concentration loss is well within the MLWE margins of Table~\ref{tab:suf-parameters} ($138/280/625$ bits vs.\ target $\lambda = 128/256/512$).
 
 \subsection{Signing Failure and Restart Probability Analysis}
-Unlike traditional Fiat-Shamir with aborts schemes (e.g., Dilithium) which experience high rejection rates during the masking phase, \algname{} employs a \textit{rejection-free} iterative sampling technique. This means that the internal iterations for sign determination never abort, completely eliminating timing side-channels associated with secret-dependent rejections.
-
-However, to ensure strict correctness and security bounds, the final signature must still pass a norm check (i.e., $\|(\mathbf{z}_1,\mathbf{z}'_2)\|_2 \le B_v$). If the sampled commitment and the resulting response exceed this bound, the signing algorithm restarts. 
-Because our parameters are tightly optimized to squeeze the signature size, this final norm check introduces a non-negligible restart probability (often referred to as the signing failure rate). We mathematically bound this probability to ensure that the expected number of repetitions per signature remains small (e.g., $\approx 2$ to $4$ attempts). This deliberate trade-off allows us to achieve significantly smaller public keys and signatures while maintaining a short-tail execution time distribution, ensuring worst-case optimal performance in practical deployments.
+Because internal IRS transitions never abort, a signing attempt restarts only on three public or attempt-local events: (i) the final reconstructed-response norm check $\|(\mathbf{z}_1,\mathbf{z}'_2)\|_2 > B_v$, sized to rejection rate $\beta = 2^{-30}$ (Table~\ref{tab:suf-parameters}); (ii) rANS encoding overflow exceeding $R_{\mathrm{rans}}$ (or $11\sigma$ support truncation), sized to per-attempt probability $< 2^{-10}$ ($2^{-10.29}$, $2^{-10.27}$, and $2^{-10.16}$ for \algname-$128/256/512$; Section~\ref{subsubsec:rans}); and (iii) $\SampleY$ ambiguity-pool exhaustion, occurring with probability $\le 2^{-186.5}/2^{-181.4}/2^{-172.6}$ (Lemma~\ref{lem:pool-sampler}). The total restart probability per attempt is therefore dominated by rANS overflow ($< 2^{-10}$), so more than $99.9\%$ of signatures succeed on the first attempt (expected attempts $\approx 1.001$), explaining the flat $p99/p50$ latency profile in Table~\ref{tab:perf-comparison}.

@@ -1,44 +1,27 @@
-% ==========================================
-% 4. Performance Evaluation and Implementation Analysis
-% ==========================================
 \section{Performance Evaluation and Implementation Analysis}
 \label{sec:performance}
 
-This section reports the measured software performance of \algname\ on both high performance CPU (i.e. x86) and embedded MCU (i.e. ARM Cortex-M4), compares
-it with representative lattice signatures. 
+This section reports measured software performance of \algname{} on x86-64 and ARM Cortex-M4 alongside representative lattice signatures.
 
-\subsection{Performance on x86 architecture.}
-All measurements in this section
-were taken on the same Intel Core i7-11700K platform under Linux 6.11, with
-Turbo Boost and Hyper-Threading disabled.  Every operation is benchmarked over
-$10{,}000$ runs, and the reported cycle counts (both the median $p50$ and the
-99th percentile $p99$) are computed from these $10{,}000$ samples.  For
-\algname\ we report the SHA3/SHAKE mode only;
-the implementation also supports an SM3-based NGCC mode, but using SHA3/SHAKE
-keeps the hash and extendable-output functions aligned with the comparison
-schemes.
+\subsection{Performance on x86 Architecture}
+% TODO-BENCH: update with improve-2612 cluster numbers (and NGCC/SM3 mode results when available)
+All x86 measurements were taken on an Intel Core i7-11700K under Linux 6.11 with Turbo Boost and Hyper-Threading disabled. Each operation is benchmarked over $10{,}000$ runs, reporting median ($p50$) and 99th-percentile ($p99$) cycle counts. For \algname{}, Table~\ref{tab:perf-comparison} reports SHA3/SHAKE mode to keep hashing aligned with the comparison schemes; the codebase also supports the default SM3-based NGCC mode.
 
 \subsubsection{Benchmarking Results}
 \label{subsec:performance-results}
 
-Table~\ref{tab:perf-comparison} gives exact classical security estimates,
-public-key size, signature size, their sum, and the median cycle counts for
-KeyGen, Sign, and Verify together with the 99th-percentile signing time.  The rows are
-partitioned by security level.  Within each partition, portable reference
-implementations are listed first, followed by vectorized (SSE2/AVX2)
-implementations; \algname\ additionally includes an AVX-512 implementation.  Following current naming, we
-refer to Dilithium as ML-DSA.
+Table~\ref{tab:perf-comparison} compares classical security, key/signature sizes, and cycle counts across portable reference and vectorized (SSE2/AVX2/AVX-512) implementations (referring to Dilithium as ML-DSA).
 
+% TODO-BENCH: update with improve-2612 cluster numbers
 \begin{table}[htbp]
 \centering
-\caption{Size and performance comparison.  Sec. is in classical bits; sizes are in bytes; timings are CPU cycles in
-thousands over $10{,}000$ runs, rounded to the nearest integer.}
+\caption{x86 size and cycle comparison (Sec.\ in classical bits; sizes in bytes; cycles in thousands over $10{,}000$ runs).}
 \label{tab:perf-comparison}
 \scriptsize
 \setlength{\tabcolsep}{2.5pt}
-\renewcommand{\arraystretch}{1.05}
+\renewcommand{\arraystretch}{1.02}
 \resizebox{\textwidth}{!}{%
-\begin{tabular}{lllrrrrrrr}
+\begin{tabular}{@{}lllrrrrrrr@{}}
 \toprule
 \textbf{Algorithm} & \textbf{Sec.} & \textbf{Impl.} &
 \textbf{$|pk|$} & \textbf{$|\sigma|$} & \textbf{$|pk|+|\sigma|$} &
@@ -79,169 +62,68 @@ HAETAE5 & 256 & avx2 & 2080 & 2948 & 5028 & 666 & 1804 & 10856 & 173 \\
 \vspace{2pt}
 \begin{minipage}{\textwidth}
 \footnotesize
-\emph{Notes.}\\[1pt]
-\textbf{Security.}  The Sec. column reports exact classical security estimates:
-for \algname, the minimum of the MLWE and MSIS-sUF estimates in
-Table~\ref{tab:suf-parameters}; for ML-DSA, Falcon, and HAETAE, the values
-from the comparison table in the Lithium paper.\\[1pt]
-\textbf{Sizes.}  The ML-DSA, Falcon, and HAETAE logs include public-key and
-signature sizes, so the comparison uses $|pk|+|\sigma|$.\\[1pt]
-\textbf{Benchmark sources.}  ML-DSA/Dilithium
-(\url{https://github.com/pq-crystals/dilithium.git}, commit
-\texttt{bba9534}); Falcon
-(\url{https://github.com/pornin/c-fn-dsa.git}, commit
-\texttt{3aa5048}); HAETAE
-(\url{https://github.com/kpqc-cryptocraft/KpqClean_ver2.git}, commit
-\texttt{0896ebe}, tag \texttt{v2.0.0}).\\[1pt]
-\textbf{Falcon.}  The Falcon reference implementation (c-fn-dsa) relies on
-SSE2/floating-point intrinsics rather than portable scalar C, so we label it
-\texttt{sse2} and group it with the optimized implementations; we do not include
-the separately optimized AVX2 Falcon.\\[1pt]
-\textbf{Hashing.}  All \algname\ rows use SHA3/SHAKE for fair comparison with
-the other schemes; the same code base also supports an SM3-based mode.\\[1pt]
-\textbf{Signing-time tail.}  Tail behavior differs markedly across
-Fiat--Shamir-with-aborts schemes: our measurements give ML-DSA signing
-$p99/p50$ ratios of about $3.31$--$4.36$ and HAETAE ratios of about
-$4.90$--$6.15$, while \algname\ stays near one ($1.01$--$1.05$ across the
-reported SHA3/SHAKE rows), confirming that the fixed-iteration signing design
-removes the long signing-time tail.
+\emph{Notes.} \textbf{Security:} minimum of MLWE/MSIS-sUF in Table~\ref{tab:suf-parameters} for \algname{}; Lithium comparison values for others. \textbf{Sources:} ML-DSA (\texttt{pq-crystals/dilithium}, \texttt{bba9534}); Falcon (\texttt{pornin/c-fn-dsa}, \texttt{3aa5048}, SSE2/FP reference, AVX2 omitted); HAETAE (\texttt{kpqc-cryptocraft/KpqClean\_ver2}, \texttt{0896ebe}/\texttt{v2.0.0}). \textbf{Hashing:} \algname{} rows use SHA3/SHAKE for aligned comparison (SM3-based NGCC mode also supported). \textbf{Tail:} measured signing $p99/p50$ ratios are $3.31$--$4.36$ (ML-DSA), $4.90$--$6.15$ (HAETAE), and $1.01$--$1.05$ (\algname{}).
 \end{minipage}
 \end{table}
 
 \subsubsection{Implementation Analysis}
 \label{subsec:implementation-analysis}
 
-\algname\ provides a portable ISO C reference implementation and optimized AVX2
-and AVX-512 implementations.  The vectorized backends preserve the same byte
-format and KAT boundary as the reference implementation.  The main speedups come
-from vectorized NTT arithmetic, multi-stream SHAKE expansion, batched Gaussian
-sampling, and vectorized arithmetic in the iterative sampling decision.
-
-The size measurements in Table~\ref{tab:perf-comparison} use the rANS signature
-format specified in Section~\ref{subsubsec:rans}.  In particular, the realized
-signature sizes are $1141$, $2350$, and $4915$ bytes for the 128-, 256-, and
-512-bit parameter sets, and the combined public-key-plus-signature sizes are
-$2405$, $4302$, and $8563$ bytes.
+\algname{} provides a portable ISO~C reference implementation alongside byte-exact AVX2 and AVX-512 backends sharing the same KAT boundary and rANS signature format (Section~\ref{subsubsec:rans}). Vectorized speedups derive from SIMD NTT arithmetic, multi-stream XOF expansion, batched Gaussian sampling, and vectorized iterative-sampling comparisons.
 
 \subsection{Performance on ARM Cortex-M4}
-In this section, we evaluate \algname{} on an ARM Cortex-M4 microcontroller (STM32L4R5ZI). This platform is chosen because its 640\,KB SRAM is sufficient to accommodate even the reference implementation of \algname{}-512 without memory constraints. Cycle counts are measured using the ARM Data Watchpoint and Trace (DWT) unit integrated into the Cortex-M4 core. Each reported result is the median of $N_{\mathrm{test}}=100$ independent measurements. Stack usage is estimated following the methodology adopted by \textit{pqm4}~\cite{pqm4}: the available stack is first filled with a canary pattern, after which the maximum overwritten region is measured during execution.
+We evaluate \algname{} on an STM32L4R5ZI (ARM Cortex-M4, $640$\,KB SRAM, clocked at $20$\,MHz for zero-wait-state fetches following \textit{pqm4}~\cite{pqm4}). Cycle counts use the DWT counter (medians over $N_{\mathrm{test}}=100$ runs), and peak stack usage is measured via canary-fill watermarking.
 
 \subsubsection{Benchmark Results}
+Table~\ref{tab:m4_perf} reports Cortex-M4 cycle counts and stack usage. Relative to ML-DSA, the KeyGen cycle gap shrinks at higher security levels ($7.8\times$ for \algname{}-128 vs.\ ML-DSA-44, dropping to $4.1\times$ in \texttt{ref} and $2.7\times$ in \texttt{m4f} for \algname{}-256 vs.\ ML-DSA-87), and \algname{}-256 (\texttt{m4f}) verifies faster than ML-DSA-87.
 
-Table~\ref{tab:m4_perf} summarizes the cycle counts and stack usage of \algname{} on the STM32L4R5ZI (ARM Cortex-M4). Following the benchmarking methodology of \textit{pqm4}~\cite{pqm4}, the MCU is clocked at 20\,MHz so that instruction fetches incur zero wait states.
-
-Compared with ML-DSA, the performance gap of \algname{} decreases as the security level increases. While \algname{}-128 requires approximately $7.8\times$ more cycles than ML-DSA-44 for key generation, the gap is reduced to $4.1\times$ for the reference implementation of \algname{}-256 versus ML-DSA-87, and further to only $2.7\times$ after assembly optimization. Notably, the optimized implementation of \algname{}-256 achieves a verification time lower than that of ML-DSA-87.
-
+% TODO-BENCH: update with improve-2612 cluster numbers
 \begin{table}[htbp]
 \centering
-\caption{Size and performance comparison.  Sec.\ is in classical bits; sizes are in bytes; timings are median MCU cycles in thousands; stack is peak usage in KB as KeyGen\,/\,Sign\,/\,Verify (ARM NUCLEO-L4R5ZI @ 20\,MHz).}
+\caption{Cortex-M4 size, cycle, and stack comparison (cycles in thousands; stack in KB as KeyGen/Sign/Verify, STM32L4R5ZI @ 20\,MHz).}
 \label{tab:m4_perf}
 \scriptsize
 \setlength{\tabcolsep}{2.5pt}
-\renewcommand{\arraystretch}{1.05}
+\renewcommand{\arraystretch}{1.02}
 \resizebox{\textwidth}{!}{%
-\begin{tabular}{lllrrrrrrr}
+\begin{tabular}{@{}lllrrrrrrr@{}}
 \toprule
 \textbf{Algorithm} & \textbf{Sec.} & \textbf{Impl.} &
 \textbf{$|pk|$} & \textbf{$|\sigma|$} & \textbf{$|pk|+|\sigma|$} &
 \textbf{KeyGen} & \textbf{Sign} & \textbf{Verify} &
 \textbf{Stack [KB]} \\
 \midrule
-\algname-128 & 138 & ref & 1264 & 1141 & 2405 & 14432 & 14112 & 5070 &  39/105/ 54 \\
-ML-DSA-44    & 123 & clean & 1312 & 2420 & 3732 & 1871 & 5992 & 2063 &  37/ 51/ 35 \\
-
+\algname-128 & 138 & ref & 1264 & 1141 & 2405 & 14432 & 14112 & 5070 & 39/105/54 \\
+ML-DSA-44 & 123 & clean & 1312 & 2420 & 3732 & 1871 & 5992 & 2063 & 37/51/35 \\
 \cmidrule(lr){1-10}
-\algname-128 & 138 & m4f & 1264 & 1141 & 2405 & 10636 & 11648 & 2194 &  38/105/ 54 \\
-ML-DSA-44    & 123 & m4f & 1312 & 2420 & 3732 & 1423 & 2965 & 1422 &  37/ 44/\quad 9 \\
+\algname-128 & 138 & m4f & 1264 & 1141 & 2405 & 10636 & 11648 & 2194 & 38/105/54 \\
+ML-DSA-44 & 123 & m4f & 1312 & 2420 & 3732 & 1423 & 2965 & 1422 & 37/44/9 \\
 \midrule
-ML-DSA-65    & 183 & clean & 1952 & 3309 & 5261 & 3206 & 10673 & 3377 &  59/ 78/ 56 \\
+ML-DSA-65 & 183 & clean & 1952 & 3309 & 5261 & 3206 & 10673 & 3377 & 59/78/56 \\
 \cmidrule(lr){1-10}
-ML-DSA-65    & 183 & m4f & 1952 & 3309 & 5261 & 2516 & 4525 & 2416 &  59/ 67/ 10 \\
+ML-DSA-65 & 183 & m4f & 1952 & 3309 & 5261 & 2516 & 4525 & 2416 & 59/67/10 \\
 \midrule
-\algname-256 & 266 & ref & 1952 & 2350 & 4302 & 21797 & 24576 & 8219 &  61/163/ 79 \\
-ML-DSA-87    & 252 & clean & 2592 & 4627 & 7219 & 5342 & 10789 & 5610 &  95/120/ 91 \\
-
+\algname-256 & 266 & ref & 1952 & 2350 & 4302 & 21797 & 24576 & 8219 & 61/163/79 \\
+ML-DSA-87 & 252 & clean & 2592 & 4627 & 7219 & 5342 & 10789 & 5610 & 95/120/91 \\
 \cmidrule(lr){1-10}
-\algname-256 & 266 & m4f & 1952 & 2350 & 4302 & 11588 & 19161 & 3351 &  61/163/ 79 \\
-ML-DSA-87    & 252 & m4f & 2592 & 4627 & 7219 & 4275 & 7228 & 4193 &  95/105/ 12 \\
+\algname-256 & 266 & m4f & 1952 & 2350 & 4302 & 11588 & 19161 & 3351 & 61/163/79 \\
+ML-DSA-87 & 252 & m4f & 2592 & 4627 & 7219 & 4275 & 7228 & 4193 & 95/105/12 \\
 \midrule
 \algname-512 & 522 & ref & 3648 & 4915 & 8563 & 43257 & 58445 & 17215 & 121/325/153 \\
 \cmidrule(lr){1-10}
 \algname-512 & 522 & m4f & 3648 & 4915 & 8563 & 29204 & 52418 & 6596 & 121/325/153 \\
-\midrule
 \bottomrule
 \end{tabular}%
 }
 \vspace{2pt}
 \begin{minipage}{\textwidth}
 \footnotesize
-\emph{Notes.}\\[1pt]
-\textbf{Benchmark sources.} 
-ML-DSA-clean (\url{https://github.com/pqclean/pqclean}, commit
-\texttt{c3e6861f}); ML-DSA-m4f (\url{https://github.com/mupq/pqm4}, commit
-\texttt{cc2c1b9}).\\[1pt]
-\textbf{Stack.}  Peak stack usage per operation (KeyGen\,/\,Sign\,/\,Verify),
-in kilobytes ($1\,\mathrm{KB}=1024$\,B), rounded to integers.\\[1pt]
-\textbf{Hashing.}  All \algname\ rows use SHA3/SHAKE for fair comparison with
-the other schemes.
+\emph{Notes.} \textbf{Sources:} ML-DSA-clean (\texttt{pqclean/pqclean}, \texttt{c3e6861f}); ML-DSA-m4f (\texttt{mupq/pqm4}, \texttt{cc2c1b9}). \textbf{Stack:} peak usage in KB ($1\,\mathrm{KB}=1024$\,B). \textbf{Hashing:} \algname{} rows use SHA3/SHAKE for aligned comparison.
 \end{minipage}
 \end{table}
 
-% ---------------------------------------------------------
-% 4.5 通信与存储开销 (Transmission and Storage Overhead)
-% ---------------------------------------------------------
-% ---------------------------------------------------------
-% 4.5 通信与存储开销 (Transmission and Storage Overhead)
-% ---------------------------------------------------------
 \subsection{Transmission and Storage Overhead}
 \label{subsec:bandwidth}
 
-Minimizing communication bandwidth and persistent key-storage overhead is a
-critical design goal for post-quantum signatures, especially in bandwidth-limited
-network protocols, embedded devices, and secure elements. Table~\ref{tab:sizes}
-reports the concrete sizes of the public key ($pk$), the serialized secret key
-($sk$), and the signature ($\sigma$) for the three parameter sets of \algname{}.
-
-\begin{table}[h]
-\centering
-\caption{Communication and Storage Sizes of \algname{}}
-\label{tab:sizes}
-\begin{tabular}{lcccc}
-\toprule
-\textbf{Parameter Set}
-& \textbf{$|pk|$ (Bytes)}
-& \textbf{$|sk|$ (Bytes)}
-& \textbf{$|\sigma|$ (Bytes)}
-& \textbf{$|pk|+|\sigma|$ (Bytes)} \\
-\midrule
-\algname-128 & 1264 & 2288 & 1141 & 2405 \\
-\algname-256 & 1952 & 3680 & 2350 & 4302 \\
-\algname-512 & 3648 & 7104 & 4915 & 8563 \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-The public key and signature sizes determine the communication overhead transmitted
-over the network, whereas the secret-key size determines the amount of persistent
-secure storage required by a signer. In \algname{}, the secret key is stored in its
-fully expanded serialized form:
-\[
-  sk = (seed_A, b, K, tr, s_1, s_2') ,
-\]
-which contains the public matrix seed, the rounded public-key component, auxiliary
-hashing/randomization material, and the secret vectors needed for signing. This
-representation avoids repeated key expansion during the signing phase, thereby
-minimizing signing latency on performance-critical platforms.
-
-By virtue of our asymmetric structural compression and efficient rANS entropy
-coding, \algname{} achieves exceptional compactness. At the 128-bit security level,
-the standalone signature of \algname-128 requires only $1141$ bytes. This is
-highly advantageous for real-world network protocols, as it comfortably fits
-within the standard $1500$-byte Ethernet Maximum Transmission Unit (MTU) limit.
-Consequently, transmitting a standalone signature does not trigger IP-layer packet
-fragmentation, significantly reducing the packet loss rate and handshake latency
-in UDP-based protocols (e.g., DTLS or DNSSEC) and automotive CAN FD platforms.
-Even when the public key and signature are transmitted together, the combined
-overhead of $2405$ bytes remains highly competitive, requiring at most two standard
-Ethernet frames.
+Concrete key and signature sizes for all three security levels are listed in Table~\ref{tab:suf-parameters} ($|pk|=1264/1952/3648$ B, $|sk|=2288/3680/7104$ B, $|\sigma|=1141/2350/4915$ B, combined $|pk|+|\sigma|=2405/4302/8563$ B). The secret key is stored in expanded form $sk = (\seedA, \pkb, \masterSeed, tr, \s, \e')$ to avoid re-expanding the secret vectors or re-hashing $pk$ during signing, minimizing signing latency at modest persistent-storage cost. Even when public key and signature are sent together at 128-bit security ($2405$ B), transmission requires at most two standard Ethernet frames.
 

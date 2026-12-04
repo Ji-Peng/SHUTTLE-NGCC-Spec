@@ -1,17 +1,7 @@
 \subsection{Algorithm Overview}
 \label{subsec:algorithm-overview}
 
-Before presenting the full normative specification, we provide a highly simplified
-algebraic skeleton of \algname in Figure~\ref{fig:simplified-scheme} to highlight
-its core design. This simplified view completely omits public-key rounding,
-signature compression, rANS entropy coding, and the hint-based compression mechanism
-(i.e., we assume the entire response vector $\mathbf{z}$ is transmitted without
-omitting $\mathbf{z}_2$). 
-
-The fundamental innovation lies in the transition from the traditional one-step 
-rejection sampling to our rejection-free iterative sign-selection. To make this 
-contrast explicit, we juxtapose the standard bimodal rejection step with our 
-approximate transition step $\mathsf{T}_v(\mathbf{y})$ below.
+Figure~\ref{fig:simplified-scheme} presents a simplified algebraic skeleton of \algname{} (omitting public-key rounding, hints, and rANS coding) and contrasts G{\"a}rtner's aborting step $\mathsf{R}_v$~\cite{gartner2025compact} with our rejection-free transition $\mathsf{T}_v$.
 
 \begin{figure}[htbp]
 \centering
@@ -106,6 +96,6 @@ approximate transition step $\mathsf{T}_v(\mathbf{y})$ below.
 \end{minipage}
 \end{minipage}%
 }
-\caption{Simplified algebraic skeleton of \algname (left) and the comparison of the core sampling step (right). By replacing the traditional secret-dependent aborting step with our rejection-free transition $\mathsf{T}_v(\mathbf{y})$, the signing algorithm completely avoids intermediate restarts during the iterative coefficient-wise traversal of the challenge $c$.}
+\caption{Simplified algebraic skeleton of \algname{} (left) and rejection-free transition $\mathsf{T}_v$ vs.\ G{\"a}rtner's aborting step $\mathsf{R}_v$ (right).}
 \label{fig:simplified-scheme}
 \end{figure}
