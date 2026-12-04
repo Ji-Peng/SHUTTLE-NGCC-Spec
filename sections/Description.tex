@@ -632,7 +632,7 @@ Next, the response vector $\z$ is computed from $\y$, the challenge $\ch$, and t
 
 \State $\kappa \gets 0$
 \While{\textbf{true}}
-    \State $\seedY \gets \ExpandSigningSeeds(\masterSeed \| rnd \| \mu \| \IntegerToBytes(\kappa,4), \secretSeedBytes)$
+    \State\label{line:sign-seedy} $\seedY \gets \ExpandSigningSeeds(\masterSeed \| rnd \| \mu \| \IntegerToBytes(\kappa,4), \secretSeedBytes)$
     \Comment{$\seedY\in\mathbb{B}^{2\lambdacat}$}
     \State $\kappa \gets \kappa + 1$
 
@@ -687,7 +687,7 @@ Next, the response vector $\z$ is computed from $\y$, the challenge $\ch$, and t
 \end{algorithmic}
 \end{algorithm}
 
-\paragraph{Signing randomness.} The input $rnd$ always has $\lambda$ bits, that is $\rndBytes$ bytes, and it is absorbed without a length prefix. Hedged signing, the default of the NGCC API, draws a fresh $rnd$ from the platform RBG at every call of $\mathsf{Sign}$. Deterministic signing uses the all-zero string $rnd=0^{\lambdacat}$ of the same length. The known-answer tests use hedged signing: for each test case the harness draws $\xi$ for $\mathsf{KeyGen}$ and then $rnd$ for $\mathsf{Sign}$ from its seeded platform RBG, in this order. Both choices are secure by Lemma~\ref{lem:seed-routes}, because the $2\lambda$-bit secret $\masterSeed$ already makes $\seedY$ unpredictable.
+\paragraph{Signing randomness.}\label{par:rnd} The input $rnd$ always has $\lambda$ bits, that is $\rndBytes$ bytes, and it is absorbed without a length prefix. Hedged signing, the default of the NGCC API, draws a fresh $rnd$ from the platform RBG at every call of $\mathsf{Sign}$. Deterministic signing uses the all-zero string $rnd=0^{\lambdacat}$ of the same length. The known-answer tests use hedged signing: for each test case the harness draws $\xi$ for $\mathsf{KeyGen}$ and then $rnd$ for $\mathsf{Sign}$ from its seeded platform RBG, in this order. Both choices are secure by Lemma~\ref{lem:seed-routes}, because the $2\lambda$-bit secret $\masterSeed$ already makes $\seedY$ unpredictable.
 
 \subsubsection{Verifying}
 
@@ -743,7 +743,7 @@ Finally, the verifier recomputes the challenge seed $\seedC'$ from the recovered
 \end{algorithmic}
 \end{algorithm}
 
-\paragraph{Input validation at the API.} The NGCC interface passes every key and signature together with a caller-declared length. Before reading a buffer, the signing entry point returns an error unless the declared secret-key length equals $|sk|$, and the verification entry point returns an error unless the declared public-key length equals $|pk|$ and the declared signature length equals $|\sigma|$ (Table~\ref{tab:suf-parameters}); null pointers are rejected in the same way. These checks are the length checks of $\skDecode$, $\pkDecode$ and $\sigDecode$ above, applied to the declared lengths, so no implementation reads beyond a buffer of the declared size. Verification reports a malformed key or signature as rejection and never as acceptance.
+\paragraph{Input validation at the API.}\label{par:api-checks} The NGCC interface passes every key and signature together with a caller-declared length. Before reading a buffer, the signing entry point returns an error unless the declared secret-key length equals $|sk|$, and the verification entry point returns an error unless the declared public-key length equals $|pk|$ and the declared signature length equals $|\sigma|$ (Table~\ref{tab:suf-parameters}); null pointers are rejected in the same way. These checks are the length checks of $\skDecode$, $\pkDecode$ and $\sigDecode$ above, applied to the declared lengths, so no implementation reads beyond a buffer of the declared size. Verification reports a malformed key or signature as rejection and never as acceptance.
 
 \subsection{Auxiliary Functions} 
 \label{sec:aux_funcs}
@@ -1603,7 +1603,7 @@ nonzero coefficient of $\ch$ in ascending index order yields the final response 
 \EndIf
 \EndFor
 
-\State \Return $(\mathit{ctx},\, y - \flag \cdot v)$\footnotemark
+\State\label{line:ryv-return} \Return $(\mathit{ctx},\, y - \flag \cdot v)$\footnotemark
 \end{algorithmic}
 \end{algorithm}
 \footnotetext{An interval hit ($\flag=+1$) returns $y-v$, the branch taken with probability $p_v(y)$; otherwise the output is $y+v$. Appendix~\ref{app:changes} records the correction of this line.}
