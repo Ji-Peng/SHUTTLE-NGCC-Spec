@@ -83,7 +83,7 @@ M_2\le(1-\varepsilon_{\mathrm{pool}})^{-\frac{a_2}{a_2-1}}\Bigl(1+\frac{a_2(a_2-
 \end{theorem}
 
 \begin{proof}
-Algorithm~\ref{alg:samplegauss} emits a candidate $z$ with probability proportional to $q(z)\exp(x(z))$. Here $q$ is the proposal mass, built from one $\BaseSampler$ output and independent uniform bits, and $\exp(x(z))$ with $x(z)\le0$ is the ideal acceptance probability~\cite[Lemma~8]{HPRR20}. With the ideal half-Gaussian and the exact exponential, the emitted law is exactly $D_{\mathbb{Z},\Ry}$. With $\ApproxExp$ the factor becomes $\exp(x(z))(1+\theta_z)$ with $|\theta_z|\le\eta$. The emitted law is therefore the ideal one reweighted by $1+\theta_z$ and renormalized by the proposal average $1+\bar\theta$, so every emitted point has relative error at most $|(1+\theta_z)/(1+\bar\theta)-1|\le\delta_{\exp}$. Rejected candidates never leave the sampler, so the reject-branch ratio $|\epsilon_{\exp}(x)/(1-\exp(x))|$ needs no control.
+Algorithm~\ref{alg:samplegauss} emits a candidate $z$ with probability proportional to $q(z)\exp(x(z))$. Here $q$ is the proposal mass, built from one $\BaseSampler$ output and independent uniform bits, and $\exp(x(z))$ with $x(z)\le0$ is the ideal acceptance probability~\cite[Lemma~8]{HPRR20}. With the ideal half-Gaussian and the exact exponential, the emitted law is exactly $D_{\mathbb{Z},\Ry}$. With $\ApproxExp$ the factor becomes $\exp(x(z))(1+\vartheta_z)$ with $|\vartheta_z|\le\eta$. The emitted law is therefore the ideal one reweighted by $1+\vartheta_z$ and renormalized by the proposal average $1+\bar\vartheta$, so every emitted point has relative error at most $|(1+\vartheta_z)/(1+\bar\vartheta)-1|\le\delta_{\exp}$. Rejected candidates never leave the sampler, so the reject-branch ratio $|\epsilon_{\exp}(x)/(1-\exp(x))|$ needs no control.
 
 (1) Let $\SampleY^{\ast}_c$ be $\SampleY^{\ast}$ conditioned on $J\le c$ in every lane. Under the coupling of Lemma~\ref{lem:pool-sampler}, $\{e=0\}\subseteq\{J\le c\}$, so $\Pr[\y\mid e=0]\le\Pr^{\ast}[\y\mid J\le c]/(1-\varepsilon_{\mathrm{pool}})$. Let $P_1$ use $\SampleY^{\ast}_c$ with the ideal half-Gaussian. The pair $(\y,\mathbf 1[J\le c])$ of $\SampleY^{\ast}_c$ is a function of its first $N_c$ base samples and of independent bits. Lemma~\ref{lem:renyi-dpi} and multiplicativity bound its divergence by $R_{\mathrm{bs}}^{N_c}$. Conditioning on $J\le c$ costs $(1-\varepsilon_{\mathrm{pool}})^{-a_1/(a_1-1)}$, and the pointwise factor of the pool costs the same again. The iterative sampler and the encoder act identically in $P_0$ and $P_1$. For $M_2$, $P_1$ is pointwise at most $(1-\varepsilon_{\mathrm{pool}})^{-1}$ times the uncapped $\SampleY^{\ast}$ with the ideal half-Gaussian. That sampler has per-coordinate relative error $\delta_{\exp}$ with respect to $D_{\mathbb{Z},\Ry}$. Lemma~\ref{lem:prest-relative-error} and multiplicativity over the $d$ coordinates give the bound.
 
@@ -129,18 +129,18 @@ The case $t<-V$ is symmetric. If $-V\le t<V$, the preimages use opposite branche
 
 \begin{lemma}[Intrinsic error, adapted from {\cite[Lemma~3]{gartner2025compact}}]
 \label{lem:gaussian-relative-error}
-Let $v\ne0$ and $\beta=\Ry/\NormTwo{v}$. For every $y\in K_v$, $|\rho'_v(y)/\rho_g(y)-1|\le\varepsilon_{\mathrm{int}}(v)$, where
+Let $v\ne0$ and $\nu=\Ry/\NormTwo{v}$. For every $y\in K_v$, $|\rho'_v(y)/\rho_g(y)-1|\le\varepsilon_{\mathrm{int}}(v)$, where
 \[
-\varepsilon_{\mathrm{int}}(v)=\frac{2\beta\sqrt{2\pi}\,\exp(-\pi^2\beta^2/2)}{\exp\bigl(-1/(2\beta^2)\bigr)\bigl(1-\exp(-2\pi^2\beta^2)\bigr)} .
+\varepsilon_{\mathrm{int}}(v)=\frac{2\nu\sqrt{2\pi}\,\exp(-\pi^2\nu^2/2)}{\exp\bigl(-1/(2\nu^2)\bigr)\bigl(1-\exp(-2\pi^2\nu^2)\bigr)} .
 \]
 \end{lemma}
 
 \begin{proof}
-Let $s=t/V\in[-1,1]$ and $\rho_\beta(x)=\exp(-x^2/(2\beta^2))$. Since $\rho_g(y+kv)/\rho_g(y)=\exp(-(k^2+2ks)/(2\beta^2))=\rho_\beta(k+s)/\rho_\beta(s)$, Poisson summation gives
+Let $s=t/V\in[-1,1]$ and $\rho_\nu(x)=\exp(-x^2/(2\nu^2))$. Since $\rho_g(y+kv)/\rho_g(y)=\exp(-(k^2+2ks)/(2\nu^2))=\rho_\nu(k+s)/\rho_\nu(s)$, Poisson summation gives
 \[
-A_v(y)=\frac{1}{\rho_\beta(s)}\sum_{k\in\mathbb{Z}}(-1)^k\rho_\beta(k+s)=\frac{\sqrt{2\pi}\beta}{\rho_\beta(s)}\sum_{m\in\mathbb{Z}}e^{-2\pi^2\beta^2(m+1/2)^2}e^{2\pi i(m+1/2)s}.
+A_v(y)=\frac{1}{\rho_\nu(s)}\sum_{k\in\mathbb{Z}}(-1)^k\rho_\nu(k+s)=\frac{\sqrt{2\pi}\nu}{\rho_\nu(s)}\sum_{m\in\mathbb{Z}}e^{-2\pi^2\nu^2(m+1/2)^2}e^{2\pi i(m+1/2)s}.
 \]
-Now $\rho_\beta(s)\ge\exp(-1/(2\beta^2))$ and $\sum_{m}e^{-2\pi^2\beta^2(m+1/2)^2}\le2e^{-\pi^2\beta^2/2}\sum_{j\ge0}e^{-2\pi^2\beta^2j}$, which give the claim by the triangle inequality.
+Now $\rho_\nu(s)\ge\exp(-1/(2\nu^2))$ and $\sum_{m}e^{-2\pi^2\nu^2(m+1/2)^2}\le2e^{-\pi^2\nu^2/2}\sum_{j\ge0}e^{-2\pi^2\nu^2j}$, which give the claim by the triangle inequality.
 \end{proof}
 
 \subsubsection{Implementation Errors}

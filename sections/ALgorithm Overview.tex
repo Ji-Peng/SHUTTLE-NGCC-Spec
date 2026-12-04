@@ -16,12 +16,12 @@ Figure~\ref{fig:simplified-scheme} presents a simplified algebraic skeleton of \
 \begin{algorithmic}[1]
 \Statex \textbf{$\mathsf{KeyGen}(\xi)$}
 \Repeat
-    \State $\mathbf{A}_0 \gets U(R_q^{m \times \ell})$
-    \State $\mathbf{s}_0 \gets D_{\mathbb{Z},\sigma}^{\ell}$,\quad $\mathbf{e} \gets D_{\mathbb{Z},\sigma}^{m}$
+    \State $\mathbf{A}_0 \gets U(R_q^{m \times \lenS})$
+    \State $\s \gets D_{\mathbb{Z},\sigma}^{\lenS}$,\quad $\e \gets D_{\mathbb{Z},\sigma}^{m}$
 
-    \State $\mathbf{b} \gets (\mathbf{A}_0\mathbf{s}_0 + \mathbf{e}) \bmod q$
+    \State $\mathbf{b} \gets (\mathbf{A}_0\s + \e) \bmod q$
     \State $\mathbf{A} \gets [\, q\mathbf{j} - 2\mathbf{b} \mid 2\mathbf{A}_0 \mid 2\mathbf{I}_m \,] \bmod 2q$
-    \State $\mathbf{s} \gets [\, 1 \mid \mathbf{s}_0^T \mid \mathbf{e}^T \,]^T$
+    \State $\mathbf{s} \gets [\, 1 \mid \s^T \mid \e^T \,]^T$
 \Until{$\NormTwo{\mathbf{s}} \le B_k$}
 \State \Return $pk = \mathbf{A}$,\quad $sk = \mathbf{s}$
 \end{algorithmic}
@@ -32,11 +32,11 @@ Figure~\ref{fig:simplified-scheme} presents a simplified algebraic skeleton of \
 \begin{algorithmic}[1]
 \Statex \textbf{$\mathsf{Sign}(sk, M)$}
 \Repeat
-    \State $\mathbf{y} \gets D_{\mathbb{Z}, r}^{\ell+m+1}$
+    \State $\mathbf{y} \gets D_{\mathbb{Z}, r}^{\lenS+m+1}$
     \State $\mathbf{w} \gets \mathbf{A}\mathbf{y} \bmod 2q$
     \State $c \gets \Hash(\mathbf{w} \parallel M)$ \Comment{$c \in \{0,1\}^n$, wt $\tau$}
     \State $\mathbf{z} \gets \mathsf{IRS}(\mathbf{y}, c, \mathbf{s})$
-\Until{$\NormTwo{\mathbf{z}} \le B_s$ and $\mathbf{z} \neq \bot$}
+\Until{$\NormTwo{\mathbf{z}} \le \Bv$ and $\mathbf{z} \neq \bot$}
 \State \Return $(\mathbf{z}, c)$
 \end{algorithmic}
 
@@ -47,7 +47,7 @@ Figure~\ref{fig:simplified-scheme} presents a simplified algebraic skeleton of \
 \Statex \textbf{$\mathsf{Verify}(pk, M, (\mathbf{z}, c))$}
 \State $\mathbf{w}' \gets \mathbf{A}\mathbf{z} - q c \mathbf{j} \bmod 2q$
 \State $c' \gets \Hash(\mathbf{w}' \parallel M)$
-\State \Return \textsf{accept} iff $c' = c$ and $\NormTwo{\mathbf{z}} \le B_s$
+\State \Return \textsf{accept} iff $c' = c$ and $\NormTwo{\mathbf{z}} \le \Bv$
 \end{algorithmic}
 \end{minipage}
 \hfill
@@ -64,8 +64,8 @@ Figure~\ref{fig:simplified-scheme} presents a simplified algebraic skeleton of \
         \State $\widetilde{\mathbf{z}} \gets \mathsf{T}_v(\widetilde{\mathbf{z}})$ 
     \EndIf
 \EndFor
-\State $r \gets U([0,1))$
-\State \textbf{if} $r > M^{k-\tau}$ \textbf{return} $\bot$
+\State $u \gets U([0,1))$
+\State \textbf{if} $u > M^{k-\tau}$ \textbf{return} $\bot$
 \State \Return $\widetilde{\mathbf{z}}$
 \end{algorithmic}
 

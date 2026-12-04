@@ -213,16 +213,16 @@ Under NGCC mode, $\XOFSqueeze(\mathit{ctx},\ell)$ depends on how $\ell$ is split
 \toprule
 Routine & Block & Definition & NGCC & SHA-3 \\
 \midrule
-$\ExpandA$ & $\beta_A$ & $\bigl\lceil\lceil 1.2\,b_q2^{d_q}m_A/q\rceil\bigr\rceil_{\mathsf{L}}$ & $512\,/\,768\,/\,1408$ & $504\,/\,672\,/\,1512$ \\
-$\ExpandS$ & $\beta$ & $12G+G/4$ & $392$ & $392$ \\
-$\SampleY$ (initial) & $\beta_Y$ & $s_Y+124+K_0\gamma_Y$ & $1162\,/\,1940\,/\,3756$ & $1162\,/\,1940\,/\,3756$ \\
-$\SampleY$ (refill) & $\gamma_Y$ & $8G$ & $256$ & $256$ \\
-$\SampleC$ & $\beta_C$ & $\bigl\lceil\lceil 1.25\,\tau b_n\rceil\bigr\rceil_{\mathsf{L}}$ & $128\,/\,256\,/\,384$ & $168\,/\,168\,/\,336$ \\
+$\ExpandA$ & $\ell_A$ & $\bigl\lceil\lceil 1.2\,b_q2^{d_q}m_A/q\rceil\bigr\rceil_{\mathsf{L}}$ & $512\,/\,768\,/\,1408$ & $504\,/\,672\,/\,1512$ \\
+$\ExpandS$ & $\ell_S$ & $12G+G/4$ & $392$ & $392$ \\
+$\SampleY$ (initial) & $\ell_Y$ & $s_Y+124+K_0\ell_Y^{\mathrm{ref}}$ & $1162\,/\,1940\,/\,3756$ & $1162\,/\,1940\,/\,3756$ \\
+$\SampleY$ (refill) & $\ell_Y^{\mathrm{ref}}$ & $8G$ & $256$ & $256$ \\
+$\SampleC$ & $\ell_C$ & $\bigl\lceil\lceil 1.25\,\tau b_n\rceil\bigr\rceil_{\mathsf{L}}$ & $128\,/\,256\,/\,384$ & $168\,/\,168\,/\,336$ \\
 $\IRS$ & -- & one squeeze of $18\tau$ bytes & $756\,/\,1044\,/\,2070$ & $756\,/\,1044\,/\,2070$ \\
 \bottomrule
 \end{tabular}
 \end{center}
-The $\ExpandA$ and $\SampleC$ blocks scale their respective mean byte demands, $b_q2^{d_q}m_A/q$ and $b_n\sum_{i=n-\tau}^{n-1}2^{d_n}/(i+1)\le 1.1\,\tau b_n$, by $1.2$ and $1.25$ before rounding; upon exhaustion (probability $<2^{-41}$ per stream), the stream continues in further blocks of the same size. $\RejectSample$ draws its entire $18\tau$-byte stream in one squeeze and slices it in ascending-$j$ order. For $\SampleY$, the initial $\beta_Y$-byte block holds the sign bytes, $124$-byte pool, and $K_0$ candidate batches (chosen to minimize expected $\SMthree$ compressions per lane), and each refill supplies one $\gamma_Y$-byte batch; in NGCC mode, splitting the initial call or merging refill calls is forbidden. Under SHA-3, single-lane streams are prefix-stable, though $N$-way vectorized batches must still request each lane's $K_{\mathsf{b}}\beta$ bytes contiguously to avoid dropping sub-rate tails. Vectorized backends may pre-fetch $K_{\mathsf{b}}$ blocks per lane ($K_{\mathsf{b}}=6/9/16$ for $\ExpandS$, $2/1/1$ for $\SampleY$ at levels $128/256/512$) as a KAT-neutral optimization, provided NGCC generate-call boundaries are preserved.
+The $\ExpandA$ and $\SampleC$ blocks scale their respective mean byte demands, $b_q2^{d_q}m_A/q$ and $b_n\sum_{i=n-\tau}^{n-1}2^{d_n}/(i+1)\le 1.1\,\tau b_n$, by $1.2$ and $1.25$ before rounding; upon exhaustion (probability $<2^{-41}$ per stream), the stream continues in further blocks of the same size. $\RejectSample$ draws its entire $18\tau$-byte stream in one squeeze and slices it in ascending-$j$ order. For $\SampleY$, the initial $\ell_Y$-byte block holds the sign bytes, $124$-byte pool, and $K_0$ candidate batches (chosen to minimize expected $\SMthree$ compressions per lane), and each refill supplies one $\ell_Y^{\mathrm{ref}}$-byte batch; in NGCC mode, splitting the initial call or merging refill calls is forbidden. Under SHA-3, single-lane streams are prefix-stable, though $N$-way vectorized batches must still request each lane's $K_{\mathsf{b}}\ell_S$ bytes contiguously to avoid dropping sub-rate tails. Vectorized backends may pre-fetch $K_{\mathsf{b}}$ blocks per lane ($K_{\mathsf{b}}=6/9/16$ for $\ExpandS$, $2/1/1$ for $\SampleY$ at levels $128/256/512$) as a KAT-neutral optimization, provided NGCC generate-call boundaries are preserved.
 
 \subsubsection{Message Hashing and Challenge Generation}
 \label{subsubsec:hashing}
@@ -264,7 +264,7 @@ Let $q$ be odd. For any $\mathbf{u} = (u_0, \mathbf{u}_s, \mathbf{u}_e) \in R^{1
 Expanding $\pkA\mathbf{u} = (2(\agen-\pkb)+q\mathbf{j})u_0 + 2\Agen\mathbf{u}_s + 2\mathbf{u}_e$ modulo $2$, every term carrying a factor $2$ vanishes, leaving $q\mathbf{j}\,u_0 \equiv u_0\mathbf{j} \pmod 2$ since $q$ is odd. Applying this coefficient-wise to $\mathbf{u} = \y'$ yields $\LSB(\comY) = \LSB(\y'_0)\,\mathbf{j}$.
 \end{proof}
 
-After error absorption, KeyGen enforces the norm window $\Bk' \le \NormTwo{\StretchS(1,\s,\e')} \le \Bk$, retrying with an incremented counter $\kappa$ on failure. The upper bound $\Bk$ guarantees $\beta_{\min} = \Ry/\Bk$ uniformly for all accepted keys, keeping the sampling-distribution deviation within the R\'enyi bounds of Section~\ref{sec:security}. The lower bound $\Bk'$ excludes atypically small stretched secrets so that all keys lie inside the fixed-parameter window of the iterative sampler. Because $\kappa$ is expanded deterministically, this rejection affects only key generation and introduces no secret-dependent timing during signing.
+After error absorption, KeyGen enforces the norm window $\Bk' \le \NormTwo{\StretchS(1,\s,\e')} \le \Bk$, retrying with an incremented counter $\kappa$ on failure. The upper bound $\Bk$ guarantees $\nu_{\min} = \Ry/\Bk$ uniformly for all accepted keys, keeping the sampling-distribution deviation within the R\'enyi bounds of Section~\ref{sec:security}. The lower bound $\Bk'$ excludes atypically small stretched secrets so that all keys lie inside the fixed-parameter window of the iterative sampler. Because $\kappa$ is expanded deterministically, this rejection affects only key generation and introduces no secret-dependent timing during signing.
 
 \begin{algorithm}[htbp]
 \caption{KeyGen($\xi$)}
@@ -570,7 +570,7 @@ $\ExpandA$ samples $\agen \in R_q^{\lenE}$ (coefficient domain) and $\hAgen \in 
     \For{$t = 0$ to $P-1$}
         \For{$k = t w$ to $(t{+}1) w - 1$}
             \Repeat
-                \State $(\mathit{ctx}_t, B) \gets \XOFSqueeze(\mathit{ctx}_t, b_q)$ \Comment{one $\beta_A$-byte block, sliced}
+                \State $(\mathit{ctx}_t, B) \gets \XOFSqueeze(\mathit{ctx}_t, b_q)$ \Comment{one $\ell_A$-byte block, sliced}
                 \State $a \gets \BytesToInteger(B, b_q) \mathbin{\&} (2^{d_q} - 1)$
             \Until{$a < q$}
             \State $\bar v[k] \gets a$
@@ -582,20 +582,20 @@ $\ExpandA$ samples $\agen \in R_q^{\lenE}$ (coefficient domain) and $\hAgen \in 
 \end{algorithm}
 
 \paragraph{Secret-key expansion ($\ExpandS$).}
-Because $\sigma_1$ and $\sigma_2$ are small (Table~\ref{tab:suf-parameters}), $\ExpandS$ draws each coefficient directly as $(-1)^b x$ with $x \sim D_{\mathbb{Z}^+,\sigma}$ from $\BaseSampler(\mathrm{RCDT}_\sigma)$ ($\sigma_1$ for $\s$, $\sigma_2$ for $\e$), using a fold bit $f$ to reject half of $x = 0$ and restore $D_{\mathbb{Z},\sigma}$. Under the binding schedule (Algorithm~\ref{alg:expands}), $P = 16$ contexts initialized once on $\texttt{0x03}\parallel\seedsk\parallel\IntegerToBytes(t,2)$ fill flattened $\s$ ($\lenS n$) then $\e$ ($\lenE n$) in $16$ equal chunks each. Streams are consumed in fixed mini-batches of $G = 32$ candidates ($\beta = 12G + G/4 = 392$ bytes): bytes $0\mathinner{\ldotp\ldotp}383$ carry $G$ inputs in the batched limb-major layout of $\BaseSampler$ (Algorithm~\ref{alg:basesampler}), and bytes $384\mathinner{\ldotp\ldotp}391$ pack $G$ two-bit fields ($4$ per byte, LSB first), assigning bits $2(j\bmod 4)$ (sign $b$) and $2(j\bmod 4)+1$ (fold $f$) of byte $384+\lfloor j/4\rfloor$ to candidate $j$. Every mini-batch is consumed unconditionally, skipping candidate $j$ iff $x = 0 \wedge f = 1$.
+Because $\sigma_1$ and $\sigma_2$ are small (Table~\ref{tab:suf-parameters}), $\ExpandS$ draws each coefficient directly as $(-1)^b x$ with $x \sim D_{\mathbb{Z}^+,\sigma}$ from $\BaseSampler(\mathrm{RCDT}_\sigma)$ ($\sigma_1$ for $\s$, $\sigma_2$ for $\e$), using a fold bit $f$ to reject half of $x = 0$ and restore $D_{\mathbb{Z},\sigma}$. Under the binding schedule (Algorithm~\ref{alg:expands}), $P = 16$ contexts initialized once on $\texttt{0x03}\parallel\seedsk\parallel\IntegerToBytes(t,2)$ fill flattened $\s$ ($\lenS n$) then $\e$ ($\lenE n$) in $16$ equal chunks each. Streams are consumed in fixed mini-batches of $G = 32$ candidates ($\ell_S = 12G + G/4 = 392$ bytes): bytes $0\mathinner{\ldotp\ldotp}383$ carry $G$ inputs in the batched limb-major layout of $\BaseSampler$ (Algorithm~\ref{alg:basesampler}), and bytes $384\mathinner{\ldotp\ldotp}391$ pack $G$ two-bit fields ($4$ per byte, LSB first), assigning bits $2(j\bmod 4)$ (sign $b$) and $2(j\bmod 4)+1$ (fold $f$) of byte $384+\lfloor j/4\rfloor$ to candidate $j$. Every mini-batch is consumed unconditionally, skipping candidate $j$ iff $x = 0 \wedge f = 1$.
 
 \begin{algorithm}[htbp]
 \caption{$\ExpandS(\seedsk)$}
 \label{alg:expands}
 \begin{algorithmic}[1]
 \State \textbf{Input:} Seed $\seedsk$ \quad \textbf{Output:} $\s \in R^{\lenS}$, $\e \in R^{\lenE}$
-\State $P \gets 16$;\quad $G \gets 32$;\quad $\beta \gets 12G + G/4$ \Comment{mini-batch of $G$; block $\beta = 392$ bytes}
+\State $P \gets 16$;\quad $G \gets 32$;\quad $\ell_S \gets 12G + G/4$ \Comment{mini-batch of $G$; block $\ell_S = 392$ bytes}
 \For{$t = 0$ to $P-1$}\ \ $\mathit{ctx}_t \gets \XOFInit(\texttt{0x03}\parallel\seedsk\parallel\IntegerToBytes(t,2))$ \EndFor
 \For{$(\bar v,\sigma,w) \in \{(\bar s,\sigma_1,\lenS n/P),\ (\bar e,\sigma_2,\lenE n/P)\}$} \Comment{$\s$ then $\e$, shared streams}
     \For{$t = 0$ to $P-1$}
         \State $c \gets 0$
         \While{$c < w$}
-            \State $(\mathit{ctx}_t, \rho) \gets \XOFSqueeze(\mathit{ctx}_t, \beta)$
+            \State $(\mathit{ctx}_t, \rho) \gets \XOFSqueeze(\mathit{ctx}_t, \ell_S)$
             \For{$j = 0$ to $G-1$}
                 \State $x \gets \BaseSampler(\mathrm{RCDT}_{\sigma}, \rho_u^{(j)})$;\quad $m \gets j \bmod 4$ \Comment{$\rho_u^{(j)}$: limb-major slot $j$}
                 \State $g \gets \rho[384 + \lfloor j/4\rfloor]$;\quad $b \gets (g \gg 2m)\,\&\,1$;\quad $f \gets (g \gg (2m{+}1))\,\&\,1$
@@ -609,7 +609,7 @@ Because $\sigma_1$ and $\sigma_2$ are small (Table~\ref{tab:suf-parameters}), $\
 \end{algorithm}
 
 \paragraph{Masking-vector sampling ($\SampleY$).}
-Algorithm~\ref{alg:sampley} maps $\seedY$ to $\y \in R^{\lenS+\lenE+1}$ and an exhaustion flag $e \in \{0,1\}$ using $P = 16$ XOF contexts initialized once on $\texttt{0x08}\parallel\seedY\parallel\IntegerToBytes(t,2)$, each filling a contiguous chunk of width $w = (\lenS+\lenE+1)n/16$. Under the binding byte schedule, each lane squeezes an initial $\beta_Y$-byte block holding $s_Y = \lceil w/8\rceil$ output-indexed sign bytes (LSB first; bit $c$ is the sign $b$ of the $c$-th accepted coefficient), a $124$-byte pool $\pi$, and $K_0 = 4/7/14$ candidate batches of $\gamma_Y = 8G = 256$ bytes ($G = 32$), followed by $\gamma_Y$-byte refill batches as needed. Candidate $j$ of batch $\rho$ is $Q_j = \BytesToInteger(\rho[8j:8j+8], 8)$, decoded by $\SampleDGauss$ into a fold bit, the top $23$ bits of a $64$-bit Bernoulli word, the low part $y$, and the top $32$ bits of a $96$-bit base-sampler input. The pool $\pi$ supplies low bits for ambiguous candidates via eight $64$-bit base-sampler words $S_r = \BytesToInteger(\pi[8r:8r+8], 8)$ and ten $41$-bit Bernoulli words $T_r = \BytesToInteger(\pi[64+6r:70+6r], 6) \bmod 2^{41}$, consumed sequentially via counters $m_S, m_T$ (reads past the pool return $0$). If any lane ends with $m_S > 8$ or $m_T > 10$ (probability $\le 2^{-172.6}$, Lemma~\ref{lem:pool-sampler}), $e = 1$ triggers a restart in $\mathsf{Sign}$.
+Algorithm~\ref{alg:sampley} maps $\seedY$ to $\y \in R^{\lenS+\lenE+1}$ and an exhaustion flag $e \in \{0,1\}$ using $P = 16$ XOF contexts initialized once on $\texttt{0x08}\parallel\seedY\parallel\IntegerToBytes(t,2)$, each filling a contiguous chunk of width $w = (\lenS+\lenE+1)n/16$. Under the binding byte schedule, each lane squeezes an initial $\ell_Y$-byte block holding $s_Y = \lceil w/8\rceil$ output-indexed sign bytes (LSB first; bit $c$ is the sign $b$ of the $c$-th accepted coefficient), a $124$-byte pool $\pi$, and $K_0 = 4/7/14$ candidate batches of $\ell_Y^{\mathrm{ref}} = 8G = 256$ bytes ($G = 32$), followed by $\ell_Y^{\mathrm{ref}}$-byte refill batches as needed. Candidate $j$ of batch $\rho$ is $Q_j = \BytesToInteger(\rho[8j:8j+8], 8)$, decoded by $\SampleDGauss$ into a fold bit, the top $23$ bits of a $64$-bit Bernoulli word, the low part $y$, and the top $32$ bits of a $96$-bit base-sampler input. The pool $\pi$ supplies low bits for ambiguous candidates via eight $64$-bit base-sampler words $S_r = \BytesToInteger(\pi[8r:8r+8], 8)$ and ten $41$-bit Bernoulli words $T_r = \BytesToInteger(\pi[64+6r:70+6r], 6) \bmod 2^{41}$, consumed sequentially via counters $m_S, m_T$ (reads past the pool return $0$). If any lane ends with $m_S > 8$ or $m_T > 10$ (probability $\le 2^{-172.6}$, Lemma~\ref{lem:pool-sampler}), $e = 1$ triggers a restart in $\mathsf{Sign}$.
 
 \begin{algorithm}[htbp]
 \caption{$\SampleY(\seedY)$}
@@ -617,15 +617,15 @@ Algorithm~\ref{alg:sampley} maps $\seedY$ to $\y \in R^{\lenS+\lenE+1}$ and an e
 \begin{algorithmic}[1]
 \State \textbf{Input:} Seed $\seedY$ \quad \textbf{Output:} $\y \in R^{\lenS+\lenE+1}$ and exhaustion flag $e$
 \State $P \gets 16$;\quad $G \gets 32$;\quad $w \gets (\lenS+\lenE+1)\,n / P$;\quad $s_Y \gets \lceil w/8\rceil$
-\State $\gamma_Y \gets 8G$;\quad $\beta_Y \gets s_Y+124+K_0\gamma_Y$;\quad $e \gets 0$
+\State $\ell_Y^{\mathrm{ref}} \gets 8G$;\quad $\ell_Y \gets s_Y+124+K_0\ell_Y^{\mathrm{ref}}$;\quad $e \gets 0$
 \For{$t = 0$ to $P-1$}\ \ $\mathit{ctx}_t \gets \XOFInit(\texttt{0x08}\parallel\seedY\parallel\IntegerToBytes(t,2))$ \EndFor
 \For{$t = 0$ to $P-1$}
-    \State $(\mathit{ctx}_t, B) \gets \XOFSqueeze(\mathit{ctx}_t, \beta_Y)$
-    \State $\mathit{Sg} \gets B[0:s_Y]$;\quad $\pi \gets B[s_Y:s_Y+124]$;\quad $R \gets B[s_Y+124:\beta_Y]$
+    \State $(\mathit{ctx}_t, B) \gets \XOFSqueeze(\mathit{ctx}_t, \ell_Y)$
+    \State $\mathit{Sg} \gets B[0:s_Y]$;\quad $\pi \gets B[s_Y:s_Y+124]$;\quad $R \gets B[s_Y+124:\ell_Y]$
     \State $c \gets 0$;\quad $m_S \gets 0$;\quad $m_T \gets 0$
     \While{$c < w$}
-        \If{$R$ is empty}\ \ $(\mathit{ctx}_t, R) \gets \XOFSqueeze(\mathit{ctx}_t, \gamma_Y)$ \EndIf
-        \State $\rho \gets R[0:\gamma_Y]$;\quad $R \gets R[\gamma_Y:]$
+        \If{$R$ is empty}\ \ $(\mathit{ctx}_t, R) \gets \XOFSqueeze(\mathit{ctx}_t, \ell_Y^{\mathrm{ref}})$ \EndIf
+        \State $\rho \gets R[0:\ell_Y^{\mathrm{ref}}]$;\quad $R \gets R[\ell_Y^{\mathrm{ref}}:]$
         \For{$j = 0$ to $G-1$}
             \State $d \gets \mathsf{ct\_sel}(\llbracket c=w\rrbracket,w-1,c)$ \Comment{safe dummy sign index once lane fills}
             \State $b \gets (\mathit{Sg}[\lfloor d/8\rfloor] \gg (d \bmod 8))\,\&\,1$
@@ -675,7 +675,7 @@ To omit $\z_2$ from the signature, $\MakeHint$ computes a compressible hint $\hi
 
 $\RejectSample$ (Algorithm~\ref{alg:RejectSample}) implements iterative, rejection-free sampling over the $\tau$ nonzero coefficients of the binary challenge $\ch \in \{0,1\}^n$. Traversing $j = 0,\ldots,n-1$ in strictly ascending order, each index with $\ch_j = 1$ invokes $\R$ (Algorithm~\ref{alg:Ryv}) with shift $v = \widetilde{\sk}\cdot X^j$, where $\widetilde{\sk} = \StretchS(\sk)$. Because $\R$ never aborts and always returns $y - v$ or $y + v$, the sampler executes exactly $\tau$ transitions and outputs $z = y + \widetilde{\sk}\ch'$ ($\ch'$ differing from $\ch$ only in signs), keeping the accumulated distribution close to a key-independent discrete Gaussian. The context $\mathit{ctx}_\mathsf{R} \gets \XOFInit(\texttt{0x09}\parallel\seedY)$ (domain-separated from $\SampleY$'s tag \texttt{0x08}) is threaded through $\IRS \to \R \to \SamplerU$; the entire $18\tau$-byte IRS stream is drawn in a single squeeze and sliced in ascending-$j$ order (Section~\ref{subsubsec:xof}), making $\widetilde{\z}$ deterministic in $(\seedY,\ch,\widetilde{\sk})$ regardless of $\SampleC$'s shuffle order.
 
-To avoid multiple Gaussian-ratio evaluations, $\R$ realizes the $N$-term truncated alternating-series transition probability via a logarithmic interval test. Using $\ell \approx \log_2 U$ from $\SamplerU$ (Section~\ref{subsec:uniform-log-approximation}) for $U \sim \mathcal{U}(0,1]$, line~\ref{line:ryv-u} computes $u = (2r^2 \ln 2)\,\ell \approx 2r^2 \ln U$ with $2r^2\ln 2 = 2\cdot 825^2\ln 2 = 943546.5995372256\ldots$ ($2r^2 = 1{,}361{,}250$) and tests $u$ against the $\lceil N/2\rceil$ boundary pairs $\|y\|^2 - \|y+(2i+1)v\|^2 < u \le \|y\|^2 - \|y+2iv\|^2$ (error budget in Section~\ref{subsec:implementation-errors}). Carrying $\ell$ in base two makes the integer exponent exact and confines $\eta_{\log}$ to $\log_2 b$ on $[1,2)$. For bit-exact reproducibility, $2r^2\ln 2$ is represented in $\mathrm{Q}44$ as $K = \lfloor 2r^2\ln 2\cdot 2^{44}\rceil = 16599047320634951608$: from the $\mathrm{Q}62$ fraction $\mathrm{frac}$ and integer exponent $a$ returned by $\SamplerU$ ($\ell = \mathrm{frac}/2^{62} - a$), signed $\mathrm{Q}44$ arithmetic forms $u = \bigl((K\cdot\mathrm{frac} + 2^{61}) \gg 62\bigr) - K a$, and the interval bounds are shifted left by $44$ before comparison.
+To avoid multiple Gaussian-ratio evaluations, $\R$ realizes the $N$-term truncated alternating-series transition probability via a logarithmic interval test. Using $\ell \approx \log_2 U$ from $\SamplerU$ (Section~\ref{subsec:uniform-log-approximation}) for $U \sim \mathcal{U}(0,1]$, line~\ref{line:ryv-u} computes $u = (2r^2 \ln 2)\,\ell \approx 2r^2 \ln U$ with $2r^2\ln 2 = 2\cdot 825^2\ln 2 = 943546.5995372256\ldots$ ($2r^2 = 1{,}361{,}250$) and tests $u$ against the $\lceil N/2\rceil$ boundary pairs $\|y\|^2 - \|y+(2i+1)v\|^2 < u \le \|y\|^2 - \|y+2iv\|^2$ (error budget in Section~\ref{subsec:implementation-errors}). Carrying $\ell$ in base two makes the integer exponent exact and confines $\eta_{\log}$ to $\log_2 b$ on $[1,2)$. For bit-exact reproducibility, $2r^2\ln 2$ is represented in $\mathrm{Q}44$ as $C_{\log} = \lfloor 2r^2\ln 2\cdot 2^{44}\rceil = 16599047320634951608$: from the $\mathrm{Q}62$ fraction $\mathrm{frac}$ and integer exponent $a$ returned by $\SamplerU$ ($\ell = \mathrm{frac}/2^{62} - a$), signed $\mathrm{Q}44$ arithmetic forms $u = \bigl((C_{\log}\cdot\mathrm{frac} + 2^{61}) \gg 62\bigr) - C_{\log} a$, and the interval bounds are shifted left by $44$ before comparison.
 
 Expanding $\NormTwo{y}^2 - \NormTwo{y+mv}^2 = -2m\,\langle y,v\rangle - m^2\NormTwo{v}^2$ expresses every boundary in terms of one inner product $t = \langle y,v\rangle$ and the squared shift norm $V = \NormTwo{v}^2$. Since multiplication by $X^j$ is an isometry of $R = \mathbb{Z}[X]/(X^n+1)$, $V = \langle\widetilde{\sk},\widetilde{\sk}\rangle$ is computed once per $\RejectSample$ call, requiring $\tau$ inner products in total. Normalizing $v$ so that $\langle y,v\rangle > 0$ ensures decreasing Gaussian-ratio magnitudes along $y + m v$ so the alternating interval test is valid.
 
@@ -722,7 +722,7 @@ Expanding $\NormTwo{y}^2 - \NormTwo{y+mv}^2 = -2m\,\langle y,v\rangle - m^2\Norm
 \end{algorithm}
 
 \subsubsection{Sample in Ball}
-$\SampleC$ (Algorithm~\ref{alg:samplec}) deterministically maps $\seedC \in \mathbb{B}^{2\lambdacat}$ to a uniform weight-$\tau$ binary polynomial $\ch \in \{0,1\}^n$ via an unsigned partial Fisher--Yates shuffle (signs are chosen later by $\RejectSample$). It opens a single XOF stream on $\texttt{0x07}\parallel\seedC\parallel\IntegerToBytes(0,2)$ (index $0$) and slices $\beta_C$-byte blocks. Although the shuffle visits nonzero indices out of order, $\RejectSample$ consumes them in ascending order $j = 0,\ldots,n-1$. Signatures carry $\seedC$ verbatim (Section~\ref{subsubsec:rans}); verifier recomputation $\seedC' = \seedC$ prevents seed-aliasing forgeries even though distinct seeds may map to the same $\ch$.
+$\SampleC$ (Algorithm~\ref{alg:samplec}) deterministically maps $\seedC \in \mathbb{B}^{2\lambdacat}$ to a uniform weight-$\tau$ binary polynomial $\ch \in \{0,1\}^n$ via an unsigned partial Fisher--Yates shuffle (signs are chosen later by $\RejectSample$). It opens a single XOF stream on $\texttt{0x07}\parallel\seedC\parallel\IntegerToBytes(0,2)$ (index $0$) and slices $\ell_C$-byte blocks. Although the shuffle visits nonzero indices out of order, $\RejectSample$ consumes them in ascending order $j = 0,\ldots,n-1$. Signatures carry $\seedC$ verbatim (Section~\ref{subsubsec:rans}); verifier recomputation $\seedC' = \seedC$ prevents seed-aliasing forgeries even though distinct seeds may map to the same $\ch$.
 
 \begin{algorithm}[htbp]
 \caption{$\SampleC(\seedC)$}
@@ -734,7 +734,7 @@ $\SampleC$ (Algorithm~\ref{alg:samplec}) deterministically maps $\seedC \in \mat
 \State $\ch \gets (0,0,\dots,0) \in \{0,1\}^n$
 \For{$i = n - \tau$ \textbf{to} $n - 1$}\label{line:samplec-loop}
     \Repeat
-        \State $(\mathit{ctx}, B) \gets \XOFSqueeze(\mathit{ctx}, b_n)$ \Comment{one $\beta_C$-byte block, sliced}
+        \State $(\mathit{ctx}, B) \gets \XOFSqueeze(\mathit{ctx}, b_n)$ \Comment{one $\ell_C$-byte block, sliced}
         \State $j \gets \BytesToInteger(B, b_n) \mathbin{\&} (2^{d_n} - 1)$
     \Until{$j \le i$} \Comment{uniform $j \in \{0,\dots,i\}$}
     \State $\ch_i \gets \ch_j$;\quad\label{line:samplec-set} $\ch_j \gets 1$
@@ -752,11 +752,11 @@ To avoid explicitly constructing uniform values exponentially close to zero, we 
 In the implementation, $\kappa_a$ exponent bits determine $a$ via the count of leading zero bits before the first one (setting $a = \kappa_a + 1$ when all $\kappa_a$ bits are zero, which collapses the tail $u < 2^{-\kappa_a}$ with exact probability $2^{-\kappa_a}$), and $\kappa_b$ mantissa bits sample $b$ uniformly from $\mathcal{B}_{\kappa_b} := \{1 + m/2^{\kappa_b} : m \in \{0,\ldots,2^{\kappa_b}-1\}\}$.
 
 \paragraph{Segmented base-two logarithm.}
-We partition $[1,2)$ into $2^{g}$ equal segments indexed by the top $g$ mantissa bits: with $j = \lfloor m / 2^{\kappa_b - g} \rfloor \in \{0,\ldots,2^{g}-1\}$ and $\beta_j = 1 + j/2^{g}$, each $b \in [\beta_j, \beta_j + 2^{-g})$ normalizes to $x = (b - \beta_j)\,2^{g} = (m \bmod 2^{\kappa_b - g})/2^{\kappa_b - g} \in [0,1)$. On segment $j$, a degree-$d$ polynomial with signed integer coefficients $c_{j,i}$ at scale $2^{-Q}$ approximates $\log_2 b$:
+We partition $[1,2)$ into $2^{g}$ equal segments indexed by the top $g$ mantissa bits: with $j = \lfloor m / 2^{\kappa_b - g} \rfloor \in \{0,\ldots,2^{g}-1\}$ and $b_j = 1 + j/2^{g}$, each $b \in [b_j, b_j + 2^{-g})$ normalizes to $x = (b - b_j)\,2^{g} = (m \bmod 2^{\kappa_b - g})/2^{\kappa_b - g} \in [0,1)$. On segment $j$, a degree-$d$ polynomial with signed integer coefficients $c_{j,i}$ at scale $2^{-Q}$ approximates $\log_2 b$:
 \[
-    P_j(x) = 2^{-Q}\sum_{i=0}^{d} c_{j,i}\,x^{i} \;\approx\; \log_2\!\bigl(\beta_j + x\,2^{-g}\bigr) = \log_2 b,
+    P_j(x) = 2^{-Q}\sum_{i=0}^{d} c_{j,i}\,x^{i} \;\approx\; \log_2\!\bigl(b_j + x\,2^{-g}\bigr) = \log_2 b,
 \]
-absorbing $\log_2\beta_j$ into $c_{j,0}$. We fix $g = 2$, $d = 13$, and $Q = 62$ ($4$ segments, degree $13$, signed $\mathrm{Q}62$). The $4\times 14$ normative coefficients $c_{j,i}$ are listed in Table~\ref{tab:approxlog-coeffs} (Appendix~\ref{app:constants}) and generated by \texttt{tools/gen\_approx\_log\_poly.py}. Because $c_{0,0} = 0$ exactly, $\ApproxLog(0,1) = 0$. Algorithm~\ref{alg:approx-log} evaluates $P_j(x) - a$ by Horner's rule (using a constant-time full-table scan over $j$ and rounded high-half fixed-point multiplies).
+absorbing $\log_2 b_j$ into $c_{j,0}$. We fix $g = 2$, $d = 13$, and $Q = 62$ ($4$ segments, degree $13$, signed $\mathrm{Q}62$). The $4\times 14$ normative coefficients $c_{j,i}$ are listed in Table~\ref{tab:approxlog-coeffs} (Appendix~\ref{app:constants}) and generated by \texttt{tools/gen\_approx\_log\_poly.py}. Because $c_{0,0} = 0$ exactly, $\ApproxLog(0,1) = 0$. Algorithm~\ref{alg:approx-log} evaluates $P_j(x) - a$ by Horner's rule (using a constant-time full-table scan over $j$ and rounded high-half fixed-point multiplies).
 
 \begin{algorithm}[htbp]
 \caption{$\ApproxLog(a,m)$}
@@ -788,7 +788,7 @@ Let $\BytesToBits(B,\ell)$ expand an $\ell$-byte string into $(R_0,\ldots,R_{8\e
 \end{algorithm}
 
 \paragraph{Precision and parameter choices.}
-Because the integer exponent $-a$ is exact, the pointwise error $\Delta_{a,b} := \log_2(2^{-a}b) - \ApproxLog(a,m) = (\log_2 b - P_j(x)) + \Delta_{\mathrm{arith}}(a,m)$ satisfies $|\Delta_{a,b}| \le \delta_{\mathrm{poly}} + \delta_{\mathrm{arith}}$ uniformly in $a$, where $\delta_{\mathrm{poly}} = \max_j \sup_{x\in[0,1)} |\log_2(\beta_j+x 2^{-g}) - P_j(x)|$ and $|\Delta_{\mathrm{arith}}(a,m)| \le \delta_{\mathrm{arith}}$. With $(g,d,Q) = (2,13,62)$ (Table~\ref{tab:approxlog-coeffs}), the realized error is $|\Delta_{a,b}| \le 2^{-59.37}$, more than two bits below the budget $\eta_{\log} = 2^{-57}$.
+Because the integer exponent $-a$ is exact, the pointwise error $\Delta_{a,b} := \log_2(2^{-a}b) - \ApproxLog(a,m) = (\log_2 b - P_j(x)) + \Delta_{\mathrm{arith}}(a,m)$ satisfies $|\Delta_{a,b}| \le \delta_{\mathrm{poly}} + \delta_{\mathrm{arith}}$ uniformly in $a$, where $\delta_{\mathrm{poly}} = \max_j \sup_{x\in[0,1)} |\log_2(b_j+x 2^{-g}) - P_j(x)|$ and $|\Delta_{\mathrm{arith}}(a,m)| \le \delta_{\mathrm{arith}}$. With $(g,d,Q) = (2,13,62)$ (Table~\ref{tab:approxlog-coeffs}), the realized error is $|\Delta_{a,b}| \le 2^{-59.37}$, more than two bits below the budget $\eta_{\log} = 2^{-57}$.
 
 The tail collapse $U<2^{-\kappa_a}$, the grid spacing of $U$, and the fixed-point product $u$ of Algorithm~\ref{alg:Ryv} are analysed in Section~\ref{subsec:implementation-errors}. The product must satisfy $|u-2\Ry^2\ln 2\cdot\ell|\le 2^{-38.5}$, where $\ell$ is the value returned by $\ApproxLog$.
 
@@ -815,7 +815,7 @@ A reverse cumulative distribution table of length $L$ at $\theta = 96$-bit preci
 \end{algorithm}
 
 \paragraph{Batched limb-major input layout.}
-When $G$ base-sampler inputs are squeezed together (as in $\ExpandS$), the $12G$ bytes are partitioned into groups of $8$ candidates: in group $\gamma$ (byte base $96\gamma$), candidate $j = 8\gamma + s$ ($0 \le s < 8$) reads the three little-endian $32$-bit limbs of $\rho_u^{(j)}$ from offsets $96\gamma + 4s$, $96\gamma + 4s + 32$, and $96\gamma + 4s + 64$, forming $\rho_u^{(j)} = \sum_{i=0}^{2} \mathrm{limb}_i\,2^{32i}$.
+When $G$ base-sampler inputs are squeezed together (as in $\ExpandS$), the $12G$ bytes are partitioned into groups of $8$ candidates: in group $t$ (byte base $96t$), candidate $j = 8t + s$ ($0 \le s < 8$) reads the three little-endian $32$-bit limbs of $\rho_u^{(j)}$ from offsets $96t + 4s$, $96t + 4s + 32$, and $96t + 4s + 64$, forming $\rho_u^{(j)} = \sum_{i=0}^{2} \mathrm{limb}_i\,2^{32i}$.
 
 \paragraph{Discrete Gaussian sampler and pool ambiguity.}
 Algorithm~\ref{alg:samplegauss} unpacks candidate word $Q$ into fold bit $f$, top $23$ Bernoulli bits $u_h$, low byte $y$, and top $32$ CDT bits $v_h$, accepting $z = kx + y$ when $U < \widehat p = \ApproxExp(x,y)$ and dropping $z = 0$ when $f = 1$. Let $\mathcal{H} = \{\lfloor\mathrm{RCDT}[i]/2^{64}\rfloor : 0 \le i < L\}$ denote the $21$ distinct top limbs of Table~\ref{tab:rcdt-wide} (including $0$). If $v_h \notin \mathcal{H}$, then $V < \mathrm{RCDT}[i]$ iff $v_h < \lfloor\mathrm{RCDT}[i]/2^{64}\rfloor$; if $u_h \ne \lfloor\widehat p/2^{41}\rfloor$, then $U < \widehat p$ iff $u_h < \lfloor\widehat p/2^{41}\rfloor$. Thus pool words $S_{m_S}$ and $T_{m_T}$ are consumed only on ambiguous candidates ($v_h \in \mathcal{H}$ or $u_h = \lfloor\widehat p/2^{41}\rfloor$).
@@ -865,14 +865,14 @@ Each signature transmits $(\seedC, \z_1, \hint)$ by storing uniform parts verbat
     \Pr[z_0 = k] = \frac{1}{Z_r}\!\sum_{y:\,\lfloor y/\alpha_1+1/2\rfloor=k}\!\exp\!\Bigl(-\tfrac{y^2}{2r^2}\Bigr), \qquad
     \Pr[z_{s,i} = k] = \frac{1}{Z_r}\!\sum_{y:\,\lfloor y/\alpha_s+1/2\rfloor=k}\!\exp\!\Bigl(-\tfrac{y^2}{2r^2}\Bigr),
 \]
-with effective standard deviations $r/\alpha_1$ (narrow) and $r/\alpha_s$ (wide); the omitted $\z_2$ obeys the same law with divisor $\alpha_e$. By $\MakeHint$, a hint coefficient $h = (\lfloor w/\alpha_h\rceil - \lfloor (w-2z_2)/\alpha_h\rceil) \bmod H \in [0,H)$ ($H = 2(q-1)/\alpha_h$) depends on $z_2$ only through $2z_2$. Modelling $w \bmod \alpha_h$ as uniform yields $\Pr[h=k \mid z_2] = 1 - \{2z_2/\alpha_h\}$ for $k \equiv \lfloor 2z_2/\alpha_h\rfloor \pmod H$, and $\{2z_2/\alpha_h\}$ for $k \equiv \lfloor 2z_2/\alpha_h\rfloor + 1 \pmod H$, whose marginal $\Pr[h=k] = \sum_{z_2} \Pr[z_2]\Pr[h=k\mid z_2]$ concentrates near $0$. Model mismatch never affects correctness. It changes only the compressed length and the restart rate, which the security proof charges through $\beta$.
+with effective standard deviations $r/\alpha_1$ (narrow) and $r/\alpha_s$ (wide); the omitted $\z_2$ obeys the same law with divisor $\alpha_e$. By $\MakeHint$, a hint coefficient $h = (\lfloor w/\alpha_h\rceil - \lfloor (w-2z_2)/\alpha_h\rceil) \bmod \Hh \in [0,\Hh)$ ($\Hh = 2(q-1)/\alpha_h$) depends on $z_2$ only through $2z_2$. Modelling $w \bmod \alpha_h$ as uniform yields $\Pr[h=k \mid z_2] = 1 - \{2z_2/\alpha_h\}$ for $k \equiv \lfloor 2z_2/\alpha_h\rfloor \pmod{\Hh}$, and $\{2z_2/\alpha_h\}$ for $k \equiv \lfloor 2z_2/\alpha_h\rfloor + 1 \pmod{\Hh}$, whose marginal $\Pr[h=k] = \sum_{z_2} \Pr[z_2]\Pr[h=k\mid z_2]$ concentrates near $0$. Model mismatch never affects correctness. It changes only the compressed length and the restart rate, which the security proof charges through $\beta$.
 
 \paragraph{Block-adaptive low-bit splitting and packet layout.}
 A coefficient with effective deviation $\sigma$ is split as $z = 2^{b}Q + R$, with $R = z \bmod^+ 2^{b} \in [0,2^{b})$ stored verbatim ($b$ bits) and $Q = \lfloor z/2^{b}\rfloor$ rANS-coded; choosing $b \approx \lfloor\log_2\sigma\rfloor - 1$ avoids both non-uniform raw low bits ($2^b \gg \sigma$) and bloated quotient supports ($2^b \ll \sigma$). Because $z_0$ and $\mathbf{z}_s$ have different effective widths, they use separate split widths $(b_0, b_s)$ (Table~\ref{tab:rans-size-constants}), while the small-support hint $\hint$ is rANS-coded unsplit. Flattening in polynomial-major then coefficient-major order gives the symbol stream $(Q_0, \mathbf{Q}_s, \hint)$. The incompressible challenge seed $\seedC$ is copied verbatim, forming the fixed-length signature packet $\sigma = \seedC \parallel \mathit{com} \parallel R$ of size
 \[
     |\sigma| = \challengeSeedBytes + R_{\mathrm{rans}} + \Bigl\lceil\frac{n b_0}{8}\Bigr\rceil + \Bigl\lceil\frac{\lenS n b_s}{8}\Bigr\rceil,
 \]
-where $\mathit{com}$ is a fixed $R_{\mathrm{rans}}$-byte container holding the self-delimiting rANS stream (final states followed by renormalization bytes, no length prefix) right-padded with zero bytes, and $R$ holds the verbatim low bits (both $nb_0$ and $\lenS nb_s$ are multiples of $8$). For the $T = n(1+\lenS+\lenE)$ symbols with code lengths $\ell_k(s) = -\log_2(f_{k,s}/M)$, the $(1-2^{-10})$-quantile $q$ of $\sum_{t=0}^{T-1}\ell(S_t)$ is computed via characteristic-function Gil--Pelaez inversion (cross-checked by Lugannani--Rice saddlepoint approximation), setting $R_{\mathrm{rans}} = \lceil q/8\rceil + 4\Ns$ (including $4\Ns = 8$ state-flush bytes); the model estimates per-attempt overflow probabilities of $2^{-10.29}$, $2^{-10.27}$, and $2^{-10.16}$ for \algname-$128$, -$256$, and -$512$. The measured restart rates of the real signer are lower, $2^{-11.59}$, $2^{-11.34}$, and $2^{-10.85}$ (Section~\ref{subsubsec:cid_security_correctness}). The pair $(b_0,b_s)$ minimizes $|\sigma|$. Out-of-support or reserve overflow causes $\sigEncode$ to return $\bot$ and restart signing; since $\sigEncode$ depends only on the public candidate $(\seedC,\z_1,\hint)$ after the norm check, restarts leak no secret information and increase expected attempts by $< 0.1\%$.
+where $\mathit{com}$ is a fixed $R_{\mathrm{rans}}$-byte container holding the self-delimiting rANS stream (final states followed by renormalization bytes, no length prefix) right-padded with zero bytes, and $R$ holds the verbatim low bits (both $nb_0$ and $\lenS nb_s$ are multiples of $8$). For the $T = n(1+\lenS+\lenE)$ symbols with code lengths $\ell_k(s) = -\log_2(f_{k,s}/M)$, the $(1-2^{-10})$-quantile $q_{\mathrm{bits}}$ of $\sum_{t=0}^{T-1}\ell(S_t)$ is computed via characteristic-function Gil--Pelaez inversion (cross-checked by Lugannani--Rice saddlepoint approximation), setting $R_{\mathrm{rans}} = \lceil q_{\mathrm{bits}}/8\rceil + 4\Ns$ (including $4\Ns = 8$ state-flush bytes); the model estimates per-attempt overflow probabilities of $2^{-10.29}$, $2^{-10.27}$, and $2^{-10.16}$ for \algname-$128$, -$256$, and -$512$. The measured restart rates of the real signer are lower, $2^{-11.59}$, $2^{-11.34}$, and $2^{-10.85}$ (Section~\ref{subsubsec:cid_security_correctness}). The pair $(b_0,b_s)$ minimizes $|\sigma|$. Out-of-support or reserve overflow causes $\sigEncode$ to return $\bot$ and restart signing; since $\sigEncode$ depends only on the public candidate $(\seedC,\z_1,\hint)$ after the norm check, restarts leak no secret information and increase expected attempts by $< 0.1\%$.
 
 \begin{table}[htbp]
 \centering
@@ -896,17 +896,17 @@ All three blocks share a byte-renormalized $\Ns = 2$-stream rANS coder with deno
     C(x,s) = \Bigl\lfloor\tfrac{x}{f_s}\Bigr\rfloor M + (x\bmod f_s) + F_s, \qquad
     D(x,s) = f_s\Bigl\lfloor\tfrac{x}{M}\Bigr\rfloor + (x\bmod M) - F_s,
 \]
-with $u = x\bmod M \in [F_s, F_s+f_s)$. Gaussian quotients $Q_0, \mathbf{Q}_s$ are truncated at $11\sigma$ (per-coordinate tail $\mathrm{erfc}(11/\sqrt{2}) \approx 2^{-87.5}$, unreachable under the $\Bv$ gate), while $\hint$ covers $[0,H)$. Table~\ref{tab:rans-model-constants} lists model supports, and Table~\ref{tab:rans-freq} (Appendix~\ref{app:constants}) lists the normative frequencies, reproduced in IEEE-754 double precision by \texttt{tools/gen\_rans\_tables.py} via:
+with $u = x\bmod M \in [F_s, F_s+f_s)$. Gaussian quotients $Q_0, \mathbf{Q}_s$ are truncated at $11\sigma$ (per-coordinate tail $\mathrm{erfc}(11/\sqrt{2}) \approx 2^{-87.5}$, unreachable under the $\Bv$ gate), while $\hint$ covers $[0,\Hh)$. Table~\ref{tab:rans-model-constants} lists model supports, and Table~\ref{tab:rans-freq} (Appendix~\ref{app:constants}) lists the normative frequencies, reproduced in IEEE-754 double precision by \texttt{tools/gen\_rans\_tables.py} via:
 \begin{enumerate}
     \item \emph{Quotient blocks:} For $\alpha \in \{\alpha_1, \alpha_s\}$ and $b \in \{b_0, b_s\}$, set $B = \lceil 11\Ry/\alpha\rceil$, normalize $p(k) \propto \sum_{y:\,\lfloor y/\alpha+1/2\rfloor=k}\exp(-y^2/2\Ry^2)$ over $|k| \le B$, and aggregate $P(Q) = \sum_{k:\,\lfloor k/2^b\rfloor=Q} p(k)$ on $[\lfloor -B/2^b\rfloor, \lfloor B/2^b\rfloor]$.
-    \item \emph{Hint block:} From $p_2$ (step~1 for $\alpha_e$), for each $z_2$ set $d = 2z_2$, $a = \lfloor |d|/\alpha_h\rfloor$, $\rho = |d| - a\alpha_h$, assign $p_2(z_2)(1-\rho/\alpha_h)$ to $\mathrm{sgn}(d)a \bmod H$ and $p_2(z_2)\rho/\alpha_h$ to $\mathrm{sgn}(d)(a+1) \bmod H$ ($0$ when $d=0$), and normalize on $[0,H)$.
+    \item \emph{Hint block:} From $p_2$ (step~1 for $\alpha_e$), for each $z_2$ set $d = 2z_2$, $a = \lfloor |d|/\alpha_h\rfloor$, $r_h = |d| - a\alpha_h$, assign $p_2(z_2)(1-r_h/\alpha_h)$ to $\mathrm{sgn}(d)a \bmod \Hh$ and $p_2(z_2)r_h/\alpha_h$ to $\mathrm{sgn}(d)(a+1) \bmod \Hh$ ($0$ when $d=0$), and normalize on $[0,\Hh)$.
     \item \emph{Quantization:} Set $f_s = \max(1, \operatorname{round}(M\,P(s)))$ (ties to even), then add $M - \sum_s f_s$ to the symbol with largest $f_s$ (lowest index on tie).
 \end{enumerate}
 
 \begin{table}[htbp]
 \centering
 \small
-\caption{Concrete rANS model constants ($Q_0, Q_s$ on $[\mathrm{lo},\mathrm{lo}+N-1]$; $h$ on $[0,H)$).}
+\caption{Concrete rANS model constants ($Q_0, Q_s$ on $[\mathrm{lo},\mathrm{lo}+N-1]$; $h$ on $[0,\Hh)$).}
 \label{tab:rans-model-constants}
 \begin{tabular}{@{}lrrrrrrrr@{}}
 \toprule
@@ -984,7 +984,7 @@ Algorithms~\ref{alg:rans-encode} and~\ref{alg:rans-decode} define the merged $\N
 \State \textbf{Input:} $\sigma$ \quad \textbf{Output:} $(\seedC,\z_1,\hint)$, or $\bot$
 \State \textbf{if} $|\sigma|\ne|\sigma|_{\mathrm{fixed}}$ (Table~\ref{tab:rans-size-constants}) \textbf{return} $\bot$; parse $\sigma = \seedC \parallel \mathit{com} \parallel R$ ($|\seedC|=\challengeSeedBytes$, $|\mathit{com}|=R_{\mathrm{rans}}$)
 \State $(Q_0,\mathbf Q_s,\hint,\mathit{bp}) \gets \mathsf{rANSDecode}(\mathit{com};\,n,\lenS n,\lenE n)$;\ \ \textbf{if} $=\bot$ \textbf{then return} $\bot$ \Comment{self-delimiting}
-\For{each hint coefficient $h$}\ \ \textbf{if} $h \notin [0,H)$ \textbf{then return} $\bot$ \EndFor \Comment{range-check, never reduce mod $H$}
+\For{each hint coefficient $h$}\ \ \textbf{if} $h \notin [0,\Hh)$ \textbf{then return} $\bot$ \EndFor \Comment{range-check, never reduce mod $\Hh$}
 \State $z_0[k] \gets 2^{b_0}Q_0[k] + R^{(0)}_k$;\quad $\mathbf z_{s,i}[k] \gets 2^{b_s}\mathbf Q_s[i,k] + R^{(s)}_{i,k}$ \Comment{$R^{(\cdot)}$: low bits from $R$; no mod}
 \State $\mathit{com}' \gets \mathsf{rANSEncode}(Q_0,\mathbf Q_s,\hint;\,R_{\mathrm{rans}})$
 \If{$\mathit{com}' = \bot$ \textbf{or} $|\mathit{com}'| \ne \mathit{bp}$ \textbf{or} $\mathit{com}' \ne \mathit{com}[0\mathinner{\ldotp\ldotp}\mathit{bp})$}\ \ \Return $\bot$ \EndIf \Comment{byte-exact re-encode}
@@ -998,7 +998,7 @@ Algorithm~\ref{proc:sigdecode} rejects before verification unless all five canon
     \item Exact length $|\sigma|_{\mathrm{fixed}}$, parsing as $\seedC\parallel\mathit{com}\parallel R$ ($|\seedC|=\challengeSeedBytes$, $|\mathit{com}|=R_{\mathrm{rans}}$ with no length prefix, $R$ of exact width $(nb_0+\lenS nb_s)/8$ bytes).
     \item Initial rANS states in $[L,256L)$, decoding exactly $n(1+\lenS+\lenE)$ symbols with final cursor $\mathit{bp}\le R_{\mathrm{rans}}$.
     \item Terminal state $x_s = L$ for every stream and all-zero padding $\mathit{com}[\mathit{bp}\mathinner{\ldotp\ldotp}R_{\mathrm{rans}})$ (rANS bijectivity on $[L,256L)$ uniquely pins $\mathit{bp}$ even if the last stream byte is \texttt{0x00}).
-    \item Every quotient lies in its modelled support, every low part lies in $[0,2^b)$, reconstruction $z = 2^b Q + R$ uses no modular reduction ($N_{\mathrm{md}}\cdot 2^b < q$), and every hint lies in $[0,H)$ without modular folding.
+    \item Every quotient lies in its modelled support, every low part lies in $[0,2^b)$, reconstruction $z = 2^b Q + R$ uses no modular reduction ($N_{\mathrm{md}}\cdot 2^b < q$), and every hint lies in $[0,\Hh)$ without modular folding.
     \item Re-encoding $(\z_1,\hint)$ reproduces $\mathit{com}[0\mathinner{\ldotp\ldotp}\mathit{bp})$ byte-for-byte with $|\mathit{com}'|=\mathit{bp}$.
 \end{enumerate}
 These checks define the accepted set $\mathcal{A}$ on which $\sigDecode\circ\sigEncode$ is the identity on $(\seedC,\z_1,\hint)$ and $\sigDecode$ is injective: distinct accepted byte strings cannot represent the same triple. Together with hierarchical hashing (Section~\ref{subsec:encoding_hash}) and the verifier's check $\seedC'=\seedC$ on verbatim $\seedC$, this rules out both new-message and re-encoding forgeries as required for SUF-CMA.
