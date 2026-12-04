@@ -37,7 +37,14 @@ We also corrected the vectorized Barrett reduction for SHUTTLE-128, whose recipr
 
 An independent Python implementation reproduces KeyGen, Sign and Verify byte for byte.
 
-**Internal audit.** `<AUDIT: one or two sentences on the outcome of the final audit>`
+**Internal audit.** An independent adversarial audit of the revised design and code found no key-recovery or forgery route below the claimed levels. It confirmed the fixes above experimentally: a covariance test of the corrected IRS, 2·10^9 SampleY samples per mode against the exact distribution, and 360,000 mutated signatures and keys under AddressSanitizer and UBSan, none accepted. It led to the following further changes:
+
+- Sign and Verify now accept messages of any length; the previous implementations rejected messages longer than 8192 bytes.
+- Verify rejects an undecodable public key with the regular rejection code.
+- An undefined shift in the IRS interval test was replaced by multiplication, and a UBSan gate now covers the scheme code.
+- Sign also wipes the state of rejected attempts and the key-decoding scratch on every exit.
+- The constant-time taint gate now also builds the code with the compiler flags of the submission packages.
+- Section 4.3.4 now states that message-hash collisions bound plain EUF-CMA as well. In NGCC mode this route costs about 2^135 SM3 evaluations for SHUTTLE-256 and SHUTTLE-512, a property of the interim SM3 instantiation like the state cap discussed in our sign-23-3 reply.
 
 **Test vectors.** The test vectors changed only because of the longer secret seeds (sign-23-3). All implementations produce identical outputs. FNV-1a hashes of the KAT stream:
 
