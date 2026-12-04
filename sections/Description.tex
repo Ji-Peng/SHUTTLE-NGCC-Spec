@@ -205,7 +205,7 @@ Tag & Subroutine \\
 \end{tabular}
 \end{center}
 
-\paragraph{Per-MODE instantiation.} The unified $\XOF$ admits two concrete instantiations defining two distinct KAT sets; within each, the \texttt{ref}, AVX2, and AVX512 backends are byte-exact. Under the default \textbf{NGCC} mode both security classes use the scheme-defined construction $\XOF_{\SMthree}$ specified below, so the public-strength and full-strength instantiations are byte-identical. The split is kept in the interface so that a future NGCC hash of $256$-bit strength can replace the construction for the secret class. Each $\XOFSqueeze$ of $\XOF_{\SMthree}$ advances the state once regardless of the requested length. Consequently the per-routine fixed squeeze-block sizes ($392$ bytes per $\ExpandS$ mini-batch, the initial sign-prefix block and $\gamma_Y=676$-byte refill blocks of $\SampleY$, and the analogous fixed blocks of the other samplers) are part of the byte schedule and are pinned identically across the three backends. Under \textbf{SHA-3} mode the two classes are genuinely distinct, $\mathsf{SHAKE128}$ for public material (tag $\texttt{0x02}$) and $\mathsf{SHAKE256}$ for all secret/signature routines (tags $\texttt{0x00}/\texttt{0x01}/\texttt{0x03}$--$\texttt{0x09}$); its rate-buffered squeeze makes the byte stream independent of the squeeze granularity.
+\paragraph{Per-MODE instantiation.} The unified $\XOF$ admits two concrete instantiations defining two distinct KAT sets; within each, the \texttt{ref}, AVX2, and AVX512 backends are byte-exact. Under the default \textbf{NGCC} mode both security classes use the scheme-defined construction $\XOF_{\SMthree}$ specified below, so the public-strength and full-strength instantiations are byte-identical. The split is kept in the interface so that a future NGCC hash of $256$-bit strength can replace the construction for the secret class. Each $\XOFSqueeze$ of $\XOF_{\SMthree}$ advances the state once regardless of the requested length. Consequently the per-routine fixed squeeze-block sizes ($392$ bytes per $\ExpandS$ mini-batch, the initial block and $\gamma_Y=256$-byte refill blocks of $\SampleY$, and the analogous fixed blocks of the other samplers) are part of the byte schedule and are pinned identically across the three backends. Under \textbf{SHA-3} mode the two classes are genuinely distinct, $\mathsf{SHAKE128}$ for public material (tag $\texttt{0x02}$) and $\mathsf{SHAKE256}$ for all secret/signature routines (tags $\texttt{0x00}/\texttt{0x01}/\texttt{0x03}$--$\texttt{0x09}$); its rate-buffered squeeze makes the byte stream independent of the squeeze granularity.
 
 \paragraph{NGCC-mode XOF $\XOF_{\SMthree}$ (normative).}
 \label{par:xof-sm3}
@@ -230,7 +230,7 @@ second call ($40$ bytes) & \texttt{413ebd4d9a3889845280c178a45377a3 dee9196d3589
 \end{tabular}
 \end{center}
 
-\paragraph{Per-stream squeeze blocks (binding).}
+\paragraph{Per-stream squeeze blocks (binding).}\label{par:xof-blocks}
 The paragraph above has a sharp consequence that must be spelled out, because it
 determines the KAT: under NGCC mode the bytes produced by $\XOFSqueeze(\mathit{ctx},\ell)$
 depend on how the requested length $\ell$ is split. An implementation that follows the
@@ -241,36 +241,29 @@ advances it by fixed-size \emph{blocks} off the persisted context, slicing a blo
 its boundary where a logical unit straddles one. Writing $\mathsf{L}$ for the squeeze
 quantum ($\mathsf{L}=128$ bytes under NGCC, $\mathsf{L}=168$ under SHA-3) and
 $\lceil x\rceil_{\mathsf{L}}=\mathsf{L}\lceil x/\mathsf{L}\rceil$ for rounding up to a
-whole number of quanta, and using $p=8$ for the byte over-read pad of the vectorised
-$64$-bit window reads of $\SampleY$, the blocks are listed below. Every one-shot call $\XOF(S,\ell)$, namely $\ExpandSeeds$, $\ExpandSigningSeeds$, $\HashPK$, $\HashMsg$ and $\HashCh$, issues exactly one squeeze of its full output length $\ell$.
-For $\SampleY$, $\beta_Y$ is the initial block length; each subsequent
-refill is one $\gamma_Y=21G+G/8=676$-byte candidate mini-batch.
+whole number of quanta, the blocks are listed below. Every one-shot call $\XOF(S,\ell)$, namely $\ExpandSeeds$, $\ExpandSigningSeeds$, $\HashPK$, $\HashMsg$ and $\HashCh$, issues exactly one squeeze of its full output length $\ell$.
+Here $m_A=\lenE n(1+\lenS)/16$ is the number of coefficients of an $\ExpandA$ lane, $s_Y=\lceil w/8\rceil$ the number of sign bytes of a $\SampleY$ lane, and $K_0=4/7/14$ the number of candidate batches in its initial block.
 
 \begin{center}
 \begin{tabular}{llccc}
 \toprule
 Routine & Block & Definition & NGCC & SHA-3 \\
 \midrule
-$\ExpandA$      & $\beta_A$ & $\lceil 2b_q\,\frac{\lenE n(1+\lenS)}{16}\rceil_{\mathsf{L}}$ & $768\,/\,1024\,/\,2048$ & $840\,/\,1176\,/\,2184$ \\
+$\ExpandA$      & $\beta_A$ & $\bigl\lceil\lceil 1.2\,b_q2^{d_q}m_A/q\rceil\bigr\rceil_{\mathsf{L}}$ & $512\,/\,768\,/\,1408$ & $504\,/\,672\,/\,1512$ \\
 $\ExpandS$      & $\beta$   & $12G+G/4$                                                        & $392$                    & $392$ \\
-$\SampleY$ (initial) & $\beta_Y$ & $\lceil w/8\rceil+p+\gamma_Y$                               & $698\,/\,708\,/\,732$    & $698\,/\,708\,/\,732$ \\
-$\SampleY$ (refill)  & $\gamma_Y$ & $21G+G/8$                                                   & $676$                    & $676$ \\
-$\SampleC$      & $\beta_C$ & $\lceil 2\tau b_n\rceil_{\mathsf{L}}$                            & $128\,/\,256\,/\,512$    & $168\,/\,336\,/\,504$ \\
+$\SampleY$ (initial) & $\beta_Y$ & $s_Y+124+K_0\gamma_Y$                               & $1162\,/\,1940\,/\,3756$    & $1162\,/\,1940\,/\,3756$ \\
+$\SampleY$ (refill)  & $\gamma_Y$ & $8G$                                                   & $256$                    & $256$ \\
+$\SampleC$      & $\beta_C$ & $\bigl\lceil\lceil 1.25\,\tau b_n\rceil\bigr\rceil_{\mathsf{L}}$                            & $128\,/\,256\,/\,384$    & $168\,/\,168\,/\,336$ \\
 $\IRS$          & ---       & one squeeze of $18\tau$ bytes                                    & $756\,/\,1044\,/\,2070$  & $756\,/\,1044\,/\,2070$ \\
 \bottomrule
 \end{tabular}
 \end{center}
 
 \noindent
-The first row is right-sized: each lane needs about $\lenE n(1+\lenS)/16$ candidates,
-so $2b_q$ bytes per candidate with a factor two of slack covers the lane's mean
-demand; if a block is exhausted, the stream simply continues in further blocks of the
-same size. The last row is not a per-transition block at all: $\RejectSample$ draws the
+The $\ExpandA$ and $\SampleC$ blocks are right-sized. On average a lane of $\ExpandA$ needs $b_q2^{d_q}m_A/q$ bytes and $\SampleC$ needs $b_n\sum_{i=n-\tau}^{n-1}2^{d_n}/(i+1)\le 1.1\,\tau b_n$ bytes. Before rounding, $\beta_A$ is $1.2$ times the first amount and $\beta_C$ is $1.25\,\tau b_n$. If a block is exhausted, the stream continues in further blocks of the same size. This happens with probability below $2^{-41}$ per stream. The last row is not a per-transition block at all: $\RejectSample$ draws the
 complete $18\tau$-byte IRS stream in a \emph{single} squeeze and slices it in
 ascending-$j$ order.
-For $\SampleY$, the initial block contains the sign bytes, then $p$ discarded
-padding bytes, then the first $\gamma_Y$-byte mini-batch. Refills contain only
-candidate mini-batches; neither the sign prefix nor the padding is repeated.
+For $\SampleY$, the initial block contains the sign bytes, the $124$-byte pool and the first $K_0$ candidate batches. Refills contain one batch each. $K_0$ minimizes the expected number of $\SMthree$ compressions per lane.
 In NGCC mode the initial block must be obtained by one generate call of length
 $\beta_Y$, followed by one generate call of length $\gamma_Y$ per refill.
 Splitting the initial call, or combining multiple refill calls, changes the
@@ -283,10 +276,10 @@ random stream and is not permitted. Two remarks.
     whole-rate and drop sub-rate tails. The block \emph{formulas} and the rounding rule
     are the same in both modes, with the mode's quantum $\mathsf{L}$ substituted.
     \item The AVX2/AVX-512 implementations may pre-fetch $K_{\mathsf{b}}$ blocks per lane
-    N-way at a time ($K_{\mathsf{b}}=6/9/16$ for $\ExpandS$ and $5/7/13$ for $\SampleY$ at
+    N-way at a time ($K_{\mathsf{b}}=6/9/16$ for $\ExpandS$ and $2/1/1$ for $\SampleY$ at
     levels 128/256/512). $K_{\mathsf{b}}$ is a pure performance knob: it changes neither
     the bytes a lane consumes nor any KAT, which is why it is not part of the byte
-    schedule above. In particular, pre-fetching for the revised $\SampleY$
+    schedule above. In particular, pre-fetching for $\SampleY$
     must preserve the generate-call boundaries just specified in NGCC mode;
     it may not replace several calls by a single longer call.
 \end{itemize}
@@ -607,7 +600,7 @@ To ensure strong unforgeability and mitigate multi-target attacks, the message i
 
 
 
-Next, the response vector $\z$ is computed from $\y$, the challenge $\ch$, and the secret key material through the internal rejection-free sampling procedure. The response is written as $\z=(\z_1,\z_2)$, and auxiliary information $\hint$ is generated from $\z_2$ and $\comY$ to support verification. The signer then explicitly reconstructs the verifier-side value $\z_2'$ from $\hint$, $\z_1$, and the low-order commitment, and repeats the process unless the reconstructed response $(\z_1,\z_2')$ satisfies the verification bound $\Bv$. The final signature contains the canonical encoding of $(\seedC,\z_1,\hint)$. The challenge seed $\seedC$ is transmitted verbatim; seed aliases are precluded not by the encoding but by the verifier's check $\seedC'=\seedC$ against the seed recomputed from the reconstructed commitment, which pins $\seedC$ to a unique value as required for strong unforgeability. If encoding fails, the signer starts a fresh iteration.
+Next, the response vector $\z$ is computed from $\y$, the challenge $\ch$, and the secret key material through the internal rejection-free sampling procedure. The response is written as $\z=(\z_1,\z_2)$, and auxiliary information $\hint$ is generated from $\z_2$ and $\comY$ to support verification. The signer then explicitly reconstructs the verifier-side value $\z_2'$ from $\hint$, $\z_1$, and the low-order commitment, and repeats the process unless the reconstructed response $(\z_1,\z_2')$ satisfies the verification bound $\Bv$. The final signature contains the canonical encoding of $(\seedC,\z_1,\hint)$. The challenge seed $\seedC$ is transmitted verbatim; seed aliases are precluded not by the encoding but by the verifier's check $\seedC'=\seedC$ against the seed recomputed from the reconstructed commitment, which pins $\seedC$ to a unique value as required for strong unforgeability. If encoding fails, or if $\SampleY$ reports an exhausted pool, the signer starts a fresh iteration.
 
 \begin{algorithm}[htp!]
 \caption{Sign($sk, M, rnd$)}
@@ -636,8 +629,9 @@ Next, the response vector $\z$ is computed from $\y$, the challenge $\ch$, and t
     \Comment{$\seedY\in\mathbb{B}^{2\lambdacat}$}
     \State $\kappa \gets \kappa + 1$
 
-    \State $\y \gets \SampleY(\seedY)$
+    \State $(\y, e) \gets \SampleY(\seedY)$
     \Comment{sample the ephemeral masking vector}
+    \If{$e = 1$}\ \ \textbf{continue}\Comment{pool exhausted (Lemma~\ref{lem:pool-sampler})}\EndIf
 
     \State $\y' \gets \CompressY(y) $
 
@@ -1290,40 +1284,39 @@ As in $\ExpandA$, $P = 16$ independent XOF contexts expose lane parallelism: con
 
 
 \paragraph{$\SampleY$}
-$\SampleY$ takes a seed $\seedY$ and outputs the masking vector $\y \in R^{\lenS+\lenE+1}$, reproducible from the seed alone. As in $\ExpandA$ and $\ExpandS$, $P=16$ independent XOF contexts expose lane parallelism: context $t$ is initialized \emph{once} by $\XOFInit(\texttt{0x08}\parallel\seedY\parallel\IntegerToBytes(t,2))$ (tag $\texttt{0x08}$ separating $\SampleY$) and thereafter only squeezed. The flat array of $(\lenS+\lenE+1)\,n$ coefficients is split into $16$ equal contiguous chunks of width $w=(\lenS+\lenE+1)n/P$, chunk $t$ filled from context $t$. The revised byte schedule is binding for all backends. Each lane first squeezes one $\beta_Y$-byte block containing $\lceil w/8\rceil$ \emph{output-indexed} sign bytes, $p=8$ discarded padding bytes, and the first candidate mini-batch: the sign $b$ of the $c$-th accepted coefficient is bit $c$ of this stream (LSB first), \emph{not} a per-candidate draw. It fills the chunk in fixed mini-batches of $G=32$ candidates, using the initial mini-batch first and squeezing one further $\gamma_Y=21G+G/8=676$-byte block whenever more candidates are needed. Each mini-batch is laid out as $384$ bytes of $G$ base-sampler inputs (batched limb-major layout), then $G$ low-part bytes $y$, $G$ eight-byte Bernoulli words $u$, and $G/8$ bytes carrying one independent fold bit per candidate. The whole mini-batch is consumed unconditionally; a candidate accepted by $\SampleDGauss$ is placed at the next free slot, advancing the sign index only on a placement. The fold bit is separate from the output-indexed sign bit, so zero folding never conditions acceptance on the sign.
+$\SampleY$ takes a seed $\seedY$ and outputs the masking vector $\y \in R^{\lenS+\lenE+1}$ and an exhaustion flag $e\in\{0,1\}$, both reproducible from the seed alone. As in $\ExpandA$ and $\ExpandS$, $P=16$ independent XOF contexts expose lane parallelism: context $t$ is initialized \emph{once} by $\XOFInit(\texttt{0x08}\parallel\seedY\parallel\IntegerToBytes(t,2))$ (tag $\texttt{0x08}$ separating $\SampleY$) and thereafter only squeezed. The flat array of $(\lenS+\lenE+1)\,n$ coefficients is split into $16$ equal contiguous chunks of width $w=(\lenS+\lenE+1)n/P$, chunk $t$ filled from context $t$. This byte schedule is binding for all backends.
+
+Each lane first squeezes one $\beta_Y$-byte block. It holds $s_Y=\lceil w/8\rceil$ \emph{output-indexed} sign bytes, a $124$-byte pool $\pi$, and $K_0=4/7/14$ candidate batches of $\gamma_Y=8G=256$ bytes ($G=32$). The sign $b$ of the $c$-th accepted coefficient is bit $c$ of the sign bytes (LSB first), \emph{not} a per-candidate draw. When the initial batches run out, the lane squeezes one further $\gamma_Y$-byte batch at a time. Candidate $j$ of a batch $\rho$ is the word $Q_j=\BytesToInteger(\rho[8j:8j+8],8)$, which $\SampleDGauss$ decodes into a fold bit, the top $23$ bits of a $64$-bit Bernoulli word, the low part $y$, and the top $32$ bits of a $96$-bit base-sampler input. Every batch is consumed in full; an accepted candidate is placed at the next free slot, which advances the sign index.
+
+The pool supplies the low bits of the rare candidates whose comparisons are not decided by their top bits. It holds eight $64$-bit words $S_r=\BytesToInteger(\pi[8r:8r+8],8)$ for the base sampler and ten $41$-bit words $T_r=\BytesToInteger(\pi[64+6r:70+6r],6)\bmod 2^{41}$ for the Bernoulli test. Each kind is handed out in order, one word per ambiguous candidate of that kind; the counters $m_S$ and $m_T$ count these candidates. Words beyond the pool read as $S_r=T_r=0$, and the lane continues with the same byte schedule. The lane is \emph{exhausted} if $m_S>8$ or $m_T>10$ at its end, and $\mathsf{Sign}$ restarts when any lane is exhausted. Lemma~\ref{lem:pool-sampler} shows that this happens with probability at most $2^{-172.6}$ and that the accepted masks follow the full-width sampler.
 
 \begin{algorithm}[H]
 \caption{$\SampleY(\seedY)$}
 \label{alg:sampley}
 \begin{algorithmic}[1]
-\State \textbf{Input:} Seed $\seedY$ \quad \textbf{Output:} $\y \in R^{\lenS+\lenE+1}$
-\State $P \gets 16$;\quad $G \gets 32$;\quad $w \gets (\lenS+\lenE+1)\,n / P$
-\State $s_Y \gets \lceil w/8\rceil$;\quad $p \gets 8$;\quad $\gamma_Y \gets 21G+G/8$
-\State $\beta_Y \gets s_Y+p+\gamma_Y$
+\State \textbf{Input:} Seed $\seedY$ \quad \textbf{Output:} $\y \in R^{\lenS+\lenE+1}$ and exhaustion flag $e$
+\State $P \gets 16$;\quad $G \gets 32$;\quad $w \gets (\lenS+\lenE+1)\,n / P$;\quad $s_Y \gets \lceil w/8\rceil$
+\State $\gamma_Y \gets 8G$;\quad $\beta_Y \gets s_Y+124+K_0\gamma_Y$;\quad $e \gets 0$
 \For{$t = 0$ to $P-1$}\ \ $\mathit{ctx}_t \gets \XOFInit(\texttt{0x08}\parallel\seedY\parallel\IntegerToBytes(t,2))$ \EndFor
 \For{$t = 0$ to $P-1$}
     \State $(\mathit{ctx}_t, B) \gets \XOFSqueeze(\mathit{ctx}_t, \beta_Y)$
-    \State $S \gets B[0:s_Y]$;\quad $\rho \gets B[s_Y+p:\beta_Y]$
-    \Comment{sign prefix, discard pad, first mini-batch}
-    \State $c \gets 0$
+    \State $\mathit{Sg} \gets B[0:s_Y]$;\quad $\pi \gets B[s_Y:s_Y+124]$;\quad $R \gets B[s_Y+124:\beta_Y]$
+    \State $c \gets 0$;\quad $m_S \gets 0$;\quad $m_T \gets 0$
     \While{$c < w$}
+        \If{$R$ is empty}\ \ $(\mathit{ctx}_t, R) \gets \XOFSqueeze(\mathit{ctx}_t, \gamma_Y)$ \EndIf
+        \State $\rho \gets R[0:\gamma_Y]$;\quad $R \gets R[\gamma_Y:]$
         \For{$j = 0$ to $G-1$}
-            \State $x \gets \BaseSampler(\mathrm{RCDT}_{\sigma_s}, \rho_u^{(j)})$
-            \Comment{$\rho_u^{(j)}$: limb-major slot $j$}
-            \State $y \gets \rho[384 + j]$;\quad $u \gets \BytesToInteger(\rho[416 + 8j : 416 + 8j + 8], 8)$
             \State $d \gets \mathsf{ct\_sel}(\llbracket c=w\rrbracket,w-1,c)$
             \Comment{safe dummy sign index after the lane fills}
-            \State $b \gets (S[\lfloor d/8\rfloor] \gg (d \bmod 8))\,\&\,1$
-            \State $f \gets (\rho[672 + \lfloor j/8\rfloor] \gg (j \bmod 8))\,\&\,1$
-            \State $(a, z) \gets \SampleDGauss(x, y, u, b, f)$
+            \State $b \gets (\mathit{Sg}[\lfloor d/8\rfloor] \gg (d \bmod 8))\,\&\,1$
+            \State $(a, z, m_S, m_T) \gets \SampleDGauss(\BytesToInteger(\rho[8j:8j+8],8), b, \pi, m_S, m_T)$
             \If{$c < w$ \textbf{and} $a = 1$}\ \ $\bar y[t w + c] \gets z$;\ \ $c \gets c + 1$ \EndIf
         \EndFor
-        \If{$c < w$}
-            \State $(\mathit{ctx}_t, \rho) \gets \XOFSqueeze(\mathit{ctx}_t, \gamma_Y)$
-        \EndIf
     \EndWhile
+    \State $e \gets e \vee \llbracket m_S>8\rrbracket \vee \llbracket m_T>10\rrbracket$
+    \Comment{lane exhausted its pool}
 \EndFor
-\State \Return $\y$
+\State \Return $(\y, e)$
 \end{algorithmic}
 \end{algorithm}
 
@@ -2107,22 +2100,30 @@ Algorithm \ref{alg:basesampler} samples a non-negative integer $x$ approximately
 \end{algorithm}
 
 \paragraph{Batched limb-major input layout.}
-When a block of $G$ base-sampler inputs is squeezed at once---as in $\ExpandS$ and $\SampleDGauss$---the $12G$ magnitude bytes are read in the grouped, limb-major order of the vectorized implementation, \emph{not} as $G$ contiguous $12$-byte strings. The batch is partitioned into groups of $8$ candidates; within group $\gamma$ (byte base $96\gamma$), candidate $s\in\{0,\dots,7\}$ (batch index $j=8\gamma+s$) takes the three little-endian $32$-bit limbs of its $96$-bit input $\rho_u^{(j)}$ from byte offsets $96\gamma+4s$, $96\gamma+4s+32$, and $96\gamma+4s+64$, so that $\rho_u^{(j)}=\sum_{i=0}^{2}\mathrm{limb}_i\,2^{32i}$ is then consumed exactly as in Algorithm~\ref{alg:basesampler}.
+When a block of $G$ base-sampler inputs is squeezed at once---as in $\ExpandS$---the $12G$ magnitude bytes are read in the grouped, limb-major order of the vectorized implementation, \emph{not} as $G$ contiguous $12$-byte strings. The batch is partitioned into groups of $8$ candidates; within group $\gamma$ (byte base $96\gamma$), candidate $s\in\{0,\dots,7\}$ (batch index $j=8\gamma+s$) takes the three little-endian $32$-bit limbs of its $96$-bit input $\rho_u^{(j)}$ from byte offsets $96\gamma+4s$, $96\gamma+4s+32$, and $96\gamma+4s+64$, so that $\rho_u^{(j)}=\sum_{i=0}^{2}\mathrm{limb}_i\,2^{32i}$ is then consumed exactly as in Algorithm~\ref{alg:basesampler}.
 
 \paragraph{Discrete Gaussian sampler.}
-The per-candidate kernel $\SampleDGauss$ (Algorithm~\ref{alg:samplegauss}) realizes the BLISS-style convolution \cite[Algorithm 12]{Ros20}. Given a small one-sided Gaussian $x\sim D_{\mathbb{Z}^+,\sigma_s}$ from $\BaseSampler$, a uniform low part $y\in\{0,\dots,k-1\}$, a $64$-bit Bernoulli word $u$, an output sign bit $b$, and an independent candidate fold bit $f$, it forms the candidate $z=kx+y$ and accepts it with probability $\exp(-y(y+2kx)/(2\Ry^2))$ through the test $u<\widehat p$, where $\widehat p=\ApproxExp(x,y)\approx 2^{64}\exp(\cdot)$ compensates exactly for the convolution. Since $k=256$, $y$ is one byte. The fold correction uses $f$: an accepted $z=0$ is dropped iff $f=1$, halving the zero mass without conditioning on the output sign, and only candidates with $a=1$ are emitted by $\SampleY$. Under ideal base sampling and exact exponential acceptance, these emitted signed values follow $D_{\mathbb{Z},\Ry}$; truncation and finite-precision errors are treated separately below. The inputs $x,y,u,f$ come from the candidate mini-batch, while $b$ comes from the separate output-indexed sign prefix. The kernel itself draws no randomness.
+The per-candidate kernel $\SampleDGauss$ (Algorithm~\ref{alg:samplegauss}) realizes the BLISS-style convolution \cite[Algorithm 12]{Ros20}. It forms the candidate $z=kx+y$ from a small one-sided Gaussian $x\sim D_{\mathbb{Z}^+,\sigma_s}$ drawn by $\BaseSampler$ and a uniform low part $y\in\{0,\dots,k-1\}$ (one byte, since $k=256$). It accepts $z$ with probability $\exp(-y(y+2kx)/(2\Ry^2))$ through the test $U<\widehat p$ on a $64$-bit Bernoulli word $U$, where $\widehat p=\ApproxExp(x,y)\approx 2^{64}\exp(\cdot)$ compensates exactly for the convolution. An accepted $z=0$ is dropped iff the fold bit $f$ is $1$, which halves the zero mass without conditioning on the output sign $b$. Only candidates with $a=1$ are emitted by $\SampleY$. Under ideal base sampling and exact exponential acceptance, the emitted signed values follow $D_{\mathbb{Z},\Ry}$; truncation and finite-precision errors are treated below. The kernel draws no randomness of its own.
+
+The candidate word $Q$ carries $f$, $y$, the top $23$ bits $u_h$ of $U$ and the top $32$ bits $v_h$ of the $96$-bit base-sampler input $V$. The low bits come from the pool of $\SampleY$ and matter only for an \emph{ambiguous} candidate. Let $\mathcal{H}=\{\lfloor\mathrm{RCDT}[i]/2^{64}\rfloor : 0\le i<L\}$ be the set of top limbs of Table~\ref{tab:rcdt-wide} ($21$ distinct values, $0$ included). If $v_h\notin\mathcal{H}$, then $V<\mathrm{RCDT}[i]$ iff $v_h<\lfloor\mathrm{RCDT}[i]/2^{64}\rfloor$ for every $i$; if $u_h\ne\lfloor\widehat p/2^{41}\rfloor$, then $U<\widehat p$ iff $u_h<\lfloor\widehat p/2^{41}\rfloor$. A candidate therefore consumes a pool word only when $v_h\in\mathcal{H}$ (word $S_{m_S}$) or $u_h=\lfloor\widehat p/2^{41}\rfloor$ (word $T_{m_T}$). Otherwise the word it reads is irrelevant and the counter does not advance.
 
 \begin{algorithm}[H]
-\caption{$\SampleDGauss(x, y, u, b, f)$}
+\caption{$\SampleDGauss(Q, b, \pi, m_S, m_T)$}
 \label{alg:samplegauss}
 \begin{algorithmic}[1]
-\State \textbf{Input:} magnitude $x$, low part $y\in\{0,\dots,k{-}1\}$, Bernoulli word $u\in\{0,\dots,2^{64}{-}1\}$, sign bit $b$, fold bit $f$; $k=256$
-\State \textbf{Output:} accept flag $a\in\{0,1\}$ and signed candidate $z_{\mathrm{out}}$
+\State \textbf{Input:} candidate word $Q\in\{0,\dots,2^{64}{-}1\}$, sign bit $b$, pool $\pi$, counters $m_S,m_T$; $k=256$
+\State \textbf{Output:} accept flag $a\in\{0,1\}$, signed candidate $z_{\mathrm{out}}$, updated counters $m_S,m_T$
+\State $f \gets Q \bmod 2$;\quad $u_h \gets \lfloor Q/2\rfloor \bmod 2^{23}$;\quad $y \gets \lfloor Q/2^{24}\rfloor \bmod 2^{8}$;\quad $v_h \gets \lfloor Q/2^{32}\rfloor$
+\State $V \gets 2^{64}v_h + S_{m_S}$;\quad $m_S \gets m_S+\llbracket v_h\in\mathcal{H}\rrbracket$
+\Comment{CDT pool word}
+\State $x \gets \BaseSampler(\mathrm{RCDT}_{\sigma_s}, \IntegerToBytes(V,12))$
 \State $z \gets k x + y$;\quad $\widehat p \gets \ApproxExp(x, y)$
 \Comment{$\widehat p \approx 2^{64}\exp\!\bigl(-y(y+2kx)/(2\Ry^2)\bigr)$}
-\State $a \gets \llbracket u < \widehat p \rrbracket \wedge \lnot(z = 0 \wedge f = 1)$
-\Comment{Bernoulli accept, then fold zero with an independent bit}
-\State \Return $(a,\ (-1)^b z)$
+\State $U \gets 2^{41}u_h + T_{m_T}$;\quad $m_T \gets m_T+\llbracket u_h=\lfloor\widehat p/2^{41}\rfloor\rrbracket$
+\Comment{Bernoulli pool word}
+\State $a \gets \llbracket U < \widehat p \rrbracket \wedge \lnot(z = 0 \wedge f = 1)$
+\Comment{fold zero with an independent bit}
+\State \Return $(a,\ (-1)^b z,\ m_S,\ m_T)$
 \end{algorithmic}
 \end{algorithm}
 
@@ -2145,13 +2146,6 @@ $f$ is refreshed for every candidate and the acceptance test does not use $b$.
 For the table-driven, finite-precision sampler the same construction preserves
 sign symmetry; its deviation from the ideal Gaussian still requires the
 truncation and numerical-error analysis.
-
-\paragraph{Test-vector update.}
-Separating the fold and sign bits changes the random-byte schedule and hence the
-seed-to-mask mapping. Implementations must use the new fold bytes and the
-specified initial/refill squeeze boundaries. Signing KATs and backend
-consistency checks must be regenerated for this schedule; earlier KATs and
-implementation audit results do not validate the revised sampler.
 
 \paragraph{ApproxExp.}
 The exponential rejection in Algorithm~\ref{alg:samplegauss} is evaluated by the
@@ -2321,6 +2315,23 @@ SHUTTLE-SUF-$512$ & $512$ & $1024\cdot 6$ & $2^{92.91}$ & $2^{-94.91}$ & $2^{-51
 so condition~\eqref{eq:hprr-c2} holds with roughly half a bit of margin (the order-$\infty$ divergence is $1 + 2^{-89.55}$).
 
 \emph{Verification of condition~\eqref{eq:hprr-c1}.} The pinned $\ApproxExp$ of Algorithm~\ref{alg:approxexp} has accept-branch relative error $\eta \le 2^{-54.49}$ (enumerated over all $9472$ inputs; see the ApproxExp paragraph above), so the emitted-sample distortion is $2\eta/(1-\eta)\le 2^{-53.49}$. This is below the binding (smallest) threshold $1/\sqrt{2(2\lambda-1)Q_{\exp}}=2^{-51.95}$ at the SUF-$512$ level in the last column of Table~\ref{tab:gauss-querybudget}, so condition~\eqref{eq:hprr-c1} holds at all three levels with about $1.5$ bits of margin. Consequently the concrete wide sampler can replace the ideal $D_{\mathbb{Z},\Ry}$ in the security reduction at a cost of at most two bits for the search problem (Theorem~\ref{thm:wide-sampler}).
+
+\emph{Pool format.} Theorem~\ref{thm:wide-sampler} concerns the \emph{full-width} sampler $\SampleY^{\ast}$, which equals $\SampleY$ except that every candidate takes fresh uniform low bits ($64$ for $V$, $41$ for $U$) in place of pool words. The pool format inherits its guarantees, as the following lemma shows. Let $p_S=21\cdot2^{-32}$ and $p_T=2^{-23}$.
+
+\begin{lemma}[Pool sampler]
+\label{lem:pool-sampler}
+Model the XOF output as uniform. Then (i)~$\SampleY$ and $\SampleY^{\ast}$ admit a coupling under which they output the same $\y$ whenever $e=0$; (ii)~$\Pr[e=1]\le\varepsilon_{\mathrm{pool}}$ with $\log_2\varepsilon_{\mathrm{pool}}=-186.5/-181.4/-172.6$ for SHUTTLE-SUF-$128/256/512$; and (iii)~for every $\y$, $\Pr[\SampleY\text{ outputs }\y\mid e=0]\le\Pr[\SampleY^{\ast}\text{ outputs }\y]/(1-\varepsilon_{\mathrm{pool}})$.
+\end{lemma}
+
+\begin{proof}
+(i) Within a lane, give the $j$-th CDT-ambiguous candidate of $\SampleY^{\ast}$ the low word $S_j$ ($j<8$) and the $j$-th Bernoulli-ambiguous candidate the low word $T_j$ ($j<10$); all other low words stay fresh. Which candidate is the $j$-th CDT-ambiguous one depends only on the candidate words. Which one is the $j$-th Bernoulli-ambiguous one depends only on the candidate words and the CDT pool. Each assignment is thus independent of the words it places, so the placed words are again independent and uniform, and the coupled $\SampleY^{\ast}$ has its own law. By the decision rule stated with Algorithm~\ref{alg:samplegauss}, a non-ambiguous candidate makes the same decisions in both samplers. If $e=0$, every ambiguous candidate receives the same low word in both. Hence both samplers accept the same candidates and output the same $\y$.
+
+(ii) In $\SampleY^{\ast}$ a lane's candidates are CDT-ambiguous independently with probability $p_S$, and Bernoulli-ambiguous independently with probability $p_T$, because $u_h$ is uniform and independent of $\widehat p$. Let $J$ be the number of batches the lane processes, and fix a cap $c$. An exhausted lane has $J>c$, or at least $9$ CDT-ambiguous or $11$ Bernoulli-ambiguous among its first $32c$ candidates. Here $\Pr[J>c]=\Pr[\mathrm{Bin}(32c,p_{\mathrm{acc}})<w]$, where $p_{\mathrm{acc}}\ge0.88984$ is the exact per-candidate acceptance probability including the fold, and $\Pr[\mathrm{Bin}(N,p)\ge k]\le\binom{N}{k}p^k$. With $c=8/11/19$ the three terms sum to $2^{-190.5}/2^{-185.4}/2^{-176.6}$ per lane. A union bound over the $16$ lanes gives $\varepsilon_{\mathrm{pool}}$.
+
+(iii) By~(i), $\Pr[\y,e=0]=\Pr^{\ast}[\y,e=0]\le\Pr^{\ast}[\y]$, and $\Pr[e=0]\ge1-\varepsilon_{\mathrm{pool}}$ by~(ii).
+\end{proof}
+
+The bounds in~(ii) are evaluated in exact rational arithmetic by \texttt{tools/certify\_pool.py} of the reference package, which also derives $K_0$. Since $\mathsf{Sign}$ discards an exhausted attempt and restarts with a fresh $\seedY$, every used mask follows the law in~(iii). Each attempt succeeds with probability at least $1/2$, so over $Q_s=2^{80}$ signatures the joint law of all signatures is pointwise at most $1+2^{-104.5}/2^{-99.4}/2^{-90.6}$ times the law under $\SampleY^{\ast}$. This factor costs no bit of security, so Theorem~\ref{thm:wide-sampler}, the query budget of Table~\ref{tab:gauss-querybudget} and the R\'enyi-divergence arguments of Section~\ref{sec:security} hold unchanged. The flag $e$ depends only on the discarded attempt's randomness. Like the other restart causes, it reveals nothing beyond the number of attempts.
 
 \begin{table}[htbp]
 \centering

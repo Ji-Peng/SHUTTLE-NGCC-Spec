@@ -1,12 +1,13 @@
 \section{Changes in This Revision}
 \label{app:changes}
 
-This revision answers the public comments on the first-round submission. Items~1--3 change the known-answer tests of both modes; items~4--8 change no output of the reference implementation.
+This revision answers the public comments on the first-round submission. Items~1--4 change the known-answer tests of both modes; items~5--9 change no output of the reference implementation.
 
 \begin{enumerate}
 \item \textbf{Transition of the iterative sampler.} Line~\ref{line:ryv-return} of $\R$ (Algorithm~\ref{alg:Ryv}, page~\pageref{alg:Ryv}) returns $y-\flag\cdot v$. The submitted version returned $y+\flag\cdot v$, which reversed the transition relative to $p_v(y)$ and made the response distribution depend on the secret key.
-\item \textbf{Zero folding in $\SampleY$.} $\SampleY$ and $\SampleDGauss$ (Algorithms~\ref{alg:sampley} and~\ref{alg:samplegauss}, pages~\pageref{alg:sampley} and~\pageref{alg:samplegauss}) fold the zero candidate with an independent per-candidate bit $f$. The submitted version used the output-indexed sign bit, which biased the emitted law. The candidate mini-batch now carries $G/8$ fold bytes.
+\item \textbf{Zero folding in $\SampleY$.} $\SampleY$ and $\SampleDGauss$ (Algorithms~\ref{alg:sampley} and~\ref{alg:samplegauss}, pages~\pageref{alg:sampley} and~\pageref{alg:samplegauss}) fold the zero candidate with an independent per-candidate bit $f$. The submitted version used the output-indexed sign bit, which biased the emitted law. Each candidate word carries its own fold bit.
 \item \textbf{Secret-seed lengths.} The key-generation seed $\xi$ and the masking seed $\seedY$ have $\ellsec=2\lambda$ bits (Table~\ref{tab:suf-parameters}): Algorithm~\ref{alg:keygen-internal} (page~\pageref{alg:keygen-internal}), line~\ref{line:sign-seedy} of Algorithm~\ref{alg:sign-internal} (page~\pageref{alg:sign-internal}), and Section~\ref{subsubsec:conversion-seed-expansion}. Section~\ref{subsubsec:seed-lengths} (page~\pageref{subsubsec:seed-lengths}) bounds the seed-collision and multi-target enumeration attacks (Lemma~\ref{lem:seed-routes}) and states the remaining caps from the XOF instantiation. Key and signature sizes are unchanged.
+\item \textbf{Compact candidates and right-sized blocks.} $\SampleY$ reads one $8$-byte word per candidate and takes the low bits of the rare ambiguous candidates from a $124$-byte pool per lane, which cuts its XOF output by about $60\%$. $\mathsf{Sign}$ restarts when a pool is exhausted; Lemma~\ref{lem:pool-sampler} (page~\pageref{lem:pool-sampler}) shows that this happens with probability at most $2^{-172.6}$ and costs no security. The squeeze blocks of $\ExpandA$ and $\SampleC$ are sized to about $1.2$ times their mean demand (page~\pageref{par:xof-blocks}).
 \item \textbf{Scheme-defined XOF.} Section~\ref{subsubsec:xof} (page~\pageref{par:xof-sm3}) specifies the NGCC-mode XOF $\XOF_{\SMthree}$ completely, with a test vector. The scheme owns this function; the platform RBG supplies only $\xi$ and $rnd$.
 \item \textbf{Consistency with the reference implementation.}
   \begin{itemize}
