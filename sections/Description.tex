@@ -152,7 +152,7 @@ Serialization uses little-endian byte and bit order with an explicit per-coeffic
     \item \textbf{$\PolyToBytes(w, d)$:} Given $w \in R$ with coefficients $w_i \in [0, 2^d - 1]$, encodes each $w_i$ as $d$ bits (least significant bit first), concatenates the $n d$ bits, right-pads with zero bits to an $8$-bit boundary, and outputs $\lceil n d / 8 \rceil$ bytes.
     \item \textbf{$\BytesToPoly(B, d)$:} The inverse of $\PolyToBytes$; unpacks $B$ (least significant bit first) into $n$ consecutive $d$-bit coefficients in $[0, 2^d - 1]$.
 \end{itemize}
-For polynomial vectors, both functions apply component-wise and concatenate the resulting byte strings. Algorithms~\ref{alg:polytobytes} and~\ref{alg:bytestopoly} (Section~\ref{subsubsec:conversion-seed-expansion}) specify their constant-time procedures.
+For polynomial vectors, both functions apply component-wise and concatenate the resulting byte strings. Section~\ref{subsubsec:conversion-seed-expansion} specifies their constant-time bit-level formulas.
 
 \subsubsection{Extendable-Output Function Interface}
 \label{subsubsec:xof}
@@ -459,121 +459,19 @@ This section defines the auxiliary conversion, encoding, sampling, compression, 
 \subsubsection{Conversion and Seed Expansion Primitives}
 \label{subsubsec:conversion-seed-expansion}
 
-To ensure exact interoperability, we define the fundamental integer/byte
-conversion primitives and the seed expansion functions used throughout
-\algname. Let $\mathbb{B} = \{0,1\}$ denote the set of bits. A byte string of
-length $\ell$ is an element of $(\mathbb{B}^8)^{\ell}$, equivalently
-$\mathbb{B}^{8\ell}$; we identify byte strings with bit strings whose length is a
-multiple of eight, and write $\mathbb{B}^*$ for the set of all such strings.
-Throughout, $\lambda \in \{128,256,512\}$ denotes the \emph{target security
-level} (Table~\ref{tab:suf-parameters}); the same $\lambda$ fixes all seed, hash,
-and digest byte-lengths and enters the concrete R\'enyi bounds of
-Section~\ref{sec:security}. Only the public seed $\seedA$ and the signing
-randomness $rnd$ have $\lambda$ bits ($\seedBytes=\lambda/8$ bytes). Every
-secret seed has $\ellsec=2\lambda$ bits ($\secretSeedBytes=\lambda/4$ bytes):
-the key-generation seed $\xi$, the expanded secret seeds $\seedsk$ and
-$\masterSeed$, and the masking seed $\seedY$. A guess of $\xi$ or $\seedY$ can be
-tested against public data (the public key or a recomputed commitment), so these
-seeds must resist multi-target search and collisions over many keys and
-signatures; Section~\ref{subsubsec:seed-lengths} quantifies this. The
-collision-resistant transcript hashes $tr$, $\mu$ and the challenge seed $\seedC$
-also have $2\lambda$ bits, $\challengeSeedBytes = \lambda/4$ bytes.
+Let $\mathbb{B} = \{0,1\}$ denote the set of bits, identify $\ell$-byte strings with $(\mathbb{B}^8)^{\ell} = \mathbb{B}^{8\ell}$, and write $\mathbb{B}^*$ for all byte strings. The target security level $\lambda \in \{128,256,512\}$ (Table~\ref{tab:suf-parameters}) fixes all seed and hash lengths: the public seed $\seedA$ and signing randomness $rnd$ have $\lambda$ bits ($\seedBytes = \lambda/8$ bytes), while every secret seed ($\xi$, $\seedsk$, $\masterSeed$, $\seedY$) has $\ellsec = 2\lambda$ bits ($\secretSeedBytes = \lambda/4$ bytes) to resist multi-target search and collisions (Section~\ref{subsubsec:seed-lengths}). The collision-resistant hashes $tr$, $\mu$, and $\seedC$ also have $2\lambda$ bits ($\challengeSeedBytes = \lambda/4$ bytes).
 
-\paragraph{Integer Serialization.}
-The conversion between non-negative integers and fixed-length byte strings is
-defined by the two mutually inverse primitives $\IntegerToBytes$
-(Algorithm~\ref{proc:integertobytes}) and $\BytesToInteger$
-(Algorithm~\ref{proc:bytestointeger}), both using a little-endian byte order
-convention. $\IntegerToBytes(x, \ell)$ serializes a non-negative integer $x$
-into a fixed $\ell$-byte array (returning $\bot$ when $x \ge 2^{8\ell}$ does not
-fit); it is primarily used to serialize loop counters and dimension parameters
-so as to prevent parsing ambiguities in hash inputs. $\BytesToInteger(B, \ell)$
-reads an $\ell$-byte string back into the integer
-$\sum_{i=0}^{\ell-1} B[i]\cdot 2^{8 i} \in [0, 2^{8\ell})$; it is the exact
-inverse of $\IntegerToBytes$ on $[0, 2^{8\ell})$ and is used to assemble integers
-from freshly squeezed XOF output before the rejection or masking logic of the
-samplers is applied.
+\paragraph{Integer and polynomial serialization.}
+All conversion primitives use little-endian byte and bit order and execute in constant time for fixed widths:
+\begin{itemize}
+    \item \phantomsection\label{proc:integertobytes}\textbf{$\IntegerToBytes(x, \ell)$:} For $x \in \mathbb{N}$ and $\ell \in \mathbb{N}^+$, returns $\bot$ if $x \ge 2^{8\ell}$; otherwise returns $B = (B[0],\dots,B[\ell-1]) \in \mathbb{B}^{8\ell}$ with $B[i] = \lfloor x / 2^{8i} \rfloor \bmod 256$.
+    \item \phantomsection\label{proc:bytestointeger}\textbf{$\BytesToInteger(B, \ell)$:} Exact inverse on $[0, 2^{8\ell})$; maps $B \in \mathbb{B}^{8\ell}$ to $\sum_{i=0}^{\ell-1} B[i]\cdot 2^{8i} \in [0, 2^{8\ell})$.
+    \item \phantomsection\label{alg:polytobytes}\textbf{$\PolyToBytes(w, d)$:} For $w \in R$ with coefficients $w_i \in [0, 2^d - 1]$, forms the bit string $z$ of length $n d$ with $z[i d + j] = \lfloor w_i / 2^{j} \rfloor \bmod 2$ ($0 \le i < n$, $0 \le j < d$, LSB first), right-pads $z$ with zero bits to an $8$-bit multiple, and outputs the $\lceil n d / 8 \rceil$-byte string whose $k$-th byte is $\sum_{t=0}^{7} z[8k+t]\,2^{t}$.
+    \item \phantomsection\label{alg:bytestopoly}\textbf{$\BytesToPoly(B, d)$:} Exact inverse of $\PolyToBytes$; expands each byte $B_k$ into $z[8k+t] = \lfloor B_k / 2^{t} \rfloor \bmod 2$ ($0 \le t < 8$) and returns $w \in R$ with $w_i = \sum_{j=0}^{d-1} z[i d + j]\,2^{j} \in [0, 2^d - 1]$.
+\end{itemize}
 
-\begin{algorithm}[H]
-\caption{$\IntegerToBytes(x, \ell)$}
-\label{proc:integertobytes}
-\begin{algorithmic}[1]
-\State \textbf{Input:} Non-negative integer $x \in \mathbb{N}$ and target byte length $\ell \in \mathbb{N}^+$.
-\State \textbf{Output:} The little-endian $\ell$-byte encoding $B \in \mathbb{B}^{8\ell}$ of $x$, or $\bot$.
-\If{$x \ge 2^{8\ell}$}
-    \State \Return $\bot$
-    \Comment{$x$ does not fit in $\ell$ bytes}
-\EndIf
-\State $y \gets x$
-\For{$i = 0$ to $\ell - 1$}
-    \State $B[i] \gets y \bmod 256$
-    \State $y \gets \lfloor y / 256 \rfloor$
-\EndFor
-\State \Return $B = (B[0], \dots, B[\ell-1])$
-\end{algorithmic}
-\end{algorithm}
-
-\begin{algorithm}[H]
-\caption{$\BytesToInteger(B, \ell)$}
-\label{proc:bytestointeger}
-\begin{algorithmic}[1]
-\State \textbf{Input:} An $\ell$-byte string $B = (B[0], \dots, B[\ell-1]) \in \mathbb{B}^{8\ell}$ and byte length $\ell \in \mathbb{N}^+$.
-\State \textbf{Output:} The non-negative integer $x \in [0, 2^{8\ell})$ encoded by $B$ in little-endian order.
-\State $x \gets 0$
-\For{$i = \ell - 1$ \textbf{downto} $0$}
-    \State $x \gets 256 \cdot x + B[i]$
-\EndFor
-\State \Return $x$
-\end{algorithmic}
-\end{algorithm}
-
-\paragraph{Polynomial Bit Packing.}
-The polynomial-level serialization primitives $\PolyToBytes$ and $\BytesToPoly$ introduced in Section~\ref{subsec:encoding_hash} are realized by Algorithms~\ref{alg:polytobytes} and~\ref{alg:bytestopoly}. Both run in constant time for a fixed $(n,d)$ and use the little-endian bit order of $\IntegerToBytes$ within each coefficient.
-
-\begin{algorithm}[H]
-\caption{$\PolyToBytes(w, d)$}
-\label{alg:polytobytes}
-\begin{algorithmic}[1]
-\State \textbf{Input:} Polynomial $w \in R$ with coefficients $w_i \in [0, 2^d - 1]$; per-coefficient bit length $d$.
-\State \textbf{Output:} Byte string $B \in \mathbb{B}^{n d}$.
-\State $z \gets (\,)$
-\Comment{empty bit string}
-\For{$i = 0$ to $n-1$}
-    \For{$j = 0$ to $d-1$}
-        \State $z \gets z \parallel \bigl(\lfloor w_i / 2^{j}\rfloor \bmod 2\bigr)$
-        \Comment{bits of $w_i$, least significant first}
-    \EndFor
-\EndFor
-\State pad $z$ on the right with zero bits until $|z|$ is a multiple of $8$
-\State \Return the byte string whose $k$-th byte equals $\sum_{t=0}^{7} z[8k+t]\,2^{t}$
-\end{algorithmic}
-\end{algorithm}
-
-\begin{algorithm}[H]
-\caption{$\BytesToPoly(B, d)$}
-\label{alg:bytestopoly}
-\begin{algorithmic}[1]
-\State \textbf{Input:} Byte string $B \in \mathbb{B}^{n d}$; per-coefficient bit length $d$.
-\State \textbf{Output:} Polynomial $w \in R$ with coefficients in $[0, 2^d - 1]$.
-\State $z \gets$ the bit string with $z[8k+t] = \lfloor B_k / 2^{t}\rfloor \bmod 2$ for $0 \le t < 8$
-\Comment{expand each byte, least significant bit first}
-\For{$i = 0$ to $n-1$}
-    \State $w_i \gets \sum_{j=0}^{d-1} z[i\,d + j]\,2^{j}$
-\EndFor
-\State \Return $w$
-\end{algorithmic}
-\end{algorithm}
-
-\paragraph{Commitment Encoding.}
-The challenge seed binds the high-order commitment $\comY_h$ together with its
-least significant bit $\comY_0$. With
-\[
-    \Hh = \frac{2(q-1)}{\alpha_h},
-    \qquad
-    d_h = \lceil \log_2 \Hh \rceil,
-\]
-(the parameters of Table~\ref{tab:suf-parameters} are chosen so that $\Hh$ is a
-positive integer), the canonical commitment encoding is
+\paragraph{Commitment encoding.}
+With $\Hh = 2(q-1)/\alpha_h \in \{30,120,58\}$ and $d_h = \lceil \log_2 \Hh \rceil$ (Table~\ref{tab:suf-parameters}), the canonical commitment encoding is
 \begin{equation}
     \EncodeCom(\comY_h,\comY_0)
     :=
@@ -582,337 +480,124 @@ positive integer), the canonical commitment encoding is
     \PolyToBytes(\comY_0, 1).
     \label{eq:encodecom}
 \end{equation}
-Every coefficient of $\comY_h$ must lie in $[0,\Hh)$ and every coefficient of
-$\comY_0$ in $\{0,1\}$; the coefficients are serialized in the polynomial-major,
-coefficient-major order of $\PolyToBytes$. Inputs violating these ranges are
-rejected as non-canonical. Decoding reverses this exactly: each $d_h$-bit field
-is read verbatim and \emph{range-checked} into $[0,\Hh)$, with the gap
-$[\Hh,2^{d_h})$ \emph{rejected}---never folded modulo $\Hh$ (the moduli
-$\Hh\in\{30,120,58\}$ are not powers of two, so a mod-$\Hh$ reduction would alias
-distinct codewords). The hint carried in a signature is decoded by the same
-range-check-then-reject rule. Rejecting rather than reducing makes both encodings
-injective, a property the strong-unforgeability (SUF-CMA) argument relies on.
+Coefficients are serialized in polynomial-major, coefficient-major order, requiring $\comY_h \in [0,\Hh)$ and $\comY_0 \in \{0,1\}$. Decoding reads each $d_h$-bit field verbatim and rejects any value in $[\Hh, 2^{d_h})$ rather than reducing modulo $\Hh$ (which would alias codewords since $\Hh$ is not a power of two). Signature hints follow the same range-check-then-reject rule, making both encodings injective for SUF-CMA.
 
-\paragraph{KeyGen Seed Expansion.}
-The deterministic seed expansion in KeyGen is governed by the function
-$\ExpandSeeds(S, \ell)$, which maps a seed string $S \in \mathbb{B}^*$ to an
-$\ell$-byte output. This function is dedicated exclusively to expanding the
-initial entropy during key generation; it prepends the domain tag \texttt{0x00}
-to $S$, initializes a fresh XOF context on the result, and squeezes the requested
-$\ell$ output bytes:
-\[
-    \ExpandSeeds(S,\ell) := T,
-\]
-where $\mathit{ctx} \gets \XOFInit(\texttt{0x00}\parallel S)$;\;
-and $(\mathit{ctx}, T) \gets \XOFSqueeze(\mathit{ctx}, \ell)$.
-During $\mathsf{KeyGen}$ (Algorithm~\ref{alg:keygen-internal}), the joint seed 
-material is derived by invoking:
-\[
-    T
-    \gets
-    \ExpandSeeds\left(
-        \xi
-        \parallel
-        \IntegerToBytes(\lenE,2)
-        \parallel
-        \IntegerToBytes(\kappa,4),
-        \frac{5\lambdacat}{8}
-    \right) ,\label{proc:expandseeds}
-\]
-where $\xi\in\mathbb{B}^{2\lambdacat}$ is the $\secretSeedBytes$-byte key-generation seed and $T \in \mathbb{B}^{5\lambdacat}$ is partitioned into the public seed 
-$\seedA$, the secret seed $\seedsk$, and the master seed $\masterSeed$ as:
-\[
-\begin{aligned}
-    \seedA      &:= T[\,0 \;\dots\; \lambdacat/8 - 1\,], & \seedA &\in \mathbb{B}^{\lambdacat}, \\
-    \seedsk     &:= T[\,\lambdacat/8 \;\dots\; 3\lambdacat/8 - 1\,], & \seedsk &\in \mathbb{B}^{2\lambdacat}, \\
-    \masterSeed &:= T[\,3\lambdacat/8 \;\dots\; 5\lambdacat/8 - 1\,]. & \masterSeed &\in \mathbb{B}^{2\lambdacat}.
-\end{aligned}
-\]
-The counter $\kappa$ is local to $\mathsf{KeyGen}$ and is incremented upon 
-rejection. Its inclusion in the XOF input guarantees that successive 
-re-sampling attempts derived from the same initial seed $\xi$ yield 
-independent, statistically uncorrelated seed triples.
-
-\paragraph{Signing Masking-Seed Expansion.}
-The deterministic derivation of ephemeral randomness during signing is governed
-by the function $\ExpandSigningSeeds(S, \ell)$, which maps a seed string
-$S \in \mathbb{B}^*$ to an $\ell$-byte output. This function is dedicated
-exclusively to deriving the masking seed $\seedY$; like $\ExpandSeeds$, it
-prepends its domain tag \texttt{0x01} to $S$, initializes a fresh XOF
-context on the result, and squeezes the requested $\ell$ bytes:
-\phantomsection\label{proc:expandsigning}
-\[
-    \ExpandSigningSeeds(S,\ell) := \seedY,
-\]
-where $\mathit{ctx} \gets \XOFInit(\texttt{0x01}\parallel S)$;\;
-and $(\mathit{ctx}, \seedY) \gets \XOFSqueeze(\mathit{ctx}, \ell)$.
-Although $\ExpandSeeds$ and $\ExpandSigningSeeds$ invoke the same underlying XOF,
-their distinct domain tags \texttt{0x00} and \texttt{0x01} place the two streams
-in separate domains, so their outputs are independent even on related inputs;
-this separation is enforced by the tags rather than by any assumption that the
-inputs differ.
-During $\mathsf{Sign}$ (Algorithm~\ref{alg:sign-internal}), the ephemeral
-masking seed $\seedY$ is generated at each iteration by computing:
-\[
-    \seedY
-    \gets
-    \ExpandSigningSeeds\left(
-        \masterSeed
-        \parallel
-        rnd
-        \parallel
-        \mu
-        \parallel
-        \IntegerToBytes(\kappa,4),
-        \secretSeedBytes
-    \right) .
-\]
-The resulting $\secretSeedBytes$-byte seed $\seedY \in \mathbb{B}^{2\lambdacat}$ is subsequently consumed by 
-$\SampleY$ to sample the masking vector $\y$. The 
-four-byte little-endian encoding of the loop counter $\kappa$ ensures that 
-each rejection-loop iteration in the signing algorithm utilizes a fresh, 
-independent masking vector, even when the master seed $\masterSeed$, signing 
-randomness $rnd$, and message digest $\mu$ remain static.
+\paragraph{Seed expansion.}
+Key-generation and signing seed expansions use distinct domain tags \texttt{0x00} and \texttt{0x01}:
+\phantomsection\label{proc:expandseeds}$\ExpandSeeds(S,\ell) := \XOF(\texttt{0x00}\parallel S, \ell)$ and
+\phantomsection\label{proc:expandsigning}$\ExpandSigningSeeds(S,\ell) := \XOF(\texttt{0x01}\parallel S, \ell)$.
+In $\mathsf{KeyGen}$ (Algorithm~\ref{alg:keygen-internal}) and $\mathsf{Sign}$ (Algorithm~\ref{alg:sign-internal}), respectively:
+\begin{align*}
+    T &\gets \ExpandSeeds\bigl(\xi \parallel \IntegerToBytes(\lenE,2) \parallel \IntegerToBytes(\kappa,4),\, \tfrac{5\lambdacat}{8}\bigr), \\
+    \seedY &\gets \ExpandSigningSeeds\bigl(\masterSeed \parallel rnd \parallel \mu \parallel \IntegerToBytes(\kappa,4),\, \secretSeedBytes\bigr).
+\end{align*}
+Here $T \in \mathbb{B}^{5\lambdacat}$ splits sequentially into $\seedA := T[0\mathinner{\ldotp\ldotp}\lambdacat/8 - 1] \in \mathbb{B}^{\lambdacat}$, $\seedsk := T[\lambdacat/8\mathinner{\ldotp\ldotp}3\lambdacat/8 - 1] \in \mathbb{B}^{2\lambdacat}$, and $\masterSeed := T[3\lambdacat/8\mathinner{\ldotp\ldotp}5\lambdacat/8 - 1] \in \mathbb{B}^{2\lambdacat}$, while $\seedY \in \mathbb{B}^{2\lambdacat}$. The $4$-byte counter $\kappa$ ensures independent streams across rejection-loop iterations.
 
 \subsubsection{Encodings and Decodings}
-Building upon the base $\PolyToBytes$ and $\BytesToPoly$ functions defined in Section \ref{subsec:encoding_hash}, we specify the exact byte layouts for the public key, secret key, and signature. Let $\parallel$ denote byte array concatenation.
+Public keys, secret keys, and signatures are serialized via $\PolyToBytes$/$\BytesToPoly$ and byte concatenation ($\parallel$).
 
-\paragraph{Public Key Encoding ($\pkEncode$ / $\pkDecode$):}\label{proc:pkencode}
-The public key consists of the $\seedBytes$-byte seed $\seedA$ and the rounded polynomial vector $\pkb=\RoundB(\pkb_0,\alpha_b)$. Since $\RoundB$ zeroes the low-order part modulo $\alpha_b$, every coefficient of $\pkb$ is an \emph{exact multiple of $\alpha_b$} lying in $[0,q)$; packing it with the full $d_q=\lceil\log_2 q\rceil$ bits would store $\log_2\alpha_b$ guaranteed-zero trailing bits per coefficient. We therefore transmit only the high part $\pkb/\alpha_b\in[0,\lceil q/\alpha_b\rceil)$, which needs
-\[
-d_b \;:=\; \bigl\lceil \log_2\lceil q/\alpha_b\rceil \bigr\rceil
-\]
-bits per coefficient. For the three parameter sets this gives $d_b = 13,\,15,\,14$ (versus $d_q = 14,\,16,\,16$), i.e.\ a saving of $\log_2\alpha_b\in\{1,1,2\}$ bits per coefficient, or $\lenE\,n\,(d_q-d_b)/8 = 96,\,128,\,512$ bytes of public key for the three sets respectively. Hence
-\[
-\pkEncode(\seedA, \pkb) := \seedA \parallel \PolyToBytes(\pkb_1[0], d_b) \parallel \cdots \parallel \PolyToBytes(\pkb_1[\lenE-1], d_b),
-\]
-where $\pkb_1 := \pkb/\alpha_b$ is the high part packed one polynomial at a time, and $\pkDecode$ reads the first $\seedBytes$ bytes as $\seedA$, splits the remaining bytes into $\lenE$ equal blocks, unpacks each block with $\BytesToPoly(\cdot, d_b)$, and rescales by $\alpha_b$ to recover $\pkb$ (the rescaling is lossless because $\pkb$ is a multiple of $\alpha_b$). Since $2^{d_b}>\lceil q/\alpha_b\rceil$, a $d_b$-bit field can hold a non-canonical value. $\pkDecode$ therefore rejects an encoding unless it has exactly $|pk|$ bytes and every unpacked coefficient of $\pkb_1$ lies in $[0,\lceil q/\alpha_b\rceil)$, where $\lceil q/\alpha_b\rceil=7681,\,30721,\,14849$ for the three parameter sets. A rejected public key makes $\mathsf{Verify}$ reject.
+\paragraph{Public key ($\pkEncode$ / $\pkDecode$).}
+Because $\RoundB$ zeroes low-order bits modulo $\alpha_b$, every coefficient of $\pkb_1 := \pkb/\alpha_b$ lies in $[0,\lceil q/\alpha_b\rceil)$ and requires $d_b := \lceil \log_2\lceil q/\alpha_b\rceil \rceil$ bits ($d_b = 13, 15, 14$ vs.\ $d_q = 14, 16, 16$, with $\lceil q/\alpha_b\rceil = 7681, 30721, 14849$ for SUF-$128/256/512$). The encoded size is $|pk| = \seedBytes + \lceil \lenE n d_b / 8 \rceil = 1264, 1952, 3648$ bytes (Table~\ref{tab:suf-parameters}). Algorithm~\ref{alg:pkdecode} specifies $\pkEncode$ and $\pkDecode$; since $2^{d_b} > \lceil q/\alpha_b\rceil$, $\pkDecode$ rejects non-canonical coefficients or wrong lengths, causing $\mathsf{Verify}$ to reject.
 
-The encoded public key consists of the $\seedBytes=\lambdacat/8$ seed bytes followed by the packed high part of $\pkb$, so its total size in bytes is
-\[
-|pk| \;=\; \seedBytes + \Bigl\lceil \frac{\lenE\,n\,d_b}{8}\Bigr\rceil
-       \;=\; \frac{\lambdacat}{8} + \Bigl\lceil \frac{\lenE\,n\,d_b}{8}\Bigr\rceil
-       \quad\text{bytes}.
-\]
-For the three parameter sets $(\lambdacat,\lenE,n,d_b)$ this evaluates to $16+1248=1264$, $32+1920=1952$, and $64+3584=3648$ bytes, respectively, matching the public-key sizes of Table~\ref{tab:suf-parameters}.
-
-\begin{algorithm}[H]
-\caption{$\pkEncode(\seedA,\pkb)$}
-\label{alg:pkencode}
+\begin{algorithm}[htbp]
+\caption{Public-key encoding $\pkEncode$ and decoding $\pkDecode$}
+\label{alg:pkencode}\label{alg:pkdecode}
 \begin{algorithmic}[1]
-\State \textbf{Input:} Public seed $\seedA \in \mathbb{B}^{\lambdacat}$ and rounded public vector $\pkb \in R^{\lenE}$ (every coefficient a multiple of $\alpha_b$).
-\State \textbf{Output:} Encoded public key $pk$.
-\State $\pkb_1 \gets \pkb/\alpha_b$
-\Comment{coefficient-wise; exact, since $\pkb\equiv 0 \pmod{\alpha_b}$ after $\RoundB$}
-\State $pk \gets \seedA$
-\For{$i = 0$ to $\lenE-1$}
-    \State $pk \gets pk \parallel \PolyToBytes(\pkb_1[i], d_b)$
-\EndFor
+\Statex \phantomsection\label{proc:pkencode}\textbf{Procedure} $\pkEncode(\seedA, \pkb)$ \Comment{$\seedA \in \mathbb{B}^{\lambdacat}$, $\pkb \in R^{\lenE}$ with $\pkb \equiv 0 \pmod{\alpha_b}$}
+\State $\pkb_1 \gets \pkb/\alpha_b$;\quad $pk \gets \seedA$
+\For{$i = 0$ to $\lenE-1$}\ \ $pk \gets pk \parallel \PolyToBytes(\pkb_1[i], d_b)$ \EndFor
 \State \Return $pk$
-\end{algorithmic}
-\end{algorithm}
-
-\phantomsection\label{proc:pkdecode}
-\begin{algorithm}[H]
-\caption{$\pkDecode(pk)$}
-\label{alg:pkdecode}
-\begin{algorithmic}[1]
-\State \textbf{Input:} Encoded public key $pk$.
-\State \textbf{Output:} $(\seedA,\pkb)$, or $\bot$.
-\State \textbf{if} $|pk| \ne \seedBytes + \lenE\,n\,d_b/8$ \textbf{then return} $\bot$
-\Comment{length check}
+\Statex \phantomsection\label{proc:pkdecode}\textbf{Procedure} $\pkDecode(pk)$ \Comment{returns $(\seedA,\pkb)$ or $\bot$}
+\State \textbf{if} $|pk| \ne \seedBytes + \lenE n d_b / 8$ \textbf{then return} $\bot$ \Comment{length check}
 \State $(\seedA, z_0, \ldots, z_{\lenE-1}) \gets pk$, where $\seedA \in \mathbb{B}^{\lambdacat}$ and each $z_i \in \mathbb{B}^{n d_b}$
-\For{$i = 0$ to $\lenE-1$}
-    \State $\pkb_1[i] \gets \BytesToPoly(z_i, d_b)$
-\EndFor
-\State \textbf{if} some coefficient of $\pkb_1$ is $\ge \lceil q/\alpha_b\rceil$ \textbf{then return} $\bot$
-\Comment{non-canonical field}
-\State $\pkb \gets \alpha_b\cdot\pkb_1$
-\Comment{lossless rescale}
-\State \Return $(\seedA,\pkb)$
+\For{$i = 0$ to $\lenE-1$}\ \ $\pkb_1[i] \gets \BytesToPoly(z_i, d_b)$ \EndFor
+\State \textbf{if} any coefficient of $\pkb_1$ is $\ge \lceil q/\alpha_b\rceil$ \textbf{then return} $\bot$ \Comment{non-canonical field}
+\State \Return $(\seedA,\, \alpha_b\cdot\pkb_1)$ \Comment{lossless rescale}
 \end{algorithmic}
 \end{algorithm}
 
-\paragraph{Secret Key Encoding ($\skEncode$ / $\skDecode$):}\label{proc:skencode}
-The secret key contains the public key components, the master seed $\masterSeed$, the public-key hash $tr$, and the secret vectors $\s$ and the \emph{adjusted} error vector $\e'$ (which, after the rounding-error absorption of KeyGen, is the vector actually used in signing). Caching $tr$ in the secret key lets the signer bind the message to the public key without re-encoding and re-hashing $pk$ at every invocation. The two secret vectors are packed with \emph{separate} bit-widths, because they have different dimensions ($\s\in R^{\lenS}$, $\e'\in R^{\lenE}$) and different coefficient ranges---in particular $\e'=\e+\delta_{\pkb}$ absorbs the rounding error and is therefore wider than the raw $\e$. Let $\Bsenc$ and $\Beenc$ be the per-coefficient encoding bounds, i.e.\ the smallest integers such that every coefficient of $\s$ lies in $[-\Bsenc,\Bsenc]$ and every coefficient of $\e'$ lies in $[-\Beenc,\Beenc]$ for all keys accepted by KeyGen (concretely, the $\sigma_1$ and $\sigma_2$ samplers hard-truncate their one-sided support at the table lengths $L_\sigma$ of Tables~\ref{tab:rcdt-sk-085}--\ref{tab:rcdt-sk-1}, namely $L_{0.85}=9$, $L_{0.9}=10$, $L_{1}=11$, so after the sign flip every coefficient of $\s$ satisfies $|\s|\le L_{\sigma_1}$, i.e.\ $\Bsenc = L_{\sigma_1}$; the absorbed rounding error $\delta_{\pkb}=\pkb-\pkb_0$ adds at most $\lceil\alpha_b/2\rceil$ per coefficient, so $\e'=\e+\delta_{\pkb}$ satisfies $\Beenc = L_{\sigma_2}+\lceil\alpha_b/2\rceil$). Substituting the per-mode values of $(\sigma_1,\sigma_2,\alpha_b)$ from Table~\ref{tab:suf-parameters} gives $\Bsenc = 9,\,10,\,10$ and $\Beenc = 10,\,12,\,12$ for SUF-$128/256/512$, which are also listed in Table~\ref{tab:suf-parameters}. Set
-\[
-    d_s = \lceil \log_2(2\Bsenc+1)\rceil,
-    \qquad
-    d_e = \lceil \log_2(2\Beenc+1)\rceil,
-\]
-which evaluate to $d_s = d_e = 5$ for all three parameter sets (also listed in Table~\ref{tab:suf-parameters}). Shift coefficients by the respective bound to make them non-negative:
-\begin{align*}
-\skEncode(\seedA, \pkb, \masterSeed, tr, \s, \e') := {} & \seedA \parallel \PolyToBytes(\pkb/\alpha_b, d_b) \parallel \masterSeed \parallel tr \\
-& {} \parallel \PolyToBytes(\s + \Bsenc, d_s) \parallel \PolyToBytes(\e' + \Beenc, d_e) .
-\end{align*}
-The $\skDecode$ function reverses this process by parsing fixed-length segments from left to right:
-\begin{enumerate}
-    \item The first $\seedBytes$ bytes are read as the public seed $\seedA$.
-    \item The next $\lceil \lenE\, n\, d_b/8\rceil$ bytes are decoded with $\BytesToPoly(\cdot, d_b)$ and rescaled by $\alpha_b$ to reconstruct the public polynomial vector $\pkb$.
-    \item The subsequent $\lambdacat/4$ bytes are read as the master seed $\masterSeed$.
-    \item The next $\lambdacat/4$ bytes are read as the public-key hash $tr$.
-    \item The next $\lenS\, n\, d_s$ bits are decoded with $\BytesToPoly(\cdot, d_s)$ and shifted by $-\Bsenc$ to recover $\s$, and the final $\lenE\, n\, d_e$ bits are decoded with $\BytesToPoly(\cdot, d_e)$ and shifted by $-\Beenc$ to recover $\e'$.
-\end{enumerate}
-The two secret segments are therefore \emph{not} of equal length in general, since $\lenS\neq\lenE$ and $d_s\neq d_e$ are both possible. $\skDecode$ rejects an encoding unless it has exactly $|sk|$ bytes (the secret-key size of Table~\ref{tab:suf-parameters}) and every decoded coefficient of $\s$ lies in $[-\Bsenc,\Bsenc]$ and of $\e'$ in $[-\Beenc,\Beenc]$; a $d_s$- or $d_e$-bit field can exceed these ranges. The copy of $\pkb$ inside $sk$ is not range-checked. A rejected secret key makes $\mathsf{Sign}$ return $\bot$.
+\paragraph{Secret key ($\skEncode$ / $\skDecode$).}
+The secret key stores $\seedA$, $\pkb$, $\masterSeed$, the cached public-key hash $tr$ (avoiding re-hashing $pk$ per signature), $\s \in R^{\lenS}$, and the adjusted error $\e' = \e + \delta_{\pkb} \in R^{\lenE}$. Because $\BaseSampler$ hard-truncates one-sided supports at $L_{0.85} = 9$, $L_{0.9} = 10$, $L_{1} = 11$ (Tables~\ref{tab:rcdt-sk-085}--\ref{tab:rcdt-sk-1}), every coefficient satisfies $|\s| \le \Bsenc := L_{\sigma_1}$ and $|\e'| \le \Beenc := L_{\sigma_2} + \lceil\alpha_b/2\rceil$, giving $\Bsenc = 9, 10, 10$, $\Beenc = 10, 12, 12$, and bit-widths $d_s = \lceil\log_2(2\Bsenc+1)\rceil = 5$, $d_e = \lceil\log_2(2\Beenc+1)\rceil = 5$ across SUF-$128/256/512$ (Table~\ref{tab:suf-parameters}). Algorithm~\ref{alg:skdecode} specifies $\skEncode$ and $\skDecode$; the two secret segments may differ in length, the embedded $\pkb$ copy is not range-checked, and a rejected secret key causes $\mathsf{Sign}$ to return $\bot$.
 
-\begin{algorithm}[H]
-\caption{$\skEncode(\seedA,\pkb,\masterSeed,tr,\s,\e')$}
-\label{alg:skencode}
+\begin{algorithm}[htbp]
+\caption{Secret-key encoding $\skEncode$ and decoding $\skDecode$}
+\label{alg:skencode}\label{alg:skdecode}
 \begin{algorithmic}[1]
-\State \textbf{Input:} Public seed $\seedA \in \mathbb{B}^{\lambdacat}$, rounded public vector $\pkb \in R^{\lenE}$, master seed $\masterSeed \in \mathbb{B}^{2\lambdacat}$, public-key hash $tr \in \mathbb{B}^{2\lambdacat}$, secret vector $\s \in R^{\lenS}$ (coefficients in $[-\Bsenc,\Bsenc]$), adjusted error vector $\e' \in R^{\lenE}$ (coefficients in $[-\Beenc,\Beenc]$).
-\State \textbf{Output:} Encoded secret key $sk$.
-\State $\pkb_1 \gets \pkb/\alpha_b$
-\Comment{coefficient-wise; exact, since $\pkb\equiv 0 \pmod{\alpha_b}$ after $\RoundB$}
-\State $sk \gets \seedA$
-\For{$i = 0$ to $\lenE-1$}
-    \State $sk \gets sk \parallel \PolyToBytes(\pkb_1[i], d_b)$
-\EndFor
+\Statex \phantomsection\label{proc:skencode}\textbf{Procedure} $\skEncode(\seedA, \pkb, \masterSeed, tr, \s, \e')$ \Comment{$\s \in [-\Bsenc,\Bsenc]$, $\e' \in [-\Beenc,\Beenc]$}
+\State $\pkb_1 \gets \pkb/\alpha_b$;\quad $sk \gets \seedA$
+\For{$i = 0$ to $\lenE-1$}\ \ $sk \gets sk \parallel \PolyToBytes(\pkb_1[i], d_b)$ \EndFor
 \State $sk \gets sk \parallel \masterSeed \parallel tr$
-\For{$i = 0$ to $\lenS-1$}
-    \State $sk \gets sk \parallel \PolyToBytes(\s[i]+\Bsenc, d_s)$
-    \Comment{shift into $[0,2^{d_s}-1]$}
-\EndFor
-\For{$i = 0$ to $\lenE-1$}
-    \State $sk \gets sk \parallel \PolyToBytes(\e'[i]+\Beenc, d_e)$
-    \Comment{shift into $[0,2^{d_e}-1]$}
-\EndFor
+\For{$i = 0$ to $\lenS-1$}\ \ $sk \gets sk \parallel \PolyToBytes(\s[i]+\Bsenc, d_s)$ \EndFor
+\For{$i = 0$ to $\lenE-1$}\ \ $sk \gets sk \parallel \PolyToBytes(\e'[i]+\Beenc, d_e)$ \EndFor
 \State \Return $sk$
-\end{algorithmic}
-\end{algorithm}
-
-\phantomsection\label{proc:skdecode}
-\begin{algorithm}[H]
-\caption{$\skDecode(sk)$}
-\label{alg:skdecode}
-\begin{algorithmic}[1]
-\State \textbf{Input:} Encoded secret key $sk$.
-\State \textbf{Output:} $(\seedA,\pkb,\masterSeed,tr,\s,\e')$, or $\bot$.
-\State \textbf{if} $|sk|$ differs from the secret-key size \textbf{then return} $\bot$
-\Comment{length check}
+\Statex \phantomsection\label{proc:skdecode}\textbf{Procedure} $\skDecode(sk)$ \Comment{returns $(\seedA,\pkb,\masterSeed,tr,\s,\e')$ or $\bot$}
+\State \textbf{if} $|sk|$ differs from the secret-key size \textbf{then return} $\bot$ \Comment{length check}
 \State $(\seedA,\, p_0,\ldots,p_{\lenE-1},\, \masterSeed,\, tr,\, y_0,\ldots,y_{\lenS-1},\, w_0,\ldots,w_{\lenE-1}) \gets sk$,
-\Statex \hspace{1.4em} where $\seedA \in \mathbb{B}^{\lambdacat}$, $\masterSeed, tr \in \mathbb{B}^{2\lambdacat}$, $p_i \in \mathbb{B}^{n d_b}$, $y_i \in \mathbb{B}^{n d_s}$, $w_i \in \mathbb{B}^{n d_e}$
-\For{$i = 0$ to $\lenE-1$}
-    \State $\pkb_1[i] \gets \BytesToPoly(p_i, d_b)$
-\EndFor
-\State $\pkb \gets \alpha_b\cdot\pkb_1$
-\Comment{lossless rescale}
-\For{$i = 0$ to $\lenS-1$}
-    \State $\s[i] \gets \BytesToPoly(y_i, d_s) - \Bsenc$
-\EndFor
-\For{$i = 0$ to $\lenE-1$}
-    \State $\e'[i] \gets \BytesToPoly(w_i, d_e) - \Beenc$
-\EndFor
-\State \textbf{if} a coefficient of $\s$ is outside $[-\Bsenc,\Bsenc]$ \textbf{or} one of $\e'$ is outside $[-\Beenc,\Beenc]$ \textbf{then return} $\bot$
+\Statex \hspace{1.4em} with $\seedA \in \mathbb{B}^{\lambdacat}$, $\masterSeed, tr \in \mathbb{B}^{2\lambdacat}$, $p_i \in \mathbb{B}^{n d_b}$, $y_i \in \mathbb{B}^{n d_s}$, $w_i \in \mathbb{B}^{n d_e}$
+\For{$i = 0$ to $\lenE-1$}\ \ $\pkb_1[i] \gets \BytesToPoly(p_i, d_b)$ \EndFor
+\State $\pkb \gets \alpha_b\cdot\pkb_1$ \Comment{lossless rescale}
+\For{$i = 0$ to $\lenS-1$}\ \ $\s[i] \gets \BytesToPoly(y_i, d_s) - \Bsenc$ \EndFor
+\For{$i = 0$ to $\lenE-1$}\ \ $\e'[i] \gets \BytesToPoly(w_i, d_e) - \Beenc$ \EndFor
+\State \textbf{if} any coeff.\ of $\s \notin [-\Bsenc,\Bsenc]$ \textbf{or} $\e' \notin [-\Beenc,\Beenc]$ \textbf{then return} $\bot$
 \State \Return $(\seedA,\pkb,\masterSeed,tr,\s,\e')$
 \end{algorithmic}
 \end{algorithm}
 
-\paragraph{Public-Key Rounding ($\RoundB$):}\label{proc:roundb}
-The function $\RoundB$ takes the raw public vector $\pkb_0 \in R^{\lenE}$ and compresses it by eliminating the low-order bits of each coefficient, returning the rounded vector $\pkb \in R_q^{\lenE}$. It depends only on the compression parameter $\alpha_b$ (see Table~\ref{tab:suf-parameters}) and is applied independently to each of the $n$ integer coefficients of every one of the $\lenE$ ring-element components of $\pkb_0$, as made explicit by the double loop of Algorithm~\ref{alg:roundb}.
+\paragraph{Public-key rounding ($\RoundB$).}\phantomsection\label{proc:roundb}\label{alg:roundb}
+Given $\pkb_0 \in R^{\lenE}$ and $\alpha_b$ (Table~\ref{tab:suf-parameters}), $\RoundB(\pkb_0, \alpha_b)$ zeroes low-order bits modulo $\alpha_b$ on each coefficient $v = \pkb_0[i]_j$ ($0 \le i < \lenE$, $0 \le j < n$):
+\[
+    v^+ \gets v \bmod q \in \{0,\ldots,q-1\}, \qquad
+    v_0 \gets v^+ \bmodpm \alpha_b \in [-\alpha_b/2, \alpha_b/2), \qquad
+    \pkb[i]_j \gets v^+ - v_0.
+\]
+Every output coefficient is a multiple of $\alpha_b$, and the rounding error $\delta_{\pkb} = \pkb - \pkb_0$ has magnitude at most $\alpha_b/2$ per coefficient; absorbing $\delta_{\pkb}$ into $\e$ (Algorithm~\ref{alg:keygen-internal}, line~\ref{line:absorb-error}) preserves $\pkA \cdot [1,\s,\e']^T \equiv q\mathbf{j} \pmod{2q}$.
 
-\begin{algorithm}[H]
-\caption{$\RoundB(\pkb_0,\alpha_b)$}
-\label{alg:roundb}
-\begin{algorithmic}[1]
-\State \textbf{Input:} Raw public vector $\pkb_0 \in R^{\lenE}$, compression parameter $\alpha_b$.
-\State \textbf{Output:} Rounded public vector $\pkb \in R_q^{\lenE}$ (every coefficient a multiple of $\alpha_b$).
-\For{$i = 0$ to $\lenE-1$}
-    \Comment{over the $\lenE$ polynomial components}
-    \For{$j = 0$ to $n-1$}
-        \Comment{over the $n$ integer coefficients of $\pkb_0[i]$}
-        \State $v^{+} \gets \pkb_0[i]_j \bmod q$
-        \Comment{representative in $\{0,\dots,q-1\}$}
-        \State $v_0 \gets v^{+} \bmodpm \alpha_b$
-        \Comment{centered low-order part (Section~\ref{subsec:preliminaries}); $v_0 \in [-\alpha_b/2, \alpha_b/2)$}
-        \State $\pkb[i]_j \gets v^{+} - v_0$
-        \Comment{zero out the low-order part modulo $\alpha_b$}
-    \EndFor
-\EndFor
-\State \Return $\pkb$
-\end{algorithmic}
-\end{algorithm}
-
-\noindent The returned value coincides with $\pkb_0$ modulo $\alpha_b$, so the rounding error $\delta_{\pkb} = \pkb - \pkb_0$ is bounded in each coefficient by $\alpha_b/2$. This error is absorbed into the secret error vector $\e$ during key generation (Algorithm~\ref{alg:keygen-internal}, line~\ref{line:absorb-error}), which preserves the shifted public relation $\pkA \cdot [1,\s,\e']^T = q\mathbf{j} \pmod{2q}$.
-
-\paragraph{Signature Encoding ($\sigEncode$ / $\sigDecode$):}
-A signature canonically encodes the triple $(\seedC,\z_1,\hint)$. The response quotients and hint coefficients are entropy-coded with static rANS models, a block-dependent number of low bits of each response coefficient is stored verbatim, and the incompressible challenge seed $\seedC$ is copied verbatim without compression. The normative byte layout, static models, rejection conditions, canonical-decoding checks, and the encoding and decoding procedures $\sigEncode$ and $\sigDecode$ (Algorithms~\ref{proc:sigencode} and~\ref{proc:sigdecode}) are specified in Section~\ref{subsubsec:rans}. If any component lies outside its modelled support or the rANS stream exceeds the fixed reserve, $\sigEncode$ returns $\bot$, triggering a fresh signing iteration.
+\paragraph{Signature encoding ($\sigEncode$ / $\sigDecode$).}
+A signature canonically encodes $(\seedC, \z_1, \hint)$ by copying $\seedC$ verbatim, storing a block-dependent number of low bits of $\z_1$ verbatim, and entropy-coding response quotients and hints with static rANS models. Section~\ref{subsubsec:rans} specifies the byte layout, static models, canonical checks, and Algorithms~\ref{proc:sigencode}--\ref{proc:sigdecode}; support or reserve overflow causes $\sigEncode$ to return $\bot$ and restart signing.
 \subsubsection{Pseudorandom Sampling}
 
+\paragraph{Public-matrix expansion ($\ExpandA$).}
+$\ExpandA$ samples $\agen \in R_q^{\lenE}$ (coefficient domain) and $\hAgen \in R_q^{\lenE\times\lenS}$ (directly in NTT domain; valid since $\NTT$ is a bijection on $R_q$, so $\Agen := \iNTT(\hAgen)$ is uniform) using uniform rejection sampling over $\mathbb{Z}_q$ with $d_q = \lceil\log_2 q\rceil$ and $b_q = \lceil d_q/8\rceil$. To fix the byte schedule across backends, $P = 16$ XOF contexts initialized on $\texttt{0x02}\parallel\seedA\parallel\IntegerToBytes(t,2)$ ($0 \le t < 16$) fill the flattened arrays of $\agen$ ($\lenE n$ coefficients) and then $\hAgen$ ($\lenE\lenS n$ coefficients), each split into $16$ equal contiguous chunks (Algorithm~\ref{alg:expanda}).
 
-\paragraph{Expansion of the public matrix.}
-The subroutine $\ExpandA$ generates the public vector $\agen \in R_q^{\lenE}$ and the public matrix $\hAgen \in R_q^{\lenE \times \lenS}$, the latter directly in NTT representation, from the seed $\seedA$. Every coefficient of both objects is sampled independently and uniformly from $\mathbb{Z}_q$ by rejection sampling: writing $d_q := \lceil\log_2 q\rceil$ for the coefficient bit-length and $b_q := \lceil d_q / 8\rceil$ for the number of bytes that hold it, the sampler squeezes $b_q$ bytes off its stream, converts them to an integer with $\BytesToInteger$, masks off the low $d_q$ bits, and rejects the candidate if it is not below $q$.
-
-Because the NTT is a bijection on $R_q$, sampling each coefficient of $\hAgen$ uniformly and treating the result \emph{directly} as the NTT representation yields exactly the same distribution as sampling a uniform $\Agen$ and applying $\NTT$; the implicitly defined $\Agen := \iNTT(\hAgen)$ is then uniform over $R_q^{\lenE \times \lenS}$, matching its specification. Consequently $\ExpandA$ performs \emph{no} NTT internally and emits $\hAgen$ as it is produced. The narrow public offset vector $\agen$ is only ever used in the coefficient domain (Algorithm~\ref{alg:keygen-internal}), so it is sampled in the coefficient domain.
-
-To expose sufficient parallelism for a vectorized XOF implementation, the output is produced by $P = 16$ independent XOF contexts: context $t$ (for $0 \le t < 16$) is initialized by absorbing $\texttt{0x02}\parallel\seedA\parallel\IntegerToBytes(t,2)$, where the one-byte tag $\texttt{0x02}$ separates $\ExpandA$ from the other subroutines and the two-byte index separates the $16$ contexts from one another. The vector $\agen$ is flattened into a one-dimensional array of $\lenE\, n$ coefficients and split into $16$ equal contiguous chunks, chunk $t$ being filled from context $t$; the matrix $\hAgen$ is partitioned in the same way over its $\lenE\,\lenS\, n$ coefficients. Both flattenings are zero-cost in the implementation, since each object is already laid out as a single contiguous memory block.
-
-\begin{algorithm}[H]
+\begin{algorithm}[htbp]
 \caption{$\ExpandA(\seedA)$}
 \label{alg:expanda}
 \begin{algorithmic}[1]
-\State \textbf{Input:} Seed $\seedA$
-\State \textbf{Output:} $\agen \in R_q^{\lenE}$ and $\hAgen \in R_q^{\lenE \times \lenS}$ in NTT representation
-\State $d_q \gets \lceil\log_2 q\rceil$, \quad $b_q \gets \lceil d_q / 8\rceil$, \quad $P \gets 16$
-\Comment{coeff.\ bit/byte length; $P$ parallel lanes for the vectorized XOF}
-\For{$t = 0$ to $P-1$}
-    \State $\mathit{ctx}_t \gets \XOFInit(\texttt{0x02}\parallel\seedA\parallel\IntegerToBytes(t,2))$
-\EndFor
-\State view $\agen$ as the flat array $\bar a[\,0\,..\,\lenE\,n - 1\,]$;\quad $w_a \gets \lenE\, n / P$
-\Comment{flattening is zero-cost}
-\For{$t = 0$ to $P-1$}
-    \For{$k = t\,w_a$ to $(t{+}1)\,w_a - 1$}
-        \Repeat
-            \State $(\mathit{ctx}_t, B) \gets \XOFSqueeze(\mathit{ctx}_t, b_q)$\Comment{one $\beta_A$-byte block, sliced}
-            \State $a \gets \BytesToInteger(B, b_q) \mathbin{\&} (2^{d_q} - 1)$
-            \Comment{keep the low $d_q$ bits}
-        \Until{$a < q$}
-        \State $\bar a[k] \gets a$
-        \Comment{uniform in $\mathbb{Z}_q$}
+\State \textbf{Input:} Seed $\seedA$ \quad \textbf{Output:} $\agen \in R_q^{\lenE}$ and $\hAgen \in R_q^{\lenE \times \lenS}$ in NTT representation
+\State $d_q \gets \lceil\log_2 q\rceil$;\quad $b_q \gets \lceil d_q / 8\rceil$;\quad $P \gets 16$
+\For{$t = 0$ to $P-1$}\ \ $\mathit{ctx}_t \gets \XOFInit(\texttt{0x02}\parallel\seedA\parallel\IntegerToBytes(t,2))$ \EndFor
+\For{$(\bar v, w) \in \{(\bar a, \lenE n / P),\ (\bar h, \lenE\lenS n / P)\}$} \Comment{flat arrays of $\agen$ then $\hAgen$, shared streams}
+    \For{$t = 0$ to $P-1$}
+        \For{$k = t w$ to $(t{+}1) w - 1$}
+            \Repeat
+                \State $(\mathit{ctx}_t, B) \gets \XOFSqueeze(\mathit{ctx}_t, b_q)$ \Comment{one $\beta_A$-byte block, sliced}
+                \State $a \gets \BytesToInteger(B, b_q) \mathbin{\&} (2^{d_q} - 1)$
+            \Until{$a < q$}
+            \State $\bar v[k] \gets a$
+        \EndFor
     \EndFor
 \EndFor
-\State view $\hAgen$ as the flat array $\bar h[\,0\,..\,\lenE\,\lenS\,n - 1\,]$;\quad $w_h \gets \lenE\,\lenS\, n / P$
-\Comment{flattening is zero-cost}
-\For{$t = 0$ to $P-1$}
-    \For{$k = t\,w_h$ to $(t{+}1)\,w_h - 1$}
-        \Repeat
-            \State $(\mathit{ctx}_t, B) \gets \XOFSqueeze(\mathit{ctx}_t, b_q)$\Comment{one $\beta_A$-byte block, sliced}
-            \State $a \gets \BytesToInteger(B, b_q) \mathbin{\&} (2^{d_q} - 1)$
-            \Comment{keep the low $d_q$ bits}
-        \Until{$a < q$}
-        \State $\bar h[k] \gets a$
-        \Comment{uniform in $\mathbb{Z}_q$: directly a valid NTT-domain coefficient}
-    \EndFor
-\EndFor
-\State \Return $(\agen,\hAgen)$
-\Comment{$\hAgen$ already in NTT representation; no NTT performed}
+\State \Return $(\agen, \hAgen)$
 \end{algorithmic}
 \end{algorithm}
 
+\paragraph{Secret-key expansion ($\ExpandS$).}
+Because $\sigma_1$ and $\sigma_2$ are small (Table~\ref{tab:suf-parameters}), $\ExpandS$ draws each coefficient directly as $(-1)^b x$ with $x \sim D_{\mathbb{Z}^+,\sigma}$ from $\BaseSampler(\mathrm{RCDT}_\sigma)$ ($\sigma_1$ for $\s$, $\sigma_2$ for $\e$), using a fold bit $f$ to reject half of $x = 0$ and restore $D_{\mathbb{Z},\sigma}$. Under the binding schedule (Algorithm~\ref{alg:expands}), $P = 16$ contexts initialized once on $\texttt{0x03}\parallel\seedsk\parallel\IntegerToBytes(t,2)$ fill flattened $\s$ ($\lenS n$) then $\e$ ($\lenE n$) in $16$ equal chunks each. Streams are consumed in fixed mini-batches of $G = 32$ candidates ($\beta = 12G + G/4 = 392$ bytes): bytes $0\mathinner{\ldotp\ldotp}383$ carry $G$ inputs in the batched limb-major layout of $\BaseSampler$ (Algorithm~\ref{alg:basesampler}), and bytes $384\mathinner{\ldotp\ldotp}391$ pack $G$ two-bit fields ($4$ per byte, LSB first), assigning bits $2(j\bmod 4)$ (sign $b$) and $2(j\bmod 4)+1$ (fold $f$) of byte $384+\lfloor j/4\rfloor$ to candidate $j$. Every mini-batch is consumed unconditionally, skipping candidate $j$ iff $x = 0 \wedge f = 1$.
 
-\paragraph{Expansion of the secret key.}
-The subroutine $\ExpandS$ deterministically derives the secret vectors $\s$ and $\e$ from the seed $\seedsk$. Since the standard deviations $\sigma_1$ and $\sigma_2$ are small (Table~\ref{tab:suf-parameters}), the convolution and exponential rejection steps of $\SampleDGauss$ are unnecessary: each coefficient is the signed value $(-1)^{b}x$ of one $\BaseSampler$ draw $x\sim D_{\mathbb{Z}^+,\sigma}$ from the mode-dependent table $\mathrm{RCDT}_{\sigma}$ ($\sigma=\sigma_1$ for $\s$, $\sigma=\sigma_2$ for $\e$). At $x=0$ the $+0$ and $-0$ branches coincide, so a fold bit $f$ rejects half of the zero mass to restore the two-sided density of $D_{\mathbb{Z},\sigma}$.
-
-As in $\ExpandA$, $P = 16$ independent XOF contexts expose lane parallelism: context $t$ is initialized \emph{once} by $\XOFInit(\texttt{0x03}\parallel\seedsk\parallel\IntegerToBytes(t,2))$ (the one-byte tag $\texttt{0x03}$ separates $\ExpandS$, the two-byte index the $16$ contexts) and is thereafter only squeezed. The flat coefficient arrays of $\s$ (length $\lenS\,n$) and then $\e$ (length $\lenE\,n$) are split into $16$ equal contiguous chunks, chunk $t$ filled from context $t$ over the shared stream (flattening is zero-cost). To match the vectorized implementation byte-for-byte, the stream is consumed in fixed mini-batches of $G=32$ candidates---a block of $\beta=12G+G/4=392$ bytes per mini-batch, \emph{not} one squeeze per coefficient: the first $12G=384$ bytes carry $G$ base-sampler inputs in the batched limb-major layout used by $\BaseSampler$ (defined with Algorithm~\ref{alg:basesampler}), and the trailing $G/4=8$ bytes carry $G$ two-bit fields packed $4$ per byte, LSB first, so candidate $j$ uses bits $2(j\bmod 4)$ and $2(j\bmod 4)+1$ of byte $384+\lfloor j/4\rfloor$---bit $0$ the sign $b$, bit $1$ the fold bit $f$. The whole mini-batch is consumed unconditionally; candidate $j$ is \emph{skipped} (its output slot left to a later candidate) iff $x=0$ and $f=1$.
-
-\begin{algorithm}[H]
+\begin{algorithm}[htbp]
 \caption{$\ExpandS(\seedsk)$}
 \label{alg:expands}
 \begin{algorithmic}[1]
 \State \textbf{Input:} Seed $\seedsk$ \quad \textbf{Output:} $\s \in R^{\lenS}$, $\e \in R^{\lenE}$
-\State $P \gets 16$;\quad $G \gets 32$;\quad $\beta \gets 12G + G/4$
-\Comment{$16$ lanes; mini-batch of $G$; block $\beta = 392$ bytes}
+\State $P \gets 16$;\quad $G \gets 32$;\quad $\beta \gets 12G + G/4$ \Comment{mini-batch of $G$; block $\beta = 392$ bytes}
 \For{$t = 0$ to $P-1$}\ \ $\mathit{ctx}_t \gets \XOFInit(\texttt{0x03}\parallel\seedsk\parallel\IntegerToBytes(t,2))$ \EndFor
-\For{$(\bar v,\sigma,w) \in \{(\bar s,\sigma_1,\lenS n/P),\ (\bar e,\sigma_2,\lenE n/P)\}$}
-\Comment{$\s$ then $\e$, shared stream}
+\For{$(\bar v,\sigma,w) \in \{(\bar s,\sigma_1,\lenS n/P),\ (\bar e,\sigma_2,\lenE n/P)\}$} \Comment{$\s$ then $\e$, shared streams}
     \For{$t = 0$ to $P-1$}
         \State $c \gets 0$
-        \Comment{accepted count in lane chunk $t$}
         \While{$c < w$}
             \State $(\mathit{ctx}_t, \rho) \gets \XOFSqueeze(\mathit{ctx}_t, \beta)$
-            \Comment{one fixed mini-batch block}
             \For{$j = 0$ to $G-1$}
-                \State $x \gets \BaseSampler(\mathrm{RCDT}_{\sigma}, \rho_u^{(j)})$;\quad $m \gets j \bmod 4$
-                \Comment{$\rho_u^{(j)}$: limb-major slot $j$}
+                \State $x \gets \BaseSampler(\mathrm{RCDT}_{\sigma}, \rho_u^{(j)})$;\quad $m \gets j \bmod 4$ \Comment{$\rho_u^{(j)}$: limb-major slot $j$}
                 \State $g \gets \rho[384 + \lfloor j/4\rfloor]$;\quad $b \gets (g \gg 2m)\,\&\,1$;\quad $f \gets (g \gg (2m{+}1))\,\&\,1$
                 \If{$c < w$ \textbf{and} $\lnot(x = 0 \wedge f = 1)$}\ \ $\bar v[t w + c] \gets (-1)^b x$;\ \ $c \gets c + 1$ \EndIf
             \EndFor
@@ -923,15 +608,10 @@ As in $\ExpandA$, $P = 16$ independent XOF contexts expose lane parallelism: con
 \end{algorithmic}
 \end{algorithm}
 
+\paragraph{Masking-vector sampling ($\SampleY$).}
+Algorithm~\ref{alg:sampley} maps $\seedY$ to $\y \in R^{\lenS+\lenE+1}$ and an exhaustion flag $e \in \{0,1\}$ using $P = 16$ XOF contexts initialized once on $\texttt{0x08}\parallel\seedY\parallel\IntegerToBytes(t,2)$, each filling a contiguous chunk of width $w = (\lenS+\lenE+1)n/16$. Under the binding byte schedule, each lane squeezes an initial $\beta_Y$-byte block holding $s_Y = \lceil w/8\rceil$ output-indexed sign bytes (LSB first; bit $c$ is the sign $b$ of the $c$-th accepted coefficient), a $124$-byte pool $\pi$, and $K_0 = 4/7/14$ candidate batches of $\gamma_Y = 8G = 256$ bytes ($G = 32$), followed by $\gamma_Y$-byte refill batches as needed. Candidate $j$ of batch $\rho$ is $Q_j = \BytesToInteger(\rho[8j:8j+8], 8)$, decoded by $\SampleDGauss$ into a fold bit, the top $23$ bits of a $64$-bit Bernoulli word, the low part $y$, and the top $32$ bits of a $96$-bit base-sampler input. The pool $\pi$ supplies low bits for ambiguous candidates via eight $64$-bit base-sampler words $S_r = \BytesToInteger(\pi[8r:8r+8], 8)$ and ten $41$-bit Bernoulli words $T_r = \BytesToInteger(\pi[64+6r:70+6r], 6) \bmod 2^{41}$, consumed sequentially via counters $m_S, m_T$ (reads past the pool return $0$). If any lane ends with $m_S > 8$ or $m_T > 10$ (probability $\le 2^{-172.6}$, Lemma~\ref{lem:pool-sampler}), $e = 1$ triggers a restart in $\mathsf{Sign}$.
 
-\paragraph{$\SampleY$}
-$\SampleY$ takes a seed $\seedY$ and outputs the masking vector $\y \in R^{\lenS+\lenE+1}$ and an exhaustion flag $e\in\{0,1\}$, both reproducible from the seed alone. As in $\ExpandA$ and $\ExpandS$, $P=16$ independent XOF contexts expose lane parallelism: context $t$ is initialized \emph{once} by $\XOFInit(\texttt{0x08}\parallel\seedY\parallel\IntegerToBytes(t,2))$ (tag $\texttt{0x08}$ separating $\SampleY$) and thereafter only squeezed. The flat array of $(\lenS+\lenE+1)\,n$ coefficients is split into $16$ equal contiguous chunks of width $w=(\lenS+\lenE+1)n/P$, chunk $t$ filled from context $t$. This byte schedule is binding for all backends.
-
-Each lane first squeezes one $\beta_Y$-byte block. It holds $s_Y=\lceil w/8\rceil$ \emph{output-indexed} sign bytes, a $124$-byte pool $\pi$, and $K_0=4/7/14$ candidate batches of $\gamma_Y=8G=256$ bytes ($G=32$). The sign $b$ of the $c$-th accepted coefficient is bit $c$ of the sign bytes (LSB first), \emph{not} a per-candidate draw. When the initial batches run out, the lane squeezes one further $\gamma_Y$-byte batch at a time. Candidate $j$ of a batch $\rho$ is the word $Q_j=\BytesToInteger(\rho[8j:8j+8],8)$, which $\SampleDGauss$ decodes into a fold bit, the top $23$ bits of a $64$-bit Bernoulli word, the low part $y$, and the top $32$ bits of a $96$-bit base-sampler input. Every batch is consumed in full; an accepted candidate is placed at the next free slot, which advances the sign index.
-
-The pool supplies the low bits of the rare candidates whose comparisons are not decided by their top bits. It holds eight $64$-bit words $S_r=\BytesToInteger(\pi[8r:8r+8],8)$ for the base sampler and ten $41$-bit words $T_r=\BytesToInteger(\pi[64+6r:70+6r],6)\bmod 2^{41}$ for the Bernoulli test. Each kind is handed out in order, one word per ambiguous candidate of that kind; the counters $m_S$ and $m_T$ count these candidates. Words beyond the pool read as $S_r=T_r=0$, and the lane continues with the same byte schedule. The lane is \emph{exhausted} if $m_S>8$ or $m_T>10$ at its end, and $\mathsf{Sign}$ restarts when any lane is exhausted. Lemma~\ref{lem:pool-sampler} shows that this happens with probability at most $2^{-172.6}$ and that the accepted masks follow the full-width sampler.
-
-\begin{algorithm}[H]
+\begin{algorithm}[htbp]
 \caption{$\SampleY(\seedY)$}
 \label{alg:sampley}
 \begin{algorithmic}[1]
@@ -947,373 +627,117 @@ The pool supplies the low bits of the rare candidates whose comparisons are not 
         \If{$R$ is empty}\ \ $(\mathit{ctx}_t, R) \gets \XOFSqueeze(\mathit{ctx}_t, \gamma_Y)$ \EndIf
         \State $\rho \gets R[0:\gamma_Y]$;\quad $R \gets R[\gamma_Y:]$
         \For{$j = 0$ to $G-1$}
-            \State $d \gets \mathsf{ct\_sel}(\llbracket c=w\rrbracket,w-1,c)$
-            \Comment{safe dummy sign index after the lane fills}
+            \State $d \gets \mathsf{ct\_sel}(\llbracket c=w\rrbracket,w-1,c)$ \Comment{safe dummy sign index once lane fills}
             \State $b \gets (\mathit{Sg}[\lfloor d/8\rfloor] \gg (d \bmod 8))\,\&\,1$
             \State $(a, z, m_S, m_T) \gets \SampleDGauss(\BytesToInteger(\rho[8j:8j+8],8), b, \pi, m_S, m_T)$
             \If{$c < w$ \textbf{and} $a = 1$}\ \ $\bar y[t w + c] \gets z$;\ \ $c \gets c + 1$ \EndIf
         \EndFor
     \EndWhile
-    \State $e \gets e \vee \llbracket m_S>8\rrbracket \vee \llbracket m_T>10\rrbracket$
-    \Comment{lane exhausted its pool}
+    \State $e \gets e \vee \llbracket m_S>8\rrbracket \vee \llbracket m_T>10\rrbracket$ \Comment{pool exhaustion}
 \EndFor
 \State \Return $(\y, e)$
 \end{algorithmic}
 \end{algorithm}
 
-
-
-
-
 \subsubsection{Compression and Hint Mechanism}
 \label{subsubsec:compression_hint}
 
-\paragraph{$\CompressY$ and $\StretchS$.}
-We divide a vector
-\[
-\mathbf{x}
-=
-(x_0,\mathbf{x}_s,\mathbf{x}_e)
-\in R^{1+\lenS+\lenE}
-\]
-into the constant block, the $\lenS$ secret blocks, and the $\lenE$ error
-blocks.  The three blocks are respectively associated with the scaling
-parameters $\alpha_1$, $\alpha_s$, and $\alpha_e$.
-The stretching map multiplies each block by its corresponding scaling
-parameter, whereas the compression map divides each block by the same
-parameter and rounds coefficient-wise to the nearest integer.
+\paragraph{Block scaling ($\StretchS$ and $\CompressY$).}
+Partition $\mathbf{x} = (x_0, \mathbf{x}_s, \mathbf{x}_e) \in R^{1+\lenS+\lenE}$ into the constant, $\lenS$ secret, and $\lenE$ error blocks with scaling parameters $(\alpha_1, \alpha_s, \alpha_e)$. Evaluated coefficient-wise over $\mathbb{Z}$ with \emph{no} modular reduction:
+\phantomsection\label{alg:stretch-s}\phantomsection\label{alg:compress-y}
+\begin{align*}
+    \StretchS(\mathbf{x}) &:= (\alpha_1 x_0,\, \alpha_s \mathbf{x}_s,\, \alpha_e \mathbf{x}_e), \\
+    \CompressY(\mathbf{x}) &:= \bigl(\lfloor x_0/\alpha_1 + 1/2\rfloor,\, \lfloor \mathbf{x}_s/\alpha_s + 1/2\rfloor,\, \lfloor \mathbf{x}_e/\alpha_e + 1/2\rfloor\bigr).
+\end{align*}
+Because integer shifts pass through round-half-up ($\lfloor (y + \alpha_i x_i)/\alpha_i + 1/2 \rfloor = \lfloor y/\alpha_i + 1/2 \rfloor + x_i$), the translation identity $\CompressY(\mathbf{y} + \StretchS(\mathbf{x})) = \CompressY(\mathbf{y}) + \mathbf{x}$ holds unconditionally over $\mathbb{Z}$. Hence an IRS output $\widetilde{\z} = \y + \StretchS(\sk)\ch'$ compresses to $\z = \CompressY(\widetilde{\z}) = \CompressY(\y) + \sk\ch'$.
 
-\begin{algorithm}[H]
-\caption{$\CompressY(\mathbf{x})$}
-\label{alg:compress-y}
+\paragraph{Hint generation and recovery ($\MakeHint$ / $\UseHint$).}
+To omit $\z_2$ from the signature, $\MakeHint$ computes a compressible hint $\hint$ capturing the high-bit carry between $\comY$ and $\widetilde{\comY} = \comY - 2\z_2 \bmod 2q$, and $\UseHint$ reconstructs $\comY_h$ and $\z_2'$ from $(\hint, \z_1, \comY_0', \hat{\pkA}_1, \ch)$ during verification (Algorithm~\ref{alg:makehint}).
+
+\begin{algorithm}[htbp]
+\caption{Hint generation $\MakeHint$ and recovery $\UseHint$}
+\label{alg:makehint}\label{alg:usehint}
 \begin{algorithmic}[1]
-\State \textbf{Input:}
-$\mathbf{x}=(x_0,\mathbf{x}_s,\mathbf{x}_e)
-\in R^{1+\lenS+\lenE}$
-\State \textbf{Output:}
-$\mathbf{x}'\in R^{1+\lenS+\lenE}$
-
-\State $x_0' \gets \left\lfloor x_0/\alpha_1 + 1/2 \right\rfloor $
-\State $\mathbf{x}_s'
-    \gets \left\lfloor \mathbf{x}_s/\alpha_s + 1/2 \right\rfloor $
-\Comment{applied coefficient-wise}
-\State $\mathbf{x}_e'
-    \gets \left\lfloor \mathbf{x}_e/\alpha_e + 1/2 \right\rfloor $
-\State \Return
-$\mathbf{x}'=(x_0',\mathbf{x}_s',\mathbf{x}_e')$
-\end{algorithmic}
-\end{algorithm}
-
-\begin{algorithm}[H]
-\caption{$\StretchS(\mathbf{x})$}
-\label{alg:stretch-s}
-\begin{algorithmic}[1]
-\State \textbf{Input:}
-$\mathbf{x}=(x_0,\mathbf{x}_s,\mathbf{x}_e)
-\in R^{1+\lenS+\lenE}$
-\State \textbf{Output:}
-$\widetilde{\mathbf{x}}\in R^{1+\lenS+\lenE}$
-
-\State $\widetilde{x}_0 \gets \alpha_1x_0 $
-\State $\widetilde{\mathbf{x}}_s \gets \alpha_s\mathbf{x}_s $
-\State $\widetilde{\mathbf{x}}_e \gets \alpha_e\mathbf{x}_e $
-\State \Return
-$\widetilde{\mathbf{x}}
-=
-(\widetilde{x}_0,
- \widetilde{\mathbf{x}}_s,
- \widetilde{\mathbf{x}}_e)$
-\end{algorithmic}
-\end{algorithm}
-
-Here $\lfloor\cdot+1/2\rfloor$ is applied coefficient-wise. Both $\StretchS$ and
-$\CompressY$ perform \emph{no} modular reduction: $\StretchS$ is the exact
-integer scaling $\mathbf{x}_i\mapsto\alpha_i\mathbf{x}_i$ and $\CompressY$ the
-matching coefficient-wise shifted floor. Consequently the translation identity
-\[
-\CompressY\bigl(\mathbf{y}+\StretchS(\mathbf{x})\bigr)
-=\CompressY(\mathbf{y})+\mathbf{x}
-\]
-holds \emph{unconditionally} for all $\mathbf{x},\mathbf{y}\in R^{1+\lenS+\lenE}$
-over the integers, because the integer shift $\mathbf{x}$ passes through the
-floor coefficient-wise:
-$\lfloor(y+\alpha_i x_i)/\alpha_i+1/2\rfloor=\lfloor y/\alpha_i+1/2\rfloor+x_i$
-for all $y$ and integer $x_i$.
-
-
-Consequently, if the iterative sampler outputs
-\[
-\widetilde{\mathbf{z}}
-=
-\mathbf{y}+\StretchS(\sk)\ch',
-\]
-then the compressed response satisfies
-\[
-\mathbf{z}
-=
-\CompressY(\widetilde{\mathbf{z}})
-=
-\CompressY(\mathbf{y})+\sk\ch',
-\]
-which is the response relation required for verification.
-
-
-\paragraph{Generation of the hint.}
-To avoid transmitting the full commitment $\comY$, we only transmit its least significant bits and a highly compressible boolean hint $\hint$. The subroutine $\MakeHint$ computes this auxiliary hint to compensate for the information loss caused by omitting the second part $\z_2$ of the response from the signature. 
-
-The signer first forms $\widetilde{\comY}=\comY-2\z_2 \bmod 2q$. It then separately computes the high-order parts of $\comY$ and $\widetilde{\comY}$ with respect to the compression parameter $\alpha_h$. The hint is defined as their difference modulo $2(q-1)/\alpha_h$. This allows the verifier to later recover the exact high-order commitment information.
-
-\begin{algorithm}[H]
-\caption{$\MakeHint(\z_2,\comY)$}
-\label{alg:makehint}
-\begin{algorithmic}[1]
-\State \textbf{Input:} $\z_2$, $\comY$
-\State \textbf{Output:} $\hint$
-
+\Statex \textbf{Procedure} $\MakeHint(\z_2, \comY)$ \Comment{outputs hint $\hint \in [0,\Hh)^{\lenE}$}
 \State $\widetilde{\comY} \gets \comY - 2\z_2 \bmod 2q$
-\State $\hint \gets \left\lfloor \comY / \alpha_h \right\rceil - \left\lfloor \widetilde{\comY} / \alpha_h \right\rceil \bmod \Hh$
-\State \Return $\hint$
-\end{algorithmic}
-\end{algorithm}
-
-\paragraph{Recovery using the hint.}
-The subroutine $\UseHint$ uses the transmitted hint to recover the high-order commitment information needed during verification. The verifier first recomputes the modified commitment corresponding to the transmitted partial response $\z_1$, extracts its high-order part, and combines it with the hint to recover the high-order part of the original commitment $\comY_h$. 
-
-Together with the reconstructed least significant bit $\comY'_0$, this yields an approximate version of the original commitment, from which the omitted response part $\z_2$ can be recovered up to the tolerated short error.
-
-\begin{algorithm}[H]
-\caption{UseHint($\hint, \z_1, \comY_0', \hat{\pkA}_1, \ch$)}
-\label{alg:usehint}
-\begin{algorithmic}[1]
-\State \textbf{Input:} $\hint, \z_1, \comY_0', \hat{\pkA}_1, \ch$
-\State \textbf{Output:} $\comY_h, \z_2'$
-\State $\overline{\comY} \gets \bigl(\iNTT(\hat{\pkA}_1 \cdot \NTT(\z_1)) - q\,\ch\,\mathbf{j}\bigr) \bmod q$
-\Comment{recompute the modified commitment modulo $q$ (matrix--vector product); non-negative representative in $\{0,\dots,q-1\}$}
-\State $\widetilde{\comY} \gets \LiftToModTwoQ(\overline{\comY},\, \comY_0')$
-\Comment{lift to the representative in $[0,2q)$ using the reconstructed low bit}
-\State $\comY_h \gets \hint + \left\lfloor \widetilde{\comY}/\alpha_h \right\rceil \bmod \Hh$
-\Comment{recover the high-order part}
-\State $\comY^{\mathrm{app}} \gets \alpha_h \comY_h + \comY_0'$
-\Comment{approximate commitment value; lies in $[0,2q)$ provided $\comY_h\in[0,\Hh)$ and $\comY_0'\in\{0,1\}$}
-\State $\z_2' \gets (\comY^{\mathrm{app}} - \widetilde{\comY})/2 \bmodpm q$
-\Comment{recover the omitted response part, centered representative}
+\State \Return $\hint \gets \left\lfloor \comY / \alpha_h \right\rceil - \left\lfloor \widetilde{\comY} / \alpha_h \right\rceil \bmod \Hh$
+\Statex \textbf{Procedure} $\UseHint(\hint, \z_1, \comY_0', \hat{\pkA}_1, \ch)$ \Comment{outputs $(\comY_h, \z_2')$}
+\State $\overline{\comY} \gets \bigl(\iNTT(\hat{\pkA}_1 \cdot \NTT(\z_1)) - q\,\ch\,\mathbf{j}\bigr) \bmod q$ \Comment{non-negative representative in $\{0,\dots,q-1\}$}
+\State $\widetilde{\comY} \gets \LiftToModTwoQ(\overline{\comY},\, \comY_0')$ \Comment{lift to $[0,2q)$ using reconstructed low bit}
+\State $\comY_h \gets \hint + \left\lfloor \widetilde{\comY}/\alpha_h \right\rceil \bmod \Hh$ \Comment{recover high-order commitment}
+\State $\comY^{\mathrm{app}} \gets \alpha_h \comY_h + \comY_0'$ \Comment{approximate commitment in $[0,2q)$}
+\State $\z_2' \gets (\comY^{\mathrm{app}} - \widetilde{\comY})/2 \bmodpm q$ \Comment{recover omitted response part (centered)}
 \State \Return $(\comY_h, \z_2')$
 \end{algorithmic}
 \end{algorithm}
 
 \subsubsection{RejectSampling}
 
-Our rejection-sampling procedure follows an iterative, rejection-free design.
-Let the challenge be a sparse binary polynomial with $\tau$ non-zero monomials.
-Instead of forming the full secret-dependent shift $\widetilde{\sk}\ch$ at once,
-we process the non-zero coefficients in a fixed order: for each index
-$j\in\{0,\ldots,n-1\}$ in ascending order, if the $j$-th coefficient
-$\ch_j=1$, the corresponding shift is $v=\widetilde{\sk}\cdot X^{j}$, where
-$\widetilde{\sk}=\StretchS(\sk)$ is the stretched secret vector. At each
-iteration, the transition procedure $\R(\mathit{ctx},y,v,V)$ draws its randomness
-from the XOF context $\mathit{ctx}$ (initialized in $\mathsf{Sign}$ on
-$\texttt{0x09}\parallel\seedY$) and decides whether the current state
-should be shifted in the positive or negative direction of $v$. Hence, after all
-non-zero coefficients have been processed in this deterministic order, the output has the form
-\[
-    z = y + \widetilde{\sk}\ch',
-\]
-where $\ch'$ differs from $\ch$ only in the signs of its non-zero coefficients.
+$\RejectSample$ (Algorithm~\ref{alg:RejectSample}) implements iterative, rejection-free sampling over the $\tau$ nonzero coefficients of the binary challenge $\ch \in \{0,1\}^n$. Traversing $j = 0,\ldots,n-1$ in strictly ascending order, each index with $\ch_j = 1$ invokes $\R$ (Algorithm~\ref{alg:Ryv}) with shift $v = \widetilde{\sk}\cdot X^j$, where $\widetilde{\sk} = \StretchS(\sk)$. Because $\R$ never aborts and always returns $y - v$ or $y + v$, the sampler executes exactly $\tau$ transitions and outputs $z = y + \widetilde{\sk}\ch'$ ($\ch'$ differing from $\ch$ only in signs), keeping the accumulated distribution close to a key-independent discrete Gaussian. The context $\mathit{ctx}_\mathsf{R} \gets \XOFInit(\texttt{0x09}\parallel\seedY)$ (domain-separated from $\SampleY$'s tag \texttt{0x08}) is threaded through $\IRS \to \R \to \SamplerU$; the entire $18\tau$-byte IRS stream is drawn in a single squeeze and sliced in ascending-$j$ order (Section~\ref{subsubsec:xof}), making $\widetilde{\z}$ deterministic in $(\seedY,\ch,\widetilde{\sk})$ regardless of $\SampleC$'s shuffle order.
 
-The main point of this design is that the transition $\R$ never outputs an
-abort symbol. It always returns one of the two neighbouring candidates $y-v$ and
-$y+v$. Therefore, the sampler runs for a fixed number of iterations, equal to
-the weight of the challenge, and avoids the variable-time accept/reject loop
-used in traditional Fiat--Shamir-with-aborts signatures. The purpose of the
-probabilistic choice in $\R$ is not to preserve the input distribution
-exactly after each individual step. Instead, each transition is chosen so that
-the accumulated output distribution remains close to a public target discrete
-Gaussian distribution, independent of the secret key.
+To avoid multiple Gaussian-ratio evaluations, $\R$ realizes the $N$-term truncated alternating-series transition probability via a logarithmic interval test. Using $\ell \approx \log_2 U$ from $\SamplerU$ (Section~\ref{subsec:uniform-log-approximation}) for $U \sim \mathcal{U}(0,1]$, line~\ref{line:ryv-u} computes $u = (2r^2 \ln 2)\,\ell \approx 2r^2 \ln U$ with $2r^2\ln 2 = 2\cdot 825^2\ln 2 = 943546.5995372256\ldots$ ($2r^2 = 1{,}361{,}250$) and tests $u$ against the $\lceil N/2\rceil$ boundary pairs $\|y\|^2 - \|y+(2i+1)v\|^2 < u \le \|y\|^2 - \|y+2iv\|^2$ (error budget in Section~\ref{subsec:implementation-errors}). Carrying $\ell$ in base two makes the integer exponent exact and confines $\eta_{\log}$ to $\log_2 b$ on $[1,2)$. For bit-exact reproducibility, $2r^2\ln 2$ is represented in $\mathrm{Q}44$ as $K = \lfloor 2r^2\ln 2\cdot 2^{44}\rceil = 16599047320634951608$: from the $\mathrm{Q}62$ fraction $\mathrm{frac}$ and integer exponent $a$ returned by $\SamplerU$ ($\ell = \mathrm{frac}/2^{62} - a$), signed $\mathrm{Q}44$ arithmetic forms $u = \bigl((K\cdot\mathrm{frac} + 2^{61}) \gg 62\bigr) - K a$, and the interval bounds are shifted left by $44$ before comparison.
 
-\paragraph{IRS randomness and traversal order.}
-Each signing attempt derives a fresh masking seed $\seedY$ from
-$\ExpandSigningSeeds$ (domain tag \texttt{0x01}). The masking vector $\y$ and
-the IRS transitions consume independent XOF streams from the \emph{same}
-$\seedY$, separated only by the domain tags \texttt{0x08} ($\SampleY$) and
-\texttt{0x09} ($\IRS$). Before calling $\IRS$, $\mathsf{Sign}$ initializes
-$\mathit{ctx}_\mathsf{R}\gets\XOFInit(\texttt{0x09}\parallel\seedY)$;
-this context is threaded through
-$\IRS\to\R\to\SamplerU$, with every $\XOFSqueeze$ updating $\mathit{ctx}_\mathsf{R}$; the whole $18\tau$-byte IRS stream is drawn in a single squeeze and sliced in ascending-$j$ order (block table in Section~\ref{subsubsec:xof})
-(as in $\SampleY$). Because $\RejectSample$ applies transitions in
-strictly increasing index order $j=0,\ldots,n-1$ (Algorithm~\ref{alg:RejectSample}),
-the output $\widetilde{\z}$ is fully determined by $(\seedY,\ch,\widetilde{\sk})$
-even though $\SampleC$ places its $\tau$ nonzero coefficients via an unordered
-partial Fisher--Yates shuffle.
+Expanding $\NormTwo{y}^2 - \NormTwo{y+mv}^2 = -2m\,\langle y,v\rangle - m^2\NormTwo{v}^2$ expresses every boundary in terms of one inner product $t = \langle y,v\rangle$ and the squared shift norm $V = \NormTwo{v}^2$. Since multiplication by $X^j$ is an isometry of $R = \mathbb{Z}[X]/(X^n+1)$, $V = \langle\widetilde{\sk},\widetilde{\sk}\rangle$ is computed once per $\RejectSample$ call, requiring $\tau$ inner products in total. Normalizing $v$ so that $\langle y,v\rangle > 0$ ensures decreasing Gaussian-ratio magnitudes along $y + m v$ so the alternating interval test is valid.
 
-The probability implemented by $\R$ is derived from the alternating series
-of Gaussian ratios along the one-dimensional lattice generated by the shift
-$v$. Directly evaluating this probability would require several Gaussian
-ratio computations. We instead use an equivalent logarithmic interval test. A
-uniform sample $U\sim\mathcal{U}(0,1]$ is transformed into
-\[
-    u = 2\Ry^2 \ln U ,
-\]
-and the algorithm checks whether this value lies between consecutive squared
-norm differences
-\[
-    \|y\|^2-\|y+(2i+1)v\|^2
-    \quad\text{and}\quad
-    \|y\|^2-\|y+2iv\|^2 .
-\]
-This realizes the truncated transition probability using only fixed arithmetic
-comparisons in the secret-dependent loop. The parameter $N$ controls the
-truncation length of the alternating sum (the implemented test of
-Algorithm~\ref{alg:Ryv} retains the $N$ terms $i=0,\dots,N-1$, covered by the
-$\lceil N/2\rceil$ boundary pairs of its loop), and is chosen so that the
-resulting statistical error is within the overall distributional error budget.
-The concrete fixed-point realization of this test---the number of uniform random
-bits drawn to form $U\sim\mathcal{U}(0,1]$, the integer-only approximation of the
-logarithm with additive error $\eta_{\log}$, and the rounding rule used for the
-boundary comparison---is fixed by the implementation so that the induced
-statistical error stays within the budget analyzed in
-Section~\ref{subsec:implementation-errors}. The logarithm is approximated in
-\emph{base two} by $\SamplerU$ (Section~\ref{subsec:uniform-log-approximation}),
-which returns $\ell\approx\log_2 U$; the natural-logarithm test variable
-$u=2r^2\ln U$ is then obtained by the single multiplication
-$u=(2r^2\ln 2)\,\ell$ in line~\ref{line:ryv-u} of Algorithm~\ref{alg:Ryv}, using
-the reproducible constant
-\[
-    2r^2\ln 2 = 2\cdot 825^2\cdot\ln 2 = 943546.5995372256\ldots
-\]
-(with $2r^2=1{,}361{,}250$). Carrying $\ell$ in base two makes the integer
-exponent contribution exact and confines the whole logarithm error budget
-$\eta_{\log}$ to the approximation of $\log_2 b$ on $b\in[1,2)$.
-
-\emph{Fixed-point form (implementation note).} For bit-level reproducibility this constant is held as the $\mathrm{Q}44$ integer $K=\lfloor 2r^2\ln 2\cdot 2^{44}\rceil=16599047320634951608$, and $u$ is formed in signed $\mathrm{Q}44$ from the two parts of $\ell$ returned by $\SamplerU$---its $\mathrm{Q}62$ fraction $\mathrm{frac}$ and integer exponent $a$, with $\ell=\mathrm{frac}/2^{62}-a$---as $u=\bigl((K\cdot\mathrm{frac}+2^{61})\gg 62\bigr)-K a$ (the fractional term rounds to nearest, the exponent term is exact); the interval bounds of Algorithm~\ref{alg:Ryv} are compared after the same left shift by $44$.
-
-A naive evaluation of the interval bounds would recompute the squared norms
-$\NormTwo{y+mv}^2$ for every shift $m$ inside the loop. We avoid this by
-expanding
-\[
-    \NormTwo{y}^2-\NormTwo{y+mv}^2 \;=\; -2m\,\langle y,v\rangle - m^2\NormTwo{v}^2 ,
-\]
-so that each bound is a closed-form expression in the single inner product
-$t=\langle y,v\rangle$ and the squared shift norm $V=\NormTwo{v}^2$. Thus one
-call to $\R(\mathit{ctx},y,v,V)$ requires only one evaluation of $\langle y,v\rangle$,
-and the whole loop reduces to additions and multiplications by the small
-integers $m=0,1,\dots$. Moreover, every shift has the form
-$v=\widetilde{\sk}\cdot X^{j}$ for an index $j$ with $\ch_j=1$, and multiplication by $X^{j}$ is an
-isometry of $R=\mathbb{Z}[X]/(X^n+1)$; hence $\NormTwo{v}^2=\NormTwo{\widetilde{\sk}\cdot X^{j}}^2=\NormTwo{\widetilde{\sk}}^2=\langle\widetilde{\sk},\widetilde{\sk}\rangle$ is the same
-for all such indices. Consequently, a single invocation of
-$\RejectSample$ computes $\langle\widetilde{\sk},\widetilde{\sk}\rangle$ exactly once and one inner
-product $\langle y,v\rangle$ per nonzero coefficient, i.e.\ $\tau$ inner products in total,
-eliminating all per-iteration norm evaluations. The challenge $\ch$ itself has
-only $\{0,1\}$ entries; the sign of each applied shift is determined by the
-transition procedure $\R$, not by the challenge polynomial.
-
-Before performing the interval test, the sign of $v$ is normalized so that
-$\langle y,v\rangle>0$. This ensures that the Gaussian ratios along the
-sequence $y,y+v,y+2v,\ldots$ have decreasing magnitudes, making the alternating
-interval representation valid. The flag computed by $\R$ then determines
-which of the two signed shifts is applied. Repeating this transition for every
-nonzero coefficient of $\ch$ in ascending index order yields the final response $z$ used in the signature. 
-% The sign-normalization condition is pinned as $t\le 0$ rather than $t<0$; the two conventions differ only at $t=0$, where $S_v(y)=\tfrac12$ exactly (at $t=0$ the alternating sum is a theta quotient with a closed form), so both branches are equiprobable there and either convention induces the same transition distribution.
-
-
-\begin{algorithm}[H]
+\begin{algorithm}[htbp]
 \caption{\(\R(\mathit{ctx}, y, v, V)\)}
 \label{alg:Ryv}
 \begin{algorithmic}[1]
 \Require XOF context $\mathit{ctx}$, input vector \(y\), shift vector \(v\), squared shift norm \(V=\NormTwo{v}^2\)
 \Ensure Updated context $\mathit{ctx}$ and output \(y'\in\{y-v,y+v\}\)
-
 \State $(\mathit{ctx}, \ell) \gets \SamplerU(\mathit{ctx}, \kappa_a, \kappa_b)$
 \State $u \gets 2\Ry^2 \ln 2 \cdot \ell$ \label{line:ryv-u}
-\Comment{$\ell \approx \log_2 U$; the factor $\ln 2$ gives $u \approx 2r^2\ln U$ for $U \sim \mathcal{U}(0,1]$}
-\State $\flag \gets -1$
-
-\State $t \gets \langle y,v \rangle$
+\Comment{$\ell \approx \log_2 U$; gives $u \approx 2r^2\ln U$ for $U \sim \mathcal{U}(0,1]$}
+\State $\flag \gets -1$;\quad $t \gets \langle y,v \rangle$
 \Comment{single inner product per transition}
 \If{$t \leq 0$}
-\State $ v \gets -v$
-\State $ t \gets -t$
-\Comment{normalize the sign so that $\langle y,v\rangle>0$}
+    \State $v \gets -v$;\quad $t \gets -t$
+    \Comment{normalize sign so $\langle y,v\rangle > 0$}
 \EndIf
-
 \For{$i = 0\ \text{to}\ \lceil N/2\rceil - 1$}
-\Comment{each iteration tests the boundary pair $k=2i$ and $k=2i+1$, covering all $N$ truncated terms}
-\If{$ -2(2i+1)\,t - (2i+1)^2 V \;<\; u \;\leq\; -4i\,t - 4i^2 V$ }
-\State $\flag \gets 1$
-\EndIf
+\Comment{tests boundary pair $k=2i, 2i+1$ across $N$ truncated terms}
+    \If{$-2(2i+1)\,t - (2i+1)^2 V \;<\; u \;\leq\; -4i\,t - 4i^2 V$}
+        \State $\flag \gets 1$
+    \EndIf
 \EndFor
-
-\State\label{line:ryv-return} \Return $(\mathit{ctx},\, y - \flag \cdot v)$\footnotemark
+\State\label{line:ryv-return} \Return $(\mathit{ctx},\, y - \flag \cdot v)$
+\Comment{returns $y-v$ on hit ($\flag=+1$), else $y+v$}
 \end{algorithmic}
 \end{algorithm}
-\footnotetext{An interval hit ($\flag=+1$) returns $y-v$, the branch taken with probability $p_v(y)$; otherwise the output is $y+v$. Appendix~\ref{app:changes} records the correction of this line.}
 
-\begin{algorithm}[H]
+\begin{algorithm}[htbp]
 \caption{\(\RejectSample(\mathit{ctx}, y, \ch, \widetilde{\sk})\)}
 \label{alg:RejectSample}
 \begin{algorithmic}[1]
 \Require XOF context $\mathit{ctx}$, input vector \(y\), challenge \(\ch\), stretched secret vector $\widetilde{\sk}$
 \Ensure Updated context $\mathit{ctx}$ and output \(z\)
-
-\State \(z \gets y\)
-\State \(V \gets \langle \widetilde{\sk},\widetilde{\sk} \rangle\)
-\Comment{computed once; $\NormTwo{\widetilde{\sk}\cdot X^{j}}^2=\NormTwo{\widetilde{\sk}}^2$ for every index $j$}
-
+\State \(z \gets y\);\quad \(V \gets \langle \widetilde{\sk},\widetilde{\sk} \rangle\)
+\Comment{$\NormTwo{\widetilde{\sk}\cdot X^{j}}^2 = \NormTwo{\widetilde{\sk}}^2$ for all $j$}
 \For{$j = 0$ \textbf{to} $n-1$}
 \Comment{fixed ascending traversal order}
-    \If{$\ch_j = 1$}
-        \State $(\mathit{ctx}, z) \gets \R(\mathit{ctx}, z, \widetilde{\sk} \cdot X^{j}, V)$
-    \EndIf
+    \If{$\ch_j = 1$}\ \ $(\mathit{ctx}, z) \gets \R(\mathit{ctx}, z, \widetilde{\sk} \cdot X^{j}, V)$ \EndIf
 \EndFor
-
 \State \Return $(\mathit{ctx}, z)$
 \end{algorithmic}
 \end{algorithm}
 
 \subsubsection{Sample in Ball}
-The challenge sampler $\SampleC$ deterministically expands the challenge seed
-$\seedC$ into a binary polynomial $\ch \in \{0,1\}^n$ of fixed Hamming weight
-$\tau$. It follows the in-ball construction of Dilithium, specialized to the
-unsigned setting of \algname: since the transmitted challenge uses only $+1$
-entries (the signs are recovered later by the iterative sampler), no sign bits
-are drawn. The partial Fisher--Yates shuffle in lines~\ref{line:samplec-loop}--\ref{line:samplec-set} places exactly $\tau$
-nonzero coefficients, so the output is uniform over the weight-$\tau$ subset of
-positions; the rejection condition in the repeat-until loop makes each drawn
-index $j$ uniform over $\{0,\dots,i\}$. The sampler itself is deterministic given
-$\seedC$, and different seeds may map to the same challenge. Its XOF input is
-$\texttt{0x07}\parallel\seedC\parallel\IntegerToBytes(0,2)$: like the lane-parallel
-samplers, $\SampleC$ appends a two-byte stream index, which is always $0$ because
-it uses a single stream. Although the partial
-Fisher--Yates construction does not output the nonzero indices in sorted order,
-$\RejectSample$ always consumes them in strictly increasing index order
-$j=0,\ldots,n-1$ (Algorithm~\ref{alg:RejectSample}), so the IRS output is
-independent of the internal shuffle order. The signature
-transmits the challenge seed $\seedC$ itself, stored verbatim
-(Section~\ref{subsubsec:rans}); signature aliases are precluded because the
-verifier recomputes $\seedC'$ from the reconstructed commitment and accepts only
-when $\seedC'=\seedC$, pinning the seed to a unique value.
+$\SampleC$ (Algorithm~\ref{alg:samplec}) deterministically maps $\seedC \in \mathbb{B}^{2\lambdacat}$ to a uniform weight-$\tau$ binary polynomial $\ch \in \{0,1\}^n$ via an unsigned partial Fisher--Yates shuffle (signs are chosen later by $\RejectSample$). It opens a single XOF stream on $\texttt{0x07}\parallel\seedC\parallel\IntegerToBytes(0,2)$ (index $0$) and slices $\beta_C$-byte blocks. Although the shuffle visits nonzero indices out of order, $\RejectSample$ consumes them in ascending order $j = 0,\ldots,n-1$. Signatures carry $\seedC$ verbatim (Section~\ref{subsubsec:rans}); verifier recomputation $\seedC' = \seedC$ prevents seed-aliasing forgeries even though distinct seeds may map to the same $\ch$.
 
-
-\begin{algorithm}[H]
+\begin{algorithm}[htbp]
 \caption{$\SampleC(\seedC)$}
 \label{alg:samplec}
 \begin{algorithmic}[1]
-\State \textbf{Input:} Challenge seed $\seedC \in \mathbb{B}^{2\lambdacat}$ ($\challengeSeedBytes$ bytes)
-\State \textbf{Output:} Challenge polynomial $\ch \in \{0,1\}^n$ of Hamming weight $\tau$
-\State $d_n \gets \lceil \log_2 n \rceil$, \quad $b_n \gets \lceil d_n / 8\rceil$
-\Comment{index bit-length and byte-length}
-\State $\mathit{ctx} \gets \XOFInit(\texttt{0x07}\parallel\seedC\parallel\IntegerToBytes(0,2))$
-\Comment{single stream, index $0$}
+\State \textbf{Input:} Challenge seed $\seedC \in \mathbb{B}^{2\lambdacat}$ ($\challengeSeedBytes$ bytes) \quad \textbf{Output:} $\ch \in \{0,1\}^n$ of Hamming weight $\tau$
+\State $d_n \gets \lceil \log_2 n \rceil$;\quad $b_n \gets \lceil d_n / 8\rceil$
+\State $\mathit{ctx} \gets \XOFInit(\texttt{0x07}\parallel\seedC\parallel\IntegerToBytes(0,2))$ \Comment{single stream, index $0$}
 \State $\ch \gets (0,0,\dots,0) \in \{0,1\}^n$
-\Comment{$n$ coefficients, all zero}
 \For{$i = n - \tau$ \textbf{to} $n - 1$}\label{line:samplec-loop}
     \Repeat
-        \State $(\mathit{ctx}, B) \gets \XOFSqueeze(\mathit{ctx}, b_n)$\Comment{one $\beta_C$-byte block, sliced}
+        \State $(\mathit{ctx}, B) \gets \XOFSqueeze(\mathit{ctx}, b_n)$ \Comment{one $\beta_C$-byte block, sliced}
         \State $j \gets \BytesToInteger(B, b_n) \mathbin{\&} (2^{d_n} - 1)$
-        \Comment{keep the low $d_n$ bits}
-    \Until{$j \le i$}
-    \Comment{rejection sampling of a uniform index $j \in \{0,\dots,i\}$}
-    \State $\ch_i \gets \ch_j$
-    \State\label{line:samplec-set} $\ch_j \gets 1$
+    \Until{$j \le i$} \Comment{uniform $j \in \{0,\dots,i\}$}
+    \State $\ch_i \gets \ch_j$;\quad\label{line:samplec-set} $\ch_j \gets 1$
 \EndFor
 \State \Return $\ch$
 \end{algorithmic}
