@@ -182,7 +182,10 @@ the tags rather than implicitly by the assumption that inputs happen to differ.
 We also write $\XOF(S,\ell)$ for the one-shot call that initializes a fresh
 context on the (already tagged) byte string $S$ and squeezes $\ell$ output
 bytes, i.e.\ $\mathit{ctx}\gets\XOFInit(S)$;\
-$(\mathit{ctx},B)\gets\XOFSqueeze(\mathit{ctx},\ell)$; return $B$. The tag assignment is fixed as follows.
+$(\mathit{ctx},B)\gets\XOFSqueeze(\mathit{ctx},\ell)$; return $B$. The stream
+samplers $\ExpandA$, $\ExpandS$, $\SampleY$ and $\SampleC$ further append a
+two-byte stream index $\IntegerToBytes(t,2)$ after the seed ($t=0$ for the
+single stream of $\SampleC$). The tag assignment is fixed as follows.
 \begin{center}
 \begin{tabular}{ll}
 \toprule
@@ -598,9 +601,9 @@ concrete distributional-error proof.
 \subsubsection{Signing}
 % 检查Bv (鹏飞）
 
-The signing algorithm $\mathsf{Sign}$ takes as input an encoded secret key $sk$, a message $M$, and optional randomness $rnd$, and outputs a signature $\sigma$. The secret key is first decoded to recover the public seed $\seedA$, the public vector $\pkb$, the auxiliary secret seed $\masterSeed$, and the secret vectors $\s$ and $\e$. Using $\seedA$, the public parameters are regenerated, and the derived public matrix $\hat{\pkA}$ is reconstructed as needed.
+The signing algorithm $\mathsf{Sign}$ takes as input an encoded secret key $sk$, a message $M$, and signing randomness $rnd\in\mathbb{B}^{\lambdacat}$, and outputs a signature $\sigma$. The secret key is first decoded to recover the public seed $\seedA$, the public vector $\pkb$, the auxiliary secret seed $\masterSeed$, and the secret vectors $\s$ and $\e$. Using $\seedA$, the public parameters are regenerated, and the derived public matrix $\hat{\pkA}$ is reconstructed as needed.
 
-To ensure strong unforgeability and mitigate multi-target attacks, the message is hashed together with the hash of the public key to obtain the message digest $\mu$. Then, together with the auxiliary secret seed, the optional randomness input, and a counter, $\mu$ is used to derive a seed from which the ephemeral masking vector $\y$ is sampled. From $\y$, the signer computes a public commitment $\comY$, extracts the information required for challenge generation, and derives a challenge seed $\seedC$. The challenge $\ch$ is then sampled from $\seedC$.
+To ensure strong unforgeability and mitigate multi-target attacks, the message is hashed together with the hash of the public key to obtain the message digest $\mu$. Then, together with the auxiliary secret seed, the signing randomness, and a counter, $\mu$ is used to derive a seed from which the ephemeral masking vector $\y$ is sampled. From $\y$, the signer computes a public commitment $\comY$, extracts the information required for challenge generation, and derives a challenge seed $\seedC$. The challenge $\ch$ is then sampled from $\seedC$.
 
 
 
@@ -610,11 +613,11 @@ Next, the response vector $\z$ is computed from $\y$, the challenge $\ch$, and t
 \caption{Sign($sk, M, rnd$)}
 \label{alg:sign-internal}
 \begin{algorithmic}[1]
-\State \textbf{Input:} Encoded secret key $sk$, message $M$, optional randomness $rnd$
+\State \textbf{Input:} Encoded secret key $sk$, message $M$, randomness $rnd\in\mathbb{B}^{\lambdacat}$ ($\rndBytes$ bytes)
 \State \textbf{Output:} Signature $\sigma$
 
 \State $(\seedA,\pkb,\masterSeed,tr,\s,\e') \gets \skDecode(sk)$
-\Comment{decode the secret key}
+\Comment{decode the secret key; return $\bot$ if $\skDecode$ fails}
 \State $\sk \gets [1,\s,\e']^T$
 \Comment{form the complete secret vector used in rejection sampling}
 
@@ -684,6 +687,8 @@ Next, the response vector $\z$ is computed from $\y$, the challenge $\ch$, and t
 \end{algorithmic}
 \end{algorithm}
 
+\paragraph{Signing randomness.} The input $rnd$ always has $\lambda$ bits, that is $\rndBytes$ bytes, and it is absorbed without a length prefix. Hedged signing, the default of the NGCC API, draws a fresh $rnd$ from the platform RBG at every call of $\mathsf{Sign}$. Deterministic signing uses the all-zero string $rnd=0^{\lambdacat}$ of the same length. The known-answer tests use hedged signing: for each test case the harness draws $\xi$ for $\mathsf{KeyGen}$ and then $rnd$ for $\mathsf{Sign}$ from its seeded platform RBG, in this order. Both choices are secure by Lemma~\ref{lem:seed-routes}, because the $2\lambda$-bit secret $\masterSeed$ already makes $\seedY$ unpredictable.
+
 \subsubsection{Verifying}
 
 The verification algorithm $\mathsf{Verify}$ takes as input an encoded public key $pk$, a message $M$, and a signature $\sigma$, and outputs either \textsf{accept} or \textsf{reject}. The public key is first decoded to recover the public seed $\seedA$ and the public vector $\pkb$, while the signature is decoded to recover the challenge seed $\seedC$---from which the challenge $\ch=\SampleC(\seedC)$ is recomputed---together with the first component $\z_1$ of the compressed response and the auxiliary information $\hint$.
@@ -700,7 +705,7 @@ Finally, the verifier recomputes the challenge seed $\seedC'$ from the recovered
 \State \textbf{Output:} \textsf{accept} or \textsf{reject}
 
 \State $(\seedA,\pkb) \gets \pkDecode(pk)$
-\Comment{decode the public key}
+\Comment{decode the public key; return \textsf{reject} if $\pkDecode$ fails}
 
 \State $tr \gets \HashPK(pk)$
 \Comment{public-key hash (domain tag \texttt{0x05})}
@@ -708,7 +713,7 @@ Finally, the verifier recomputes the challenge seed $\seedC'$ from the recovered
 \Comment{message digest (domain tag \texttt{0x06})}
 
 \State $(\seedC,\z_1,\hint) \gets \sigDecode(\sigma)$
-\Comment{decode the signature}
+\Comment{decode the signature; return \textsf{reject} if $\sigDecode$ fails}
 \State $\ch \gets \SampleC(\seedC)$
 \Comment{recompute the challenge from the transmitted seed}
     
@@ -737,6 +742,9 @@ Finally, the verifier recomputes the challenge seed $\seedC'$ from the recovered
 \EndIf
 \end{algorithmic}
 \end{algorithm}
+
+\paragraph{Input validation at the API.} The NGCC interface passes every key and signature together with a caller-declared length. Before reading a buffer, the signing entry point returns an error unless the declared secret-key length equals $|sk|$, and the verification entry point returns an error unless the declared public-key length equals $|pk|$ and the declared signature length equals $|\sigma|$ (Table~\ref{tab:suf-parameters}); null pointers are rejected in the same way. These checks are the length checks of $\skDecode$, $\pkDecode$ and $\sigDecode$ above, applied to the declared lengths, so no implementation reads beyond a buffer of the declared size. Verification reports a malformed key or signature as rejection and never as acceptance.
+
 \subsection{Auxiliary Functions} 
 \label{sec:aux_funcs}
 
@@ -1023,7 +1031,7 @@ The resulting $\secretSeedBytes$-byte seed $\seedY \in \mathbb{B}^{2\lambdacat}$
 $\SampleY$ to sample the masking vector $\y$. The 
 four-byte little-endian encoding of the loop counter $\kappa$ ensures that 
 each rejection-loop iteration in the signing algorithm utilizes a fresh, 
-independent masking vector, even when the master seed $\masterSeed$, optional 
+independent masking vector, even when the master seed $\masterSeed$, signing 
 randomness $rnd$, and message digest $\mu$ remain static.
 
 \subsubsection{Encodings and Decodings}
@@ -1038,7 +1046,7 @@ bits per coefficient. For the three parameter sets this gives $d_b = 13,\,15,\,1
 \[
 \pkEncode(\seedA, \pkb) := \seedA \parallel \PolyToBytes(\pkb_1[0], d_b) \parallel \cdots \parallel \PolyToBytes(\pkb_1[\lenE-1], d_b),
 \]
-where $\pkb_1 := \pkb/\alpha_b$ is the high part packed one polynomial at a time, and $\pkDecode$ reads the first $\seedBytes$ bytes as $\seedA$, splits the remaining bytes into $\lenE$ equal blocks, unpacks each block with $\BytesToPoly(\cdot, d_b)$, and rescales by $\alpha_b$ to recover $\pkb$ (the rescaling is lossless because $\pkb$ is a multiple of $\alpha_b$).
+where $\pkb_1 := \pkb/\alpha_b$ is the high part packed one polynomial at a time, and $\pkDecode$ reads the first $\seedBytes$ bytes as $\seedA$, splits the remaining bytes into $\lenE$ equal blocks, unpacks each block with $\BytesToPoly(\cdot, d_b)$, and rescales by $\alpha_b$ to recover $\pkb$ (the rescaling is lossless because $\pkb$ is a multiple of $\alpha_b$). Since $2^{d_b}>\lceil q/\alpha_b\rceil$, a $d_b$-bit field can hold a non-canonical value. $\pkDecode$ therefore rejects an encoding unless it has exactly $|pk|$ bytes and every unpacked coefficient of $\pkb_1$ lies in $[0,\lceil q/\alpha_b\rceil)$, where $\lceil q/\alpha_b\rceil=7681,\,30721,\,14849$ for the three parameter sets. A rejected public key makes $\mathsf{Verify}$ reject.
 
 The encoded public key consists of the $\seedBytes=\lambdacat/8$ seed bytes followed by the packed high part of $\pkb$, so its total size in bytes is
 \[
@@ -1070,11 +1078,15 @@ For the three parameter sets $(\lambdacat,\lenE,n,d_b)$ this evaluates to $16+12
 \label{alg:pkdecode}
 \begin{algorithmic}[1]
 \State \textbf{Input:} Encoded public key $pk$.
-\State \textbf{Output:} $(\seedA,\pkb)$.
+\State \textbf{Output:} $(\seedA,\pkb)$, or $\bot$.
+\State \textbf{if} $|pk| \ne \seedBytes + \lenE\,n\,d_b/8$ \textbf{then return} $\bot$
+\Comment{length check}
 \State $(\seedA, z_0, \ldots, z_{\lenE-1}) \gets pk$, where $\seedA \in \mathbb{B}^{\lambdacat}$ and each $z_i \in \mathbb{B}^{n d_b}$
 \For{$i = 0$ to $\lenE-1$}
     \State $\pkb_1[i] \gets \BytesToPoly(z_i, d_b)$
 \EndFor
+\State \textbf{if} some coefficient of $\pkb_1$ is $\ge \lceil q/\alpha_b\rceil$ \textbf{then return} $\bot$
+\Comment{non-canonical field}
 \State $\pkb \gets \alpha_b\cdot\pkb_1$
 \Comment{lossless rescale}
 \State \Return $(\seedA,\pkb)$
@@ -1101,7 +1113,7 @@ The $\skDecode$ function reverses this process by parsing fixed-length segments 
     \item The next $\lambdacat/4$ bytes are read as the public-key hash $tr$.
     \item The next $\lenS\, n\, d_s$ bits are decoded with $\BytesToPoly(\cdot, d_s)$ and shifted by $-\Bsenc$ to recover $\s$, and the final $\lenE\, n\, d_e$ bits are decoded with $\BytesToPoly(\cdot, d_e)$ and shifted by $-\Beenc$ to recover $\e'$.
 \end{enumerate}
-The two secret segments are therefore \emph{not} of equal length in general, since $\lenS\neq\lenE$ and $d_s\neq d_e$ are both possible.
+The two secret segments are therefore \emph{not} of equal length in general, since $\lenS\neq\lenE$ and $d_s\neq d_e$ are both possible. $\skDecode$ rejects an encoding unless it has exactly $|sk|$ bytes (the secret-key size of Table~\ref{tab:suf-parameters}) and every decoded coefficient of $\s$ lies in $[-\Bsenc,\Bsenc]$ and of $\e'$ in $[-\Beenc,\Beenc]$; a $d_s$- or $d_e$-bit field can exceed these ranges. The copy of $\pkb$ inside $sk$ is not range-checked. A rejected secret key makes $\mathsf{Sign}$ return $\bot$.
 
 \begin{algorithm}[H]
 \caption{$\skEncode(\seedA,\pkb,\masterSeed,tr,\s,\e')$}
@@ -1134,7 +1146,9 @@ The two secret segments are therefore \emph{not} of equal length in general, sin
 \label{alg:skdecode}
 \begin{algorithmic}[1]
 \State \textbf{Input:} Encoded secret key $sk$.
-\State \textbf{Output:} $(\seedA,\pkb,\masterSeed,tr,\s,\e')$.
+\State \textbf{Output:} $(\seedA,\pkb,\masterSeed,tr,\s,\e')$, or $\bot$.
+\State \textbf{if} $|sk|$ differs from the secret-key size \textbf{then return} $\bot$
+\Comment{length check}
 \State $(\seedA,\, p_0,\ldots,p_{\lenE-1},\, \masterSeed,\, tr,\, y_0,\ldots,y_{\lenS-1},\, w_0,\ldots,w_{\lenE-1}) \gets sk$,
 \Statex \hspace{1.4em} where $\seedA \in \mathbb{B}^{\lambdacat}$, $\masterSeed, tr \in \mathbb{B}^{2\lambdacat}$, $p_i \in \mathbb{B}^{n d_b}$, $y_i \in \mathbb{B}^{n d_s}$, $w_i \in \mathbb{B}^{n d_e}$
 \For{$i = 0$ to $\lenE-1$}
@@ -1148,6 +1162,7 @@ The two secret segments are therefore \emph{not} of equal length in general, sin
 \For{$i = 0$ to $\lenE-1$}
     \State $\e'[i] \gets \BytesToPoly(w_i, d_e) - \Beenc$
 \EndFor
+\State \textbf{if} a coefficient of $\s$ is outside $[-\Bsenc,\Bsenc]$ \textbf{or} one of $\e'$ is outside $[-\Beenc,\Beenc]$ \textbf{then return} $\bot$
 \State \Return $(\seedA,\pkb,\masterSeed,tr,\s,\e')$
 \end{algorithmic}
 \end{algorithm}
@@ -1591,7 +1606,7 @@ nonzero coefficient of $\ch$ in ascending index order yields the final response 
 \State \Return $(\mathit{ctx},\, y - \flag \cdot v)$\footnotemark
 \end{algorithmic}
 \end{algorithm}
-\footnotetext{An earlier version of this specification incorrectly returned $y + \flag\cdot v$ on this line, which swapped the two branches relative to the definition of $p_v(y)$ (probability of returning $y-v$). The present revision corrects that sign so that an interval hit ($\flag=+1$) applies $y-v$, matching the analysis and the intended transition.}
+\footnotetext{An interval hit ($\flag=+1$) returns $y-v$, the branch taken with probability $p_v(y)$; otherwise the output is $y+v$. Appendix~\ref{app:changes} records the correction of this line.}
 
 \begin{algorithm}[H]
 \caption{\(\RejectSample(\mathit{ctx}, y, \ch, \widetilde{\sk})\)}
@@ -1621,11 +1636,14 @@ $\seedC$ into a binary polynomial $\ch \in \{0,1\}^n$ of fixed Hamming weight
 $\tau$. It follows the in-ball construction of Dilithium, specialized to the
 unsigned setting of \algname: since the transmitted challenge uses only $+1$
 entries (the signs are recovered later by the iterative sampler), no sign bits
-are drawn. The partial Fisher--Yates shuffle in lines 7--11 places exactly $\tau$
+are drawn. The partial Fisher--Yates shuffle in lines~\ref{line:samplec-loop}--\ref{line:samplec-set} places exactly $\tau$
 nonzero coefficients, so the output is uniform over the weight-$\tau$ subset of
 positions; the rejection condition in the repeat-until loop makes each drawn
 index $j$ uniform over $\{0,\dots,i\}$. The sampler itself is deterministic given
-$\seedC$, and different seeds may map to the same challenge. Although the partial
+$\seedC$, and different seeds may map to the same challenge. Its XOF input is
+$\texttt{0x07}\parallel\seedC\parallel\IntegerToBytes(0,2)$: like the lane-parallel
+samplers, $\SampleC$ appends a two-byte stream index, which is always $0$ because
+it uses a single stream. Although the partial
 Fisher--Yates construction does not output the nonzero indices in sorted order,
 $\RejectSample$ always consumes them in strictly increasing index order
 $j=0,\ldots,n-1$ (Algorithm~\ref{alg:RejectSample}), so the IRS output is
@@ -1644,10 +1662,11 @@ when $\seedC'=\seedC$, pinning the seed to a unique value.
 \State \textbf{Output:} Challenge polynomial $\ch \in \{0,1\}^n$ of Hamming weight $\tau$
 \State $d_n \gets \lceil \log_2 n \rceil$, \quad $b_n \gets \lceil d_n / 8\rceil$
 \Comment{index bit-length and byte-length}
-\State $\mathit{ctx} \gets \XOFInit(\texttt{0x07}\parallel\seedC)$
+\State $\mathit{ctx} \gets \XOFInit(\texttt{0x07}\parallel\seedC\parallel\IntegerToBytes(0,2))$
+\Comment{single stream, index $0$}
 \State $\ch \gets (0,0,\dots,0) \in \{0,1\}^n$
 \Comment{$n$ coefficients, all zero}
-\For{$i = n - \tau$ \textbf{to} $n - 1$}
+\For{$i = n - \tau$ \textbf{to} $n - 1$}\label{line:samplec-loop}
     \Repeat
         \State $(\mathit{ctx}, B) \gets \XOFSqueeze(\mathit{ctx}, b_n)$\Comment{one $\beta_C$-byte block, sliced}
         \State $j \gets \BytesToInteger(B, b_n) \mathbin{\&} (2^{d_n} - 1)$
@@ -1655,7 +1674,7 @@ when $\seedC'=\seedC$, pinning the seed to a unique value.
     \Until{$j \le i$}
     \Comment{rejection sampling of a uniform index $j \in \{0,\dots,i\}$}
     \State $\ch_i \gets \ch_j$
-    \State $\ch_j \gets 1$
+    \State\label{line:samplec-set} $\ch_j \gets 1$
 \EndFor
 \State \Return $\ch$
 \end{algorithmic}
@@ -2537,11 +2556,9 @@ SHUTTLE-SUF-512 & 128 & 2 & 7 & 1927 & 256 & 2688 & 5001 \\
 Each block is coded by a static byte-renormalized rANS coder sharing a common
 denominator $M=2^{10}=1024$, with byte-renormalization interval
 $[L,256L)=[2^{23},2^{31})$ and two interleaved rANS streams. Its model is
-built once from the (truncated) target law of
-that block: the ideal probabilities $p_s$ are quantized to integer frequencies
-$f_s=\max(1,\lfloor Mp_s\rfloor)$, adjusted on the largest-residual symbols
-until $\sum_s f_s=M$, with cumulatives $F_s=\sum_{u<s}f_u$; every in-support
-symbol keeps a nonzero frequency so it stays decodable.  Starting from the fixed
+the normative integer frequency table $f_s$ of Table~\ref{tab:rans-freq}, with
+$\sum_s f_s=M$ and cumulatives $F_s=\sum_{u<s}f_u$; every in-support symbol has
+$f_s\ge 1$, so it stays decodable.  Starting from the fixed
 state $x=L$, the encoder visits symbols in reverse order, renormalizes by
 emitting low bytes of $x$ while $x$ exceeds the symbol-dependent threshold, and
 updates
@@ -2568,10 +2585,30 @@ accepted signature never reaches this tail, so the truncation can fire only on a
 already-rejected attempt.
 
 The per-mode dimensions and supports for the quotient blocks $Q_0,\mathbf Q_s$
-and the hint $h$ are fixed in Table~\ref{tab:rans-model-constants}.  The
-frequency and cumulative tables are then the unique tables obtained by applying
-the quantization rule above with $M=1024$ and with every in-support symbol kept
-nonzero.
+and the hint $h$ are fixed in Table~\ref{tab:rans-model-constants}, and the
+frequencies themselves in Table~\ref{tab:rans-freq}. The printed frequencies are
+normative. They are reproduced by the following derivation, which the table
+generator of the reference package (\texttt{tools/gen\_rans\_tables.py})
+implements in IEEE-754 double precision.
+\begin{enumerate}
+ \item \emph{Quotient blocks.} For a block with divisor $\alpha\in\{\alpha_1,\alpha_s\}$
+       and split width $b\in\{b_0,b_s\}$, let $B=\lceil 11\Ry/\alpha\rceil$ and
+       $p(k)\propto\sum_{y\in\mathbb Z:\,\lfloor y/\alpha+1/2\rfloor=k}
+       \exp(-y^2/2\Ry^2)$ for $|k|\le B$, normalized over $|k|\le B$. The quotient
+       law is $P(Q)=\sum_{k:\,\lfloor k/2^{b}\rfloor=Q}p(k)$, with support
+       $[\lfloor -B/2^{b}\rfloor,\lfloor B/2^{b}\rfloor]$.
+ \item \emph{Hint block.} Let $p_2$ be the law of step~1 for the divisor $\alpha_e$
+       (before any split). For each $z_2$ write $d=2z_2$, $a=\lfloor |d|/\alpha_h\rfloor$
+       and $\rho=|d|-a\alpha_h$. The mass $p_2(z_2)(1-\rho/\alpha_h)$ goes to
+       $\mathrm{sgn}(d)\,a\bmod H$ and the mass $p_2(z_2)\rho/\alpha_h$ goes to
+       $\mathrm{sgn}(d)(a+1)\bmod H$ (all mass goes to $0$ when $d=0$). The result
+       is normalized and coded over the full support $[0,H)$.
+ \item \emph{Quantization.} Set $f_s=\max\bigl(1,\operatorname{round}(M\,P(s))\bigr)$
+       for every symbol $s$ of the support, where $\operatorname{round}$ rounds to
+       the nearest integer with ties to even. Then add the residual
+       $M-\sum_s f_s$ (negative for all nine tables) to the single symbol with the
+       largest $f_s$, taking the lowest index on a tie.
+\end{enumerate}
 
 \begin{table}[htbp]
 \centering
@@ -2591,6 +2628,30 @@ SHUTTLE-SUF-512 & $-16$ & 33 & $-24$ & 48 & 0 & 58  & 1024 & $2^{23}$ \\
 \end{tabular}
 \end{table}
 
+\begin{table}[htbp]
+\centering
+\small
+\caption{Normative rANS frequencies $f[0],\dots,f[N-1]$ ($M=1024$); slot $j$ codes the symbol $\mathrm{lo}+j$, and $1^{\times k}$ denotes $k$ consecutive entries equal to $1$.}
+\label{tab:rans-freq}
+\begin{tabularx}{\textwidth}{@{}llrr>{\raggedright\arraybackslash}X@{}}
+\toprule
+Mode & Block & lo & $N$ & Frequencies \\
+\midrule
+SHUTTLE-SUF-128 & $Q_0$ & $-26$ & 52 & $1^{\times 19}$, 3, 9, 24, 52, 93, 138, 170, 139, 148, 104, 61, 29, 12, 4, $1^{\times 19}$ \\
+ & $Q_s$ & $-15$ & 30 & $1^{\times 11}$, 9, 51, 161, 287, 269, 164, 52, 9, $1^{\times 11}$ \\
+ & $h$ & $0$ & 30 & 735, 131, $1^{\times 27}$, 131 \\
+\midrule
+SHUTTLE-SUF-256 & $Q_0$ & $-17$ & 35 & $1^{\times 12}$, 3, 17, 63, 152, 242, 232, 178, 82, 25, 5, $1^{\times 13}$ \\
+ & $Q_s$ & $-15$ & 30 & $1^{\times 11}$, 9, 51, 162, 287, 269, 163, 52, 9, $1^{\times 11}$ \\
+ & $h$ & $0$ & 120 & 645, 131, $1^{\times 117}$, 131 \\
+\midrule
+SHUTTLE-SUF-512 & $Q_0$ & $-16$ & 33 & $1^{\times 11}$, 2, 13, 56, 151, 255, 247, 180, 75, 19, 3, $1^{\times 12}$ \\
+ & $Q_s$ & $-24$ & 48 & $1^{\times 17}$, 2, 8, 22, 51, 97, 148, 183, 150, 149, 97, 51, 22, 8, 2, $1^{\times 17}$ \\
+ & $h$ & $0$ & 58 & 749, 110, $1^{\times 55}$, 110 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
 \paragraph{Codec and serialization algorithms.}
 Algorithms~\ref{alg:rans-encode} and~\ref{alg:rans-decode} specify the static
 codec above as a single $\Ns=2$-stream coder over the merged symbol sequence
@@ -2598,7 +2659,7 @@ $T=(Q_0\parallel\mathbf Q_s\parallel\hint)$, where position $t$ selects model
 $\mathrm{md}(t)\in\{Q_0,Q_s,h\}$ from its block and stream $s=t\bmod\Ns$; the
 encoder pushes symbols in reverse $t$ and the decoder pulls them in forward $t$.
 The per-model constants are $\mathrm{lo}_{\mathrm{md}}$, $N_{\mathrm{md}}$,
-frequencies $f^{\mathrm{md}}[\cdot]$ (Table~\ref{tab:rans-model-constants},
+frequencies $f^{\mathrm{md}}[\cdot]$ (Table~\ref{tab:rans-freq},
 $M=1024$), and their prefix sums $F^{\mathrm{md}}[\cdot]$. Algorithms~\ref{proc:sigencode}
 and~\ref{proc:sigdecode} wrap this codec into the full signature serialization:
 $\sigEncode$ performs the block-adaptive low-bit split, rANS-codes the quotient
@@ -2671,7 +2732,7 @@ $\sigDecode$ reverses it and additionally enforces the canonical checks below.
 \label{proc:sigdecode}
 \begin{algorithmic}[1]
 \State \textbf{Input:} $\sigma$ \quad \textbf{Output:} $(\seedC,\z_1,\hint)$, or $\bot$
-\State parse $\sigma = \seedC \parallel \mathit{lenfield} \parallel \mathit{com} \parallel R$ with $|\seedC|=\challengeSeedBytes$, $|\mathit{com}|=R_{\mathrm{rans}}$
+\State \textbf{if} $|\sigma|\ne|\sigma|_{\mathrm{fixed}}$ (Table~\ref{tab:rans-size-constants}) \textbf{return} $\bot$; parse $\sigma = \seedC \parallel \mathit{lenfield} \parallel \mathit{com} \parallel R$ with $|\seedC|=\challengeSeedBytes$, $|\mathit{com}|=R_{\mathrm{rans}}$
 \State $\mathit{rlen} \gets \BytesToInteger(\mathit{lenfield},2)$
 \If{$\mathit{rlen} > R_{\mathrm{rans}}$ \textbf{or} $\mathit{com}[\mathit{rlen}\mathinner{\ldotp\ldotp}R_{\mathrm{rans}})$ is not all-zero}\ \ \Return $\bot$ \EndIf
 \Comment{length + zero-padding}
