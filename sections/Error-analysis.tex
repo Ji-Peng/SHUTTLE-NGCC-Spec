@@ -1,2140 +1,268 @@
-\subsection{Distributional Deviation of Approximate Iterative Rejection Sampling}
+\subsection{Distributional Deviation of the Implemented Signer}
 \label{subsec:distributional-deviation-airs}
-%迭代采样的相对误差
-We control the R\'enyi divergence introduced by the iterative sampling
-procedure through pointwise relative-error bounds. Since pointwise
-relative errors compose multiplicatively, we analyze and bound separately
-the error contributed by each component. 
 
-Our roadmap is as follows:
+The reduction of Section~\ref{subsubsec:ufcma-suf-cma} replaces the honest signer by the simulator through the hybrid distributions $P_0,\dots,P_6$ of Definition~\ref{def:rhvzk-int}. Each hop removes one approximation of the implementation. This section bounds the per-attempt divergences $M_k:=R_{a_k}(P_{k-1}\,\|\,P_k)$ at the orders $(a_1,\dots,a_6)=(2\lambda+1,\,2\lambda-1,\,2\lambda,\,2\lambda,\,2\lambda,\,a_6)$, where $a_6>1$ is arbitrary. Table~\ref{tab:hybrids} lists the hops.
+
+\begin{table}[t]
+\centering
+\caption{Hybrid distributions of one signing attempt.}
+\label{tab:hybrids}
+\begin{tabular}{llll}
+\toprule
+Hybrid & Change with respect to the previous hybrid & Order & Bound \\
+\midrule
+$P_0$ & implemented signer & -- & -- \\
+$P_1$ & ideal half-Gaussian; capped full-width sampler & $2\lambda+1$ & Thm.~\ref{thm:wide-sampler} \\
+$P_2$ & exact $\exp$; mask $\y\sim D_{\mathbb{Z},\Ry}^{d}$ exactly & $2\lambda-1$ & Thm.~\ref{thm:wide-sampler} \\
+$P_3$ & exact logarithm and continuous $U$ in Algorithm~\ref{alg:Ryv} & $2\lambda$ & Thm.~\ref{thm:log-approximation-relative-error} \\
+$P_4$ & alternating series summed exactly ($N=\infty$) & $2\lambda$ & Lemma~\ref{lem:truncation-error} \\
+$P_5$ & response drawn from $D_{\mathbb{Z},\Ry}^{d}$ directly & $2\lambda$ & Lemma~\ref{lem:gaussian-relative-error} \\
+$P_6$ & simulator of Figure~\ref{fig:cid_standard} ($P_6=P_5$) & any & Sec.~\ref{subsubsec:cid_security_correctness} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Here $d=(\lenS+\lenE+1)n$ is the dimension of the mask. Every hybrid maps the mask $\y$, the path of the iterative sampler, the response and the challenge to the transcript by the same deterministic map, which includes the norm test and the encodability test of $\sigEncode$. We therefore bound the divergence of the joint law of mask, path and response; the transcript bound follows from the data-processing inequality.
+
+\begin{lemma}[Data processing~\cite{prest2017sharper}]
+\label{lem:renyi-dpi}
+For $a>1$, distributions $P,Q$ and any randomized map $f$, $R_a(f(P)\,\|\,f(Q))\le R_a(P\,\|\,Q)$.
+\end{lemma}
+
+\begin{lemma}[Relative error {\cite[Lemma~3]{prest2017sharper}}]
+\label{lem:prest-relative-error}
+Let $P,Q$ have the same support and let $1-\delta\le P(x)/Q(x)\le1+\delta$ for every $x$ in it, with $0<\delta<1$. Then for every $a>1$,
+\[
+R_a(P\,\|\,Q)\le\Bigl(1+\frac{a(a-1)\delta^2}{2(1-\delta)^{a+1}}\Bigr)^{\frac{1}{a-1}} .
+\]
+\end{lemma}
+
+We also use two elementary facts. If $P\le c\,P'$ pointwise, then every term $P(x)^aQ(x)^{1-a}$ of the divergence grows by at most a factor $c^a$. Conditioning on an event $E$ keeps only the terms in $E$, rescaled by $P(E)^{-a}Q(E)^{a-1}\le P(E)^{-a}$. Hence
+\begin{equation}
+\label{eq:renyi-facts}
+R_a(P\,\|\,Q)\le c^{\frac{a}{a-1}}R_a(P'\,\|\,Q),\qquad R_a(P_{\mid E}\,\|\,Q_{\mid E})\le P(E)^{-\frac{a}{a-1}}R_a(P\,\|\,Q).
+\end{equation}
+
+\subsubsection{Wide Gaussian Sampler}
+\label{subsubsec:wide-sampler-analysis}
+
+The output of Algorithm~\ref{alg:samplegauss} differs from $D_{\mathbb{Z},\Ry}$ only through the truncation and the $\theta$-bit rounding of the RCDT table, and through the finite-precision acceptance probability. Throughout, $\ApproxExp(x)\in[0,1]$ denotes the realized acceptance probability $\widehat p\,2^{-64}$ of Algorithm~\ref{alg:approxexp} as a function of the exponent $x\le0$. We write $\epsilon_{\exp}(x)=\ApproxExp(x)-\exp(x)$ and $\eta=\max_{x<0}|\epsilon_{\exp}(x)/\exp(x)|$ for the accept-branch relative error. Let $Q_{\exp}$ and $Q_{\mathrm{bs}}$ count the $\ApproxExp$ evaluations and the $\BaseSampler$ calls over the lifetime of a key, and let $\lambda$ be the target level of Table~\ref{tab:suf-parameters}. Consider the two conditions
+\begin{align}
+\frac{2\eta}{1-\eta} &\le \frac{1}{\sqrt{2(2\lambda-1)Q_{\exp}}}, \tag{C1}\label{eq:hprr-c1}\\
+R_{2\lambda+1}\bigl(\BaseSampler\,\big\|\,D_{\mathbb{Z}^+,\sigma_s}\bigr) &\le 1+\frac{1}{4Q_{\mathrm{bs}}}. \tag{C2}\label{eq:hprr-c2}
+\end{align}
+
+The pool format of $\SampleY$ is related to the full-width sampler $\SampleY^{\ast}$, which equals $\SampleY$ except that every candidate takes fresh uniform low bits ($64$ for $V$, $41$ for $U$) in place of pool words. Let $p_S=21\cdot2^{-32}$ and $p_T=2^{-23}$.
+
+\begin{lemma}[Pool sampler]
+\label{lem:pool-sampler}
+Model the XOF output as uniform. Then (i)~$\SampleY$ and $\SampleY^{\ast}$ admit a coupling under which they output the same $\y$ whenever $e=0$; (ii)~$\Pr[e=1]\le\varepsilon_{\mathrm{pool}}$ with $\log_2\varepsilon_{\mathrm{pool}}=-186.5/-181.4/-172.6$ for \algname-SUF-$128/256/512$; and (iii)~for every $\y$, $\Pr[\SampleY\text{ outputs }\y\mid e=0]\le\Pr[\SampleY^{\ast}\text{ outputs }\y]/(1-\varepsilon_{\mathrm{pool}})$.
+\end{lemma}
+
+\begin{proof}
+(i) Within a lane, give the $j$-th CDT-ambiguous candidate of $\SampleY^{\ast}$ the low word $S_j$ ($j<8$) and the $j$-th Bernoulli-ambiguous candidate the low word $T_j$ ($j<10$); all other low words stay fresh. Which candidate is the $j$-th CDT-ambiguous one depends only on the candidate words. Which one is the $j$-th Bernoulli-ambiguous one depends only on the candidate words and the CDT pool. Each assignment is thus independent of the words it places, so the placed words are again independent and uniform, and the coupled $\SampleY^{\ast}$ has its own law. By the decision rule stated with Algorithm~\ref{alg:samplegauss}, a non-ambiguous candidate makes the same decisions in both samplers. If $e=0$, every ambiguous candidate receives the same low word in both. Hence both samplers accept the same candidates and output the same $\y$.
+
+(ii) In $\SampleY^{\ast}$ a lane's candidates are CDT-ambiguous independently with probability $p_S$, and Bernoulli-ambiguous independently with probability $p_T$, because $u_h$ is uniform and independent of $\widehat p$. Let $J$ be the number of batches the lane processes, and fix a cap $c$. An exhausted lane has $J>c$, or at least $9$ CDT-ambiguous or $11$ Bernoulli-ambiguous among its first $32c$ candidates. Here $\Pr[J>c]=\Pr[\mathrm{Bin}(32c,p_{\mathrm{acc}})<w]$, where $p_{\mathrm{acc}}\ge0.88984$ is the exact per-candidate acceptance probability including the fold, and $\Pr[\mathrm{Bin}(N,p)\ge k]\le\binom{N}{k}p^k$. With $c=8/11/19$ the three terms sum to $2^{-190.5}/2^{-185.4}/2^{-176.6}$ per lane. A union bound over the $16$ lanes gives $\varepsilon_{\mathrm{pool}}$.
+
+(iii) By~(i), $\Pr[\y,e=0]=\Pr^{\ast}[\y,e=0]\le\Pr^{\ast}[\y]$, and $\Pr[e=0]\ge1-\varepsilon_{\mathrm{pool}}$ by~(ii).
+\end{proof}
+
+The bounds in~(ii) are evaluated in exact rational arithmetic by \texttt{tools/certify\_pool.py} of the reference package, which also derives $K_0$. The binomial bound on $J$ uses only $p_{\mathrm{acc}}\ge0.88984$, which also holds when the half-Gaussian or the exponential is ideal, since these change $p_{\mathrm{acc}}$ by a relative $2^{-53}$ at most. The flag $e$ depends only on the discarded randomness of the attempt, and $\mathsf{Sign}$ restarts with a fresh $\seedY$ before any commitment is formed. The restart is thus part of the first prover move and is visible only through the running time. A capped sampler consumes at most $N_c:=16\cdot32c=4096/5632/9728$ candidates, one $\BaseSampler$ call each.
+
+\begin{theorem}[Concrete wide sampler]
+\label{thm:wide-sampler}
+Let $R_{\mathrm{bs}}:=R_{2\lambda+1}(\BaseSampler\,\|\,D_{\mathbb{Z}^+,\sigma_s})$ and $\delta_{\exp}:=2\eta/(1-\eta)$.
 \begin{enumerate}
-    \item We first analyze the \emph{intrinsic error} $\varepsilon_{\mathrm{int}}$ of the ideal mathematical transition, assuming all calculations are performed with infinite precision.
-    \item We then bound the \emph{implementation errors} arising from two practical sources: the \emph{truncation error} $\varepsilon_{\mathrm{tr}}$ from evaluating a finite number of terms in $S_v(y)$, and the \emph{approximation error} $\varepsilon_{\mathrm{approx}}$ from evaluating transcendental functions (such as the logarithm and exponential) in finite precision.
-    \item Finally, we compose these error components over all $\tau$ iterative steps to establish the final R\'enyi divergence bound of the sampler.
+\item The hops of Table~\ref{tab:hybrids} that concern the mask satisfy
+\[
+M_1\le R_{\mathrm{bs}}^{N_c}\,(1-\varepsilon_{\mathrm{pool}})^{-\frac{2a_1}{a_1-1}},\qquad
+M_2\le(1-\varepsilon_{\mathrm{pool}})^{-\frac{a_2}{a_2-1}}\Bigl(1+\frac{a_2(a_2-1)\delta_{\exp}^2}{2(1-\delta_{\exp})^{a_2+1}}\Bigr)^{\frac{d}{a_2-1}} .
+\]
+\item If conditions~\eqref{eq:hprr-c1} and~\eqref{eq:hprr-c2} hold, replacing $D_{\mathbb{Z},\Ry}$ by Algorithm~\ref{alg:samplegauss} costs at most two bits of security for the underlying search problem, one bit per condition.
 \end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Algorithm~\ref{alg:samplegauss} emits a candidate $z$ with probability proportional to $q(z)\exp(x(z))$. Here $q$ is the proposal mass, built from one $\BaseSampler$ output and independent uniform bits, and $\exp(x(z))$ with $x(z)\le0$ is the ideal acceptance probability~\cite[Lemma~8]{HPRR20}. With the ideal half-Gaussian and the exact exponential, the emitted law is exactly $D_{\mathbb{Z},\Ry}$. With $\ApproxExp$ the factor becomes $\exp(x(z))(1+\theta_z)$ with $|\theta_z|\le\eta$. The emitted law is therefore the ideal one reweighted by $1+\theta_z$ and renormalized by the proposal average $1+\bar\theta$, so every emitted point has relative error at most $|(1+\theta_z)/(1+\bar\theta)-1|\le\delta_{\exp}$. Rejected candidates never leave the sampler, so the reject-branch ratio $|\epsilon_{\exp}(x)/(1-\exp(x))|$ needs no control.
+
+(1) Let $\SampleY^{\ast}_c$ be $\SampleY^{\ast}$ conditioned on $J\le c$ in every lane. Under the coupling of Lemma~\ref{lem:pool-sampler}, $\{e=0\}\subseteq\{J\le c\}$, so $\Pr[\y\mid e=0]\le\Pr^{\ast}[\y\mid J\le c]/(1-\varepsilon_{\mathrm{pool}})$. Let $P_1$ use $\SampleY^{\ast}_c$ with the ideal half-Gaussian. The pair $(\y,\mathbf 1[J\le c])$ of $\SampleY^{\ast}_c$ is a function of its first $N_c$ base samples and of independent bits. Lemma~\ref{lem:renyi-dpi} and multiplicativity bound its divergence by $R_{\mathrm{bs}}^{N_c}$. Conditioning on $J\le c$ costs $(1-\varepsilon_{\mathrm{pool}})^{-a_1/(a_1-1)}$, and the pointwise factor of the pool costs the same again. The iterative sampler and the encoder act identically in $P_0$ and $P_1$. For $M_2$, $P_1$ is pointwise at most $(1-\varepsilon_{\mathrm{pool}})^{-1}$ times the uncapped $\SampleY^{\ast}$ with the ideal half-Gaussian. That sampler has per-coordinate relative error $\delta_{\exp}$ with respect to $D_{\mathbb{Z},\Ry}$. Lemma~\ref{lem:prest-relative-error} and multiplicativity over the $d$ coordinates give the bound.
+
+(2) The $\BaseSampler$ step is the R\'enyi case of~\cite[Theorem~7]{HPRR20}: under~\eqref{eq:hprr-c2}, probability preservation over the $Q_{\mathrm{bs}}$ samples loses one bit. With the per-output distortion $\delta_{\exp}$ in place of the two-sided error of~\cite[Theorem~7]{HPRR20}, probability preservation~\cite[Lemma~11]{HPRR20} over the $Q_{\exp}$ emitted samples under~\eqref{eq:hprr-c1} loses one further bit.
+\end{proof}
+
+Condition~\eqref{eq:hprr-c1} controls only the accept-branch error $\eta$. The two-sided condition of~\cite[Theorem~7]{HPRR20} would also bound the reject-branch ratio, which grows without bound as $x\to0^-$.
+
+\emph{Query budget.} The NGCC call caps the number of signatures per key at $2^{80}$. Each signature draws $n(\lenS+\lenE+1)$ wide-Gaussian samples, and each sample issues on average $1/p_{\mathrm{acc}}$ $\BaseSampler$ calls. We budget with $p_{\mathrm{acc}}=0.8$ instead of the measured $0.89$, so $Q_{\mathrm{bs}}=Q_{\exp}=2^{80}n(\lenS+\lenE+1)/0.8$ (Table~\ref{tab:gauss-querybudget}).
+
+\begin{table}[t]
+\centering
+\caption{Query budget and the thresholds of~\eqref{eq:hprr-c1} and~\eqref{eq:hprr-c2}.}
+\label{tab:gauss-querybudget}
+\begin{tabular}{lccccc}
+\toprule
+Mode & $\lambda$ & $n(\lenS+\lenE+1)$ & $Q_{\mathrm{bs}}$ & $\frac{1}{4Q_{\mathrm{bs}}}$ \eqref{eq:hprr-c2} & $\frac{1}{\sqrt{2(2\lambda-1)Q_{\exp}}}$ \eqref{eq:hprr-c1} \\
+\midrule
+SUF-$128$ & $128$ & $256\cdot7$ & $2^{91.13}$ & $2^{-93.13}$ & $2^{-50.06}$ \\
+SUF-$256$ & $256$ & $512\cdot6$ & $2^{91.91}$ & $2^{-93.91}$ & $2^{-50.95}$ \\
+SUF-$512$ & $512$ & $1024\cdot6$ & $2^{92.91}$ & $2^{-94.91}$ & $2^{-51.95}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\emph{Verification.} The width $\Ry=825$ is shared by all modes, so the binding thresholds are those of SUF-$512$ ($a=1025$). For the table of Table~\ref{tab:rcdt-wide} at $\theta=96$ bits, direct evaluation gives $R_{1025}(\BaseSampler_{\sigma_s=3.22265625}\,\|\,D_{\mathbb{Z}^+,\sigma_s})=1+2^{-95.40}<1+2^{-94.91}$, so~\eqref{eq:hprr-c2} holds; the order-$\infty$ divergence is $1+2^{-89.55}$. The pinned $\ApproxExp$ has $\eta\le2^{-54.49}$ over all $9472$ inputs, so $\delta_{\exp}\le2^{-53.49}<2^{-51.95}$ and~\eqref{eq:hprr-c1} holds with $1.5$ bits of margin. By monotonicity in the order, the same $R_{\mathrm{bs}}\le1+2^{-95.40}$ applies to SUF-$128$ and SUF-$256$.
+
 \subsubsection{Intrinsic Error of the Ideal Transition}
 \label{subsubsec:intrinsic-error}
 
-We first analyze the ideal relative error introduced by a single iteration of
-the sampling procedure under the assumption that all computations are performed
-exactly. We follow the notation of G\"artner~\cite{gartner2025compact} and define
-the infinite alternating series
+Let $\rho_g(y)=\exp(-\NormTwo{y}^2/(2\Ry^2))$ and let $v$ be the shift of one step, a cyclic shift of the stretched secret. Following G\"artner~\cite{gartner2025compact}, define $S_v(y)=\sum_{i\ge0}(-1)^i\rho_g(y+iv)/\rho_g(y)$ and the ideal transition, which outputs $y-v$ with probability $p_v(y)$ and $y+v$ otherwise:
 \[
-  S_v(y) = \sum_{i=0}^{\infty} (-1)^i \frac{\rho_g(y+iv)}{\rho_g(y)},
+p_v(y)=S_v(y)\ \text{ if }\langle y,v\rangle\ge0,\qquad p_v(y)=1-S_v(-y)\ \text{ if }\langle y,v\rangle<0 .
 \]
-where
+For $\langle y,v\rangle\ge0$ the terms of $S_v(y)$ decrease in absolute value, so $0\le S_v(y)\le1$. Write $V=\NormTwo{v}^2$, $t=\langle y,v\rangle$ and $K_v=\{y:|t|\le V\}$. A point $y$ is reached only from $y+v$ and $y-v$, so the output law of the step on input $\rho_g$ is $\rho'_v(y)=\rho_g(y+v)p_v(y+v)+\rho_g(y-v)(1-p_v(y-v))$. If $t\ge V$, both preimages use the first branch and the sum telescopes:
 \[
-  \rho_g(y) = \exp\left(-\frac{\|y\|_2^2}{2r^2}\right).
+\rho'_v(y)=\sum_{i\ge0}(-1)^i\rho_g(y+(i+1)v)+\rho_g(y)-\sum_{i\ge0}(-1)^i\rho_g(y+(i+1)v)=\rho_g(y).
 \]
-Here, $v$ denotes the secret shift vector used in a single iteration. In the
-full iterative sampler, $v$ is instantiated as a cyclic shift of the secret
-key vector. We define the ideal transition probability $p_v(y)$ as
+The case $t<-V$ is symmetric. If $-V\le t<V$, the preimages use opposite branches, and $\rho_g(x)=\rho_g(-x)$ gives $\rho'_v(y)=\sum_{j\ne0}(-1)^{j-1}\rho_g(y+jv)=\rho_g(y)-\sum_{i\in\mathbb{Z}}(-1)^i\rho_g(y+iv)$. Hence the ideal step preserves $\rho_g$ outside $K_v$, and
 \[
-  p_v(y)=
-  \begin{cases}
-    S_v(y), & \text{if } \langle y, v \rangle \ge 0, \\[0.6em]
-    1 - S_v(-y), & \text{if } \langle y, v \rangle < 0.
-  \end{cases}
-\]
-This definition yields a valid probability. Indeed, when $\langle y,v\rangle\ge 0$,
-the terms in the alternating sum defining $S_v(y)$ have strictly decreasing
-absolute values, which guarantees $0\le S_v(y)\le 1$. The case
-$\langle y,v\rangle<0$ follows symmetrically by applying the same argument to $-y$.
-
-Let the input distribution to this transition step be the ideal discrete Gaussian
-$\rho_g$. Let $\rho'_v = \mathsf T_v(\rho_g)$ denote the output distribution
-after one ideal transition step. By the definition of our two-output transition,
-any point $y$ in the support can be reached only from the two preimages $y+v$ and
-$y-v$. Hence, the output probability density at $y$ is given by
-\[
-  \rho'_v(y)
-  =
-  \rho_g(y+v)p_v(y+v)
-  +
-  \rho_g(y-v)\bigl(1-p_v(y-v)\bigr).
+\frac{\rho'_v(y)}{\rho_g(y)}=1-A_v(y),\qquad A_v(y):=\sum_{k\in\mathbb Z}(-1)^k\frac{\rho_g(y+kv)}{\rho_g(y)}\qquad(y\in K_v).
 \]
 
-To analyze this output distribution, we write $V=\|v\|_2^2$ and $t=\langle y,v\rangle$.
-The signs of the inner products at the preimages are
-$\langle y+v,v\rangle = t+V$ and $\langle y-v,v\rangle = t-V$.
-Consequently, the active branch of $p_v$ evaluated at these preimages depends
-solely on whether $y$ lies inside or outside the middle strip
-\[
-  K_v = \{y : -V \le \langle y,v\rangle < V\}.
-\]
-We analyze the resulting distribution by distinguishing these two cases.
-
-\paragraph{Case 1: Outside the strip ($t \ge V$ or $t < -V$).}
-First, suppose $t \ge V$. This implies both preimages lie on the non-negative side,
-i.e., $\langle y+v,v\rangle \ge 0$ and $\langle y-v,v\rangle \ge 0$. Thus, we have
-$p_v(y+v)=S_v(y+v)$ and $p_v(y-v)=S_v(y-v)$. Expanding these terms via the
-definition of $S_v$ yields
-\[
-  \rho_g(y+v)p_v(y+v)
-  =
-  \sum_{i=0}^{\infty}(-1)^i\rho_g(y+(i+1)v),
-\]
-and
-\[
-\begin{aligned}
-  \rho_g(y-v)\bigl(1-p_v(y-v)\bigr)
-  &=
-  \rho_g(y-v)\bigl(1-S_v(y-v)\bigr) \\
-  &=
-  \rho_g(y-v) - \sum_{i=0}^{\infty}(-1)^i\rho_g(y-v+iv) \\
-  &=
-  \rho_g(y) - \sum_{i=0}^{\infty}(-1)^i\rho_g(y+(i+1)v).
-\end{aligned}
-\]
-Summing these two contributions leads to an exact telescoping cancellation:
-\[
-  \rho'_v(y)
-  =
-  \sum_{i=0}^{\infty}(-1)^i\rho_g(y+(i+1)v)
-  + \rho_g(y) - \sum_{i=0}^{\infty}(-1)^i\rho_g(y+(i+1)v)
-  =
-  \rho_g(y).
-\]
-By symmetry, applying the same argument to the negative ray $t < -V$ yields
-$\rho'_v(y)=\rho_g(y)$. Therefore, the ideal transition preserves the target
-discrete Gaussian distribution exactly outside the strip $K_v$.
-
-\paragraph{Case 2: Inside the strip ($-V \le t < V$).}
-In this region, the preimages lie on opposite sides of the boundary, namely
-$\langle y+v,v\rangle \ge 0$ and $\langle y-v,v\rangle < 0$. This triggers
-different branches of the probability function:
-$p_v(y+v)=S_v(y+v)$ and $p_v(y-v)=1-S_v(v-y)$. The output distribution is
-\[
-  \rho'_v(y)
-  =
-  \rho_g(y+v)S_v(y+v)
-  +
-  \rho_g(y-v)S_v(v-y).
-\]
-Expanding the two terms using the symmetry $\rho_g(x)=\rho_g(-x)$ gives
-\[
-  \rho_g(y+v)S_v(y+v)
-  =
-  \sum_{j=1}^{\infty}(-1)^{j-1}\rho_g(y+jv),
-\]
-and
-\[
-  \rho_g(y-v)S_v(v-y)
-  =
-  \sum_{j=1}^{\infty}(-1)^{j-1}\rho_g(y-jv).
-\]
-Combining these two sums, we write the non-zero terms compactly as
-\[
-  \rho'_v(y)
-  =
-  \sum_{j\in\mathbb Z\setminus\{0\}} (-1)^{j-1}\rho_g(y+jv).
-\]
-Using the identity $\sum_{i\in\mathbb Z}(-1)^i\rho_g(y+iv) = \rho_g(y) - \sum_{j\in\mathbb Z\setminus\{0\}} (-1)^{j-1}\rho_g(y+jv)$, we obtain
-\[
-  \rho'_v(y)
-  =
-  \rho_g(y) - \sum_{i\in\mathbb Z}(-1)^i\rho_g(y+iv).
-\]
-
-By combining the two cases, the output distribution of the ideal transition is
-fully characterized as
-\[
-\rho'_v(y)
-=
-\begin{cases}
-  \displaystyle
-  \rho_g(y) - \sum_{i\in\mathbb Z}(-1)^i\rho_g(y+iv), & \text{if } -\|v\|_2^2\le \langle y,v\rangle<\|v\|_2^2, \\[1.2em]
-  \displaystyle
-  \rho_g(y), & \text{otherwise.}
-\end{cases}
-\]
-
-This explicit form confirms that the output distribution deviates from the target
-discrete Gaussian only within the middle strip $K_v$. To control this deviation,
-it suffices to bound the intrinsic pointwise relative error over $K_v$:
-\[
-  \varepsilon_{\mathrm{int}}(v)
-  =
-  \max_{y\in K_v} \left| \frac{\rho'_v(y)}{\rho_g(y)}-1 \right|
-  =
-  \max_{y\in K_v} \left| \frac{\sum_{i\in\mathbb{Z}}(-1)^i\rho_g(y+iv)}{\rho_g(y)} \right|.
-\]
-Using a Poisson-summation argument, G\"artner~\cite{gartner2025compact} established
-a tight upper bound on this ratio. Since the normalization factor of the discrete
-Gaussian cancels out in the relative ratio, the bound applies directly to our
-setting.
-
-% \begin{lemma}[Lemma~3 of~\cite{gartner2025compact}]
-% \label{lem:gaussian-relative-error}
-% Let $v\ne 0$ be the shift vector and let $\beta=r/\|v\|_2$. The intrinsic
-% pointwise relative error of the ideal transition satisfies
-% \[
-%   \varepsilon_{\mathrm{int}}(v)
-%   \le
-%   \frac{2\beta\sqrt{2\pi}\,\exp\left(-\frac{\pi^2\beta^2}{2}\right)}{\exp\left(-\frac{1}{2\beta^2}\right) \left(1-\exp\left(-2\pi^2\beta^2\right)\right)}.
-% \]
-% \end{lemma}
-
-\begin{lemma}[Symmetric intrinsic error bound, adapted from Lemma~3 of~\cite{gartner2025compact}]
+\begin{lemma}[Intrinsic error, adapted from {\cite[Lemma~3]{gartner2025compact}}]
 \label{lem:gaussian-relative-error}
-Let $v\ne 0$ be the shift vector and let $\beta=r/\|v\|_2$. Let
+Let $v\ne0$ and $\beta=\Ry/\NormTwo{v}$. For every $y\in K_v$, $|\rho'_v(y)/\rho_g(y)-1|\le\varepsilon_{\mathrm{int}}(v)$, where
 \[
-  K_v=\left\{y:\ |\langle y,v\rangle|\le \|v\|_2^2\right\}.
-\]
-For the ideal transition, let $\rho'_v$ denote the output distribution obtained
-from input distribution $\rho_g$. Then, for all $y\in K_v$,
-\[
-  \left|
-    \frac{\rho'_v(y)}{\rho_g(y)}
-    -
-    1
-  \right|
-  \le
-  \varepsilon_{\mathrm{int}}(v),
-\]
-where
-\[
-  \varepsilon_{\mathrm{int}}(v)
-  =
-  \frac{
-    2\beta\sqrt{2\pi}\,
-    \exp\left(-\frac{\pi^2\beta^2}{2}\right)
-  }{
-    \exp\left(-\frac{1}{2\beta^2}\right)
-    \left(
-      1-\exp\left(-2\pi^2\beta^2\right)
-    \right)
-  } .
+\varepsilon_{\mathrm{int}}(v)=\frac{2\beta\sqrt{2\pi}\,\exp(-\pi^2\beta^2/2)}{\exp\bigl(-1/(2\beta^2)\bigr)\bigl(1-\exp(-2\pi^2\beta^2)\bigr)} .
 \]
 \end{lemma}
 
 \begin{proof}
-For $y\in K_v$, the ideal transition satisfies
+Let $s=t/V\in[-1,1]$ and $\rho_\beta(x)=\exp(-x^2/(2\beta^2))$. Since $\rho_g(y+kv)/\rho_g(y)=\exp(-(k^2+2ks)/(2\beta^2))=\rho_\beta(k+s)/\rho_\beta(s)$, Poisson summation gives
 \[
-  \frac{\rho'_v(y)}{\rho_g(y)}
-  =
-  1
-  -
-  \frac{
-    \sum_{k\in\mathbb Z}
-    (-1)^k\rho_g(y+kv)
-  }{
-    \rho_g(y)
-  } .
+A_v(y)=\frac{1}{\rho_\beta(s)}\sum_{k\in\mathbb{Z}}(-1)^k\rho_\beta(k+s)=\frac{\sqrt{2\pi}\beta}{\rho_\beta(s)}\sum_{m\in\mathbb{Z}}e^{-2\pi^2\beta^2(m+1/2)^2}e^{2\pi i(m+1/2)s}.
 \]
-The normalizing factor of the discrete Gaussian distribution cancels in the
-ratio, and hence
-\[
-  \frac{\rho'_v(y)}{\rho_g(y)}
-  =
-  1
-  -
-  \frac{
-    \sum_{k\in\mathbb Z}
-    (-1)^k\rho_r(y+kv)
-  }{
-    \rho_r(y)
-  } .
-\]
-Define
-\[
-  A_v(y)
-  =
-  \frac{
-    \sum_{k\in\mathbb Z}
-    (-1)^k\rho_r(y+kv)
-  }{
-    \rho_r(y)
-  } .
-\]
-It remains to upper bound $|A_v(y)|$.
-
-Let
-\[
-  t=\frac{\langle y,v\rangle}{\|v\|_2^2},
-  \qquad
-  \beta=\frac{r}{\|v\|_2}.
-\]
-Since $y\in K_v$, we have $|t|\le 1$. Moreover,
-\[
-  \frac{\rho_r(y+kv)}{\rho_r(y)}
-  =
-  \exp\left(
-    -\frac{k^2+2kt}{2\beta^2}
-  \right).
-\]
-Equivalently,
-\[
-  \frac{\rho_r(y+kv)}{\rho_r(y)}
-  =
-  \frac{
-    \rho_\beta(k+t)
-  }{
-    \rho_\beta(t)
-  } .
-\]
-Therefore,
-\[
-  A_v(y)
-  =
-  \frac{1}{\rho_\beta(t)}
-  \sum_{k\in\mathbb Z}
-  (-1)^k \rho_\beta(k+t).
-\]
-
-Applying the Poisson summation formula to the shifted alternating Gaussian sum
-gives
-\[
-  \sum_{k\in\mathbb Z}
-  (-1)^k \rho_\beta(k+t)
-  =
-  \sqrt{2\pi}\beta
-  \sum_{m\in\mathbb Z}
-  \exp\left(
-    -2\pi^2\beta^2\left(m+\frac12\right)^2
-  \right)
-  e^{2\pi i(m+1/2)t}.
-\]
-Hence, by the triangle inequality,
-\[
-  |A_v(y)|
-  \le
-  \frac{
-    \sqrt{2\pi}\beta
-  }{
-    \rho_\beta(t)
-  }
-  \sum_{m\in\mathbb Z}
-  \exp\left(
-    -2\pi^2\beta^2\left(m+\frac12\right)^2
-  \right).
-\]
-Since $|t|\le 1$, we have
-\[
-  \rho_\beta(t)
-  =
-  \exp\left(-\frac{t^2}{2\beta^2}\right)
-  \ge
-  \exp\left(-\frac{1}{2\beta^2}\right)
-  =
-  \rho_\beta(1).
-\]
-Furthermore,
-\[
-  \sum_{m\in\mathbb Z}
-  \exp\left(
-    -2\pi^2\beta^2\left(m+\frac12\right)^2
-  \right)
-  \le
-  2\exp\left(-\frac{\pi^2\beta^2}{2}\right)
-  \sum_{j=0}^{\infty}
-  \exp\left(-2\pi^2\beta^2 j\right).
-\]
-Thus,
-\[
-  \sum_{m\in\mathbb Z}
-  \exp\left(
-    -2\pi^2\beta^2\left(m+\frac12\right)^2
-  \right)
-  \le
-  \frac{
-    2\exp\left(-\frac{\pi^2\beta^2}{2}\right)
-  }{
-    1-\exp\left(-2\pi^2\beta^2\right)
-  }.
-\]
-Combining the above inequalities, we obtain
-\[
-  |A_v(y)|
-  \le
-  \frac{
-    2\beta\sqrt{2\pi}\,
-    \exp\left(-\frac{\pi^2\beta^2}{2}\right)
-  }{
-    \exp\left(-\frac{1}{2\beta^2}\right)
-    \left(
-      1-\exp\left(-2\pi^2\beta^2\right)
-    \right)
-  } .
-\]
-Finally,
-\[
-  \left|
-    \frac{\rho'_v(y)}{\rho_g(y)}-1
-  \right|
-  =
-  |A_v(y)|,
-\]
-which proves the claim.
+Now $\rho_\beta(s)\ge\exp(-1/(2\beta^2))$ and $\sum_{m}e^{-2\pi^2\beta^2(m+1/2)^2}\le2e^{-\pi^2\beta^2/2}\sum_{j\ge0}e^{-2\pi^2\beta^2j}$, which give the claim by the triangle inequality.
 \end{proof}
-
-
-
-% \subsubsection{Intrinsic Error of the Ideal Transition}
-% \label{subsubsec:intrinsic-error}
-
-
-% We control the R\'enyi divergence introduced by the iterative sampling
-% procedure through pointwise relative-error bounds. Since pointwise
-% relative errors compose multiplicatively, we analyze and bound separately
-% the error contributed by each component, including the intrinsic error of
-% the sampling distribution, the truncation error, and the error arising
-% from the approximate evaluation of the logarithm. We then combine these
-% componentwise bounds to obtain an upper bound on the overall relative
-% error, from which the final R\'enyi-divergence bound follows.
-
-% %我们将沿用 Gärtner的记号
-% We first assume that all computations are performed exactly and analyze
-% the intrinsic relative error introduced by a single iteration of the
-% sampling procedure. We follow the notation of G\"artner~\cite{gartner2025compact} and define
-% \[S_v(y) = \sum_{i=0}^{\infty} (-1)^i \frac{\rho_g(y+iv)}{\rho_g(y)}.\]
-% where
-% \[
-% \rho_g(y) = \exp\left(-\frac{\NormTwo{y}^2}{2r^2}\right)
-% \]
-% Here $v$ denotes the shift used in one iteration. In the full iterative
-% sampler, $v$ will be instantiated as one of the cyclic shifts of the
-% secret vector.
-
-% %我们取
-% We set\[
-% p_v(y)=
-% \begin{cases}
-% S_v(y),
-% & \text{if } \langle y, v \rangle \ge 0, \\[0.6em]
-% 1 - S_v(-y),
-% & \text{if } \langle y, v \rangle < 0
-% \end{cases} .
-% \]
-% This is a valid probability. Indeed, when $\langle y,v\rangle\ge 0$,
-% the terms in the alternating sum defining $S_v(y)$ have decreasing
-% absolute values, and therefore $0\le S_v(y)\le 1$. The case
-% $\langle y,v\rangle<0$ follows by applying the same argument to $-y$.
-
-% We first analyze the ideal relative error of our mathematical transition.
-% In this subsection, we do not yet account for the implementation error
-% caused by approximating the probability $p_v(y)$; this additional error
-% will be considered separately later.
-
-% Assume that the input distribution is the ideal discrete Gaussian
-% $\rho_g$. Let $\rho'_v=\mathsf T_v(\rho_g)$ be the output distribution
-% after one transition step. By definition of the two-output transition,
-% the point $y$ can be reached only from the two preimages $y+v$ and
-% $y-v$. Hence
-% \[
-%   \rho'_v(y)
-%   =
-%   \rho_g(y+v)p_v(y+v)
-%   +
-%   \rho_g(y-v)\bigl(1-p_v(y-v)\bigr).
-% \]
-
-% We now expand this expression for the specific choice of $p_v$. Write
-% \[
-%   V=\|v\|_2^2
-%   \qquad\text{and}\qquad
-%   t=\langle y,v\rangle .
-% \]
-% Then
-% \[
-%   \langle y+v,v\rangle=t+V,
-%   \qquad
-%   \langle y-v,v\rangle=t-V.
-% \]
-% Thus the signs of the two inner products, and hence the branch of the
-% definition of $p_v$ that is used at the two preimages, depend on whether
-% $y$ lies outside or inside the strip
-% \[
-%   K_v
-%   =
-%   \{y:-V\le \langle y,v\rangle < V\}.
-% \]
-
-% First suppose that $t\ge V$. Then both $y+v$ and $y-v$ are on the
-% non-negative side:
-% \[
-%   \langle y+v,v\rangle\ge 0,
-%   \qquad
-%   \langle y-v,v\rangle\ge 0.
-% \]
-% Therefore
-% \[
-%   p_v(y+v)=S_v(y+v),
-%   \qquad
-%   p_v(y-v)=S_v(y-v).
-% \]
-% Using the definition of $S_v$, we obtain
-% \[
-% \begin{aligned}
-%   \rho_g(y+v)p_v(y+v)
-%   &=
-%   \rho_g(y+v)S_v(y+v)                                      \\
-%   &=
-%   \sum_{i=0}^{\infty}(-1)^i\rho_g(y+(i+1)v)                 \\
-%   &=
-%   \rho_g(y+v)-\rho_g(y+2v)+\rho_g(y+3v)-\cdots .
-% \end{aligned}
-% \]
-% Similarly,
-% \[
-% \begin{aligned}
-%   \rho_g(y-v)\bigl(1-p_v(y-v)\bigr)
-%   &=
-%   \rho_g(y-v)\bigl(1-S_v(y-v)\bigr)                         \\
-%   &=
-%   \rho_g(y-v)
-%   -
-%   \sum_{i=0}^{\infty}(-1)^i\rho_g(y-v+iv)                   \\
-%   &=
-%   \rho_g(y-v)
-%   -
-%   \bigl(
-%     \rho_g(y-v)-\rho_g(y)+\rho_g(y+v)-\rho_g(y+2v)+\cdots
-%   \bigr)                                                     \\
-%   &=
-%   \rho_g(y)-\rho_g(y+v)+\rho_g(y+2v)-\rho_g(y+3v)+\cdots .
-% \end{aligned}
-% \]
-% Adding the two contributions gives a telescoping cancellation:
-% \[
-% \begin{aligned}
-%   \rho'_v(y)
-%   &=
-%   \bigl(\rho_g(y+v)-\rho_g(y+2v)+\rho_g(y+3v)-\cdots\bigr)  \\
-%   &\quad+
-%   \bigl(\rho_g(y)-\rho_g(y+v)+\rho_g(y+2v)-\rho_g(y+3v)+\cdots\bigr) \\
-%   &=
-%   \rho_g(y).
-% \end{aligned}
-% \]
-% Hence $\rho'_v(y)=\rho_g(y)$ whenever $\langle y,v\rangle\ge V$.
-
-% The case $t<-V$ is symmetric. In this case both $y+v$ and $y-v$ are on
-% the negative side:
-% \[
-%   \langle y+v,v\rangle<0,
-%   \qquad
-%   \langle y-v,v\rangle<0.
-% \]
-% Hence
-% \[
-%   p_v(y+v)=1-S_v(-y-v),
-%   \qquad
-%   p_v(y-v)=1-S_v(-y+v).
-% \]
-% Using the symmetry $\rho_g(x)=\rho_g(-x)$, the same telescoping argument
-% on the negative ray gives
-% \[
-%   \rho'_v(y)=\rho_g(y).
-% \]
-% Therefore the transition preserves the target distribution exactly
-% outside the strip $K_v$.
-
-% It remains to analyze the middle strip $-V\le t<V$. In this region,
-% \[
-%   \langle y+v,v\rangle=t+V\ge 0,
-%   \qquad
-%   \langle y-v,v\rangle=t-V<0.
-% \]
-% Thus the two preimages use different branches of the definition of
-% $p_v$:
-% \[
-%   p_v(y+v)=S_v(y+v),
-%   \qquad
-%   p_v(y-v)=1-S_v(v-y).
-% \]
-% Consequently,
-% \[
-% \begin{aligned}
-%   \rho'_v(y)
-%   &=
-%   \rho_g(y+v)S_v(y+v)
-%   +
-%   \rho_g(y-v)S_v(v-y).
-% \end{aligned}
-% \]
-% The first term expands as
-% \[
-% \begin{aligned}
-%   \rho_g(y+v)S_v(y+v)
-%   &=
-%   \sum_{i=0}^{\infty}(-1)^i\rho_g(y+(i+1)v)                 \\
-%   &=
-%   \sum_{j=1}^{\infty}(-1)^{j-1}\rho_g(y+jv).
-% \end{aligned}
-% \]
-% For the second term, since $\rho_g(v-y)=\rho_g(y-v)$, we have
-% \[
-% \begin{aligned}
-%   \rho_g(y-v)S_v(v-y)
-%   &=
-%   \rho_g(v-y)S_v(v-y)                                      \\
-%   &=
-%   \sum_{i=0}^{\infty}(-1)^i\rho_g(v-y+iv)                  \\
-%   &=
-%   \sum_{i=0}^{\infty}(-1)^i\rho_g(y-(i+1)v)                \\
-%   &=
-%   \sum_{j=1}^{\infty}(-1)^{j-1}\rho_g(y-jv).
-% \end{aligned}
-% \]
-% Therefore, for $y\in K_v$,
-% \[
-% \begin{aligned}
-%   \rho'_v(y)
-%   &=
-%   \sum_{j=1}^{\infty}(-1)^{j-1}\rho_g(y+jv)
-%   +
-%   \sum_{j=1}^{\infty}(-1)^{j-1}\rho_g(y-jv)                 \\
-%   &=
-%   \sum_{j\in\mathbb Z\setminus\{0\}}
-%   (-1)^{j-1}\rho_g(y+jv).
-% \end{aligned}
-% \]
-% On the other hand,
-% \[
-%   \sum_{i\in\mathbb Z}(-1)^i\rho_g(y+iv)
-%   =
-%   \rho_g(y)
-%   +
-%   \sum_{j=1}^{\infty}(-1)^j
-%   \bigl(
-%     \rho_g(y+jv)+\rho_g(y-jv)
-%   \bigr).
-% \]
-% Rearranging gives
-% \[
-% \begin{aligned}
-%   \rho_g(y)
-%   -
-%   \sum_{i\in\mathbb Z}(-1)^i\rho_g(y+iv)
-%   &=
-%   \sum_{j=1}^{\infty}(-1)^{j-1}
-%   \bigl(
-%     \rho_g(y+jv)+\rho_g(y-jv)
-%   \bigr)                                                     \\
-%   &=
-%   \rho'_v(y).
-% \end{aligned}
-% \]
-% Thus, in the middle strip,
-% \[
-%   \rho'_v(y)
-%   =
-%   \rho_g(y)
-%   -
-%   \sum_{i\in\mathbb Z}(-1)^i\rho_g(y+iv).
-% \]
-
-% Combining the three cases, we obtain
-% \[
-% \rho'_v(y)
-% =
-% \begin{cases}
-% \displaystyle
-% \rho_g(y)
-% -
-% \sum_{i\in\mathbb Z}(-1)^i\rho_g(y+iv),
-% &
-% \text{if } -\|v\|_2^2\le \langle y,v\rangle<\|v\|_2^2,
-% \\[1.2em]
-% \displaystyle
-% \rho_g(y),
-% &
-% \text{otherwise.}
-% \end{cases}
-% \]
-% In particular, the ideal transition differs from the target discrete
-% Gaussian only inside the strip $K_v$; outside this strip, the
-% alternating sums cancel exactly by telescoping.
-
-
-% % Assume that the input distribution is the ideal discrete Gaussian
-% % $\rho_g$. Let $\rho'_v = \mathsf{T}_v(\rho_g)$ be the output distribution
-% % after one transition step. By definition,
-% % $\rho'_v(y) = \rho_g(y+v)p_v(y+v) + \rho_g(y-v)\bigl(1-p_v(y-v)\bigr).$
-% % For the above choice of $p_v$, this output distribution satisfies
-% % \[
-% % \rho'_v(y)
-% % =
-% % \begin{cases}
-% % \displaystyle
-% % \rho_g(y) - \sum_{i\in \mathbb{Z}}(-1)^i\rho_g(y + iv),
-% % & \text{if } -\NormTwo{v}^2\leq \langle y, v\rangle < \NormTwo{v}^2 ,
-% % \\[1.2em]
-% % \displaystyle
-% % \rho_g(y),
-% % & \text{otherwise.}
-% % \end{cases}
-% % \]
-
-% %输出分布在 -\NormTwo{v}^2\leq \langle y, v_i\rangle < \NormTwo{v}^2区域与离散高斯分布不同。
-% Thus, the output distribution differs from the target discrete Gaussian
-% only in the middle strip
-% $K_v=\{y:-\NormTwo{v}^2\le \langle y,v\rangle<\NormTwo{v}^2\}$; outside
-% this region, the transition preserves the ideal discrete Gaussian
-% distribution exactly.  Hence it suffices to bound the relative error on
-% $K_v$, namely
-% \[
-%     \RelError(v)
-%     =
-%     \max_{y\in K_v}
-%     \left|
-%         \frac{\rho'_v(y)}{\rho_g(y)}-1
-%     \right|
-%     =
-%     \max_{y\in K_v}
-%     \left|
-%         \frac{\sum_{i\in\mathbb{Z}}(-1)^i\rho_g(y+iv)}
-%              {\rho_g(y)}
-%     \right|.
-% \]
-% The following bound is obtained from the Poisson-summation argument used
-% in Lemma~3 of~\cite{gartner2025compact}. Since the normalizing factor of
-% $\rho_g$ cancels in all ratios above, the same bound applies directly
-% to our notation.
-% \begin{lemma}[Lemma~3 of~\cite{gartner2025compact}]
-% \label{lem:gaussian-relative-error}
-% Let $v\ne 0$ and let $\beta=r/\NormTwo{v}$.
-% Then
-
-% \[\RelError(v) \le \frac{2\beta\sqrt{2\pi}\, \exp\!\left(-\frac{\pi^2\beta^2}{2}\right)}{\exp\!\left(-\frac{1}{2\beta^2}\right) \left(1-\exp(-2\pi^2\beta^2)\right)}.\]
-% \end{lemma}
 
 \subsubsection{Implementation Errors}
 \label{subsec:implementation-errors}
-%接下来我们分析具体实现过程中产生的相对误差，主要分为以下部分：首先我们设计的输出概率包含一个无穷级数S_v(y)，而实际中需要对其进行截断，我们需要约束舍弃尾项带来的相对误差。其次输出概率涉及到近似计算超越函数，我们也只能近似计算，我们同样需要约束实际输出分布和理论值的相对误差。
 
-We next analyze the relative errors introduced by the concrete
-implementation. These errors arise mainly from two sources. First, the
-transition probability defined by our sampler involves the infinite
-series $S_v(y)$, which must be truncated in practice. We therefore need
-to bound the relative error caused by discarding the tail of this
-series. Second, evaluating the transition probability requires the
-computation of a transcendental function, which can only be implemented
-approximately. We must likewise bound the relative error between the
-distribution produced by the concrete implementation and its ideal
-counterpart.
+Fix a step with input $y$ and shift $v$. After the sign normalization of Algorithm~\ref{alg:Ryv} we have $t=\langle y,v\rangle\ge0$. Define the thresholds
+\[
+\varphi_k:=\frac{\rho_g(y+kv)}{\rho_g(y)}=\exp\Bigl(-\frac{2kt+k^2V}{2\Ry^2}\Bigr),\qquad
+\frac{\varphi_{k+1}}{\varphi_k}\le\varrho^{2k+1},
+\]
+where $\varrho:=e^{-V/(2\Ry^2)}$. We set $C_{v,r}:=(1+\varrho)/(1-\varrho)$.
+The ideal output probabilities are $p_+=\sum_{k\ge0}(-1)^k\varphi_k$ for $y-v$ and $p_-=1-p_+$. Algorithm~\ref{alg:Ryv} tests the boundaries $k=0,\dots,N$ with $N=29$ odd, so its exact-arithmetic counterpart outputs $y-v$ with probability $p_{+,N}=\sum_{k=0}^{N}(-1)^k\varphi_k$, and $p_{-,N}=\sum_{k=1}^{N}(-1)^{k+1}\varphi_k$.
 
-%对于第一部分截断误差我们可以用lemma2 of ~\cite{gartner2025compact}来约束。
-\paragraph{Truncation Error.}
-For the truncation error, we use Lemma~2 of~\cite{gartner2025compact}
-to bound the tail of the alternating series defining $S_v$.  Recall that
-\[
-  S_v(y)
-  =
-  \sum_{i=0}^{\infty}
-  (-1)^i
-  \frac{\rho_r(y+iv)}{\rho_r(y)}.
-\]
-In the implementation, we replace $S_v$ by the truncated sum
-\[
-  S_{v,N}(y)
-  =
-  \sum_{i=0}^{N-1}
-  (-1)^i
-  \frac{\rho_r(y+iv)}{\rho_r(y)}.
-\]
-Equivalently, this corresponds to Lemma~2 of~\cite{gartner2025compact}
-with truncation parameter $t=N-1$.
+\begin{lemma}[Pairing]
+\label{lem:cvr-pairing}
+For every odd $K\ge1$ and for $K=\infty$, $\sum_{k=0}^{K}\varphi_k\le C_{v,r}\,p_{+,K}$ and $\sum_{k=1}^{K}\varphi_k\le C_{v,r}\,p_{-,K}$. In particular $p_{+,K}\ge1/C_{v,r}$ and $p_{-,K}\ge\varphi_1/C_{v,r}$.
+\end{lemma}
 
-By Lemma~2, for any $y$ satisfying
-$\langle y,v\rangle\ge -\|v\|_2^2$, we have
+\begin{proof}
+Write $p_{+,K}=\sum_j(\varphi_{2j}-\varphi_{2j+1})$ and $p_{-,K}=\sum_j(\varphi_{2j+1}-\varphi_{2j+2})+\varphi_K$, where the last term appears only for the unpaired $\varphi_K$. Each pair satisfies $b\le\varrho a$, hence $(a+b)(1-\varrho)\le(a-b)(1+\varrho)$, that is $a+b\le C_{v,r}(a-b)$. An unpaired term obeys $\varphi_K\le C_{v,r}\varphi_K$. Summing gives the claim.
+\end{proof}
+
+\begin{lemma}[Truncation]
+\label{lem:truncation-error}
+For $b\in\{+,-\}$, $|p_{b,N}/p_b-1|\le\varepsilon_{\mathrm{tr}}:=C_{v,r}\,\varrho^{(N+1)^2-1}$.
+\end{lemma}
+
+\begin{proof}
+The tail $p_+-p_{+,N}=\sum_{k>N}(-1)^k\varphi_k$ alternates with decreasing terms, so $0\le p_+-p_{+,N}\le\varphi_{N+1}$ and $p_{-,N}-p_-=p_+-p_{+,N}$. The ratio bound gives $\varphi_{N+1}\le\varrho^{(N+1)^2}$ and $\varphi_{N+1}\le\varrho^{(N+1)^2-1}\varphi_1$. Lemma~\ref{lem:cvr-pairing} with $K=\infty$ gives $p_+\ge1/C_{v,r}$ and $p_-\ge\varphi_1/C_{v,r}$.
+\end{proof}
+
+For all parameter sets $\Ry=825$ and $290\le\NormTwo{v}\le\Bk\le296.19$. The constants $C_{v,r}$ and $\varepsilon_{\mathrm{tr}}$ decrease in $\NormTwo{v}$, so we evaluate them at $\NormTwo{v}=290$: $C_{v,r}\le32.383<2^{5.02}$ and, with $N=29$, $\varepsilon_{\mathrm{tr}}\le2^{-75.11}$.
+
+\paragraph{Uniform sampler and logarithm.}
+$\SamplerU$ represents $U=2^{-a}b$ by an exponent $a$ and a mantissa $b=1+m2^{-\kappa_b}$ with $m$ uniform on $\{0,\dots,2^{\kappa_b}-1\}$. For $a\le\kappa_a$ the exponent has $\Pr[a=j]=2^{-j}$, and the all-zero string ($a=\kappa_a+1$) has probability $2^{-\kappa_a}$, the mass of the tail $U<2^{-\kappa_a}$. Outside this tail, $U$ is the left end point of a cell of width $2^{-a-\kappa_b}$ that carries exactly that probability. Hence for every $x\in[2^{-\kappa_a},1]$,
+\begin{equation}
+\label{eq:grid-cdf}
+x\le\Pr[U<x\wedge a\le\kappa_a]+2^{-\kappa_a}\le x(1+2^{-\kappa_b}).
+\end{equation}
+$\ApproxLog$ returns $\ell=P_j(x)-a$ with $|\Delta_{a,b}|=|\log_2 U-\ell|\le2^{-59.37}$ uniformly in $a$ for $g=2$, $d=13$, $Q=62$ (Section~\ref{subsec:uniform-log-approximation}). It satisfies $\ApproxLog(0,1)=0$ because $c_{0,0}=0$. It is strictly increasing on the dyadic inputs, since one mantissa step raises $\log_2 b$ by about $2^{-\kappa_b}/(b\ln2)\ge2^{-58}$, while the cross-segment rounding wobble is at most $2^{-61}$. We require that line~\ref{line:ryv-u} computes $u$ with $|u-2\Ry^2\ln2\cdot\ell|\le2^{-38.5}$ by a nondecreasing function of $\ell$. The reference code, which multiplies by the $\mathrm{Q}44$ constant $\mathrm{round}(2^{44}\cdot2\Ry^2\ln2)$, meets this with error at most $2^{-38.95}$. Dividing by $2\Ry^2$, the comparison of $u$ with the integer boundary $-2kt-k^2V$ decides $\ln U$ against $\ln\varphi_k$ up to the additive error
 \[
-  \left|
-  S_v(y)-S_{v,N}(y)
-  \right|
-  \le
-  \frac{\rho_r((N-1)v)}
-       {\rho_r(v)-\rho_r(2v)}.
-\]
-Writing $V=\|v\|_2^2$, this bound is equal to
-\[
-  \varepsilon_S(v,N)
-  :=
-  \frac{
-    \exp\left(-\frac{(N-1)^2V}{2r^2}\right)
-  }{
-    \exp\left(-\frac{V}{2r^2}\right)
-    -
-    \exp\left(-\frac{4V}{2r^2}\right)
-  }.
-\]
-Equivalently,
-\[
-  \varepsilon_S(v,N)
-  =
-  \frac{
-    \exp\left(-\frac{((N-1)^2-1)V}{2r^2}\right)
-  }{
-    1-\exp\left(-\frac{3V}{2r^2}\right)
-  }.
+\delta_{\log}:=(\ln2)\,2^{-59.37}+2^{-38.5}/(2\Ry^2)\le2^{-58.30}.
 \]
 
-We define the implemented transition probability $p_{v,N}$ by replacing
-$S_v$ with $S_{v,N}$ in the definition of $p_v$.  Since both branches of
-$p_v$ use either $S_v(y)$ or $S_v(-y)$ in a region where Lemma~2 applies,
-we obtain the uniform probability-error bound
-\[
-  |p_v(y)-p_{v,N}(y)|
-  \le
-  \varepsilon_S(v,N)
-\]
-for every input $y$ relevant to the transition.
+A state $(y,v)$ is \emph{good} if $\varphi_1\ge2^{-16}$ and \emph{bad} otherwise. Let $\widetilde p_b$ denote the output probabilities of Algorithm~\ref{alg:Ryv} as implemented.
 
-Let $T_v$ denote the ideal transition and $T_{v,N}$ the transition using
-$p_{v,N}$.  For Gaussian input $\rho_r$, their one-step output
-distributions satisfy
-\[
-  T_v(\rho_r)(y)
-  =
-  \rho_r(y+v)p_v(y+v)
-  +
-  \rho_r(y-v)(1-p_v(y-v)),
-\]
-and
-\[
-  T_{v,N}(\rho_r)(y)
-  =
-  \rho_r(y+v)p_{v,N}(y+v)
-  +
-  \rho_r(y-v)(1-p_{v,N}(y-v)).
-\]
-Therefore,
-\[
-\begin{aligned}
-  \left|
-  T_{v,N}(\rho_r)(y)-T_v(\rho_r)(y)
-  \right|
-  &\le
-  \rho_r(y+v)|p_{v,N}(y+v)-p_v(y+v)| \\
-  &\quad+
-  \rho_r(y-v)|p_{v,N}(y-v)-p_v(y-v)| \\
-  &\le
-  \varepsilon_S(v,N)
-  \bigl(\rho_r(y+v)+\rho_r(y-v)\bigr).
-\end{aligned}
-\]
-Consequently, the relative one-step truncation error is bounded by
-\[
-  \varepsilon_{\mathrm{tr}}(v,N)
-  \le
-  \varepsilon_S(v,N)
-  \cdot
-  \max_y
-  \frac{\rho_r(y+v)+\rho_r(y-v)}{\rho_r(y)}.
-\]
-
-In the actual analysis, this maximization is only needed over the
-verification-relevant support, or over the set of points that can be
-reached during signing.  If the analysis is restricted to a bounded
-region $\mathcal B$, then the bound becomes
-\[
-  \varepsilon_{\mathrm{tr}}(v,N;\mathcal B)
-  \le
-  \varepsilon_S(v,N)
-  \cdot
-  \max_{y\in\mathcal B}
-  \frac{\rho_r(y+v)+\rho_r(y-v)}{\rho_r(y)}.
-\]
-This is the truncation-error term that is included in the implementation
-error budget.
-
-The support-dependent maximization above can be avoided by exploiting the
-alternating structure of the transition probabilities. After applying the
-sign normalization used by the transition algorithm, assume that
-\[
-    \langle y,v\rangle\geq 0
-\]
-and define
-\[
-    a_i
-    :=
-    \frac{\rho_r(y+iv)}{\rho_r(y)}.
-\]
-Then
-\[
-    a_0=1
-\]
-and
-\[
-\begin{aligned}
-    \frac{a_{i+1}}{a_i}
-    &=
-    \exp\left(
-        -\frac{
-            2\langle y,v\rangle
-            +(2i+1)\|v\|_2^2
-        }{2r^2}
-    \right)\\
-    &\leq
-    \exp\left(
-        -\frac{\|v\|_2^2}{2r^2}
-    \right).
-\end{aligned}
-\]
-Define
-\[
-    \rho_{v,r}
-    :=
-    \exp\left(
-        -\frac{\|v\|_2^2}{2r^2}
-    \right)
-\]
-and
-\[
-    C_{v,r}
-    :=
-    \frac{1+\rho_{v,r}}{1-\rho_{v,r}}
-    =
-    \frac{
-        1+\exp\left(-\|v\|_2^2/(2r^2)\right)
-    }{
-        1-\exp\left(-\|v\|_2^2/(2r^2)\right)
-    }.
-\]
-
-The probabilities of the two ideal outputs can be written as
-\[
-    p_{+}
-    =
-    \sum_{i=0}^{\infty}(-1)^i a_i
-\]
-and
-\[
-    p_{-}
-    =
-    1-p_{+}
-    =
-    \sum_{i=1}^{\infty}(-1)^{i+1}a_i.
-\]
-Pairing adjacent terms and using
-$a_{i+1}\leq\rho_{v,r}a_i$ gives
-\[
-    \sum_{i=0}^{\infty}a_i
-    \leq
-    C_{v,r}p_{+}
-\]
-and
-\[
-    \sum_{i=1}^{\infty}a_i
-    \leq
-    C_{v,r}p_{-}.
-\]
-In particular,
-\[
-    p_{+}\geq\frac{1}{C_{v,r}}
-    \qquad\text{and}\qquad
-    p_{-}\geq\frac{a_1}{C_{v,r}}.
-\]
-
-We now convert the absolute tail bound of
-Lemma~2 of~\cite{gartner2025compact} into a relative error bound.
-For convenience, define
-\[
-    B_t(v,r)
-    :=
-    \frac{\rho_r(tv)}
-         {\rho_r(v)-\rho_r(2v)}
-    =
-    \frac{
-        \exp\left(
-            -\frac{(t^2-1)\|v\|_2^2}{2r^2}
-        \right)
-    }{
-        1-\exp\left(
-            -\frac{3\|v\|_2^2}{2r^2}
-        \right)
-    }.
-\]
-
-Suppose that $N$ terms are retained, namely the terms indexed by
-$i=0,\ldots,N-1$. For the positive output, Lemma~2 directly gives
-\[
-    |p_{+}-p_{+,N}|
-    \leq
-    B_{N-1}(v,r).
-\]
-Since $p_{+}\geq1/C_{v,r}$, it follows that
-\[
-    \left|
-    \frac{p_{+,N}}{p_{+}}-1
-    \right|
-    \leq
-    C_{v,r}B_{N-1}(v,r).
-\]
-
-For the negative output, factor out the first term and reindex the series:
-\[
-\begin{aligned}
-    p_{-}
-    &=
-    a_1
-    \sum_{j=0}^{\infty}
-    (-1)^j
-    \frac{a_{j+1}}{a_1},\\
-    p_{-,N}
-    &=
-    a_1
-    \sum_{j=0}^{N-2}
-    (-1)^j
-    \frac{a_{j+1}}{a_1}.
-\end{aligned}
-\]
-The normalized series is of the same form as $S_v$, with base point
-$y+v$. Applying Lemma~2 with truncation parameter $t=N-2$ gives
-\[
-    |p_{-}-p_{-,N}|
-    \leq
-    a_1 B_{N-2}(v,r).
-\]
-Since $p_{-}\geq a_1/C_{v,r}$, we obtain
-\[
-    \left|
-    \frac{p_{-,N}}{p_{-}}-1
-    \right|
-    \leq
-    C_{v,r}B_{N-2}(v,r).
-\]
-
-Because $B_t(v,r)$ decreases with $t$, both outputs satisfy the uniform
-relative-error bound
-\[
-    \max_{b\in\{+,-\}}
-    \left|
-    \frac{p_{b,N}}{p_b}-1
-    \right|
-    \leq
-    C_{v,r}B_{N-2}(v,r).
-\]
-Equivalently,
-\[
-\boxed{
-    \max_{b\in\{+,-\}}
-    \left|
-    \frac{p_{b,N}}{p_b}-1
-    \right|
-    \leq
-    C_{v,r}
-    \frac{
-        \exp\left(
-            -\frac{((N-2)^2-1)\|v\|_2^2}{2r^2}
-        \right)
-    }{
-        1-\exp\left(
-            -\frac{3\|v\|_2^2}{2r^2}
-        \right)
-    }.
-}
-\]
-
-For all proposed parameter sets, we have
-\[
-    r=825
-    \qquad\text{and}\qquad
-    290<\|v\|_2\leq296.19 .
-\]
-The worst-case bound is obtained at the smallest admissible norm. We
-therefore conservatively evaluate the bound at $\|v\|_2=290$. Let
-\[
-    q
-    :=
-    \frac{290^2}{2\cdot825^2}
-    \approx 0.0617815.
-\]
-Then
-\[
-    C_{v,r}
-    \leq
-    \frac{1+e^{-q}}{1-e^{-q}}
-    \approx 32.3825
-    <
-    2^{5.02}.
-\]
-
-The sampler performs at most $\tau\leq115$
-transition steps. To ensure that the accumulated truncation error is at
-most $2^{-45}$, it suffices to require
-\[
-    C_{v,r}B_{N-2}(v,r)
-    \leq
-    \frac{2^{-45}}{115}.
-\]
-
-Retaining $N=28$ terms is already sufficient. Indeed, the relevant
-Lemma~2 parameter for the negative output is $t=N-2=26$, for which
-\[
-    C_{v,r}B_{26}(v,r)
-    \approx
-    2^{-52.58}.
-\]
-Consequently,
-\[
-    115\,C_{v,r}B_{26}(v,r)
-    \approx
-    2^{-45.73}
-    <
-    2^{-45}.
-\]
-However, this choice leaves less than one bit of margin with respect to
-the allocated truncation-error budget. We therefore retain one
-additional term and choose
-\[
-    \boxed{N=29}.
-\]
-The retained indices are thus $i=0,\ldots,28$. For the negative output,
-the corresponding Lemma~2 parameter is $t=N-2=27$, and
-\[
-    C_{v,r}B_{27}(v,r)
-    \approx
-    2^{-57.31}.
-\]
-Hence, after at most $115$ transition steps, the accumulated truncation
-error is bounded by
-\[
-    115\,C_{v,r}B_{27}(v,r)
-    \approx
-    2^{-50.46}
-    <
-    2^{-45}.
-\]
-Thus, retaining $29$ terms provides more than five bits of additional
-margin beyond the required truncation-error target.
-
-
-
-\paragraph{Logarithm Approximation Error.}
-
-Our final goal is to bound the relative error between the implemented
-single-step transition probabilities and their ideal counterparts.
-The following theorem shows that it suffices to control the pointwise
-absolute error of the logarithm component
-$\mathsf{log}_{\mathrm{rel}}$ in order to obtain a uniform relative-error
-bound on the single-step transition probabilities.
-
-For fixed $\mathbf y$ and a nonzero vector $\mathbf v$, it suffices to
-consider the case
-$ \langle\mathbf y,\mathbf v\rangle\geq 0.$
-The other case is handled in Algorithm $R$ in the same way by replacing
-$\mathbf y$ with $-\mathbf y$.
-
-For convenience, define
-\[
-    A_k(\mathbf y,\mathbf v)
-    :=
-    \frac{
-        \NormTwo{\mathbf y}^{2}
-        -
-        \NormTwo{\mathbf y+k\mathbf v}^{2}
-    }{2r^{2}},
-\]
-and
-\[
-    a_k(\mathbf y,\mathbf v)
-    :=
-    \exp\bigl(A_k(\mathbf y,\mathbf v)\bigr).
-\]
-When no ambiguity arises, we simply write $A_k$ and $a_k$.
-
-Assume that the truncation parameter $N$ is odd. The ideal truncated
-transition probability is
-\[
-    S_{\mathrm{trunc}}(\mathbf y,\mathbf v)
-    :=
-    \sum_{k=0}^{N}(-1)^k a_k.
-\]
-Accordingly, the ideal probabilities of the two outputs are defined as
-\[
-    p_{+}
-    :=
-    S_{\mathrm{trunc}}(\mathbf y,\mathbf v)
-    =
-    \sum_{k=0}^{N}(-1)^k a_k,
-\]
-and
-\[
-    p_{-}
-    :=
-    1-p_{+}
-    =
-    \sum_{k=1}^{N}(-1)^{k+1}a_k.
-\]
-Let $\widetilde p_{+}$ and $\widetilde p_{-}$ denote the corresponding
-output probabilities induced by the approximate logarithm component.
-
-We further define the parameter-dependent constant
-\[
-    C_{\mathbf v,r}
-    :=
-    \frac{
-        1+\exp\left(-\NormTwo{\mathbf v}^{2}/2r^{2}\right)
-    }{
-        1-\exp\left(-\NormTwo{\mathbf v}^{2}/2r^{2}\right)
-    }.
-\]
-
-The logarithm component is realized in \emph{base two}
-(Section~\ref{subsec:uniform-log-approximation}): $\SamplerU$ returns
-$\ell=\ApproxLog(a,m)\approx\log_2 U$, and the transition test forms the
-natural-logarithm comparison value by the single multiplication
-$\mathsf{log}_{\mathrm{rel}}(u)=(\ln 2)\,\ell\approx\ln U$. The theorem below is
-stated in natural-logarithm terms, with which it is applied here; the
-corresponding additive error is
-$\delta_{\log}=(\ln 2)\sup_{a,m}|\Delta_{a,b}|$, where $\Delta_{a,b}=\log_2 u-\ell$
-is the base-two error bounded in Section~\ref{subsec:uniform-log-approximation}.
-With the realized $|\Delta_{a,b}|\le 2^{-59.37}$ this gives
-$\delta_{\log}\le(\ln 2)\,2^{-59.37}\le 2^{-59.9}$, comfortably within the budget
-$\eta_{\log}\le 2^{-57}$.
-
-\begin{theorem}[From absolute logarithm error to relative transition error]
+\begin{theorem}[Logarithm error on good states]
 \label{thm:log-approximation-relative-error}
-Let $\mathsf{log}_{\mathrm{rel}}$ be the logarithm component used by the
-implementation, and define
+On every good state and for $b\in\{+,-\}$,
 \[
-    \Delta_u
-    :=
-    \log u-\mathsf{log}_{\mathrm{rel}}(u).
-\]
-Assume that $\mathsf{log}_{\mathrm{rel}}$ is strictly increasing over its
-valid input interval, satisfies
-\[
-    \mathsf{log}_{\mathrm{rel}}(1)=0,
-\]
-and that every comparison threshold $A_k$ lies in the image of
-$\mathsf{log}_{\mathrm{rel}}$.
-
-If
-\[
-    |\Delta_u|\leq\delta_{\log}
-\]
-for every valid input $u\in(0,1]$, then, for both outputs
-$b\in\{+,-\}$,
-\[
-    \left|
-    \frac{\widetilde p_b}{p_b}-1
-    \right|
-    \leq
-    C_{\mathbf v,r}
-    \bigl(e^{\delta_{\log}}-1\bigr).
+\Bigl|\frac{\widetilde p_b}{p_{b,N}}-1\Bigr|\le\varepsilon_{\log}:=C_{v,r}\bigl(e^{\delta_{\log}}(1+2^{-\kappa_b})-1+2^{16-\kappa_a}\bigr).
 \]
 \end{theorem}
 
 \begin{proof}
-In the computation of the transition probability, the implementation
-compares $\mathsf{log}_{\mathrm{rel}}(u)$ with
-\[
-    A_k(\mathbf y,\mathbf v)
-    =
-    \frac{
-        \NormTwo{\mathbf y}^{2}
-        -
-        \NormTwo{\mathbf y+k\mathbf v}^{2}
-    }{2r^{2}}.
-\]
-
-Since $\mathsf{log}_{\mathrm{rel}}$ is strictly increasing, the $k$-th
-comparison has a unique implemented threshold $u_k'$ satisfying
-\[
-    \mathsf{log}_{\mathrm{rel}}(u_k')
-    =
-    A_k(\mathbf y,\mathbf v).
-\]
-By the definition of $\Delta_u$,
-\[
-\begin{aligned}
-    \log u_k'
-    =
-    \mathsf{log}_{\mathrm{rel}}(u_k')
-    +
-    \Delta_{u_k'}
-    =
-    A_k(\mathbf y,\mathbf v)
-    +
-    \Delta_{u_k'}.
-\end{aligned}
-\]
-It follows that
-\[
-\begin{aligned}
-    u_k'
-    =
-    \exp\bigl(A_k(\mathbf y,\mathbf v)\bigr)
-    \exp(\Delta_{u_k'})
-    =
-    a_k\exp(\Delta_{u_k'}).
-\end{aligned}
-\]
-Let
-\[
-    \widetilde a_k:=u_k'.
-\]
-Since $|\Delta_{u_k'}|\leq\delta_{\log}$, we have
-\[
-    e^{-\delta_{\log}}a_k
-    \leq
-    \widetilde a_k
-    \leq
-    e^{\delta_{\log}}a_k,
-\]
-and hence
-\[
-    |\widetilde a_k-a_k|
-    \leq
-    \bigl(e^{\delta_{\log}}-1\bigr)a_k.
-\]
-In particular, since
-\[
-    A_0=0
-    \qquad\text{and}\qquad
-    \mathsf{log}_{\mathrm{rel}}(1)=0,
-\]
-we have
-\[
-    a_0=\widetilde a_0=1.
-\]
-
-Moreover,
-\[
-\begin{aligned}
-    A_{k+1}-A_k
-    &=
-    -\frac{
-        2\langle\mathbf y,\mathbf v\rangle
-        +(2k+1)\NormTwo{\mathbf v}^{2}
-    }{2r^{2}}
-    <0.
-\end{aligned}
-\]
-Thus, $(A_k)_{k\geq0}$ is strictly decreasing. Together with the strict
-monotonicity of $\mathsf{log}_{\mathrm{rel}}$, this implies that the
-implemented thresholds $\widetilde a_k$ preserve the same ordering as
-the ideal thresholds. Therefore,
-\[
-    \widetilde p_{+}
-    =
-    \sum_{k=0}^{N}(-1)^k\widetilde a_k.
-\]
-Since $N$ is odd and $\widetilde a_0=1$, we also have
-\[
-    \widetilde p_{-}
-    =
-    1-\widetilde p_{+}
-    =
-    \sum_{k=1}^{N}(-1)^{k+1}\widetilde a_k.
-\]
-
-We first consider the output $+$. By the triangle inequality,
-\[
-\begin{aligned}
-    |\widetilde p_{+}-p_{+}|
-    &=
-    \left|
-    \sum_{k=0}^{N}
-    (-1)^k(\widetilde a_k-a_k)
-    \right|\\
-    &\leq
-    \sum_{k=0}^{N}
-    |\widetilde a_k-a_k|\\
-    &\leq
-    \bigl(e^{\delta_{\log}}-1\bigr)
-    \sum_{k=0}^{N}a_k.
-\end{aligned}
-\]
-Define
-\[
-    T_{+}:=\sum_{k=0}^{N}a_k.
-\]
-
-For every $k\geq0$,
-\[
-\begin{aligned}
-    \frac{a_{k+1}}{a_k}
-    =
-    \exp\left(
-        -\frac{
-            2\langle\mathbf y,\mathbf v\rangle
-            +(2k+1)\NormTwo{\mathbf v}^{2}
-        }{2r^{2}}
-    \right)
-    \leq
-    \exp\left(
-        -\frac{\NormTwo{\mathbf v}^{2}}{2r^{2}}
-    \right).
-\end{aligned}
-\]
-Let
-\[
-    \rho_{\mathbf v,r}
-    :=
-    \exp\left(
-        -\frac{\NormTwo{\mathbf v}^{2}}{2r^{2}}
-    \right).
-\]
-Since $\mathbf v\neq\mathbf 0$, we have
-\[
-    0<\rho_{\mathbf v,r}<1.
-\]
-
-Pairing adjacent terms in $p_{+}$ gives
-\[
-    p_{+}
-    =
-    (a_0-a_1)+(a_2-a_3)+\cdots+(a_{N-1}-a_N).
-\]
-For every pair,
-\[
-    a_{2j+1}\leq\rho_{\mathbf v,r}a_{2j},
-\]
-and therefore
-\[
-    a_{2j}+a_{2j+1}
-    \leq
-    \frac{1+\rho_{\mathbf v,r}}
-         {1-\rho_{\mathbf v,r}}
-    (a_{2j}-a_{2j+1}).
-\]
-Summing over all pairs yields
-\[
-    T_{+}
-    \leq
-    C_{\mathbf v,r}p_{+},
-\]
-where
-\[
-    C_{\mathbf v,r}
-    =
-    \frac{1+\rho_{\mathbf v,r}}
-         {1-\rho_{\mathbf v,r}}.
-\]
-Consequently,
-\[
-    |\widetilde p_{+}-p_{+}|
-    \leq
-    C_{\mathbf v,r}
-    \bigl(e^{\delta_{\log}}-1\bigr)p_{+},
-\]
-and hence
-\[
-    \left|
-    \frac{\widetilde p_{+}}{p_{+}}-1
-    \right|
-    \leq
-    C_{\mathbf v,r}
-    \bigl(e^{\delta_{\log}}-1\bigr).
-\]
-
-We next consider the output $-$. Similarly,
-\[
-\begin{aligned}
-    |\widetilde p_{-}-p_{-}|
-    =
-    \left|
-    \sum_{k=1}^{N}
-    (-1)^{k+1}(\widetilde a_k-a_k)
-    \right|
-    \leq
-    \bigl(e^{\delta_{\log}}-1\bigr)
-    \sum_{k=1}^{N}a_k.
-\end{aligned}
-\]
-Define
-\[
-    T_{-}:=\sum_{k=1}^{N}a_k.
-\]
-At the same time,
-\[
-    p_{-}
-    =
-    (a_1-a_2)+(a_3-a_4)+\cdots+a_N.
-\]
-For every complete pair,
-\[
-    a_{2j+2}
-    \leq
-    \rho_{\mathbf v,r}a_{2j+1},
-\]
-and therefore
-\[
-    a_{2j+1}+a_{2j+2}
-    \leq
-    C_{\mathbf v,r}
-    (a_{2j+1}-a_{2j+2}).
-\]
-If the final term $a_N$ is unpaired, then
-\[
-    a_N\leq C_{\mathbf v,r}a_N
-\]
-because $C_{\mathbf v,r}\geq1$. Summing over all complete pairs and the
-final unpaired term gives
-\[
-    T_{-}
-    \leq
-    C_{\mathbf v,r}p_{-}.
-\]
-Therefore,
-\[
-    |\widetilde p_{-}-p_{-}|
-    \leq
-    C_{\mathbf v,r}
-    \bigl(e^{\delta_{\log}}-1\bigr)p_{-},
-\]
-and hence
-\[
-    \left|
-    \frac{\widetilde p_{-}}{p_{-}}-1
-    \right|
-    \leq
-    C_{\mathbf v,r}
-    \bigl(e^{\delta_{\log}}-1\bigr).
-\]
-
-Thus, for both outputs $b\in\{+,-\}$,
-\[
-    \left|
-    \frac{\widetilde p_b}{p_b}-1
-    \right|
-    \leq
-    C_{\mathbf v,r}
-    \bigl(e^{\delta_{\log}}-1\bigr).
-\]
+Consider an auxiliary test that agrees with the implemented one when $a\le\kappa_a$ and compares the exact $U$ with $\varphi_k$ on the tail. The two tests differ only on the tail, so their output probabilities differ by at most $2^{-\kappa_a}$. Since $u$ is nondecreasing in $\ell$ and $\ell$ is increasing in $U$, the $k$-th comparison of the auxiliary test reports ``below'' exactly when $U$ lies below a cut point $x_k$. The cut points decrease in $k$ because the boundaries do. Outside the tail, the error $\delta_{\log}$ places $x_k$ in $[e^{-\delta_{\log}}\varphi_k,e^{\delta_{\log}}\varphi_k]$. By~\eqref{eq:grid-cdf}, the probability $g_k$ of reporting ``below'' satisfies $|g_k-\varphi_k|\le(e^{\delta_{\log}}(1+2^{-\kappa_b})-1)\varphi_k$. This also holds when $\varphi_k$ is close to or below $2^{-\kappa_a}$, since the tail part of $g_k$ is exact. The output $y-v$ is chosen exactly when $U$ falls in one of the intervals between the cut points $2i+1$ and $2i$. Its probability is therefore $\sum_{k=0}^{N}(-1)^kg_k$, and Lemma~\ref{lem:cvr-pairing} with $K=N$ bounds the difference to $p_{+,N}$ by $(e^{\delta_{\log}}(1+2^{-\kappa_b})-1)C_{v,r}\,p_{+,N}$. The output $y+v$ is handled identically. Finally, on a good state $p_{b,N}\ge\varphi_1/C_{v,r}\ge2^{-16}/C_{v,r}$, so the tail term $2^{-\kappa_a}$ is at most $C_{v,r}2^{16-\kappa_a}p_{b,N}$.
 \end{proof}
 
-For all proposed parameter sets, we use $r=825$. Moreover, since
-$\mathbf v$ is a cyclic shift of $\mathbf s$, it satisfies
-\[
-    \NormTwo{\mathbf v}
-    =
-    \NormTwo{\mathbf s},
-\]
-and the proposed parameters ensure that
-\[
-    290<\NormTwo{\mathbf v}\leq296.19 .
-\]
-It follows that
-\[
-    C_{\mathbf v,r}<2^{5.02}.
-\]
-The iterative sampler performs at most     $\tau\leq115$
-transition steps. Given an overall relative-error budget of $2^{-45}$,
-it is therefore sufficient to require the pointwise absolute error of
-the logarithm approximation, \emph{together with the $\SamplerU$ mantissa
-quantization} $\varepsilon_{\mathrm{q}}\le2^{-58}$
-(Section~\ref{subsec:uniform-log-approximation}), to satisfy
-\[
-    \delta_{\log}+\varepsilon_{\mathrm{q}}\leq2^{-56.9}.
-\]
-Indeed, using
-\[
-    e^{\delta_{\log}}-1\approx\delta_{\log}
-\]
-in this small-error regime (the quantization term enters additively and is
-amplified by the same factor), the accumulated error is bounded by
-\[
-    \tau C_{\mathbf v,r}\bigl(\delta_{\log}+\varepsilon_{\mathrm{q}}\bigr)
-    <
-    115\cdot 2^{5.02}\cdot2^{-56.9}
-    <
-    2^{-45}.
-\]
-The realized values are $\delta_{\log}+\varepsilon_{\mathrm{q}}
-=2^{-59.9}+2^{-58}=2^{-57.67}$, giving $2^{-45.8}$ in this bound.
+With $\kappa_a=80$ and $\kappa_b=57$ we obtain $e^{\delta_{\log}}(1+2^{-57})-1\le2^{-56.51}$ and $\varepsilon_{\log}\le2^{5.02}(2^{-56.51}+2^{-64})\le2^{-51.48}$.
 
+\paragraph{Bad states.}
+On a bad state the relative error of the implemented step is not bounded, because the collapsed tail can hold all of $p_-$. Let $\widehat{\mathsf R}$ be the kernel that equals the implemented step on good states and the exact step $p_{\pm,N}$ on bad states. Let $P'_0,P'_1,P'_2$ be $P_0,P_1,P_2$ with $\widehat{\mathsf R}$ in place of the implemented step. A hybrid and its primed version coincide until the path first enters a bad state.
 
-\subsubsection{Multi-Step Composition and R\'enyi Divergence Bound}
-\label{subsubsec:multistep-composition}
-
-We now combine the intrinsic error of the ideal transition, the truncation error of the alternating series, and the logarithm approximation error into a single-step pointwise relative-error bound, and then compose this bound over the sequence of all iterations.
-
-Before doing so, we formally define the transition operators. For a shift vector $v$, let $\mathsf T_v$ denote the ideal transition operator defined by the exact functions $f_v$ and $g_v$, where the infinite series $S_v$ is evaluated exactly and exact real arithmetic is used in the interval test. For any input distribution $\rho$, the output distribution after one ideal transition step is denoted by $\rho' = \mathsf T_v(\rho)$. 
-Similarly, let $\widetilde{\mathsf T}_v$ denote the concrete transition operator implemented in practice, where the infinite series is truncated after $N$ terms and the logarithm in the interval test is evaluated with an additive error of at most $\eta_{\log}$. The output distribution of this implemented transition step is denoted by $\widetilde{\rho}' = \widetilde{\mathsf T}_v(\rho)$.
-
-For a fixed state $y$ and shift vector $v$, the truncation of the alternating series and the finite-precision evaluation of the logarithm induce an absolute deviation in the implemented transition probability. More precisely, if $\widetilde p_v(y)$ denotes the concrete transition probability and $p_v(y)$ denotes the ideal one, then
-\[
-    |\widetilde p_v(y)-p_v(y)|
-    \le
-    \varepsilon_S(v,N)+\varepsilon_{\log},
-\]
-where
-\[
-    \varepsilon_{\log}
-    \le
-    B\cdot\frac{\eta_{\log}}{r^2}.
-\]
-Here, the logarithm approximation error is interpreted as a conditional probability bound: for fixed $y$ and $v$, the finite-precision interval test differs from the exact interval test only when the ideal value $u=2r^2\ln U$ lies within distance $\eta_{\log}$ of one of the $B$ tested interval boundaries.
-
-Let $\rho'_v = \mathsf T_v(\rho_g)$ and $\widetilde{\rho}'_v = \widetilde{\mathsf T}_v(\rho_g)$ be the output distributions of the ideal and implemented transitions, respectively, when the input distribution is the target Gaussian $\rho_g$. By expanding the transition step, we have
-\[
-    \rho'_v(y) = \rho_g(y+v) p_v(y+v) + \rho_g(y-v) (1 - p_v(y-v)),
-\]
-and
-\[
-    \widetilde{\rho}'_v(y) = \rho_g(y+v) \widetilde{p}_v(y+v) + \rho_g(y-v) (1 - \widetilde{p}_v(y-v)).
-\]
-Subtracting these two equations and applying the triangle inequality yields
-\begin{align*}
-    |\widetilde{\rho}'_v(y)-\rho'_v(y)| 
-    &= \left| \rho_g(y+v)\bigl(\widetilde{p}_v(y+v) - p_v(y+v)\bigr) + \rho_g(y-v)\bigl((1-\widetilde{p}_v(y-v)) - (1-p_v(y-v))\bigr) \right| \\
-    &\le \bigl(\rho_g(y+v)+\rho_g(y-v)\bigr) \bigl(\varepsilon_S(v,N)+\varepsilon_{\log}\bigr).
-\end{align*}
-Consequently, on a good set $\mathcal S$ supporting the sampler outputs, we define the maximum expansion factor as
-\[
-    C_v(\mathcal S)
-    =
-    \max_{y\in\mathcal S}
-    \frac{\rho_g(y+v)+\rho_g(y-v)}{\rho_g(y)} .
-\]
-Dividing the absolute discrepancy by $\rho_g(y)$ and applying the triangle inequality, we can bound the overall pointwise relative error of the implemented transition relative to the target distribution $\rho_g$:
-\[
-    \left| \frac{\widetilde{\rho}'_v(y)}{\rho_g(y)} - 1 \right|
-    \le
-    \left| \frac{\rho'_v(y)}{\rho_g(y)} - 1 \right|
-    +
-    \frac{\rho_g(y+v)+\rho_g(y-v)}{\rho_g(y)} \bigl(\varepsilon_S(v,N)+\varepsilon_{\log}\bigr).
-\]
-Combining this with the symmetric intrinsic relative error bound of the ideal transition (Lemma~\ref{lem:gaussian-relative-error}) gives the following single-step relative-error bound on $\mathcal S$:
-\[
-    \varepsilon_v
-    =
-    \varepsilon_{\mathrm{int}}(v)
-    +
-    C_v(\mathcal S)
-    \left(
-        \varepsilon_S(v,N)
-        +
-        B\cdot\frac{\eta_{\log}}{r^2}
-    \right).
-\]
-That is, for all $y\in\mathcal S$, the implemented single-step transition satisfies
-\[
-    1-\varepsilon_v
-    \le
-    \frac{\widetilde{\mathsf T}_v(\rho_g)(y)}{\rho_g(y)}
-    \le
-    1+\varepsilon_v.
-\]
-
-We next compose this bound over the sequence of transitions. The following lemma formalizes how these pointwise relative errors accumulate, relying only on the positivity and linearity of the transition kernel.
-
-\begin{lemma}[Composition of pointwise relative errors]
-\label{lem:composition-relative-errors}
-Let $\rho$ be a distribution satisfying
-\[
-    (1-\delta)\rho_g(x)
-    \le
-    \rho(x)
-    \le
-    (1+\delta)\rho_g(x)
-\]
-for all $x\in\mathcal S$. Let $\widetilde{\mathsf T}_v$ be a Markov transition kernel such that
-\[
-    (1-\varepsilon_v)\rho_g(y)
-    \le
-    \widetilde{\mathsf T}_v(\rho_g)(y)
-    \le
-    (1+\varepsilon_v)\rho_g(y)
-\]
-for all $y\in\mathcal S$. Then the output distribution satisfies
-\[
-    (1-\delta)(1-\varepsilon_v)
-    \le
-    \frac{\widetilde{\mathsf T}_v(\rho)(y)}{\rho_g(y)}
-    \le
-    (1+\delta)(1+\varepsilon_v).
-\]
-In particular, the accumulated relative error satisfies
-\[
-    \left|
-    \frac{\widetilde{\mathsf T}_v(\rho)(y)}{\rho_g(y)}-1
-    \right|
-    \le
-    (1+\delta)(1+\varepsilon_v)-1 .
-\]
+\begin{lemma}[Bad states]
+\label{lem:bad-states}
+In every hybrid $P_0,\dots,P_4$ and $P'_0,P'_1,P'_2$, a signing attempt enters a bad state with probability at most $\varepsilon_E:=2^{-650}$.
 \end{lemma}
 
 \begin{proof}
-Let $\widetilde{K}_v(x,y)$ be the non-negative transition kernel associated with the operator $\widetilde{\mathsf T}_v$, so that $\widetilde{\mathsf T}_v(\rho)(y) = \sum_{x} \rho(x) \widetilde{K}_v(x,y)$. Since $\widetilde{K}_v(x,y) \ge 0$ for all $x,y$, we can multiply the pointwise inequality $(1-\delta)\rho_g(x) \le \rho(x) \le (1+\delta)\rho_g(x)$ by $\widetilde{K}_v(x,y)$ and sum over $x$ to obtain
-\[
-    (1-\delta)\sum_{x}\rho_g(x)\widetilde{K}_v(x,y)
-    \le
-    \sum_{x}\rho(x)\widetilde{K}_v(x,y)
-    \le
-    (1+\delta)\sum_{x}\rho_g(x)\widetilde{K}_v(x,y),
-\]
-which is equivalent to
-\[
-    (1-\delta)\widetilde{\mathsf T}_v(\rho_g)(y)
-    \le
-    \widetilde{\mathsf T}_v(\rho)(y)
-    \le
-    (1+\delta)\widetilde{\mathsf T}_v(\rho_g)(y).
-\]
-Using the single-step relative-error bound $(1-\varepsilon_v)\rho_g(y) \le \widetilde{\mathsf T}_v(\rho_g)(y) \le (1+\varepsilon_v)\rho_g(y)$, we get
-\[
-    (1-\delta)(1-\varepsilon_v)\rho_g(y)
-    \le
-    \widetilde{\mathsf T}_v(\rho)(y)
-    \le
-    (1+\delta)(1+\varepsilon_v)\rho_g(y).
-\]
-Dividing by $\rho_g(y)$, we obtain the desired pointwise bounds. For the symmetric relative error, we observe that
-\[
-    1 - (1-\delta)(1-\varepsilon_v) = \delta + \varepsilon_v - \delta\varepsilon_v,
-\]
-and
-\[
-    (1+\delta)(1+\varepsilon_v) - 1 = \delta + \varepsilon_v + \delta\varepsilon_v.
-\]
-Since $\delta + \varepsilon_v + \delta\varepsilon_v \ge \delta + \varepsilon_v - \delta\varepsilon_v$ for $\delta, \varepsilon_v \ge 0$, the symmetric relative error is bounded by $(1+\delta)(1+\varepsilon_v)-1$.
+A state is bad exactly when $t>T_v:=16\Ry^2\ln2-V/2$, and $T_v\ge T:=7.50\cdot10^{6}$ for $V\le296.19^2$. For $x\sim D_{\mathbb{Z},\Ry}^{d}$ and $s\in\mathbb{R}$, completing the square gives $\mathbb{E}[e^{s\langle x,v\rangle}]=e^{s^2\Ry^2V/2}\rho_g(\mathbb{Z}^d-s\Ry^2v)/\rho_g(\mathbb{Z}^d)\le e^{s^2\Ry^2V/2}$. The inequality holds because $\rho_g(\mathbb{Z}^d+c)\le\rho_g(\mathbb{Z}^d)$ for every $c$, by Poisson summation and the positivity of the Fourier transform of $\rho_g$. Hence $\Pr[|\langle x,v\rangle|>T]\le2e^{-T^2/(2\Ry^2V)}\le2^{-679.3}$. In $P_4$ the mask is exact and the kernel is the exact infinite series. By Lemmas~\ref{lem:gaussian-relative-error} and~\ref{lem:composition-relative-errors}, the state after $j$ steps has a law at most $(1+\varepsilon_{\mathrm{int}})^j\le2$ times $D_{\mathbb{Z},\Ry}^{d}$. A union bound over $\tau\le115$ steps gives probability at most $2^{-670.5}$ in $P_4$. The bounds $M_1,\dots,M_4$ of Section~\ref{subsubsec:concrete-renyi-estimate} hold for the joint law of mask and path, and those of $M_1,M_2,M_3$ also hold for the primed hybrids. Probability preservation along the chain therefore raises the bound to at most the power $e_4\ge0.98$, up to factors $M_k\le2$. The coupling transfers the bound from $P'_k$ to $P_k$.
 \end{proof}
 
-Applying Lemma~\ref{lem:composition-relative-errors} inductively to the sequence of transition steps with shift vectors $v_1,\ldots,v_\tau$, the final output distribution $\rho_\tau$ satisfies
-\[
-    1-\delta_\tau
-    \le
-    \frac{\rho_\tau(y)}{\rho_g(y)}
-    \le
-    1+\delta_\tau,
-\]
-where
-\[
-    \delta_\tau
-    =
-    \prod_{i=1}^{\tau}(1+\varepsilon_{v_i})-1.
-\]
-If all steps are bounded by a uniform single-step error $\varepsilon_{v_i}\le\varepsilon_{\max}$, then the accumulated relative error simplifies to
-\[
-    \delta_\tau
-    \le
-    (1+\varepsilon_{\max})^\tau-1.
-\]
+The signer and its primed version thus differ with probability at most $\varepsilon_E$ per attempt, which the reduction charges as an additive term. The reduction uses the chain $P'_0,P'_1,P'_2,P_3,\dots,P_6$. The bounds $M_1$ and $M_2$ hold for the primed hybrids, since both sides of these hops use $\widehat{\mathsf R}$. The hop from $P'_2$ to $P_3$ is bounded by Theorem~\ref{thm:log-approximation-relative-error} on good states, and it changes nothing on bad states.
 
-Finally, we apply Lemma~3 of~\cite{prest2017sharper} to convert this accumulated pointwise relative-error bound into a R\'enyi divergence bound.
+\subsubsection{Multi-Step Composition}
+\label{subsubsec:multistep-composition}
 
-\begin{lemma}[Relative-error bound for R\'enyi divergence~{\cite[Lemma~3]{prest2017sharper}}]
-\label{lem:prest-relative-error}
-Let $P$ and $Q$ be two probability distributions with the same support. Assume that there exists some $0<\delta<1$ such that, for every $x$ in their common support,
-\[
-    1-\delta
-    \le
-    \frac{P(x)}{Q(x)}
-    \le
-    1+\delta .
-\]
-Then, for every $\alpha>1$, their R\'enyi divergence satisfies
-\[
-    R_\alpha(P\|Q)
-    \le
-    \left(
-        1+
-        \frac{\alpha(\alpha-1)\delta^2}
-        {2(1-\delta)^{\alpha+1}}
-    \right)^{\frac{1}{\alpha-1}} .
-\]
+\begin{lemma}[Composition of relative errors]
+\label{lem:composition-relative-errors}
+Let $\pi,\pi'$ be distributions and $\mathsf K,\mathsf K'$ Markov kernels with $(1-\delta)\pi\le\pi'\le(1+\delta)\pi$ pointwise.
+\begin{enumerate}
+\item If $(1-\varepsilon)\mathsf K(x,\cdot)\le\mathsf K'(x,\cdot)\le(1+\varepsilon)\mathsf K(x,\cdot)$ for every $x$, then $(1-\delta)(1-\varepsilon)\,\pi\mathsf K\le\pi'\mathsf K'\le(1+\delta)(1+\varepsilon)\,\pi\mathsf K$.
+\item If $\pi=\rho_g$ and $(1-\varepsilon)\rho_g\le\rho_g\mathsf K\le(1+\varepsilon)\rho_g$, then $(1-\delta)(1-\varepsilon)\,\rho_g\le\pi'\mathsf K\le(1+\delta)(1+\varepsilon)\,\rho_g$.
+\end{enumerate}
 \end{lemma}
 
-By setting $P=\rho_\tau$, $Q=\rho_g$, and $\delta=\delta_\tau$, we obtain the final R\'enyi divergence bound for our approximate iterative rejection sampler:
-\[
-    R_\alpha(\rho_\tau\|\rho_g)
-    \le
-    \left(
-        1+
-        \frac{\alpha(\alpha-1)\delta_\tau^2}
-        {2(1-\delta_\tau)^{\alpha+1}}
-    \right)^{\frac{1}{\alpha-1}} .
-\]
-For a sufficiently small accumulated error $\delta_\tau$, this bound behaves asymptotically as
-\[
-    R_\alpha(\rho_\tau\|\rho_g)
-    =
-    1+\frac{\alpha}{2}\delta_\tau^2+O(\delta_\tau^3).
-\]
+\begin{proof}
+Both claims follow by multiplying the pointwise bounds and summing over $x$, since all kernels are non-negative and linear.
+\end{proof}
 
-\subsubsection{Concrete R\'enyi-Divergence Estimate}
+Applied to the joint law of the path, a hop that changes a per-step probability by a relative $\varepsilon$ changes the law of the mask, path and response by a relative $\delta_\tau=(1+\varepsilon)^{\tau}-1$. Lemma~\ref{lem:prest-relative-error} then gives
+\[
+M_k\le\Bigl(1+\frac{a_k(a_k-1)\delta_\tau^2}{2(1-\delta_\tau)^{a_k+1}}\Bigr)^{\frac{1}{a_k-1}}=1+\frac{a_k}{2}\delta_\tau^2+O(\delta_\tau^3),
+\]
+with $\varepsilon=\varepsilon_{\log}$ for $M_3$, $\varepsilon=\varepsilon_{\mathrm{tr}}$ for $M_4$ and $\varepsilon=\varepsilon_{\mathrm{int}}$ for $M_5$. For $M_5$, $P_4$ outputs the response of the exact series from an exact mask. By Lemma~\ref{lem:composition-relative-errors}, its law is within a relative $\delta_\tau$ of $D_{\mathbb{Z},\Ry}^{d}$, which is the response law of $P_5$. Every other part of the transcript is a function of the response and the challenge (Section~\ref{subsubsec:cid_security_correctness}).
+
+\subsubsection{Concrete R\'enyi Estimate}
 \label{subsubsec:concrete-renyi-estimate}
 
-We now instantiate the preceding bounds with the concrete parameters from
-Table~\ref{tab:suf-parameters}. The purpose of this subsection is to verify that
-the accumulated distributional loss of the iterative sampler remains below the
-target R\'enyi-loss budget for the allowed number of signing queries.
+Table~\ref{tab:renyi-concrete} lists the per-attempt bounds. The intrinsic error grows with $\NormTwo{v}$ and is evaluated at $\Bk$; the constants $C_{v,r}$ and $\varepsilon_{\mathrm{tr}}$ are evaluated at $290$. The number of steps is the challenge weight $\tau$.
 
-\paragraph{Target R\'enyi-loss budget.}
-Following the practical use of Prest's relative-error lemma, we measure the
-sampling loss through the R\'enyi divergence
-$R_{2\lambda}(D_{\mathrm{out}}\|D_{\mathrm{tar}})$. If the final output
-distribution satisfies a pointwise relative-error bound with parameter
-$\delta_\tau$, then Lemma~\ref{lem:prest-relative-error} gives
-\[
-    R_{2\lambda}(D_{\mathrm{out}}\|D_{\mathrm{tar}})
-    \le
-    \left(
-        1+
-        \frac{(2\lambda)(2\lambda-1)\delta_\tau^2}
-        {2(1-\delta_\tau)^{2\lambda+1}}
-    \right)^{\frac{1}{2\lambda-1}} .
-\]
-For small $\delta_\tau$, this behaves as
-\[
-    R_{2\lambda}(D_{\mathrm{out}}\|D_{\mathrm{tar}})
-    =
-    1+\lambda\delta_\tau^2+O(\lambda\delta_\tau^3).
-\]
-Since our signing algorithm allows at most $q_s<2^{80}$ signing queries, we
-target the concrete bound
-\[
-    R_{2\lambda}(D_{\mathrm{out}}\|D_{\mathrm{tar}})
-    \le
-    1+2^{-82}.
-\]
-This follows the same rule of thumb as the practical Prest-style analysis: the
-R\'enyi-loss slack is chosen slightly below the inverse of the maximum number
-of signing queries. Ignoring the negligible factor
-$(1-\delta_\tau)^{-(2\lambda+1)}$, it suffices to require
-$ \lambda\delta_\tau^2\le 2^{-82}.$
-For $\lambda\le 256$, this condition is implied by
-$2^8\delta_\tau^2\le 2^{-82},
-$or equivalently
-$  \delta_\tau\le 2^{-45}.$
-Thus, in the concrete analysis below, it is sufficient to show that the final
-accumulated relative error satisfies $\delta_\tau\le 2^{-45}$.
+\begin{table}[t]
+\centering
+\caption{Per-attempt R\'enyi bounds ($\log_2$ of upper bounds).}
+\label{tab:renyi-concrete}
+\begin{tabular}{lrrr}
+\toprule
+Quantity & SUF-$128$ & SUF-$256$ & SUF-$512$ \\
+\midrule
+$\tau$ & $42$ & $58$ & $115$ \\
+$\varepsilon_{\mathrm{int}}$ at $\NormTwo{v}=\Bk$ & $-51.76$ & $-51.34$ & $-52.63$ \\
+$\delta_\tau$ from $\varepsilon_{\log}$ & $-46.09$ & $-45.62$ & $-44.64$ \\
+$\delta_\tau$ from $\varepsilon_{\mathrm{tr}}$ & $-69.72$ & $-69.25$ & $-68.27$ \\
+$\delta_\tau$ from $\varepsilon_{\mathrm{int}}$ & $-46.36$ & $-45.48$ & $-45.78$ \\
+$M_1-1$ (base sampler) & $-83.40$ & $-82.94$ & $-82.15$ \\
+$M_2-1$ (exponential) & $-89.18$ & $-87.40$ & $-85.40$ \\
+$M_3-1$ (logarithm) & $-85.18$ & $-83.25$ & $-80.27$ \\
+$M_4-1$ (truncation) & $-132.44$ & $-130.51$ & $-127.53$ \\
+$M_5-1$ (intrinsic) & $-85.73$ & $-82.96$ & $-82.56$ \\
+$\sum_k(M_k-1)$ & $-82.81$ & $-81.44$ & $-79.68$ \\
+\bottomrule
+\end{tabular}
+\end{table}
 
-\paragraph{Concrete intrinsic error.}
-For each parameter set, the intrinsic error is maximized when the shift vector
-has the largest allowed norm. Since each iterative transition uses a shift
-vector satisfying $\|v\|_2\le B_k$, we use the conservative lower bound
-\[
-    \beta_{\min}
-    =
-    \frac{\Ry}{B_k}.
-\]
-By Lemma~\ref{lem:gaussian-relative-error}, the one-step intrinsic relative
-error is bounded by
-\[
-    \varepsilon_{\mathrm{int}}
-    \le
-    \frac{
-        2\beta_{\min}\sqrt{2\pi}
-        \exp\left(-\frac{\pi^2\beta_{\min}^2}{2}\right)
-    }{
-        \exp\left(-\frac{1}{2\beta_{\min}^2}\right)
-        \left(
-            1-\exp\left(-2\pi^2\beta_{\min}^2\right)
-        \right)
-    } .
-\]
-Equivalently, in logarithmic form,
-\[
-    \log_2 \varepsilon_{\mathrm{int}}
-    =
-    \log_2(2\beta_{\min}\sqrt{2\pi})
-    -
-    \frac{\pi^2\beta_{\min}^2}{2\ln 2}
-    +
-    \frac{1}{2\beta_{\min}^2\ln 2}
-    -
-    \log_2\left(1-\exp(-2\pi^2\beta_{\min}^2)\right).
-\]
-For the proposed parameter sets, $\Ry=825$ and the values of $B_k$ are given in
-Table~\ref{tab:suf-parameters}. Substituting these values gives
-\[
-\begin{array}{c|c|c|c}
-\text{Security} & \Ry & B_k & \beta_{\min}=\Ry/B_k \\
-\hline
-128 & 825 & 295.06 & 2.796 \\
-256 & 825 & 296.19 & 2.785 \\
-512 & 825 & 292.76 & 2.818
-\end{array}
-\]
-and hence
-\[
-\begin{array}{c|c|c}
-\text{Security} & \beta_{\min} & \log_2 \varepsilon_{\mathrm{int}} \\
-\hline
-128 & 2.796 & -51.80 \\
-256 & 2.785 & -51.36 \\
-512 & 2.818 & -52.72
-\end{array}
-\]
-Thus, the intrinsic one-step relative error is approximately $2^{-51}$ for all
-parameter sets.
-
-\paragraph{Accumulated relative error.}
-Let $\tau$ denote the maximum number of iterative transition steps. Considering
-only the intrinsic error, the accumulated relative error is
-\[
-    \delta_\tau^{\mathrm{int}}
-    =
-    (1+\varepsilon_{\mathrm{int}})^\tau-1.
-\]
-Since $\varepsilon_{\mathrm{int}}$ is very small, we use the standard
-approximation
-\[
-    \delta_\tau^{\mathrm{int}}
-    =
-    \tau\varepsilon_{\mathrm{int}}
-    +
-    O(\tau^2\varepsilon_{\mathrm{int}}^2).
-\]
-In base-$2$ logarithmic form, this gives
-\[
-    \log_2 \delta_\tau^{\mathrm{int}}
-    \approx
-    \log_2 \tau
-    +
-    \log_2 \varepsilon_{\mathrm{int}} .
-\]
-Substituting the concrete values of $\tau$ from Table~\ref{tab:suf-parameters}, we
-obtain
-\[
-\begin{array}{c|c|c|c}
-\text{Security} & \tau & \log_2 \varepsilon_{\mathrm{int}}
-& \log_2 \delta_\tau^{\mathrm{int}} \\
-\hline
-128 & 42  & -51.80 & -46.40 \\
-256 & 58  & -51.36 & -45.50 \\
-512 & 115 & -52.72 & -45.87
-\end{array}
-\]
-where we used
-\[
-    \log_2 42 \approx 5.39,\qquad
-    \log_2 58 \approx 5.86,\qquad
-    \log_2 115 \approx 6.85.
-\]
-Therefore, all three parameter sets satisfy the target
-$\delta_\tau\le 2^{-45}$ at the intrinsic-error level.
-
-\paragraph{Concrete R\'enyi-divergence values.}
-We next compute the corresponding R\'enyi-divergence increment. We instantiate
-the bound with the per-level R\'enyi order $2\lambda$ of the security
-reduction, i.e.\ $\alpha=2\lambda\in\{256,512,1024\}$ for SUF-$128/256/512$.
-For small $\delta_\tau$, Lemma~\ref{lem:prest-relative-error} gives
-\[
-    R_{2\lambda}(\rho_\tau\|\rho_g)-1
-    \approx
-    \frac{2\lambda}{2}\left(\delta_\tau^{\mathrm{int}}\right)^2
-    =
-    \lambda\left(\delta_\tau^{\mathrm{int}}\right)^2 .
-\]
-Taking base-$2$ logarithms, we get
-\[
-    \log_2\left(R_{2\lambda}(\rho_\tau\|\rho_g)-1\right)
-    \approx
-    \log_2\lambda+2\log_2\delta_\tau^{\mathrm{int}} .
-\]
-Substituting the values above gives
-\[
-\begin{array}{c|c|c}
-\text{Security} & \log_2 \delta_\tau^{\mathrm{int}}
-& \log_2\left(R_{2\lambda}(\rho_\tau\|\rho_g)-1\right) \\
-\hline
-128 & -46.40 & -85.80 \\
-256 & -45.50 & -83.00 \\
-512 & -45.87 & -82.74
-\end{array}
-\]
-Consequently, for every proposed parameter set, the intrinsic contribution to
-the R\'enyi-divergence increment satisfies
-\[
-    R_{2\lambda}(\rho_\tau\|\rho_g)-1
-    <
-    2^{-82}.
-\]
-This meets the target R\'enyi-loss budget for $q_s<2^{80}$ signing queries,
-with about $0.7$ bit to spare at the tightest (SUF-512) level.
-
-\paragraph{Concrete truncation error.}
-We now repeat the concrete analysis for the truncation error, in the same
-form as for the intrinsic error above. Recall from
-Section~\ref{subsec:implementation-errors} that, after the sign
-normalization $\langle y,v\rangle\ge0$, the one-step relative truncation
-error of the implemented transition (retaining $N$ terms, indexed by
-$i=0,\ldots,N-1$) is bounded by
-\[
-    \varepsilon_{\mathrm{tr}}(v,N)
-    \le
-    C_{v,r}\,B_{N-2}(v,r),
-\]
-where
-\[
-    C_{v,r}
-    =
-    \frac{1+\exp\!\left(-\|v\|_2^2/(2r^2)\right)}
-         {1-\exp\!\left(-\|v\|_2^2/(2r^2)\right)},
-    \qquad
-    B_{t}(v,r)
-    =
-    \frac{\exp\!\left(-\frac{(t^2-1)\|v\|_2^2}{2r^2}\right)}
-         {1-\exp\!\left(-\frac{3\|v\|_2^2}{2r^2}\right)}.
-\]
-In contrast to the intrinsic error, the truncation error is maximized at the
-\emph{smallest} admissible shift norm, since both $C_{v,r}$ and $B_t(v,r)$
-decrease as $\|v\|_2$ grows. For all three parameter sets we have $\Ry=825$
-and $290<\|v\|_2\le296.19$, so we conservatively evaluate the bound at the
-smallest admissible norm $\|v\|_2=290$, which yields the uniform per-step
-estimate
-\[
-    C_{v,r}<2^{5.02},
-    \qquad
-    \varepsilon_{\mathrm{tr}}(v,N)
-    \le
-    C_{v,r}B_{N-2}(v,r).
-\]
-With the chosen truncation parameter $N=29$, the relevant parameter for the
-dominant (negative) output is $t=N-2=27$, and substituting $\|v\|_2=290$ gives
-\[
-    \varepsilon_{\mathrm{tr}}
-    \le
-    C_{v,r}B_{27}(v,r)
-    \approx
-    2^{-57.31}.
-\]
-Because this per-step bound is evaluated at the common worst-case norm and
-truncation parameter, it applies uniformly to all three parameter sets.
-
-\paragraph{Accumulated truncation error.}
-Let $\tau$ denote the maximum number of iterative transition steps. As for the
-intrinsic error, the accumulated truncation error is
-\[
-    \delta_\tau^{\mathrm{tr}}
-    =
-    (1+\varepsilon_{\mathrm{tr}})^\tau-1
-    =
-    \tau\varepsilon_{\mathrm{tr}}
-    +
-    O(\tau^2\varepsilon_{\mathrm{tr}}^2),
-\]
-so that, in base-$2$ logarithmic form,
-\[
-    \log_2\delta_\tau^{\mathrm{tr}}
-    \approx
-    \log_2\tau
-    +
-    \log_2\varepsilon_{\mathrm{tr}} .
-\]
-Substituting the concrete values of $\tau$ from
-Table~\ref{tab:suf-parameters} gives
-\[
-\begin{array}{c|c|c|c}
-\text{Security} & \tau & \log_2 \varepsilon_{\mathrm{tr}}
-& \log_2 \delta_\tau^{\mathrm{tr}} \\
-\hline
-128 & 42  & -57.31 & -51.92 \\
-256 & 58  & -57.31 & -51.45 \\
-512 & 115 & -57.31 & -50.46
-\end{array}
-\]
-where we used $\log_2 42\approx5.39$, $\log_2 58\approx5.86$, and
-$\log_2 115\approx6.85$. Thus the accumulated truncation error is below
-$2^{-50}$ for every parameter set, more than five bits under the target
-$\delta_\tau\le2^{-45}$.
-
-\paragraph{Truncation R\'enyi-divergence values.}
-We convert the accumulated truncation error into a R\'enyi-divergence
-increment exactly as for the intrinsic error, using the same per-level R\'enyi order $\alpha=2\lambda$. By
-Lemma~\ref{lem:prest-relative-error}, for small
-$\delta_\tau^{\mathrm{tr}}$,
-\[
-    R_{2\lambda}(\rho_{\tau}^{\mathrm{tr}}\|\rho_g)-1
-    \approx
-    \lambda\left(\delta_\tau^{\mathrm{tr}}\right)^2,
-    \qquad
-    \log_2\!\left(R_{2\lambda}-1\right)
-    \approx
-    \log_2\lambda+2\log_2\delta_\tau^{\mathrm{tr}} .
-\]
-Substituting the accumulated values above gives
-\[
-\begin{array}{c|c|c}
-\text{Security} & \log_2 \delta_\tau^{\mathrm{tr}}
-& \log_2\left(R_{2\lambda}-1\right) \\
-\hline
-128 & -51.92 & -96.84 \\
-256 & -51.45 & -94.90 \\
-512 & -50.46 & -91.92
-\end{array}
-\]
-Hence the truncation-induced R\'enyi-divergence increment satisfies
-\[
-    R_{2\lambda}(\rho_{\tau}^{\mathrm{tr}}\|\rho_g)-1
-    <
-    2^{-91.9}
-\]
-for every parameter set, more than ten bits below the intrinsic contribution
-($\approx2^{-82.7}$ to $2^{-85.8}$) and far below the overall target $2^{-82}$.
-The truncation error is therefore negligible relative to the intrinsic loss.
-
-\paragraph{Concrete logarithm-approximation error.}
-The per-step logarithm-approximation relative error is controlled by
-Theorem~\ref{thm:log-approximation-relative-error}: with the realized base-two
-bound $|\Delta_{a,b}|\le 2^{-59.37}$ of
-Section~\ref{subsec:uniform-log-approximation}, the induced additive transition
-error is $\delta_{\log}\le(\ln 2)\,2^{-59.37}\le 2^{-59.9}$, within the budget
-$\eta_{\log}\le 2^{-57}$. Adding the $\SamplerU$ mantissa quantization
-$\varepsilon_{\mathrm{q}}\le2^{-58}$ (Section~\ref{subsec:uniform-log-approximation})
-and applying the same worst-case amplification $C_{v,r}$ as in the intrinsic
-analysis gives a per-step relative error
-$\delta^{\log}_{\mathrm{tot}}\le C_{v,r}(\mathrm{e}^{\delta_{\log}}-1+\varepsilon_{\mathrm{q}})
-\lesssim2^{-52.6}$, hence, as in the \emph{Accumulated truncation error} paragraph,
-$\delta_\tau^{\log}\lesssim2^{-45.8}$ and, through Lemma~\ref{lem:prest-relative-error},
-$M_5-1\le\lambda(\delta_\tau^{\log})^2\lesssim2^{-82.6}$ at the tightest (SUF-512) level---the
-same order as $M_3$ and, like it, inside the target $2^{-82}$.
-
-\paragraph{Conclusion.}
-For $q_s<2^{80}$ signing queries, we target
-\[
-    R_{2\lambda}(D_{\mathrm{out}}\|D_{\mathrm{tar}})
-    \le
-    1+2^{-82}.
-\]
-In the small-error regime this reduces to the sufficient condition
-$\delta_\tau\le 2^{-45}$. Substituting the concrete parameters gives
-$\delta_\tau^{\mathrm{int}}\approx 2^{-45.5}$ to $2^{-46.4}$ and
-$R_{2\lambda}-1\approx 2^{-82.7}$ to $2^{-85.8}$ at the intrinsic-error level. Therefore,
-the proposed parameters meet the target R\'enyi-loss budget. The additional
-truncation error is bounded directly above and contributes a R\'enyi
-increment below $2^{-91.9}$ for every parameter set, more than nine bits below
-the intrinsic contribution; the logarithm-approximation error is analyzed
-analogously, with the numbers settled above. Together these keep the full implementation
-loss within the same concrete security budget.
-
-
-% \subsubsection{Multi-Step Composition and Rényi Divergence Bound}
-% %我们将上述两部分相对误差结合就可以得到迭代采样步骤整体的相对误差。然后我们采用\~{\cite[Lemma~3]{prest2017sharper}的引理3即可得到迭代采样步骤的雷尼差。
-% Combining the two relative-error bounds above yields an upper bound on
-% the overall relative error of the iterative sampling step. We then apply
-% Lemma~3 of~\cite{prest2017sharper} to convert this bound into a R\'enyi
-% divergence bound for the iterative sampling step.
-
-% \begin{lemma}[Relative-error bound for R\'enyi divergence~{\cite[Lemma~3]{prest2017sharper}}]
-% \label{lem:prest-relative-error}
-% Let $P$ and $Q$ be two probability distributions with the same support.
-% Assume that there exists some $0<\delta<1$ such that, for every $x$ in
-% their common support,
-% \[
-%     1-\delta
-%     \le
-%     \frac{P(x)}{Q(x)}
-%     \le
-%     1+\delta .
-% \]
-% Then, for every $\alpha>1$, their R\'enyi divergence satisfies
-% \[
-%     R_\alpha(P\|Q)
-%     \le
-%     \left(
-%         1+
-%         \frac{\alpha(\alpha-1)\delta^2}
-%         {2(1-\delta)^{\alpha+1}}
-%     \right)^{\frac{1}{\alpha-1}} .
-% \]
-% In particular, when $\delta$ is sufficiently small,
-% \[
-%     R_\alpha(P\|Q)
-%     =
-%     1+\frac{\alpha}{2}\delta^2
-%     +O(\delta^3).
-% \]
-% Hence, a pointwise relative error of order $\delta$ induces a R\'enyi
-% divergence of order $\delta^2$.
-% \end{lemma}
-
-
+$M_6=1$ by Section~\ref{subsubsec:cid_security_correctness}. Section~\ref{subsubsec:ufcma-suf-cma} turns these per-attempt bounds into per-query bounds and states the total loss at $Q_S=2^{80}$ (Table~\ref{tab:loss-tally}).
