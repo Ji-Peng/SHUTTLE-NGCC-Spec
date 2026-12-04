@@ -790,7 +790,7 @@ Let $\BytesToBits(B,\ell)$ expand an $\ell$-byte string into $(R_0,\ldots,R_{8\e
 \paragraph{Precision and parameter choices.}
 Because the integer exponent $-a$ is exact, the pointwise error $\Delta_{a,b} := \log_2(2^{-a}b) - \ApproxLog(a,m) = (\log_2 b - P_j(x)) + \Delta_{\mathrm{arith}}(a,m)$ satisfies $|\Delta_{a,b}| \le \delta_{\mathrm{poly}} + \delta_{\mathrm{arith}}$ uniformly in $a$, where $\delta_{\mathrm{poly}} = \max_j \sup_{x\in[0,1)} |\log_2(\beta_j+x 2^{-g}) - P_j(x)|$ and $|\Delta_{\mathrm{arith}}(a,m)| \le \delta_{\mathrm{arith}}$. With $(g,d,Q) = (2,13,62)$ (Table~\ref{tab:approxlog-coeffs}), the realized error is $|\Delta_{a,b}| \le 2^{-59.37}$, more than two bits below the budget $\eta_{\log} = 2^{-57}$.
 
-In Algorithm~\ref{alg:Ryv}, testing $u = 2\Ry^2\ln U$ against $-2mt - m^2V$ is equivalent to testing $U$ against the decreasing Gaussian ratios $a_m = \exp((-2mt - m^2V)/(2\Ry^2))$ ($m = 0,\ldots,N$). Collapsing $U < 2^{-\kappa_a}$ leaves every comparison unchanged whenever $a_N \ge 2^{-\kappa_a}$, i.e., $2Nt + N^2V \le \kappa_a(\ln 2)2\Ry^2$. For $N = 29$, $\Ry = 825$ ($2\Ry^2 = 1{,}361{,}250$), and the largest admissible shift norm $\NormTwo{v} \le 296.19$ ($V = 87728.5$ at SUF-$256$), the dominant term $N^2V/(2\Ry^2) \approx 54.20$ gives $a_{29} \approx 2^{-78.2}$ at $t = 0$. Setting $\kappa_a = 80$ covers all $29$ comparisons up to $t \lesssim 1.20\times 10^5$ ($\NormTwo{y_{\parallel v}} \lesssim 404$) within $10$ bytes; when exceeded, the collapse merges only intervals with ratio $< 2^{-80}$, perturbing the transition probability by at most $2\cdot 2^{-80}$. Setting $\kappa_b = 57$ ($8$ bytes) satisfies two requirements: (i) the per-step increment $\approx 2^{-\kappa_b}/(b\ln 2)$ exceeds the cross-segment $\mathrm{Q}62$ rounding wobble ($\le 2^{-61}$, valid for $\kappa_b \le 61$), so $\ApproxLog$ is strictly increasing on $\mathcal{B}_{\kappa_b}$ with $\ApproxLog(0,1)=0$ as required by Theorem~\ref{thm:log-approximation-relative-error}; and (ii) the grid spacing $2^{-a-\kappa_b}$ yields Kolmogorov distance $\varepsilon_{\mathrm{q}} = 2^{-\kappa_b - 1} = 2^{-58}$ to $\mathcal{U}(0,1]$ in $M_5$ (Section~\ref{subsubsec:concrete-renyi-estimate}).
+The tail collapse $U<2^{-\kappa_a}$, the grid spacing of $U$, and the fixed-point product $u$ of Algorithm~\ref{alg:Ryv} are analysed in Section~\ref{subsec:implementation-errors}. The product must satisfy $|u-2\Ry^2\ln 2\cdot\ell|\le 2^{-38.5}$, where $\ell$ is the value returned by $\ApproxLog$.
 
 
 
@@ -854,68 +854,7 @@ Algorithm~\ref{alg:approxexp} returns a branchless, table-free $\mathrm{Q}64$ va
 \end{algorithm}
 
 \paragraph{Distribution quality.}
-Algorithm~\ref{alg:samplegauss} departs from $D_{\mathbb{Z},\Ry}$ only via RCDT truncation, $\theta$-bit rounding, and finite-precision $\ApproxExp$. Writing $\ApproxExp(x) = \widehat p\,2^{-64}$ for log-domain exponent $x = p \le 0$ and $\epsilon_{\exp}(x) = \ApproxExp(x) - \exp(x)$, we specialize \cite[Section~5]{HPRR20} to the emitted-sample distribution.
-
-\begin{theorem}[Concrete wide sampler]
-\label{thm:wide-sampler}
-Let $\lambda$ denote the target security level of Table~\ref{tab:suf-parameters} ($128/256/512$), let $Q_{\exp}$ be the number of $\ApproxExp$ evaluations and $Q_{\mathrm{bs}}$ the number of $\BaseSampler$ invocations made over the lifetime of the key, and let
-\[
-   \eta=\max_{x<0}\left|\frac{\epsilon_{\exp}(x)}{\exp(x)}\right|
-\]
-be the \emph{accept-branch} relative error of $\ApproxExp$. Suppose the following two conditions hold:
-\begin{align}
-    \frac{2\,\eta}{1-\eta} &\;\le\; \frac{1}{\sqrt{2\,(2\lambda - 1)\,Q_{\exp}}}, \tag{C1}\label{eq:hprr-c1}\\[4pt]
-    R_{2\lambda + 1}\bigl(\BaseSampler\,\big\Vert\, D_{\mathbb{Z}^+,\sigma_s}\bigr) &\;\le\; 1 + \frac{1}{4\,Q_{\mathrm{bs}}}. \tag{C2}\label{eq:hprr-c2}
-\end{align}
-Then replacing the ideal sampler $D_{\mathbb{Z},\Ry}$ by Algorithm~\ref{alg:samplegauss} costs at most two bits of security for the underlying search problem -- one bit per condition.
-\end{theorem}
-
-\begin{proof}
-The two error sources are independent and we charge one bit to each.
-
-The $\BaseSampler$ step is exactly the R\'enyi-divergence case of \cite[Theorem~7]{HPRR20}: under condition~\eqref{eq:hprr-c2} the order-$(2\lambda+1)$ divergence between the table-driven half-Gaussian and the ideal $D_{\mathbb{Z}^+,\sigma_s}$ is at most $1+1/(4Q_{\mathrm{bs}})$, so probability preservation over the $Q_{\mathrm{bs}}$ samples loses one bit.
-
-For $\ApproxExp$, observe that Algorithm~\ref{alg:samplegauss} is a rejection sampler: it emits a candidate $z$ with probability proportional to $q(z)\,\exp(a(z))$, where $q(z)$ is the $\ApproxExp$-independent proposal mass (the convolution of $\BaseSampler$ with the uniform low part, together with the fold and sign corrections) and $\exp(a(z))$ with $a(z)\le 0$ is the ideal acceptance probability \cite[Lemma~8]{HPRR20}. The implementation replaces $\exp(a(z))$ by $\ApproxExp(a(z))=\exp(a(z))\,(1+\theta_z)$ with $|\theta_z|\le\eta$ by the definition of $\eta$. Hence the emitted distribution is the ideal one reweighted by $1+\theta_z$ and renormalized by the proposal-average $1+\bar\theta$ of the same factors, so each emitted point carries relative error
-\[
-   \left|\frac{1+\theta_z}{1+\bar\theta}-1\right|\;\le\;\frac{2\,\eta}{1-\eta},
-\]
-which is exactly the quantity bounded by condition~\eqref{eq:hprr-c1}. Crucially, only the \emph{emitted} sample $z$ leaves the constant-time sampler: rejected candidates are resampled internally, and the accept/reject bit is neither part of a signature nor a function of the long-term secret. Consequently the reject-branch ratio $\bigl|\epsilon_{\exp}(x)/(1-\exp(x))\bigr|$ -- which the stronger Condition~(1) of \cite[Theorem~7]{HPRR20} would \emph{also} have to bound, and which blows up as $x\to 0^-$ since $1-\exp(x)\approx|x|\to 0$ -- never needs to be controlled. With the per-output distortion $2\eta/(1-\eta)$ in place of $\eta$, probability preservation \cite[Lemma~11]{HPRR20} over the $Q_{\exp}$ emitted samples loses one further bit, for a total of two.
-\end{proof}
-
-\emph{Query budget and verification of~\eqref{eq:hprr-c1}--\eqref{eq:hprr-c2}.} With at most $2^{80}$ signatures per key, $n(\lenS+\lenE+1)$ wide-Gaussian samples per signature, and conservative acceptance probability $p_{\mathrm{acc}} = 0.8$ (actual $\approx 0.89$), the lifetime query budget is $Q_{\mathrm{bs}} = Q_{\exp} = 2^{80}\cdot n(\lenS+\lenE+1)/0.8$ (Table~\ref{tab:gauss-querybudget}). Because the wide sampler is shared, SUF-$512$ ($\lambda=512$, $a=2\lambda+1=1025$) is binding. For Table~\ref{tab:rcdt-wide} ($\theta=96$), direct evaluation gives $R_{1025}(\BaseSampler_{\sigma_s}\,\Vert\,D_{\mathbb{Z}^+,\sigma_s}) = 1 + 2^{-95.40} < 1 + 2^{-94.91}$ ($R_\infty = 1 + 2^{-89.55}$), satisfying~\eqref{eq:hprr-c2} with half a bit of margin. For Algorithm~\ref{alg:approxexp}, $\eta \le 2^{-54.49}$ gives $2\eta/(1-\eta) \le 2^{-53.49} < 2^{-51.95}$, satisfying~\eqref{eq:hprr-c1} with $1.5$ bits of margin.
-
-\begin{table}[htbp]
-\centering
-\caption{Wide-sampler query budget and thresholds for conditions~\eqref{eq:hprr-c1}--\eqref{eq:hprr-c2} (SUF-$512$ is binding).}
-\label{tab:gauss-querybudget}
-\small
-\begin{tabular}{@{}lccccc@{}}
-\toprule
-Mode & $\lambda$ & $n\,(\lenS+\lenE+1)$ & $Q_{\mathrm{bs}}$ & $\frac{1}{4 Q_{\mathrm{bs}}}$ (\ref{eq:hprr-c2}) & $\frac{1}{\sqrt{2(2\lambda-1)Q_{\exp}}}$ (\ref{eq:hprr-c1}) \\
-\midrule
-SHUTTLE-SUF-$128$ & $128$ & $256\cdot 7$  & $2^{91.13}$ & $2^{-93.13}$ & $2^{-50.06}$ \\
-SHUTTLE-SUF-$256$ & $256$ & $512\cdot 6$  & $2^{91.91}$ & $2^{-93.91}$ & $2^{-50.95}$ \\
-SHUTTLE-SUF-$512$ & $512$ & $1024\cdot 6$ & $2^{92.91}$ & $2^{-94.91}$ & $2^{-51.95}$ \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-\emph{Pool format.} Let $\SampleY^{\ast}$ denote the full-width sampler drawing fresh low bits ($64$ for $V$, $41$ for $U$) per candidate, and set $p_S = 21\cdot 2^{-32}$ and $p_T = 2^{-23}$.
-
-\begin{lemma}[Pool sampler]
-\label{lem:pool-sampler}
-Model the XOF output as uniform. Then (i)~$\SampleY$ and $\SampleY^{\ast}$ admit a coupling under which they output the same $\y$ whenever $e=0$; (ii)~$\Pr[e=1]\le\varepsilon_{\mathrm{pool}}$ with $\log_2\varepsilon_{\mathrm{pool}}=-186.5/-181.4/-172.6$ for SHUTTLE-SUF-$128/256/512$; and (iii)~for every $\y$, $\Pr[\SampleY\text{ outputs }\y\mid e=0]\le\Pr[\SampleY^{\ast}\text{ outputs }\y]/(1-\varepsilon_{\mathrm{pool}})$.
-\end{lemma}
-
-\begin{proof}
-(i) Within a lane, give the $j$-th CDT-ambiguous candidate of $\SampleY^{\ast}$ the low word $S_j$ ($j<8$) and the $j$-th Bernoulli-ambiguous candidate the low word $T_j$ ($j<10$); all other low words stay fresh. Which candidate is the $j$-th CDT-ambiguous one depends only on the candidate words. Which one is the $j$-th Bernoulli-ambiguous one depends only on the candidate words and the CDT pool. Each assignment is thus independent of the words it places, so the placed words are again independent and uniform, and the coupled $\SampleY^{\ast}$ has its own law. By the decision rule stated with Algorithm~\ref{alg:samplegauss}, a non-ambiguous candidate makes the same decisions in both samplers. If $e=0$, every ambiguous candidate receives the same low word in both. Hence both samplers accept the same candidates and output the same $\y$.
-
-(ii) In $\SampleY^{\ast}$ a lane's candidates are CDT-ambiguous independently with probability $p_S$, and Bernoulli-ambiguous independently with probability $p_T$, because $u_h$ is uniform and independent of $\widehat p$. Let $J$ be the number of batches the lane processes, and fix a cap $c$. An exhausted lane has $J>c$, or at least $9$ CDT-ambiguous or $11$ Bernoulli-ambiguous among its first $32c$ candidates. Here $\Pr[J>c]=\Pr[\mathrm{Bin}(32c,p_{\mathrm{acc}})<w]$, where $p_{\mathrm{acc}}\ge0.88984$ is the exact per-candidate acceptance probability including the fold, and $\Pr[\mathrm{Bin}(N,p)\ge k]\le\binom{N}{k}p^k$. With $c=8/11/19$ the three terms sum to $2^{-190.5}/2^{-185.4}/2^{-176.6}$ per lane. A union bound over the $16$ lanes gives $\varepsilon_{\mathrm{pool}}$.
-
-(iii) By~(i), $\Pr[\y,e=0]=\Pr^{\ast}[\y,e=0]\le\Pr^{\ast}[\y]$, and $\Pr[e=0]\ge1-\varepsilon_{\mathrm{pool}}$ by~(ii).
-\end{proof}
-
-Exact rational bounds in~(ii) and $K_0$ are certified by \texttt{tools/certify\_pool.py}. Because $\mathsf{Sign}$ discards exhausted attempts and succeeds with probability $\ge 1/2$ per attempt, over $Q_s = 2^{80}$ signatures the joint law under $\SampleY$ exceeds that under $\SampleY^{\ast}$ by a pointwise factor of at most $1 + 2^{-104.5}/2^{-99.4}/2^{-90.6}$, costing no security bit and preserving Theorem~\ref{thm:wide-sampler}, Table~\ref{tab:gauss-querybudget}, and Section~\ref{sec:security} unchanged; $e$ depends solely on the discarded attempt's randomness.
+Theorem~\ref{thm:wide-sampler} and Lemma~\ref{lem:pool-sampler} (Section~\ref{subsec:distributional-deviation-airs}) bound the deviation of $\SampleY$ from $D_{\mathbb{Z},\Ry}$ and its exhaustion probability.
 
 \subsubsection{Entropy Coding via Range Asymmetric Numeral Systems (rANS)}
 \label{subsubsec:rans}
@@ -1169,7 +1108,7 @@ $\kappa_a$ & 80 & 80 & 80 & $\SamplerU$ exponent bits ($10$ B; Algorithm~\ref{al
 $\kappa_b$ & 57 & 57 & 57 & $\SamplerU$ mantissa bits ($8$ B; strictly increasing for $\kappa_b\le 61$) \\
 $(g,d,Q)$ & $(2,13,62)$ & $(2,13,62)$ & $(2,13,62)$ & $\ApproxLog$ segments $2^g$, degree, Q-scale (Table~\ref{tab:approxlog-coeffs}) \\
 $\Bv$ & 7356.68 & 10385.53 & 25194.90 & Verification norm bound \\
-$\beta$ & $2^{-30}$ & $2^{-30}$ & $2^{-30}$ & Signing-loop rejection rate \\
+$\beta$ & $2^{-30}$ & $2^{-30}$ & $2^{-30}$ & $B_v$ norm-test rejection rate \\
 pk size & 1264 & 1952 & 3648 & Public key size (bytes) \\
 sk size & 2288 & 3680 & 7104 & Secret key size (bytes) \\
 Sign size & 1141 & 2350 & 4915 & Signature size in bytes (Table~\ref{tab:rans-size-constants}) \\
