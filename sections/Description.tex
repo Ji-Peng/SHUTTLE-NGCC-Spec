@@ -745,7 +745,7 @@ Finally, the verifier recomputes the challenge seed $\seedC'$ from the recovered
 
 \paragraph{Input validation at the API.}\label{par:api-checks} The NGCC interface passes every key and signature together with a caller-declared length. Before reading a buffer, the signing entry point returns an error unless the declared secret-key length equals $|sk|$, and the verification entry point returns an error unless the declared public-key length equals $|pk|$ and the declared signature length equals $|\sigma|$ (Table~\ref{tab:suf-parameters}); null pointers are rejected in the same way. These checks are the length checks of $\skDecode$, $\pkDecode$ and $\sigDecode$ above, applied to the declared lengths, so no implementation reads beyond a buffer of the declared size. Verification reports a malformed key or signature as rejection and never as acceptance. The return codes follow the NGCC convention ($0$ success or valid, $-1$ invalid, $-2$ and below other errors):
 \begin{itemize}
- \item \texttt{sig\_verify} returns $-1$ for a null public key or signature pointer, a null message pointer with nonzero message length, or a declared public-key length other than $|pk|$, and $-2$ for a declared signature length other than $|\sigma|$;
+ \item \texttt{sig\_verify} returns $-1$ for a null public key or signature pointer, a null message pointer with nonzero message length, or a declared public-key length other than $|pk|$, and $-2$ for a declared signature length other than $|\sigma|$; a public key or signature that fails $\pkDecode$ or $\sigDecode$ is rejected with $-1$;
  \item \texttt{sig\_sign} returns $-2$ for a null pointer or a declared secret-key length other than $|sk|$;
  \item \texttt{sig\_keygen} returns $-2$ for a null pointer.
 \end{itemize}

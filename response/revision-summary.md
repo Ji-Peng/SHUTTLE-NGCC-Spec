@@ -15,7 +15,7 @@ We replied to the individual public comments separately (sign-23-1 to sign-23-4 
 - the modular arithmetic of the scalar NTT and the reduction helpers;
 - the SM3 counter increment.
 
-Two gates check this (Section 4.4.1, pp. 100–105):
+Two gates check this (Section 4.4.1, pp. 101–105):
 
 - a Valgrind taint analysis that marks the key seed and the per-signature secrets and fails on any secret-dependent branch or memory address (Reference and AVX2 implementations, gcc and clang, -O2/-O3/-Os);
 - a static disassembly scan with a branch check over all backends.

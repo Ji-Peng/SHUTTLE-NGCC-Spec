@@ -1,7 +1,7 @@
 \section{Changes in This Revision}
 \label{app:changes}
 
-This revision answers the public comments on the first-round submission. Items~1--3 change the known-answer tests of both modes; items~4--7 change no output of the reference implementation.
+This revision answers the public comments on the first-round submission. Items~1--3 change the known-answer tests of both modes; items~4--8 change no output of the reference implementation.
 
 \begin{enumerate}
 \item \textbf{Transition of the iterative sampler.} Line~\ref{line:ryv-return} of $\R$ (Algorithm~\ref{alg:Ryv}, page~\pageref{alg:Ryv}) returns $y-\flag\cdot v$. The submitted version returned $y+\flag\cdot v$, which reversed the transition relative to $p_v(y)$ and made the response distribution depend on the secret key.
@@ -18,4 +18,5 @@ This revision answers the public comments on the first-round submission. Items~1
   \end{itemize}
 \item \textbf{Constant-time implementation.} Section~\ref{subsec:side-channel:timing} (page~\pageref{subsec:side-channel:timing}) describes the hardened implementation: barrier-protected masked selects, branch- and division-free modular arithmetic, and full-length counter increments in the $\SMthree$ DRBG and the IRS stream. It also describes the verification: a Valgrind taint gate on the reference and AVX2 backends with a reviewed allowlist of public-by-design branches, and a static disassembly scan over all three backends. The known-answer tests are unchanged by this item.
 \item \textbf{Implementation hygiene.} The implementations zeroize secret intermediates and keep no mutable global state, so they are thread-safe (Section~\ref{sec:features}, page~\pageref{par:hygiene}).
+\item \textbf{Findings of the internal audit.} The implementations accept messages of any length; the submitted ones rejected messages longer than $8192$ bytes. $\mathsf{Verify}$ rejects an undecodable public key with $-1$ (page~\pageref{par:api-checks}). An undefined shift in the interval test of the iterative sampler is replaced by a multiplication. Section~\ref{subsubsec:seed-lengths} states that $\HashMsg$ collisions bound plain EUF-CMA as well as the stronger notions, at about $2^{135}$ in NGCC mode for \algname-256 and \algname-512.
 \end{enumerate}
