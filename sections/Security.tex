@@ -48,42 +48,6 @@ z\ne z'\quad\text{and}\quad V_2(x,w,c,z)=V_2(x,w,c,z')=1.
 
 A commitment has min-entropy $\alpha$ if $H_\infty(w)\ge\alpha$ for every instance; for the simulator this refers to the first message of $\mathsf{Sim}$.
 
-The framework of~\cite{devevey2023detailed} charges every attempt separately, which multiplies each divergence by the number $BQ_S$ of attempts. The following lemma charges a whole signing query instead.
-
-\begin{lemma}[Stopped sequences]
-\label{lem:stopped-sequence}
-Let $P,Q$ be distributions on transcripts, partitioned into accepting and aborting ones. Let $P^{(B)}$ and $Q^{(B)}$ be the laws of the sequence of independent attempts stopped at the first accepting attempt or after $B$ attempts. Let $a>1$, $D:=R_a(P\,\|\,Q)^{a-1}$, and let $P$ abort with probability at most $\beta$, where $(1-\beta)^a>D-1$. Then for every $B$,
-\[
-R_a\bigl(P^{(B)}\,\big\|\,Q^{(B)}\bigr)\le\overline M:=\Bigl(1+\frac{D-1}{(1-\beta)^a-(D-1)}\Bigr)^{\frac{1}{a-1}} .
-\]
-\end{lemma}
-
-\begin{proof}
-Let $x$ and $y$ be the sums of $P(s)^aQ(s)^{1-a}$ over aborting and accepting transcripts $s$, so $x+y=D$. Summing over stopped sequences,
-\[
-R_a\bigl(P^{(B)}\,\big\|\,Q^{(B)}\bigr)^{a-1}=\sum_{k=1}^{B}x^{k-1}y+x^B=1+(D-1)\frac{1-x^B}{1-x}.
-\]
-H\"older's inequality gives $y\ge P(\mathrm{acc})^aQ(\mathrm{acc})^{1-a}\ge(1-\beta)^a$, hence $x\le D-(1-\beta)^a<1$ and $(1-x^B)/(1-x)\le1/((1-\beta)^a-(D-1))$.
-\end{proof}
-
-For $\overline M_k$ obtained from $M_k$, $a_k$ and $\beta$ in this way, let $\Pi:=\prod_{k=1}^{6}\overline M_k^{\,Q_Se_k}$, and let
-\[
-\varepsilon_{\mathrm{rep}}:=2^{-\alpha}BQ_S(BQ_S+Q_H+1)\ \text{(ROM)},\qquad
-\varepsilon_{\mathrm{rep}}:=2^{-\alpha/2}\cdot3BQ_S\sqrt{BQ_S+Q_H+1}\ \text{(QROM)}.
-\]
-
-\begin{theorem}[UF-CMA and sUF-CMA security, adapted from~{\cite[Theorems~10 and~11]{devevey2023detailed}}]
-\label{thm:suf-cma}
-Let $H$ be modeled as a random oracle. Let $\Sigma$ be a public-coin identification protocol that is $(M_1,\dots,M_6,T_{\mathrm{Sim}})$-R\'enyi-HVZK of orders $(a_1,\dots,a_6)$ and $(\gamma,\beta)$-correct, and whose simulator is $\beta$-verifiable. Assume that the chain starts at a law $P'_0$ that differs from the honest law $P_0$ with probability at most $\varepsilon_E$ per attempt, that every hybrid of the chain except $P_6$ aborts with probability at most $\beta$, and that the honest and simulated commitments have min-entropy $\alpha$. Let $\mathcal{A}$ attack $\mathrm{SIG}_B$ with $Q_H$ hash and $Q_S$ signing queries. Then there are adversaries $\mathcal{B}$ against $\mathsf{UF\text{-}NMA}$ and $\mathcal{C}$ against $\mathsf{CUR}$ such that
-\[
-\begin{aligned}
-\mathsf{Adv}^{\mathsf{UF\text{-}CMA}}_{\mathrm{SIG}_B}(\mathcal{A})&\le\Pi\cdot\mathsf{Adv}^{\mathsf{UF\text{-}NMA}}_{\mathrm{SIG}_B}(\mathcal{B})^{e_6}+\varepsilon_{\mathrm{rep}}+BQ_S\varepsilon_E,\\
-\mathsf{Adv}^{\mathsf{sUF\text{-}CMA}}_{\mathrm{SIG}_B}(\mathcal{A})&\le\Pi\cdot\bigl(\mathsf{Adv}^{\mathsf{UF\text{-}NMA}}_{\mathrm{SIG}_B}(\mathcal{B})+\mathsf{Adv}^{\mathsf{CUR}}_{\Sigma}(\mathcal{C})+Q_S(\beta^B+B2^{-\alpha})\bigr)^{e_6}+\varepsilon_{\mathrm{rep}}+BQ_S\varepsilon_E,
-\end{aligned}
-\]
-with $\varepsilon_{\mathrm{rep}}$ in the ROM and in the QROM, respectively. $\mathcal{B}$ and $\mathcal{C}$ run in time $\mathrm{Time}(\mathcal{A})+O((T_{\mathrm{Sim}}BQ_S+Q_H)\log(BQ_S+Q_H))$ in the ROM. In the QROM they run in time $\mathrm{Time}(\mathcal{A})+O((T_{\mathrm{Sim}}BQ_S+Q_H)\log(BQ_S))$ with QRACM and $\mathrm{Time}(\mathcal{A})+O((T_{\mathrm{Sim}}BQ_S+Q_H)BQ_S)$ without.
-\end{theorem}
-
 \begin{figure}[t]
 \centering
 \small
@@ -119,6 +83,43 @@ with $\varepsilon_{\mathrm{rep}}$ in the ROM and in the QROM, respectively. $\ma
 \caption{Games $G_0$, $G_1$ and $G_{2.6}$; each line runs in the games listed on its right.}
 \label{fig:ufcma-game}
 \end{figure}
+
+The framework of~\cite{devevey2023detailed} charges every attempt separately, which multiplies each divergence by the number $BQ_S$ of attempts. The following lemma charges a whole signing query instead.
+
+\begin{lemma}[Stopped sequences]
+\label{lem:stopped-sequence}
+Let $P,Q$ be distributions on transcripts, partitioned into accepting and aborting ones. Let $P^{(B)}$ and $Q^{(B)}$ be the laws of the sequence of independent attempts stopped at the first accepting attempt or after $B$ attempts. Let $a\ge2$, $D:=R_a(P\,\|\,Q)^{a-1}$, let $P$ abort with probability at most $\beta$, and let $g:=\beta(1+\ln(D/\beta))$ satisfy $D-1+g<1$. Then for every $B$,
+\[
+R_a\bigl(P^{(B)}\,\big\|\,Q^{(B)}\bigr)\le\overline M:=\Bigl(1+\frac{D-1}{2-D-g}\Bigr)^{\frac{1}{a-1}} .
+\]
+\end{lemma}
+
+\begin{proof}
+Let $x$ and $y$ be the sums of $P(s)^aQ(s)^{1-a}$ over aborting and accepting transcripts $s$, so $x+y=D$ and
+\[
+R_a\bigl(P^{(B)}\,\big\|\,Q^{(B)}\bigr)^{a-1}=\sum_{k=1}^{B}x^{k-1}y+x^B=1+(D-1)\frac{1-x^B}{1-x}.
+\]
+It suffices to show $x\le D-1+g<1$, since $(1-x^B)/(1-x)\le1/(1-x)$. Let $p\le\beta$ and $r$ be the abort probabilities of $P$ and $Q$. H\"older's inequality on each part gives $x\ge p^ar^{1-a}$ and $y\ge(1-p)^a(1-r)^{1-a}$. From $x\le D$ we get $r\ge p\theta$ with $\theta:=(p/D)^{1/(a-1)}\le1$. Hence $y\ge(1-p)\bigl(\frac{1-p}{1-p\theta}\bigr)^{a-1}\ge(1-p)-(a-1)p(1-\theta)\ge1-p(1+\ln(D/p))$, by Bernoulli's inequality for $a-1\ge1$ and by $(a-1)(1-\theta)\le-(a-1)\ln\theta=\ln(D/p)$. The map $p\mapsto p(1+\ln(D/p))$ increases on $(0,D)$ and $\beta<1\le D$, so $y\ge1-g$ and $x=D-y\le D-1+g$.
+\end{proof}
+
+For $\overline M_k$ obtained from $M_k$, $a_k$ and $\beta$ in this way, let $\Pi:=\prod_{k=1}^{6}\overline M_k^{\,Q_Se_k}$, and let
+\[
+\varepsilon_{\mathrm{rep}}:=2^{-\alpha}BQ_S(BQ_S+Q_H+1)\ \text{(ROM)},\qquad
+\varepsilon_{\mathrm{rep}}:=2^{-\alpha/2}\cdot3BQ_S\sqrt{BQ_S+Q_H+1}\ \text{(QROM)}.
+\]
+
+\begin{theorem}[UF-CMA and sUF-CMA security, adapted from~{\cite[Theorems~10 and~11]{devevey2023detailed}}]
+\label{thm:suf-cma}
+Let $H$ be modeled as a random oracle. Let $\Sigma$ be a public-coin identification protocol that is $(M_1,\dots,M_6,T_{\mathrm{Sim}})$-R\'enyi-HVZK of orders $(a_1,\dots,a_6)$ and $(\gamma,\beta)$-correct, and whose simulator is $\beta$-verifiable. Assume that the chain starts at a law $P'_0$ that differs from the honest law $P_0$ with probability at most $\varepsilon_E$ per attempt, that every hybrid of the chain except $P_6$ aborts with probability at most $\beta$, and that the honest and simulated commitments have min-entropy $\alpha$. Let $\mathcal{A}$ attack $\mathrm{SIG}_B$ with $Q_H$ hash and $Q_S$ signing queries. Then there are adversaries $\mathcal{B}$ against $\mathsf{UF\text{-}NMA}$ and $\mathcal{C}$ against $\mathsf{CUR}$ such that
+\[
+\begin{aligned}
+\mathsf{Adv}^{\mathsf{UF\text{-}CMA}}_{\mathrm{SIG}_B}(\mathcal{A})&\le\Pi\cdot\mathsf{Adv}^{\mathsf{UF\text{-}NMA}}_{\mathrm{SIG}_B}(\mathcal{B})^{e_6}+\varepsilon_{\mathrm{rep}}+BQ_S\varepsilon_E,\\
+\mathsf{Adv}^{\mathsf{sUF\text{-}CMA}}_{\mathrm{SIG}_B}(\mathcal{A})&\le\Pi\cdot\bigl(\mathsf{Adv}^{\mathsf{UF\text{-}NMA}}_{\mathrm{SIG}_B}(\mathcal{B})+\mathsf{Adv}^{\mathsf{CUR}}_{\Sigma}(\mathcal{C})+Q_S(\beta^B+B2^{-\alpha})\bigr)^{e_6}+\varepsilon_{\mathrm{rep}}+BQ_S\varepsilon_E,
+\end{aligned}
+\]
+with $\varepsilon_{\mathrm{rep}}$ in the ROM and in the QROM, respectively. $\mathcal{B}$ and $\mathcal{C}$ run in time $\mathrm{Time}(\mathcal{A})+O((T_{\mathrm{Sim}}BQ_S+Q_H)\log(BQ_S+Q_H))$ in the ROM. In the QROM they run in time $\mathrm{Time}(\mathcal{A})+O((T_{\mathrm{Sim}}BQ_S+Q_H)\log(BQ_S))$ with QRACM and $\mathrm{Time}(\mathcal{A})+O((T_{\mathrm{Sim}}BQ_S+Q_H)BQ_S)$ without.
+\end{theorem}
+
 
 \begin{proof}
 The games are shown in Figure~\ref{fig:ufcma-game}.
@@ -241,10 +242,10 @@ for SUF-$128/256/512$. The simulator commitment satisfies $\alpha_{\mathrm{id}}\
 \paragraph{R\'enyi-HVZK, aborts and correctness.}
 The hybrids are those of Table~\ref{tab:hybrids}, and $M_1,\dots,M_5$ are bounded in Table~\ref{tab:renyi-concrete}. For $M_6$, the exact iterative sampler outputs $\widetilde\z=\y+\StretchS(\sk)\,c'$ distributed as $D_{\mathcal{R},\Ry}^{\lenS+\lenE+1}$ independently of the secret. By $\mathbf{A}\circ[1,\s,\e]^{T}=q\mathbf{j}$ and the bimodal identity $qc'\mathbf{j}\equiv qc\mathbf{j}\bmod2q$, the honest commitment equals $\mathbf{A}\z-qc\mathbf{j}$. Hence $P_5$ and $P_6$ apply the same map to the same law, and $M_6=1$ for every order. The scheme is thus R\'enyi-HVZK of orders $(2\lambda+1,2\lambda-1,2\lambda,2\lambda,2\lambda,a_6)$, starting from the law $P'_0$ of Lemma~\ref{lem:bad-states}, which differs from $P_0$ with probability at most $\varepsilon_E=2^{-650}$ per attempt.
 
-An attempt aborts on the norm test or on an encoder failure. Under the response law of $P_5=P_6$, the norm test fails with probability at most $2^{-30}$ (Table~\ref{tab:suf-parameters}). The encoder fails with probability at most $2^{-10.29}$, $2^{-10.27}$ and $2^{-10.16}$, by the reserve sizing of Section~\ref{subsubsec:rans}. The pool restart of $\SampleY$ happens before the commitment and is part of the first prover move (Section~\ref{subsubsec:wide-sampler-analysis}). Probability preservation from $P_6$ along the chain bounds the abort probability of $P'_0,P'_1,P'_2,P_3,P_4,P_5$ by $2^{-10.09}$, $2^{-10.17}$ and $2^{-10.11}$, and the true $P_0$ differs by at most $\varepsilon_E$. We therefore set $\beta:=2^{-10}$ for all three parameter sets. The simulator applies the reconstruction of $\z_2'$, the bound $\Bv$ and the encoder test of $\mathsf{Verify}$, so it is $\beta$-verifiable. Every non-aborting honest transcript is accepted by Lemma~\ref{lem:challenge-consistency}, so the scheme is $(1,\beta)$-correct.
+An attempt aborts on the norm test or on an encoder failure. Under the response law of $P_5=P_6$, the norm test fails with probability at most $2^{-30}$ (Table~\ref{tab:suf-parameters}). The pool restart of $\SampleY$ happens before the commitment and is part of the first prover move (Section~\ref{subsubsec:wide-sampler-analysis}). The encoder failure rate is not proved. A heuristic coefficient model estimates it under $P_6$ as $2^{-10.29}$, $2^{-10.27}$ and $2^{-10.16}$ (Section~\ref{subsubsec:rans}), and probability preservation along the chain turns these into abort probabilities of at most $2^{-10.09}$, $2^{-10.17}$ and $2^{-10.11}$ for $P'_0,P'_1,P'_2,P_3,P_4,P_5$, and the true $P_0$ differs by at most $\varepsilon_E$. The measured restart rate of the real signer is $2^{-11.59}$, $2^{-11.34}$ and $2^{-10.85}$ ($8$, $6$ and $4$ million attempts on four keys), independent of the key. We therefore assume that every hybrid except $P_6$ aborts with probability at most $\beta:=2^{-10}$. The simulator applies the reconstruction of $\z_2'$, the bound $\Bv$ and the encoder test of $\mathsf{Verify}$, so it is $\beta$-verifiable. Every non-aborting honest transcript is accepted by Lemma~\ref{lem:challenge-consistency}, so the scheme is $(1,\beta)$-correct.
 
 \paragraph{Concrete loss at $Q_S=2^{80}$.}
-We take $B=\lceil(\lambda+80)/10\rceil$, that is $B=21$, $34$ and $60$. Then $Q_S\beta^B$ equals $2^{-130}$, $2^{-260}$ and $2^{-520}$, below $2^{-\lambda}$, in Theorems~\ref{thm:suf-cma} and~\ref{thm:unbounded}. Table~\ref{tab:loss-tally} evaluates Theorem~\ref{thm:suf-cma} at $Q_S=2^{80}$. Let $\kappa$ be the smallest classical Core-SVP estimate among $\mathsf{MLWE}$, $\mathsf{MSIS\text{-}UF}$ and $\mathsf{MSIS\text{-}sUF}$ (Tables~\ref{tab:attack_costs} and~\ref{tab:msis-suf-security}). By Lemma~\ref{lem:uf-nma} and the $\mathsf{CUR}$ reduction below, the simulated advantage of a time-$t$ adversary is at most $t2^{-\kappa}/\delta$, where $\delta$ is the $\mathsf{KeyGen}$ acceptance rate of Table~\ref{tab:keygen-rejection-empirical}. Then $t/\mathsf{Adv}\ge2^{\kappa'}$ with $\kappa'=e_6(\kappa-\log_2\Pi-\log_2(1/\delta))$, up to the additive terms, which are negligible.
+We take $B=\lceil(\lambda+80)/9\rceil$, that is $B=24$, $38$ and $66$. Then $Q_S\beta^B$ equals $2^{-160}$, $2^{-300}$ and $2^{-580}$ in Theorems~\ref{thm:suf-cma} and~\ref{thm:unbounded}. It stays below $2^{-\lambda}$ even for $\beta=2^{-9}$. Table~\ref{tab:loss-tally} evaluates Theorem~\ref{thm:suf-cma} at $Q_S=2^{80}$. Let $\kappa$ be the smallest classical Core-SVP estimate among $\mathsf{MLWE}$, $\mathsf{MSIS\text{-}UF}$ and $\mathsf{MSIS\text{-}sUF}$ (Tables~\ref{tab:attack_costs} and~\ref{tab:msis-suf-security}). By Lemma~\ref{lem:uf-nma} and the $\mathsf{CUR}$ reduction below, the simulated advantage of a time-$t$ adversary is at most $t2^{-\kappa}/\delta$, where $\delta$ is the $\mathsf{KeyGen}$ acceptance rate of Table~\ref{tab:keygen-rejection-empirical}. Then $t/\mathsf{Adv}\ge2^{\kappa'}$ with $\kappa'=e_6(\kappa-\log_2(1/\delta))-\log_2\Pi$, up to the additive terms, which are negligible.
 
 \begin{table}[t]
 \centering
@@ -254,14 +255,14 @@ We take $B=\lceil(\lambda+80)/10\rceil$, that is $B=21$, $34$ and $60$. Then $Q_
 \toprule
 Mode & $B$ & $\alpha$ & $\log_2\sum(M_k{-}1)$ & $\log_2\Pi$ & $e_6$ & $\kappa$ & $(1-e_6)\kappa$ & $\log_2\frac1\delta$ & $\kappa'$ \\
 \midrule
-SUF-$128$ & $21$ & $394$ & $-82.81$ & $0.26$ & $0.98062$ & $138.0$ & $2.67$ & $1.57$ & $133.5$ \\
-SUF-$256$ & $34$ & $698$ & $-81.44$ & $0.88$ & $0.99027$ & $266.3$ & $2.59$ & $1.09$ & $261.8$ \\
-SUF-$512$ & $60$ & $1211$ & $-79.68$ & $4.87$ & $0.99513$ & $522.4$ & $2.55$ & $1.41$ & $513.6$ \\
+SUF-$128$ & $24$ & $394$ & $-82.81$ & $0.21$ & $0.98062$ & $138.0$ & $2.67$ & $1.57$ & $133.6$ \\
+SUF-$256$ & $38$ & $698$ & $-81.44$ & $0.53$ & $0.99027$ & $266.3$ & $2.59$ & $1.09$ & $262.1$ \\
+SUF-$512$ & $66$ & $1211$ & $-79.69$ & $1.80$ & $0.99513$ & $522.4$ & $2.55$ & $1.41$ & $516.6$ \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-All three levels keep $\kappa'\ge\lambda$; SUF-$512$ has the smallest margin, $1.6$ bits. The additive terms are small. $BQ_S\varepsilon_E\le2^{-564}$. In the ROM, $\varepsilon_{\mathrm{rep}}\le t\cdot2^{-305}$ for every $t\ge Q_H$. In the QROM, $\varepsilon_{\mathrm{rep}}\le t\cdot2^{-149},\,t\cdot2^{-299},\,t\cdot2^{-555}$, so the reprogramming term stays below the quantum targets $80/128/256$ for every number of hash queries. The quantum estimates of the same problems ($123.4$, $234.4$ and $459.8$ bits at the binding problem) exceed these targets by a wider margin than the losses above.
+All three levels keep $\kappa'\ge\lambda$; SUF-$512$ has the smallest margin, $4.6$ bits. With $\beta=2^{-7}$ in place of $2^{-10}$, every margin shrinks by less than $0.1$ bit, so the tally hardly depends on the assumed encoder failure rate. The additive terms are small. $BQ_S\varepsilon_E\le2^{-563}$. For every $t\ge\max(Q_H,Q_S)$, $\varepsilon_{\mathrm{rep}}\le t\cdot2^{-304}$ in the ROM and $\varepsilon_{\mathrm{rep}}\le t\cdot2^{-148},\,t\cdot2^{-299},\,t\cdot2^{-554}$ in the QROM, so the reprogramming term stays below the quantum targets $80/128/256$ for every number of hash queries. The quantum estimates of the same problems ($123.4$, $234.4$ and $459.8$ bits at the binding problem) exceed these targets by a wider margin than the losses above.
 
 \paragraph{Computational unique response.}
 Two distinct accepting transcripts $(\comY,c,(\z_{a,1},\hint_a))$ and $(\comY,c,(\z_{b,1},\hint_b))$ give reconstructed responses $\z'_a=(\z_{a,1},\z'_{a,2})$ and $\z'_b$. Equal reconstructions force $\z_{a,1}=\z_{b,1}$ and $\hint_a\equiv\hint_b\pmod{2(q-1)}$. The encoding packs each hint coefficient in the canonical range $[0,2(q-1)/\alpha_h)$, and $\sigDecode$ rejects any other value. Hence $(\z_1,\hint)\mapsto\z'$ is injective, and distinct transcripts give $\z'_a\ne\z'_b$ with $\NormTwo{\z'_a},\NormTwo{\z'_b}\le\Bv$ and $\mathbf{A}\z'_a\equiv\alpha_h\comY_h+\comY_0'+qc\mathbf{j}\equiv\mathbf{A}\z'_b\pmod{2q}$ for $\mathbf{A}=[\,q\mathbf{j}-2\mathbf{b}\mid2\mathbf{A}_0\mid2\mathbf{I}\,]$. The difference $\boldsymbol{\Delta}=\z'_a-\z'_b$ is nonzero, satisfies $\NormTwo{\boldsymbol{\Delta}}\le2\Bv$ and $\mathbf{A}\boldsymbol{\Delta}\equiv\mathbf{0}\pmod{2q}$. For uniform $(\mathbf{A}_0,\mathbf{b})$ it solves $\mathsf{MSIS}_{q,m,\ell+1,2\Bv}$, since the last $m$ coordinates are fixed modulo $q$ by the first $\ell+1$. An $\mathsf{MLWE}$ distinguisher $\mathcal{B}$ installs its sample $(\mathbf{A}_0,\mathbf{t})$ as the key without key rejection and runs $\mathcal{C}$. On an $\mathsf{MLWE}$ sample it outputs $1$ with probability at least $\delta\cdot\mathsf{Adv}^{\mathsf{CUR}}_{\Sigma}(\mathcal{C})$, and on a uniform one with probability at most $\mathsf{Adv}^{\mathsf{MSIS}}_{q,m,\ell+1,2\Bv}(\mathcal{B}')$. Therefore
@@ -290,7 +291,7 @@ This \textbf{BimodalSelfTargetMSIS} problem is parametrized by a size bound $B_v
     where $\mathbf{A} = [q\mathbf{j} - 2\mathbf{b}, 2\mathbf{A}_0, 2\mathbf{I}] \pmod{2q}$.
 \end{definition}
 
-The UF-NMA security of the uncompressed version of our scheme is almost directly given by the assumed hardnesses of the decisional MLWE problem and the BimodalSelfTargetMSIS problem. For the compressed version of our scheme, the UF-NMA security similarly relies on the assumed hardness of these problems, but not quite as obviously. For both versions of our scheme, we argue for their UF-NMA security by the following lemma.
+The following lemma reduces the UF-NMA security of the uncompressed and the compressed scheme to $\mathsf{MLWE}$ and $\mathsf{BimodalSelfTargetMSIS}$.
 
 
 \begin{lemma}
@@ -465,7 +466,7 @@ Model the XOF as a random oracle and let $\mathcal{A}$ make $Q_H$ queries to it 
 Repeated signing queries with the same $(rnd,\mu)$ return the stored signature in both worlds, so all derived inputs differ between attempts. The two worlds differ only on the oracle inputs with prefix $\xi$ or $\masterSeed$ and on the at most $BQ_S$ inputs that start with a masking seed. These $2\lambda$-bit values are uniform and independent of the view of $\mathcal{A}$ in the second world, so each query hits the set with probability at most $(2+BQ_S)2^{-2\lambda}$. A union bound gives the ROM bound, and the one-way-to-hiding lemma~\cite{AHU19} gives the QROM bound.
 \end{proof}
 
-At $Q_S=2^{80}$ and $B=21,34,60$, the QROM bound is at most $(Q_H+1)$ times $2^{-84.8}$, $2^{-212.5}$ and $2^{-468.0}$. The ratio of running time to this advantage thus exceeds the quantum targets $80/128/256$ of the three levels. The ROM bound is at most $Q_H\cdot2^{-170}$.
+At $Q_S=2^{80}$ and $B=24,38,66$, the QROM bound is at most $(Q_H+1)$ times $2^{-84.7}$, $2^{-212.4}$ and $2^{-468.0}$. The ratio of running time to this advantage thus exceeds the quantum targets $80/128/256$ of the three levels. The ROM bound is at most $Q_H\cdot2^{-170}$.
 
 \paragraph{Caps from the instantiated XOF.}
 Lemma~\ref{lem:seed-routes} treats the XOF as ideal. The concrete instantiations impose the following caps, which we state as limitations of the current instantiation.
