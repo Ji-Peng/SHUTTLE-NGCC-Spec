@@ -1194,7 +1194,7 @@ The function $\RoundB$ takes the raw public vector $\pkb_0 \in R^{\lenE}$ and co
 \noindent The returned value coincides with $\pkb_0$ modulo $\alpha_b$, so the rounding error $\delta_{\pkb} = \pkb - \pkb_0$ is bounded in each coefficient by $\alpha_b/2$. This error is absorbed into the secret error vector $\e$ during key generation (Algorithm~\ref{alg:keygen-internal}, line~\ref{line:absorb-error}), which preserves the shifted public relation $\pkA \cdot [1,\s,\e']^T = q\mathbf{j} \pmod{2q}$.
 
 \paragraph{Signature Encoding ($\sigEncode$ / $\sigDecode$):}
-A signature canonically encodes the triple $(\seedC,\z_1,\hint)$. The response quotients and hint coefficients are entropy-coded with static rANS models, a block-dependent number of low bits of each response coefficient is stored verbatim, and the challenge seed $\seedC$---an incompressible fixed-length hash output---is copied in verbatim without compression. The normative byte layout, static models, rejection conditions, canonical-decoding checks, and the encoding/decoding procedures $\sigEncode$ and $\sigDecode$ themselves (Algorithms~\ref{proc:sigencode} and~\ref{proc:sigdecode}) are specified in Section~\ref{subsubsec:rans}. If any component lies outside its allowed support, $\sigEncode$ returns $\bot$, triggering a fresh signing iteration.
+A signature canonically encodes the triple $(\seedC,\z_1,\hint)$. The response quotients and hint coefficients are entropy-coded with static rANS models, a block-dependent number of low bits of each response coefficient is stored verbatim, and the incompressible challenge seed $\seedC$ is copied verbatim without compression. The normative byte layout, static models, rejection conditions, canonical-decoding checks, and the encoding and decoding procedures $\sigEncode$ and $\sigDecode$ (Algorithms~\ref{proc:sigencode} and~\ref{proc:sigdecode}) are specified in Section~\ref{subsubsec:rans}. If any component lies outside its modelled support or the rANS stream exceeds the fixed reserve, $\sigEncode$ returns $\bot$, triggering a fresh signing iteration.
 \subsubsection{Pseudorandom Sampling}
 
 
@@ -2521,36 +2521,21 @@ are far from uniform and must not be stored raw.  The omitted block $\z_2$ is
 never transmitted; its information is carried by the hint $h$, which has a small
 bounded support and is likewise rANS-coded in full (no split).
 
-Coefficients are flattened in polynomial-major then coefficient-major order,
-giving the logical symbol sequence
-$\bigl(Q_0[\cdot],\ \mathbf Q_s[\cdot],\ h[\cdot]\bigr)$, where
-$Q_0,\mathbf Q_s$ are the retained quotients of $z_0,\mathbf z_s$ under their
-respective split widths.  The challenge is transmitted as its seed $\seedC$,
-a uniformly random fixed-length hash output that is incompressible; it is
-therefore stored verbatim and never entered into the rANS stream.  The
-signature packet is
+Coefficients are flattened in polynomial-major then coefficient-major order, giving the logical symbol sequence $\bigl(Q_0[\cdot],\ \mathbf Q_s[\cdot],\ h[\cdot]\bigr)$, where $Q_0,\mathbf Q_s$ are the retained quotients of $z_0,\mathbf z_s$ under their respective split widths. The challenge is transmitted as its seed $\seedC$, a uniformly random fixed-length hash output that is incompressible; it is stored verbatim and never entered into the rANS stream. The signature packet is
 \[
- \sigma=\seedC\parallel\mathit{rlen}\parallel\mathit{com}\parallel R,
+ \sigma=\seedC\parallel\mathit{com}\parallel R,
 \]
-where $R$ concatenates the raw low bits of all split coefficients,
-$\mathit{rlen}$ is the two-byte little-endian length of the actual rANS stream,
-and $\mathit{com}$ is a fixed-size reserve containing that rANS stream followed
-by zero padding.  The rANS stream itself holds the explicitly serialized final
-state followed by the emitted renormalization bytes.
+where $\mathit{com}$ is a fixed-size container of $R_{\mathrm{rans}}$ bytes holding a self-delimiting rANS stream followed by zero padding (with no length prefix), and $R$ concatenates the raw low bits of all split coefficients. The rANS stream itself holds the explicitly serialized final states followed by the emitted renormalization bytes.
 
-The fixed signature length is therefore not a fitted constant but the sum of
-the fixed fields
+The fixed signature length is the sum of the fixed fields
 \[
- |\sigma|=\challengeSeedBytes+2+R_{\mathrm{rans}}
+ |\sigma|=\challengeSeedBytes+R_{\mathrm{rans}}
           +\Bigl\lceil\frac{n b_0}{8}\Bigr\rceil
           +\Bigl\lceil\frac{\lenS n b_s}{8}\Bigr\rceil ,
 \]
-where the two-byte field records the actual rANS stream length inside the
-zero-padded reserve $R_{\mathrm{rans}}$, and $b_0,b_s$ are the block-specific
-low-bit widths.  The reserve is selected from the measured source model with a
-per-stream overflow target of $2^{-35}$; i.e., the fixed packet is large enough
-that the probability of an rANS stream exceeding the reserve is bounded by the
-design target $2^{-35}$ before the signer restarts.
+where $b_0$ and $b_s$ are the block-specific low-bit widths (both $n b_0$ and $\lenS n b_s$ are multiples of $8$ in every parameter set, so $R$ has no spare padding bits). For the $T=n(1+\lenS+\lenE)$ symbols of $\bigl(Q_0,\mathbf Q_s,h\bigr)$ with quantized code lengths $\ell_k(s)=-\log_2(f_{k,s}/M)$, the reserve $R_{\mathrm{rans}}$ is sized for a per-attempt encoding-overflow probability of at most $2^{-10}$ under the source model. Specifically, the exact upper tail $\Pr\bigl[\sum_{t=0}^{T-1}\ell(S_t)>x\bigr]$ of the $T$-fold convolution is evaluated via its characteristic function and Gil--Pelaez inversion (cross-checked against the Lugannani--Rice saddlepoint approximation) to obtain the $(1-2^{-10})$-quantile $q$, and we set $R_{\mathrm{rans}}=\lceil q/8\rceil+4\Ns$ to include the $4\Ns=8$ state-flush bytes. Because the flushed final states absorb roughly one byte on average while the worst-case renormalization drift $T\log_2(1+M/L)$ is at most $0.54$ bytes, the actual rANS overflow probability stays strictly below $2^{-10}$ ($2^{-10.29}$, $2^{-10.27}$, and $2^{-10.16}$ for \algname-128, -256, and -512). The split widths $(b_0,b_s)$ in Table~\ref{tab:rans-size-constants} minimize $|\sigma|$, breaking ties by smaller expected signature length and lower overflow probability.
+
+If the rANS stream exceeds $R_{\mathrm{rans}}$ bytes (or a symbol falls outside its modelled support), $\sigEncode$ returns $\bot$ and $\mathsf{Sign}$ restarts the attempt with an incremented counter $\kappa$. Because $\sigEncode$ depends solely on the public candidate triple $(\seedC,\z_1,\hint)$ after the masking step and the public norm check, this restart condition reveals no secret-key information; the zero-knowledge simulator applies the same check with identical restart probability, and the expected number of signing attempts increases by less than $0.1\%$.
 
 \begin{table}[htbp]
 \centering
@@ -2561,51 +2546,25 @@ design target $2^{-35}$ before the signer restarts.
 \toprule
 Mode & $\challengeSeedBytes$ & $b_0$ & $b_s$ & $R_{\mathrm{rans}}$ & $|R_0|$ & $|R_s|$ & $|\sigma|$ \\
 \midrule
-SHUTTLE-SUF-128 & 32  & 2 & 6 & 509  & 64  & 576  & 1183 \\
-SHUTTLE-SUF-256 & 64  & 2 & 7 & 879  & 128 & 1344 & 2417 \\
-SHUTTLE-SUF-512 & 128 & 2 & 7 & 1927 & 256 & 2688 & 5001 \\
+SHUTTLE-SUF-128 & 32  & 2 & 5 & 565  & 64  & 480  & 1141 \\
+SHUTTLE-SUF-256 & 64  & 1 & 6 & 1070 & 64  & 1152 & 2350 \\
+SHUTTLE-SUF-512 & 128 & 1 & 7 & 1971 & 128 & 2688 & 4915 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
 \paragraph{Static rANS codec.}
-Each block is coded by a static byte-renormalized rANS coder sharing a common
-denominator $M=2^{10}=1024$, with byte-renormalization interval
-$[L,256L)=[2^{23},2^{31})$ and two interleaved rANS streams. Its model is
-the normative integer frequency table $f_s$ of Table~\ref{tab:rans-freq}, with
-$\sum_s f_s=M$ and cumulatives $F_s=\sum_{u<s}f_u$; every in-support symbol has
-$f_s\ge 1$, so it stays decodable.  Starting from the fixed
-state $x=L$, the encoder visits symbols in reverse order, renormalizes by
-emitting low bytes of $x$ while $x$ exceeds the symbol-dependent threshold, and
-updates
+Each block is coded by a static byte-renormalized rANS coder sharing a common denominator $M=2^{12}=4096$, with byte-renormalization interval $[L,256L)=[2^{23},2^{31})$ and two interleaved rANS streams. Its model is the normative integer frequency table $f_s$ of Table~\ref{tab:rans-freq}, with $\sum_s f_s=M$ and cumulatives $F_s=\sum_{u<s}f_u$; every in-support symbol has $f_s\ge 1$, so it stays decodable. Starting from the fixed state $x=L$, the encoder visits symbols in reverse order, renormalizes by emitting low bytes of $x$ while $x$ exceeds the symbol-dependent threshold, and updates
 \[
  C(x,s)=\Bigl\lfloor\tfrac{x}{f_s}\Bigr\rfloor M+(x\bmod f_s)+F_s .
 \]
-The decoder inverts this with $u=x\bmod M$, the unique $s$ such that
-$F_s\le u<F_s+f_s$, and
+The decoder inverts this with $u=x\bmod M$, the unique $s$ such that $F_s\le u<F_s+f_s$, and
 \[
  D(x,s)=f_s\Bigl\lfloor\tfrac{x}{M}\Bigr\rfloor+u-F_s ,
 \]
-re-injecting bytes while $x<L$.  The canonical $\mathit{com}$ is the explicitly
-serialized final state followed by the emitted renormalization bytes in reverse,
-so the decoder reproduces the symbol sequence exactly.  The encoder rejects and
-restarts the signing iteration if any quotient falls outside its modelled
-support; the discarded Gaussian tail mass is negligible.  Concretely, the
-Gaussian quotient blocks $Q_0$ and $\mathbf Q_s$ are truncated at $11\sigma$, so
-the per-coordinate truncation-failure probability is
-$\mathrm{erfc}(11/\sqrt 2)\approx 2^{-87.5}$, far below the per-stream overflow
-target $2^{-35}$; the hint block $h$ carries no Gaussian tail, as it is a
-bucket-crossing value range-checked into $[0,H)$ and therefore stays in range for
-every in-support coefficient.  Moreover, the signer's $\Bv$ norm gate means an
-accepted signature never reaches this tail, so the truncation can fire only on an
-already-rejected attempt.
+re-injecting bytes while $x<L$. The canonical $\mathit{com}$ is the explicitly serialized final states followed by the emitted renormalization bytes in reverse, so the decoder reproduces the symbol sequence exactly. The encoder rejects and restarts the signing iteration if any quotient falls outside its modelled support or if the stream exceeds $R_{\mathrm{rans}}$; the discarded Gaussian tail mass is negligible. Concretely, the Gaussian quotient blocks $Q_0$ and $\mathbf Q_s$ are truncated at $11\sigma$, so the per-coordinate truncation-failure probability is $\mathrm{erfc}(11/\sqrt 2)\approx 2^{-87.5}$, far below the per-attempt overflow target $2^{-10}$; the hint block $h$ carries no Gaussian tail, as it is a bucket-crossing value range-checked into $[0,H)$ and therefore stays in range for every in-support coefficient. Moreover, the signer's $\Bv$ norm gate means an accepted signature never reaches this tail, so the truncation can fire only on an already-rejected attempt.
 
-The per-mode dimensions and supports for the quotient blocks $Q_0,\mathbf Q_s$
-and the hint $h$ are fixed in Table~\ref{tab:rans-model-constants}, and the
-frequencies themselves in Table~\ref{tab:rans-freq}. The printed frequencies are
-normative. They are reproduced by the following derivation, which the table
-generator of the reference package (\texttt{tools/gen\_rans\_tables.py})
-implements in IEEE-754 double precision.
+The per-mode dimensions and supports for the quotient blocks $Q_0,\mathbf Q_s$ and the hint $h$ are fixed in Table~\ref{tab:rans-model-constants}, and the frequencies themselves in Table~\ref{tab:rans-freq} (where $1^{\times k}$ denotes $k$ consecutive entries equal to $1$). The printed frequencies are normative. They are reproduced by the following derivation, which the table generator of the reference package (\texttt{tools/gen\_rans\_tables.py}) implements in IEEE-754 double precision.
 \begin{enumerate}
  \item \emph{Quotient blocks.} For a block with divisor $\alpha\in\{\alpha_1,\alpha_s\}$
        and split width $b\in\{b_0,b_s\}$, let $B=\lceil 11\Ry/\alpha\rceil$ and
@@ -2629,17 +2588,15 @@ implements in IEEE-754 double precision.
 \begin{table}[htbp]
 \centering
 \small
-\caption{Concrete rANS model constants.  $Q_0$ and $Q_s$ use contiguous
-supports $[\mathrm{lo},\mathrm{lo}+N-1]$; $h$ uses the full support
-$[0,H)$, where $H=2(q-1)/\alpha_h$.}
+\caption{Concrete rANS model constants ($Q_0,Q_s$ on $[\mathrm{lo},\mathrm{lo}+N-1]$; $h$ on $[0,H)$).}
 \label{tab:rans-model-constants}
 \begin{tabular}{lrrrrrrrr}
 \toprule
 Mode & $Q_0$ lo & $Q_0$ $N$ & $Q_s$ lo & $Q_s$ $N$ & $h$ lo & $h$ $N$ & $M$ & $L$ \\
 \midrule
-SHUTTLE-SUF-128 & $-26$ & 52 & $-15$ & 30 & 0 & 30  & 1024 & $2^{23}$ \\
-SHUTTLE-SUF-256 & $-17$ & 35 & $-15$ & 30 & 0 & 120 & 1024 & $2^{23}$ \\
-SHUTTLE-SUF-512 & $-16$ & 33 & $-24$ & 48 & 0 & 58  & 1024 & $2^{23}$ \\
+SHUTTLE-SUF-128 & $-26$ & 52 & $-29$ & 58 & 0 & 30  & 4096 & $2^{23}$ \\
+SHUTTLE-SUF-256 & $-34$ & 69 & $-29$ & 58 & 0 & 120 & 4096 & $2^{23}$ \\
+SHUTTLE-SUF-512 & $-32$ & 65 & $-24$ & 48 & 0 & 58  & 4096 & $2^{23}$ \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -2647,54 +2604,47 @@ SHUTTLE-SUF-512 & $-16$ & 33 & $-24$ & 48 & 0 & 58  & 1024 & $2^{23}$ \\
 \begin{table}[htbp]
 \centering
 \small
-\caption{Normative rANS frequencies $f[0],\dots,f[N-1]$ ($M=1024$); slot $j$ codes the symbol $\mathrm{lo}+j$, and $1^{\times k}$ denotes $k$ consecutive entries equal to $1$.}
+\caption{Normative rANS frequencies $f[0],\dots,f[N-1]$ ($M=4096$; slot $j$ codes symbol $\mathrm{lo}+j$).}
 \label{tab:rans-freq}
 \begin{tabularx}{\textwidth}{@{}llrr>{\raggedright\arraybackslash}X@{}}
 \toprule
 Mode & Block & lo & $N$ & Frequencies \\
 \midrule
-SHUTTLE-SUF-128 & $Q_0$ & $-26$ & 52 & $1^{\times 19}$, 3, 9, 24, 52, 93, 138, 170, 139, 148, 104, 61, 29, 12, 4, $1^{\times 19}$ \\
- & $Q_s$ & $-15$ & 30 & $1^{\times 11}$, 9, 51, 161, 287, 269, 164, 52, 9, $1^{\times 11}$ \\
- & $h$ & $0$ & 30 & 735, 131, $1^{\times 27}$, 131 \\
+SHUTTLE-SUF-128 & $Q_0$ & $-26$ & 52 & $1^{\times 18}$, 3, 12, 36, 95, 206, 371, 552, 682, 665, 593, 417, 243, 118, 47, 16, 4, $1^{\times 18}$ \\
+ & $Q_s$ & $-29$ & 58 & $1^{\times 20}$, 3, 9, 27, 66, 138, 251, 393, 531, 617, 581, 535, 398, 256, 142, 68, 28, 10, 3, $1^{\times 20}$ \\
+ & $h$ & $0$ & 30 & 3017, 526, $1^{\times 27}$, 526 \\
 \midrule
-SHUTTLE-SUF-256 & $Q_0$ & $-17$ & 35 & $1^{\times 12}$, 3, 17, 63, 152, 242, 232, 178, 82, 25, 5, $1^{\times 13}$ \\
- & $Q_s$ & $-15$ & 30 & $1^{\times 11}$, 9, 51, 162, 287, 269, 163, 52, 9, $1^{\times 11}$ \\
- & $h$ & $0$ & 120 & 645, 131, $1^{\times 117}$, 131 \\
+SHUTTLE-SUF-256 & $Q_0$ & $-34$ & 69 & $1^{\times 24}$, 3, 9, 22, 47, 92, 161, 252, 356, 453, 517, 486, 490, 407, 304, 204, 123, 67, 33, 14, 6, 2, $1^{\times 24}$ \\
+ & $Q_s$ & $-29$ & 58 & $1^{\times 20}$, 3, 10, 27, 66, 139, 252, 395, 532, 618, 580, 534, 397, 255, 141, 67, 27, 10, 3, $1^{\times 20}$ \\
+ & $h$ & $0$ & 120 & 2927, 526, $1^{\times 117}$, 526 \\
 \midrule
-SHUTTLE-SUF-512 & $Q_0$ & $-16$ & 33 & $1^{\times 11}$, 2, 13, 56, 151, 255, 247, 180, 75, 19, 3, $1^{\times 12}$ \\
- & $Q_s$ & $-24$ & 48 & $1^{\times 17}$, 2, 8, 22, 51, 97, 148, 183, 150, 149, 97, 51, 22, 8, 2, $1^{\times 17}$ \\
- & $h$ & $0$ & 58 & 749, 110, $1^{\times 55}$, 110 \\
+SHUTTLE-SUF-512 & $Q_0$ & $-32$ & 65 & $1^{\times 22}$, 2, 6, 15, 36, 77, 145, 243, 359, 472, 549, 523, 517, 418, 300, 191, 108, 54, 24, 9, 3, $1^{\times 23}$ \\
+ & $Q_s$ & $-24$ & 48 & $1^{\times 16}$, 2, 8, 30, 87, 204, 387, 593, 704, 734, 594, 388, 205, 88, 30, 8, 2, $1^{\times 16}$ \\
+ & $h$ & $0$ & 58 & 3163, 439, $1^{\times 55}$, 439 \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
 \paragraph{Codec and serialization algorithms.}
-Algorithms~\ref{alg:rans-encode} and~\ref{alg:rans-decode} specify the static
-codec above as a single $\Ns=2$-stream coder over the merged symbol sequence
-$T=(Q_0\parallel\mathbf Q_s\parallel\hint)$, where position $t$ selects model
-$\mathrm{md}(t)\in\{Q_0,Q_s,h\}$ from its block and stream $s=t\bmod\Ns$; the
-encoder pushes symbols in reverse $t$ and the decoder pulls them in forward $t$.
-The per-model constants are $\mathrm{lo}_{\mathrm{md}}$, $N_{\mathrm{md}}$,
-frequencies $f^{\mathrm{md}}[\cdot]$ (Table~\ref{tab:rans-freq},
-$M=1024$), and their prefix sums $F^{\mathrm{md}}[\cdot]$. Algorithms~\ref{proc:sigencode}
-and~\ref{proc:sigdecode} wrap this codec into the full signature serialization:
-$\sigEncode$ performs the block-adaptive low-bit split, rANS-codes the quotient
-and hint symbols, and emits $\seedC\parallel\mathit{rlen}\parallel\mathit{com}\parallel R$;
-$\sigDecode$ reverses it and additionally enforces the canonical checks below.
+Algorithms~\ref{alg:rans-encode} and~\ref{alg:rans-decode} specify the static codec above as a single $\Ns=2$-stream coder over the merged symbol sequence $T=(Q_0\parallel\mathbf Q_s\parallel\hint)$, where position $t$ selects model $\mathrm{md}(t)\in\{Q_0,Q_s,h\}$ from its block and stream $s=t\bmod\Ns$. The encoder pushes symbols in reverse $t$, and the decoder pulls them in forward $t$. The per-model constants are $\mathrm{lo}_{\mathrm{md}}$, $N_{\mathrm{md}}$, the frequencies $f^{\mathrm{md}}[\cdot]$ (Table~\ref{tab:rans-freq}, $M=4096$), and their prefix sums $F^{\mathrm{md}}[\cdot]$. Algorithms~\ref{proc:sigencode} and~\ref{proc:sigdecode} wrap this codec into the full signature serialization: $\sigEncode$ performs the block-adaptive low-bit split, rANS-codes the quotient and hint symbols into the zero-padded container $\mathit{com}$, and emits $\seedC\parallel\mathit{com}\parallel R$; $\sigDecode$ decodes $\mathit{com}$ self-delimitingly and enforces the canonical checks below.
 
 \begin{algorithm}[H]
-\caption{$\mathsf{rANSEncode}(Q_0,\mathbf Q_s,\hint;\,\mathrm{cap})$ \textemdash{} merged static codec, $\Ns=2$ streams}
+\caption{$\mathsf{rANSEncode}(Q_0,\mathbf Q_s,\hint;\,\mathrm{cap})$: merged static codec ($\Ns=2$ streams)}
 \label{alg:rans-encode}
 \begin{algorithmic}[1]
 \State \textbf{Input:} symbol blocks $Q_0,\mathbf Q_s,\hint$; reserve $\mathrm{cap}=R_{\mathrm{rans}}$ \quad \textbf{Output:} stream $\mathit{com}$, or $\bot$
+\If{$\mathrm{cap} < 4\Ns$}\ \ \Return $\bot$ \EndIf
 \State $T \gets (Q_0\parallel\mathbf Q_s\parallel\hint)$ of length $N$;\quad $x_0 \gets L$;\ $x_1 \gets L$;\ $\mathit{pos} \gets \mathrm{cap}$
 \Comment{write backward}
 \For{$t = N-1$ \textbf{downto} $0$}
     \State $s \gets t \bmod \Ns$;\quad $\mathit{slot} \gets T[t] - \mathrm{lo}_{\mathrm{md}(t)}$
-    \If{$\mathit{slot} \notin [0,N_{\mathrm{md}(t)})$ \textbf{or} $\mathit{pos} < 4\Ns+4$}\ \ \Return $\bot$ \EndIf
-    \Comment{out-of-support $\Rightarrow$ resign}
+    \If{$\mathit{slot} \notin [0,N_{\mathrm{md}(t)})$}\ \ \Return $\bot$ \EndIf
+    \Comment{out-of-support $\Rightarrow$ restart}
     \State $f \gets f^{\mathrm{md}(t)}[\mathit{slot}]$;\quad $F \gets F^{\mathrm{md}(t)}[\mathit{slot}]$
-    \While{$x_s \ge (256L/M)\,f$}\ \ $\mathit{out}[\,{-}{-}\mathit{pos}\,] \gets x_s \bmod 256$;\ $x_s \gets \lfloor x_s/256\rfloor$ \EndWhile
+    \While{$x_s \ge (256L/M)\,f$}
+    \Comment{overflow $\Rightarrow$ restart}
+        \State \textbf{if} $\mathit{pos} \le 4\Ns$ \textbf{then return} $\bot$;\ \ $\mathit{out}[\,{-}{-}\mathit{pos}\,] \gets x_s \bmod 256$;\ $x_s \gets \lfloor x_s/256\rfloor$
+    \EndWhile
     \State $x_s \gets \lfloor x_s/f\rfloor\,M + (x_s \bmod f) + F$
     \Comment{$C(x,s)$}
 \EndFor
@@ -2704,12 +2654,12 @@ $\sigDecode$ reverses it and additionally enforces the canonical checks below.
 \end{algorithm}
 
 \begin{algorithm}[H]
-\caption{$\mathsf{rANSDecode}(\mathit{com},\mathit{rlen};\,n_{q0},n_{qs},n_h)$ \textemdash{} canonical static decode}
+\caption{$\mathsf{rANSDecode}(\mathit{com};\,n_{q0},n_{qs},n_h)$: self-delimiting canonical decode}
 \label{alg:rans-decode}
 \begin{algorithmic}[1]
-\State \textbf{Input:} stream $\mathit{com}$ of length $\mathit{rlen}$; block sizes $n_{q0},n_{qs},n_h$ \quad \textbf{Output:} $(Q_0,\mathbf Q_s,\hint)$, or $\bot$
-\If{$\mathit{rlen} < 4\Ns$}\ \ \Return $\bot$ \EndIf
-\State $\mathit{bp} \gets 0$
+\State \textbf{Input:} container $\mathit{com}$ ($R_{\mathrm{rans}}$ bytes), sizes $n_{q0},n_{qs},n_h$ \quad \textbf{Output:} $(Q_0,\mathbf Q_s,\hint,\mathit{bp})$, or $\bot$
+\If{$|\mathit{com}| < 4\Ns$}\ \ \Return $\bot$ \EndIf
+\State $N \gets n_{q0}+n_{qs}+n_h$;\quad $\mathit{bp} \gets 0$
 \For{$s = \Ns-1$ \textbf{downto} $0$}
     \State $x_s \gets$ next $4$ bytes of $\mathit{com}$ as a big-endian integer;\quad $\mathit{bp} \gets \mathit{bp}+4$
     \If{$x_s \notin [L,256L)$}\ \ \Return $\bot$ \EndIf
@@ -2719,11 +2669,11 @@ $\sigDecode$ reverses it and additionally enforces the canonical checks below.
     \State $s \gets t \bmod \Ns$;\quad $u \gets x_s \bmod M$;\quad $\mathit{slot} \gets$ unique $j$ with $F^{\mathrm{md}(t)}[j] \le u < F^{\mathrm{md}(t)}[j{+}1]$
     \State $T[t] \gets \mathrm{lo}_{\mathrm{md}(t)} + \mathit{slot}$;\quad $x_s \gets f^{\mathrm{md}(t)}[\mathit{slot}]\,\lfloor x_s/M\rfloor + u - F^{\mathrm{md}(t)}[\mathit{slot}]$
     \Comment{$D(x,s)$}
-    \While{$x_s < L$}\ \ \textbf{if} $\mathit{bp} \ge \mathit{rlen}$ \textbf{then return} $\bot$;\ \ $x_s \gets 256\,x_s + \mathit{com}[\mathit{bp}{+}{+}]$ \EndWhile
+    \While{$x_s < L$}\ \ \textbf{if} $\mathit{bp} \ge |\mathit{com}|$ \textbf{then return} $\bot$;\ \ $x_s \gets 256\,x_s + \mathit{com}[\mathit{bp}{+}{+}]$ \EndWhile
 \EndFor
-\If{$\mathit{bp} \ne \mathit{rlen}$ \textbf{or} $x_s \ne L$ for some $s$}\ \ \Return $\bot$ \EndIf
-\Comment{full-consume + terminal state}
-\State \Return the three blocks $(Q_0,\mathbf Q_s,\hint)$ of $T$
+\If{$x_s \ne L$ for some $s$ \textbf{or} $\mathit{com}[\mathit{bp}\mathinner{\ldotp\ldotp}|\mathit{com}|)$ is not all-zero}\ \ \Return $\bot$ \EndIf
+\Comment{terminal state + zero padding}
+\State \Return $(Q_0,\mathbf Q_s,\hint,\mathit{bp})$ from the three blocks of $T$
 \end{algorithmic}
 \end{algorithm}
 
@@ -2735,11 +2685,11 @@ $\sigDecode$ reverses it and additionally enforces the canonical checks below.
 \State $Q_0[k] \gets \lfloor z_0[k]/2^{b_0}\rfloor$;\ \ $\mathbf Q_s[i,k] \gets \lfloor \mathbf z_{s,i}[k]/2^{b_s}\rfloor$\ \ (all $k$, $i<\lenS$)
 \Comment{heads}
 \State $\mathit{com} \gets \mathsf{rANSEncode}(Q_0,\mathbf Q_s,\hint;\,R_{\mathrm{rans}})$, \textbf{or return} $\bot$
-\Comment{out-of-support $\Rightarrow$ resign}
-\State $\mathit{rlen} \gets |\mathit{com}|$;\quad pad $\mathit{com}$ to $R_{\mathrm{rans}}$ bytes with zeros
+\Comment{out-of-support or overflow $\Rightarrow$ restart}
+\State pad $\mathit{com}$ on the right with zero bytes to length $R_{\mathrm{rans}}$
 \State $R \gets \langle\, z_0[k]\bmod^+2^{b_0} \,\rangle_k \parallel \langle\, \mathbf z_{s,i}[k]\bmod^+2^{b_s} \,\rangle_{i,k}$
 \Comment{raw low bits, LSB-first}
-\State \Return $\sigma \gets \seedC \parallel \IntegerToBytes(\mathit{rlen},2) \parallel \mathit{com} \parallel R$
+\State \Return $\sigma \gets \seedC \parallel \mathit{com} \parallel R$
 \end{algorithmic}
 \end{algorithm}
 
@@ -2748,72 +2698,36 @@ $\sigDecode$ reverses it and additionally enforces the canonical checks below.
 \label{proc:sigdecode}
 \begin{algorithmic}[1]
 \State \textbf{Input:} $\sigma$ \quad \textbf{Output:} $(\seedC,\z_1,\hint)$, or $\bot$
-\State \textbf{if} $|\sigma|\ne|\sigma|_{\mathrm{fixed}}$ (Table~\ref{tab:rans-size-constants}) \textbf{return} $\bot$; parse $\sigma = \seedC \parallel \mathit{lenfield} \parallel \mathit{com} \parallel R$ with $|\seedC|=\challengeSeedBytes$, $|\mathit{com}|=R_{\mathrm{rans}}$
-\State $\mathit{rlen} \gets \BytesToInteger(\mathit{lenfield},2)$
-\If{$\mathit{rlen} > R_{\mathrm{rans}}$ \textbf{or} $\mathit{com}[\mathit{rlen}\mathinner{\ldotp\ldotp}R_{\mathrm{rans}})$ is not all-zero}\ \ \Return $\bot$ \EndIf
-\Comment{length + zero-padding}
-\State $(Q_0,\mathbf Q_s,\hint) \gets \mathsf{rANSDecode}(\mathit{com}[0\mathinner{\ldotp\ldotp}\mathit{rlen}),\mathit{rlen};\,n,\lenS n,\lenE n)$;\ \ \textbf{if} $=\bot$ \textbf{then return} $\bot$
+\State \textbf{if} $|\sigma|\ne|\sigma|_{\mathrm{fixed}}$ (Table~\ref{tab:rans-size-constants}) \textbf{return} $\bot$; parse $\sigma = \seedC \parallel \mathit{com} \parallel R$ ($|\seedC|=\challengeSeedBytes$, $|\mathit{com}|=R_{\mathrm{rans}}$)
+\State $(Q_0,\mathbf Q_s,\hint,\mathit{bp}) \gets \mathsf{rANSDecode}(\mathit{com};\,n,\lenS n,\lenE n)$;\ \ \textbf{if} $=\bot$ \textbf{then return} $\bot$
+\Comment{self-delimiting}
 \For{each hint coefficient $h$}\ \ \textbf{if} $h \notin [0,H)$ \textbf{then return} $\bot$ \EndFor
 \Comment{range-check, never reduce mod $H$}
 \State $z_0[k] \gets 2^{b_0}Q_0[k] + R^{(0)}_k$;\quad $\mathbf z_{s,i}[k] \gets 2^{b_s}\mathbf Q_s[i,k] + R^{(s)}_{i,k}$
 \Comment{$R^{(\cdot)}$: low bits from $R$; no mod}
 \State $\mathit{com}' \gets \mathsf{rANSEncode}(Q_0,\mathbf Q_s,\hint;\,R_{\mathrm{rans}})$
-\If{$\mathit{com}' \ne \mathit{com}[0\mathinner{\ldotp\ldotp}\mathit{rlen})$}\ \ \Return $\bot$ \EndIf
-\Comment{byte-for-byte re-encode (injectivity)}
+\If{$\mathit{com}' = \bot$ \textbf{or} $|\mathit{com}'| \ne \mathit{bp}$ \textbf{or} $\mathit{com}' \ne \mathit{com}[0\mathinner{\ldotp\ldotp}\mathit{bp})$}\ \ \Return $\bot$ \EndIf
+\Comment{byte-exact re-encode}
 \State \Return $(\seedC,\z_1,\hint)$
 \end{algorithmic}
 \end{algorithm}
 
 \paragraph{Canonical decoding and strong unforgeability.}
-The decoder $\sigDecode$ (Algorithm~\ref{proc:sigdecode}) rejects before
-verification unless every one of the following conditions holds.
+The decoder $\sigDecode$ (Algorithm~\ref{proc:sigdecode}) rejects before verification unless every one of the following conditions holds.
 \begin{enumerate}
- \item The packet parses exactly as $\seedC\parallel\mathit{rlen}\parallel\mathit{com}\parallel R$:
-       the verbatim $\challengeSeedBytes$-byte challenge seed $\seedC$, the
-       two-byte $\mathit{rlen}$, the fixed-size $\mathit{com}$ reserve holding one
-       rANS stream of length $\mathit{rlen}$ followed by zero padding, and the
-       fixed-length uncompressed tail $R$ (the raw low bits of all split
-       coefficients); all reserve bytes and all rANS symbols are consumed.
- \item Every retained quotient lies in its block-specific modelled support,
-       every stored low part lies in $[0,2^{b})$ for that block's split width
-       $b$, and reconstruction uses $z=2^{b}Q+R$ without modular reduction.
- \item Each decoded hint coefficient \emph{must already be} in
-       $[0,2(q-1)/\alpha_h)$; reducing an out-of-range integer modulo $H$ is
-       forbidden.
- \item The challenge-seed field has exactly $\challengeSeedBytes$ bytes and is
-       read verbatim as $\seedC$; its consistency is enforced by the verifier's
-       recomputation check $\seedC'=\seedC$.
- \item After the prescribed number of symbols, no compressed byte remains,
-       the state is exactly $L$, and re-encoding the recovered
-       $(\z_1,\hint,\seedC)$ reproduces the input byte-for-byte.
+ \item The packet has exact length $|\sigma|_{\mathrm{fixed}}$ and parses as $\seedC\parallel\mathit{com}\parallel R$: the verbatim $\challengeSeedBytes$-byte challenge seed $\seedC$, the fixed $R_{\mathrm{rans}}$-byte container $\mathit{com}$ (with no length prefix), and the fixed-length uncompressed tail $R$ (whose byte widths $n b_0/8$ and $\lenS n b_s/8$ carry no spare padding bits).
+ \item The initial rANS states lie in $[L,256L)$, and decoding runs for the fixed count of $n(1+\lenS+\lenE)$ symbols, stopping at a byte cursor $\mathit{bp}\le R_{\mathrm{rans}}$.
+ \item After the final symbol, every stream returns to the terminal state $L$, and every trailing padding byte in $\mathit{com}[\mathit{bp}\mathinner{\ldotp\ldotp}R_{\mathrm{rans}})$ equals zero. Because each rANS step is bijective on $[L,256L)$, the cursor $\mathit{bp}$ is uniquely pinned by the decoded symbols and terminal state $L$, even if the last encoded byte of the stream is \texttt{0x00}.
+ \item Every retained quotient lies in its block-specific modelled support, every stored low part lies in $[0,2^{b})$ for that block's split width $b$, and reconstruction uses $z=2^{b}Q+R$ without modular reduction (each block's coding support satisfies $N_{\mathrm{md}}\cdot 2^{b}<q$). Each decoded hint coefficient must already lie in $[0,2(q-1)/\alpha_h)$; reducing an out-of-range integer modulo $H$ is forbidden.
+ \item Re-encoding the recovered $(\z_1,\hint)$ with $\mathsf{rANSEncode}$ reproduces $\mathit{com}[0\mathinner{\ldotp\ldotp}\mathit{bp})$ byte-for-byte with $|\mathit{com}'|=\mathit{bp}$.
 \end{enumerate}
-These checks define the accepted-packet set $\mathcal A$.  Deterministic rANS
-transitions, the fixed symbol order, Euclidean response splitting, and the
-fixed-length verbatim seed give
+These checks define the accepted-packet set $\mathcal A$. Deterministic rANS transitions, the fixed symbol order, Euclidean response splitting, and the fixed-length verbatim seed give
 \[
  \sigDecode(\sigEncode(\seedC,\z_1,\hint))=(\seedC,\z_1,\hint).
 \]
-The terminal-state, full-consumption, padding, range, and byte-for-byte
-re-encoding checks also make $\sigDecode$ injective on $\mathcal A$.
-Consequently two distinct accepted byte strings cannot represent the same
-triple.
+Together with the zero-padding check on $[\mathit{bp},R_{\mathrm{rans}})$, the initial-state, terminal-state, range, and byte-exact re-encoding checks ensure that $\sigDecode$ accepts $\sigma$ only when $\sigma=\sigEncode(\seedC,\z_1,\hint)$. Thus $\sigDecode$ is injective on $\mathcal A$, and two distinct accepted byte strings cannot represent the same triple.
 
-In short, strong unforgeability (SUF-CMA) rests on two complementary facts.
-First, the hierarchical hashing of Section~\ref{subsec:encoding_hash} fixes the
-challenge seed as $\seedC=\HashCh(\EncodeCom(\comY_h,\comY_0)\parallel\mu)$,
-binding it to the message, the public key, and the commitment.  Although
-distinct seeds may sample to the same challenge, the verifier recomputes
-$\seedC'$ from the reconstructed commitment and accepts only when
-$\seedC'=\seedC$; this pins the transmitted seed to a single hash value, so it
-cannot be replaced by an aliasing seed without breaking $\HashCh$.  Hence a
-forgery that is not a verbatim copy of a queried signature must change at least
-one of $(\seedC,\z_1,\hint)$ and is rejected by verification.  Second, the
-canonical, injective encoding above---rANS for $\z_1,\hint$ together with a
-fixed-length verbatim $\seedC$---guarantees that the accepted triple has a
-\emph{unique} valid byte representation, so an adversary cannot produce a fresh,
-distinct signature string for an already queried message.  Together these rule
-out both new-message and re-encoding forgeries, which is exactly what SUF-CMA
-requires.
+In short, strong unforgeability (SUF-CMA) rests on two complementary facts. First, the hierarchical hashing of Section~\ref{subsec:encoding_hash} fixes the challenge seed as $\seedC=\HashCh(\EncodeCom(\comY_h,\comY_0)\parallel\mu)$, binding it to the message, the public key, and the commitment. Although distinct seeds may sample to the same challenge, the verifier recomputes $\seedC'$ from the reconstructed commitment and accepts only when $\seedC'=\seedC$; this pins the transmitted seed to a single hash value, so it cannot be replaced by an aliasing seed without breaking $\HashCh$. Hence a forgery that is not a verbatim copy of a queried signature must change at least one of $(\seedC,\z_1,\hint)$ and is rejected by verification. Second, the canonical, injective encoding above (self-delimiting rANS for $\z_1,\hint$ together with a fixed-length verbatim $\seedC$) guarantees that the accepted triple has a \emph{unique} valid byte representation, so an adversary cannot produce a fresh, distinct signature string for an already queried message. Together these rule out both new-message and re-encoding forgeries, which is exactly what SUF-CMA requires.
 
 \subsection{Correctness}
 % 签名算法包含验证算法——明一凡
@@ -2932,8 +2846,8 @@ $\Bv$ & 7356.68 & 10385.53 & 25194.90 & Verification bound \\
 $\beta$ & $2^{-30}$ & $2^{-30}$ & $2^{-30}$ & Signing-loop rejection rate \\
 pk size & 1264 & 1952 & 3648 & Public key size \\
 sk size & 2288 & 3680 & 7104 & Secret key size \\
-Sign size & 1183 & 2417 & 5001 & Signature size, computed as in Table~\ref{tab:rans-size-constants} \\
-Combined & 2447 & 4369 & 8649 & Public key plus signature size \\
+Sign size & 1141 & 2350 & 4915 & Signature size, computed as in Table~\ref{tab:rans-size-constants} \\
+Combined & 2405 & 4302 & 8563 & Public key plus signature size \\
 MLWE & 138.0 (123.4)  & 279.7 (252.0)& 625.0 (553.4)& Estimated MLWE costs in classical (quantum) Core-SVP model \\
 MSIS-sUF & 165.3 (145.5) & 266.3 (234.4) & 522.4 (459.8) & Estimated MSIS-sUF costs in classical (quantum) Core-SVP model\\
 \hline

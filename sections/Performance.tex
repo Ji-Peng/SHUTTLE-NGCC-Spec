@@ -44,15 +44,15 @@ thousands over $10{,}000$ runs, rounded to the nearest integer.}
 \textbf{$|pk|$} & \textbf{$|\sigma|$} & \textbf{$|pk|+|\sigma|$} &
 \textbf{KeyGen} & \textbf{Sign} & \textbf{Sign-p99} & \textbf{Verify} \\
 \midrule
-\algname-128 & 138 & ref & 1264 & 1183 & 2447 & 2015 & 2083 & 2162 & 425 \\
+\algname-128 & 138 & ref & 1264 & 1141 & 2405 & 2015 & 2083 & 2162 & 425 \\
 ML-DSA-44 & 123 & ref & 1312 & 2420 & 3732 & 287 & 1008 & 4392 & 315 \\
 HAETAE2 & 119 & ref & 992 & 1474 & 2466 & 1021 & 3065 & 18857 & 212 \\
 \cmidrule(lr){1-10}
-\algname-128 & 138 & avx2 & 1264 & 1183 & 2447 & 566 & 614 & 638 & 131 \\
+\algname-128 & 138 & avx2 & 1264 & 1141 & 2405 & 566 & 614 & 638 & 131 \\
 ML-DSA-44 & 123 & avx2 & 1312 & 2420 & 3732 & 80 & 186 & 758 & 86 \\
 Falcon-512 & 120 & sse2 & 897 & 666 & 1563 & 10445 & 824 & 852 & 47 \\
 HAETAE2 & 119 & avx2 & 992 & 1474 & 2466 & 413 & 1163 & 7074 & 92 \\
-\algname-128 & 138 & avx512 & 1264 & 1183 & 2447 & 367 & 444 & 468 & 112 \\
+\algname-128 & 138 & avx512 & 1264 & 1141 & 2405 & 367 & 444 & 468 & 112 \\
 \midrule
 ML-DSA-65 & 183 & ref & 1952 & 3309 & 5261 & 526 & 1701 & 7047 & 504 \\
 HAETAE3 & 180 & ref & 1472 & 2349 & 3821 & 1683 & 4662 & 24205 & 373 \\
@@ -60,19 +60,19 @@ HAETAE3 & 180 & ref & 1472 & 2349 & 3821 & 1683 & 4662 & 24205 & 373 \\
 ML-DSA-65 & 183 & avx2 & 1952 & 3309 & 5261 & 137 & 310 & 1232 & 139 \\
 HAETAE3 & 180 & avx2 & 1472 & 2349 & 3821 & 623 & 1537 & 7529 & 147 \\
 \midrule
-\algname-256 & 266 & ref & 1952 & 2417 & 4369 & 2993 & 3636 & 3704 & 671 \\
+\algname-256 & 266 & ref & 1952 & 2350 & 4302 & 2993 & 3636 & 3704 & 671 \\
 ML-DSA-87 & 252 & ref & 2592 & 4627 & 7219 & 769 & 2059 & 7720 & 806 \\
 HAETAE5 & 256 & ref & 2080 & 2948 & 5028 & 1451 & 5775 & 33899 & 461 \\
 \cmidrule(lr){1-10}
-\algname-256 & 266 & avx2 & 1952 & 2417 & 4369 & 787 & 1058 & 1077 & 197 \\
+\algname-256 & 266 & avx2 & 1952 & 2350 & 4302 & 787 & 1058 & 1077 & 197 \\
 ML-DSA-87 & 252 & avx2 & 2592 & 4627 & 7219 & 215 & 388 & 1285 & 217 \\
 Falcon-1024 & 273 & sse2 & 1793 & 1280 & 3073 & 38050 & 1663 & 1702 & 89 \\
 HAETAE5 & 256 & avx2 & 2080 & 2948 & 5028 & 666 & 1804 & 10856 & 173 \\
-\algname-256 & 266 & avx512 & 1952 & 2417 & 4369 & 500 & 765 & 785 & 167 \\
+\algname-256 & 266 & avx512 & 1952 & 2350 & 4302 & 500 & 765 & 785 & 167 \\
 \midrule
-\algname-512 & 522 & ref & 3648 & 5001 & 8649 & 5880 & 8367 & 8450 & 1322 \\
-\algname-512 & 522 & avx2 & 3648 & 5001 & 8649 & 1544 & 2478 & 2508 & 376 \\
-\algname-512 & 522 & avx512 & 3648 & 5001 & 8649 & 962 & 1841 & 1880 & 312 \\
+\algname-512 & 522 & ref & 3648 & 4915 & 8563 & 5880 & 8367 & 8450 & 1322 \\
+\algname-512 & 522 & avx2 & 3648 & 4915 & 8563 & 1544 & 2478 & 2508 & 376 \\
+\algname-512 & 522 & avx512 & 3648 & 4915 & 8563 & 962 & 1841 & 1880 & 312 \\
 \bottomrule
 \end{tabular}%
 }
@@ -119,9 +119,9 @@ sampling, and vectorized arithmetic in the iterative sampling decision.
 
 The size measurements in Table~\ref{tab:perf-comparison} use the rANS signature
 format specified in Section~\ref{subsubsec:rans}.  In particular, the realized
-signature sizes are $1183$, $2417$, and $5001$ bytes for the 128-, 256-, and
+signature sizes are $1141$, $2350$, and $4915$ bytes for the 128-, 256-, and
 512-bit parameter sets, and the combined public-key-plus-signature sizes are
-$2447$, $4369$, and $8649$ bytes.
+$2405$, $4302$, and $8563$ bytes.
 
 \subsection{Performance on ARM Cortex-M4}
 In this section, we evaluate \algname{} on an ARM Cortex-M4 microcontroller (STM32L4R5ZI). This platform is chosen because its 640\,KB SRAM is sufficient to accommodate even the reference implementation of \algname{}-512 without memory constraints. Cycle counts are measured using the ARM Data Watchpoint and Trace (DWT) unit integrated into the Cortex-M4 core. Each reported result is the median of $N_{\mathrm{test}}=100$ independent measurements. Stack usage is estimated following the methodology adopted by \textit{pqm4}~\cite{pqm4}: the available stack is first filled with a canary pattern, after which the maximum overwritten region is measured during execution.
@@ -147,27 +147,27 @@ Compared with ML-DSA, the performance gap of \algname{} decreases as the securit
 \textbf{KeyGen} & \textbf{Sign} & \textbf{Verify} &
 \textbf{Stack [KB]} \\
 \midrule
-\algname-128 & 138 & ref & 1264 & 1183 & 2447 & 14432 & 14112 & 5070 &  39/105/ 54 \\
+\algname-128 & 138 & ref & 1264 & 1141 & 2405 & 14432 & 14112 & 5070 &  39/105/ 54 \\
 ML-DSA-44    & 123 & clean & 1312 & 2420 & 3732 & 1871 & 5992 & 2063 &  37/ 51/ 35 \\
 
 \cmidrule(lr){1-10}
-\algname-128 & 138 & m4f & 1264 & 1183 & 2447 & 10636 & 11648 & 2194 &  38/105/ 54 \\
+\algname-128 & 138 & m4f & 1264 & 1141 & 2405 & 10636 & 11648 & 2194 &  38/105/ 54 \\
 ML-DSA-44    & 123 & m4f & 1312 & 2420 & 3732 & 1423 & 2965 & 1422 &  37/ 44/\quad 9 \\
 \midrule
 ML-DSA-65    & 183 & clean & 1952 & 3309 & 5261 & 3206 & 10673 & 3377 &  59/ 78/ 56 \\
 \cmidrule(lr){1-10}
 ML-DSA-65    & 183 & m4f & 1952 & 3309 & 5261 & 2516 & 4525 & 2416 &  59/ 67/ 10 \\
 \midrule
-\algname-256 & 266 & ref & 1952 & 2417 & 4369 & 21797 & 24576 & 8219 &  61/163/ 79 \\
+\algname-256 & 266 & ref & 1952 & 2350 & 4302 & 21797 & 24576 & 8219 &  61/163/ 79 \\
 ML-DSA-87    & 252 & clean & 2592 & 4627 & 7219 & 5342 & 10789 & 5610 &  95/120/ 91 \\
 
 \cmidrule(lr){1-10}
-\algname-256 & 266 & m4f & 1952 & 2417 & 4369 & 11588 & 19161 & 3351 &  61/163/ 79 \\
+\algname-256 & 266 & m4f & 1952 & 2350 & 4302 & 11588 & 19161 & 3351 &  61/163/ 79 \\
 ML-DSA-87    & 252 & m4f & 2592 & 4627 & 7219 & 4275 & 7228 & 4193 &  95/105/ 12 \\
 \midrule
-\algname-512 & 522 & ref & 3648 & 5001 & 8649 & 43257 & 58445 & 17215 & 121/325/153 \\
+\algname-512 & 522 & ref & 3648 & 4915 & 8563 & 43257 & 58445 & 17215 & 121/325/153 \\
 \cmidrule(lr){1-10}
-\algname-512 & 522 & m4f & 3648 & 5001 & 8649 & 29204 & 52418 & 6596 & 121/325/153 \\
+\algname-512 & 522 & m4f & 3648 & 4915 & 8563 & 29204 & 52418 & 6596 & 121/325/153 \\
 \midrule
 \bottomrule
 \end{tabular}%
@@ -214,9 +214,9 @@ reports the concrete sizes of the public key ($pk$), the serialized secret key
 & \textbf{$|\sigma|$ (Bytes)}
 & \textbf{$|pk|+|\sigma|$ (Bytes)} \\
 \midrule
-\algname-128 & 1264 & 2288 & 1183 & 2447 \\
-\algname-256 & 1952 & 3680 & 2417 & 4369 \\
-\algname-512 & 3648 & 7104 & 5001 & 8649 \\
+\algname-128 & 1264 & 2288 & 1141 & 2405 \\
+\algname-256 & 1952 & 3680 & 2350 & 4302 \\
+\algname-512 & 3648 & 7104 & 4915 & 8563 \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -235,13 +235,13 @@ minimizing signing latency on performance-critical platforms.
 
 By virtue of our asymmetric structural compression and efficient rANS entropy
 coding, \algname{} achieves exceptional compactness. At the 128-bit security level,
-the standalone signature of \algname-128 requires only $1183$ bytes. This is
+the standalone signature of \algname-128 requires only $1141$ bytes. This is
 highly advantageous for real-world network protocols, as it comfortably fits
 within the standard $1500$-byte Ethernet Maximum Transmission Unit (MTU) limit.
 Consequently, transmitting a standalone signature does not trigger IP-layer packet
 fragmentation, significantly reducing the packet loss rate and handshake latency
 in UDP-based protocols (e.g., DTLS or DNSSEC) and automotive CAN FD platforms.
 Even when the public key and signature are transmitted together, the combined
-overhead of $2447$ bytes remains highly competitive, requiring at most two standard
+overhead of $2405$ bytes remains highly competitive, requiring at most two standard
 Ethernet frames.
 

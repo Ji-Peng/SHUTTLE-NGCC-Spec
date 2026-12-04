@@ -24,8 +24,8 @@ perfectly deterministic and isochronous execution profile essential for real-tim
 By combining this rejection-free design with a tailored asymmetric structural 
 compression mechanism under standard MLWE and MSIS assumptions, \algname{} achieves 
 unprecedented compactness without relying on non-standard algebraic assumptions. 
-At security Level 1, \algname{} requires only 1183 bytes for a standalone signature 
-$\sigma$---a \emph{51.1\% reduction} compared to ML-DSA-44 (2420 bytes)---approaching 
+At security Level 1, \algname{} requires only 1141 bytes for a standalone signature 
+$\sigma$, a \emph{52.9\% reduction} compared to ML-DSA-44 (2420 bytes), approaching 
 the compactness of the floating-point-based Falcon within 30\% while retaining 
 pure, robust integer-only arithmetic. Crucially, this extreme compactness does not 
 come at the cost of speed; thanks to our logarithmic-domain optimizations, \algname{} 
@@ -62,11 +62,11 @@ response vector $z$.
 
 Consequently, \algname{} achieves a dramatic reduction in communication overhead. 
 At security Level 1, the combined public key and signature size of \algname{} is 
-only 2447 bytes, representing an approximate 34.4\% savings compared to ML-DSA-44 (3732 bytes). 
+only 2405 bytes, representing an approximate 35.6\% savings compared to ML-DSA-44 (3732 bytes). 
 More importantly, in practical deployment scenarios where the public key is pre-distributed, 
 cached, or transmitted out-of-band, the bandwidth advantage of \algname{} becomes 
 even more pronounced. When comparing the standalone signature size $|\sigma|$ alone, 
-\algname{} requires only 1183 bytes, which is a \emph{51.1\% reduction} compared to 
+\algname{} requires only 1141 bytes, which is a \emph{52.9\% reduction} compared to 
 ML-DSA-44 (2420 bytes). This brings the signature size of our pure integer-based 
 scheme remarkably close to that of the floating-point-based Falcon-512 (666 bytes), 
 making \algname{} exceptionally well-suited for bandwidth-constrained network protocols 

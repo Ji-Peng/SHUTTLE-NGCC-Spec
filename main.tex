@@ -158,9 +158,9 @@ optimizations for transcendental functions, which drastically reduce computation
 
 Our comprehensive benchmarks demonstrate that \algname{} offers an outstanding balance of 
 compactness and high performance. At the 128-bit security level, \algname{}-128 achieves a 
-combined public key and signature size of just 2447 bytes, representing a $34.4\%$ size 
+combined public key and signature size of just 2405 bytes, representing a $35.6\%$ size 
 reduction compared to the NIST standard ML-DSA-44 ($3732$ bytes), with its standalone 
-signature ($\sigma = 1183$ bytes) fitting comfortably within the standard $1500$-byte Ethernet MTU. 
+signature ($\sigma = 1141$ bytes) fitting comfortably within the standard $1500$-byte Ethernet MTU. 
 On the performance front, our AVX2-optimized signing implementation runs in only 614k cycles, 
 which is $1.9\times$ faster than the state-of-the-art bimodal lattice signature HAETAE-2 
 (1163k cycles). Crucially, by eliminating the data-dependent rejection loop, \algname{} 
