@@ -170,7 +170,7 @@ Several subroutines of \algname---the seed expansions in key generation and sign
     \item \phantomsection\label{proc:xofinit} $\mathit{ctx} \gets \XOFInitSym(\mathit{str})$: initialize a fresh XOF context $\mathit{ctx}$ and absorb the byte string $\mathit{str}$ into it.
     \item \phantomsection\label{proc:xofsqueeze} $(\mathit{ctx}, B) \gets \XOFSqueezeSym(\mathit{ctx}, \ell)$: extract $\ell$ output bytes $B$ from the squeezing phase and update the context $\mathit{ctx}$, so that a subsequent $\XOFSqueezeSym$ continues the same byte stream.
 \end{itemize}
-As with the unified hash $\Hash$ of the following subsection, this XOF is treated as a black-box primitive instantiated by the unified cryptographic API provided by the institute (via \texttt{API\_PKC.zip}); the sponge interface above is the only structural property our algorithms rely on.
+The XOF is part of the scheme. Its two instantiations are specified completely in this section (the default NGCC mode below, and SHAKE in SHA-3 mode), so signer and verifier depend only on this document and not on any external random bit generator. The platform random bit generator (RBG) of the NGCC API is a separate object. The scheme reads it only for the key-generation seed $\xi$ and the signing randomness $rnd$ (Section~\ref{subsubsec:conversion-seed-expansion}); no XOF call instantiates, reseeds, or reads the platform RBG, and no algorithm output other than $\xi$ and $rnd$ depends on its stream.
 
 Regarding the security level required of the XOF, the subroutines split into two classes. $\ExpandA$ expands only \emph{public} material---the matrix $\Agen$ and the vector $\agen$ of the public key---so its XOF need only behave as a public random function strong enough to preclude structured public keys; for the analogous expansion ML-DSA instantiates the XOF with $\mathsf{SHAKE128}$~\cite{FIPS204}. All remaining XOF-driven subroutines---$\ExpandSeeds$ and $\ExpandSigningSeeds$ (Section~\ref{subsubsec:conversion-seed-expansion}), $\ExpandS$, $\SampleY$ (hence the underlying $\SampleDGauss$ and $\BaseSampler$), $\SampleC$, and the iterative rejection sampler ($\IRS$, $\R$, $\SamplerU$ via domain tag \texttt{0x09})---process secret-key or signature-dependent material, so their XOF must provide pseudorandomness commensurate with the full signature security level; ML-DSA correspondingly uses $\mathsf{SHAKE256}$ for the analogous routines.
 
@@ -202,7 +202,24 @@ Tag & Subroutine \\
 \end{tabular}
 \end{center}
 
-\paragraph{Per-MODE instantiation.} The unified $\XOF$ admits two concrete instantiations defining two distinct KAT sets; within each, the \texttt{ref}, AVX2, and AVX512 backends are byte-exact. Under the default \textbf{NGCC} mode the API collapses onto a single SM3 Hash-DRBG, so the public-strength and full-strength instantiations (the two security classes above) are byte-identical---the split is a placeholder for a future NGCC hash of $256$-bit strength. Each $\XOFSqueeze$ is then one DRBG \emph{generate} that advances the state once regardless of the requested length; consequently the per-routine fixed squeeze-block sizes---$392$ bytes per $\ExpandS$ mini-batch, the initial sign-prefix block and $\gamma_Y=676$-byte refill blocks of $\SampleY$, and the analogous fixed blocks of the other samplers---are part of the byte schedule and are pinned identically across the three backends. Under \textbf{SHA-3} mode the two classes are genuinely distinct, $\mathsf{SHAKE128}$ for public material (tag $\texttt{0x02}$) and $\mathsf{SHAKE256}$ for all secret/signature routines (tags $\texttt{0x00}/\texttt{0x01}/\texttt{0x03}$--$\texttt{0x09}$); its rate-buffered squeeze makes the byte stream independent of the squeeze granularity.
+\paragraph{Per-MODE instantiation.} The unified $\XOF$ admits two concrete instantiations defining two distinct KAT sets; within each, the \texttt{ref}, AVX2, and AVX512 backends are byte-exact. Under the default \textbf{NGCC} mode both security classes use the scheme-defined construction $\XOF_{\SMthree}$ specified below, so the public-strength and full-strength instantiations are byte-identical. The split is kept in the interface so that a future NGCC hash of $256$-bit strength can replace the construction for the secret class. Each $\XOFSqueeze$ of $\XOF_{\SMthree}$ advances the state once regardless of the requested length. Consequently the per-routine fixed squeeze-block sizes ($392$ bytes per $\ExpandS$ mini-batch, the initial sign-prefix block and $\gamma_Y=676$-byte refill blocks of $\SampleY$, and the analogous fixed blocks of the other samplers) are part of the byte schedule and are pinned identically across the three backends. Under \textbf{SHA-3} mode the two classes are genuinely distinct, $\mathsf{SHAKE128}$ for public material (tag $\texttt{0x02}$) and $\mathsf{SHAKE256}$ for all secret/signature routines (tags $\texttt{0x00}/\texttt{0x01}/\texttt{0x03}$--$\texttt{0x09}$); its rate-buffered squeeze makes the byte stream independent of the squeeze granularity.
+
+\paragraph{NGCC-mode XOF $\XOF_{\SMthree}$ (normative).}
+\label{par:xof-sm3}
+$\XOF_{\SMthree}$ is the Hash\_DRBG construction of NIST SP~800-90A~\cite{NIST80090A} instantiated with the hash function $\SMthree$~\cite{SM3GBT} ($32$-byte output) and seed length $\mathit{seedlen}=440$ bits ($55$ bytes), used as a deterministic function of the XOF input. It is owned by the scheme: an implementation evaluates it on its own context and never on the platform RBG. Within this paragraph only, a byte string is read as an integer in \emph{big-endian} order, $\mathrm{BE}_k(x)$ denotes the $k$-byte big-endian encoding of $x$, and the state words are integers modulo $2^{440}$. The derivation function is
+\[
+    \HashDF(S) := \Bigl(\SMthree\bigl(\texttt{0x01}\parallel\mathrm{BE}_4(440)\parallel S\bigr)\parallel\SMthree\bigl(\texttt{0x02}\parallel\mathrm{BE}_4(440)\parallel S\bigr)\Bigr)[0\mathinner{\ldotp\ldotp}55),
+\]
+that is, the first $55$ bytes of two counter-mode $\SMthree$ digests. A context is a triple $\mathit{ctx}=(V,C,\mathit{rc})$, and the two interface calls are defined as follows.
+\begin{itemize}
+    \item $\XOFInitSym(S)$: $V\gets\HashDF(S)$;\ $C\gets\HashDF(\texttt{0x00}\parallel V)$;\ $\mathit{rc}\gets 1$. The input $S$ is the complete (tagged) XOF input. There is no nonce, no personalization string, and no other entropy input.
+    \item $\XOFSqueezeSym(\mathit{ctx},\ell)$: with $m=\lceil \ell/32\rceil$, output the first $\ell$ bytes of $\SMthree(\mathrm{BE}_{55}(V))\parallel\SMthree(\mathrm{BE}_{55}(V+1))\parallel\cdots\parallel\SMthree(\mathrm{BE}_{55}(V+m-1))$, with all additions modulo $2^{440}$. Then update the state by $H\gets\SMthree(\texttt{0x03}\parallel\mathrm{BE}_{55}(V))$, $V\gets(V+H+C+\mathit{rc})\bmod 2^{440}$, and $\mathit{rc}\gets\mathit{rc}+1$.
+\end{itemize}
+These are the Instantiate and Generate functions of Hash\_DRBG with the XOF input as entropy input, an empty nonce and personalization string, and no additional input. Reseeding, prediction resistance and the reseed-interval check are not used. The largest single request made by \algname{} is $2070$ bytes, far below the per-request limit of SP~800-90A. Every $\XOFSqueeze$ is exactly one Generate call, and the call lengths are fixed by the schedule below; this makes the byte stream of $\XOF_{\SMthree}$ fully determined by the XOF input. The construction cannot fail on valid inputs. An implementation that detects an internal error (for example a failed resource allocation) must abort the calling operation and return an error; it must never continue with an unchanged or default state.
+
+\emph{Test vector.} For $S=\texttt{0x616263}$ (the ASCII string \texttt{abc}), $\XOFInitSym(S)$ followed by $\XOFSqueezeSym(\mathit{ctx},32)$ returns
+{\small\texttt{e014b6074c416a61ead0701d8a4bd8d225c0ca255aec292e24999b38ddfc0923}}, and a second call $\XOFSqueezeSym(\mathit{ctx},40)$ on the updated context returns
+{\small\texttt{413ebd4d9a3889845280c178a45377a3dee9196d35895d331f308398b6efd25d} \texttt{c484f20b4f2b80f8}}.
 
 \paragraph{Per-stream squeeze blocks (binding).}
 The paragraph above has a sharp consequence that must be spelled out, because it
@@ -216,7 +233,7 @@ its boundary where a logical unit straddles one. Writing $\mathsf{L}$ for the sq
 quantum ($\mathsf{L}=128$ bytes under NGCC, $\mathsf{L}=168$ under SHA-3) and
 $\lceil x\rceil_{\mathsf{L}}=\mathsf{L}\lceil x/\mathsf{L}\rceil$ for rounding up to a
 whole number of quanta, and using $p=8$ for the byte over-read pad of the vectorised
-$64$-bit window reads of $\SampleY$, the blocks are listed below.
+$64$-bit window reads of $\SampleY$, the blocks are listed below. Every one-shot call $\XOF(S,\ell)$, namely $\ExpandSeeds$, $\ExpandSigningSeeds$, $\HashPK$, $\HashMsg$ and $\HashCh$, issues exactly one squeeze of its full output length $\ell$.
 For $\SampleY$, $\beta_Y$ is the initial block length; each subsequent
 refill is one $\gamma_Y=21G+G/8=676$-byte candidate mini-batch.
 
@@ -267,12 +284,14 @@ random stream and is not permitted. Two remarks.
 
 \subsubsection{Message Hashing and Challenge Generation}
 \label{subsubsec:hashing}
-In the Fiat--Shamir with aborts paradigm, the signature must cryptographically bind the message $M$, the public key $pk$, and the prover's commitment $\comY$. All hashing is performed through the single extendable-output function $\XOF$ of Section~\ref{subsubsec:xof}, invoked with the disjoint one-byte domain tags fixed there. \textbf{In strict accordance with the NGCC submission guidelines}, $\XOF$ is treated as a black-box primitive instantiated by the unified cryptographic API provided by the institute (via \texttt{API\_PKC.zip}); it can be replaced by the ultimately standardized NGCC primitive without any change to the signature logic.
+In the Fiat--Shamir with aborts paradigm, the signature must cryptographically bind the message $M$, the public key $pk$, and the prover's commitment $\comY$. All hashing is performed through the single extendable-output function $\XOF$ of Section~\ref{subsubsec:xof}, invoked with the disjoint one-byte domain tags fixed there. $\XOF$ is the scheme-defined function of Section~\ref{subsubsec:xof} ($\XOF_{\SMthree}$ in the default NGCC mode). Replacing it by a future standardized NGCC primitive changes the known-answer tests but no part of the signature logic.
 
 We define three domain-separated hashes. All three are sized for collision
 resistance and produce $\challengeSeedBytes = \lambdacat/4$ bytes (i.e.\
 $2\lambdacat$ bits) of output, giving generic (birthday) collision resistance up
-to $2^{\lambdacat}$ over a $2\lambdacat$-bit digest:
+to $2^{\lambdacat}$ over a $2\lambdacat$-bit digest, provided the internal state
+of the instantiated XOF is not the binding constraint (the instantiation caps are
+quantified in Section~\ref{subsubsec:seed-lengths}):
 \[
 \begin{aligned}
     \HashPK(S)  &:= \XOF(\texttt{0x05}\parallel S,\ \lambdacat/4),\\
