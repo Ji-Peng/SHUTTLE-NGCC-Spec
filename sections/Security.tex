@@ -462,7 +462,7 @@ Model the XOF as a random oracle and let $\mathcal{A}$ make $Q_H$ queries to it 
 \end{lemma}
 
 \begin{proof}
-Repeated signing queries with the same $(rnd,\mu)$ return the stored signature in both worlds, so all derived inputs differ between attempts. The two worlds differ only on the oracle inputs with prefix $\xi$ or $\masterSeed$ and on the at most $BQ_S$ inputs that start with a masking seed. These $2\lambda$-bit values are uniform and independent of the view of $\mathcal{A}$ in the second world, so each query hits the set with probability at most $(2+BQ_S)2^{-2\lambda}$. A union bound gives the ROM bound, and the one-way-to-hiding lemma gives the QROM bound.
+Repeated signing queries with the same $(rnd,\mu)$ return the stored signature in both worlds, so all derived inputs differ between attempts. The two worlds differ only on the oracle inputs with prefix $\xi$ or $\masterSeed$ and on the at most $BQ_S$ inputs that start with a masking seed. These $2\lambda$-bit values are uniform and independent of the view of $\mathcal{A}$ in the second world, so each query hits the set with probability at most $(2+BQ_S)2^{-2\lambda}$. A union bound gives the ROM bound, and the one-way-to-hiding lemma~\cite{AHU19} gives the QROM bound.
 \end{proof}
 
 At $Q_S=2^{80}$ and $B=21,34,60$, the QROM bound is at most $(Q_H+1)$ times $2^{-84.8}$, $2^{-212.5}$ and $2^{-468.0}$. The ratio of running time to this advantage thus exceeds the quantum targets $80/128/256$ of the three levels. The ROM bound is at most $Q_H\cdot2^{-170}$.
