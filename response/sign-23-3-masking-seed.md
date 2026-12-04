@@ -46,9 +46,7 @@ This meets the requirement of about λ + 80 effective seed bits that Jin identif
 
 As Jin points out, squeezing more bytes does not help beyond the state of the generator. In the default NGCC mode the XOF is the SM3 Hash_DRBG, whose state V has 440 bits. Seed enumeration through the state therefore costs about 2^{440}/Q_s. This is above the SHUTTLE-128 and SHUTTLE-256 targets, but below the 512-bit target of SHUTTLE-512. In SHA-3 mode, SHAKE256 has no such bottleneck. Lemma 10 states this cap explicitly.
 
-`<DECISION: choose one before posting>`
-- (a) State that SHUTTLE-512 in NGCC mode achieves min(512, 440 − log2 Q_s) bits against this route, that this is a property of instantiating any 512-bit level with SM3, and that SHA-3 mode reaches the full level.
-- (b) Announce a wider-state XOF for SHUTTLE-512 in NGCC mode (for example two domain-separated SM3 Hash_DRBG instances), with new test vectors.
+This cap is not specific to Shuttle. It follows from instantiating a 512-bit level with SM3, whose 256-bit digest and 440-bit DRBG state limit any construction built on them. The SM3 instantiation is an interim choice in the NGCC mode. Shuttle uses the XOF and hash functions only through the interfaces of Section 2.3. Once NGCC selects a hash or XOF standard with a larger security margin, we will instantiate these interfaces with it, and SHUTTLE-512 will then reach its full level against this route, as it already does in SHA-3 mode.
 
 ## Updated test vectors
 

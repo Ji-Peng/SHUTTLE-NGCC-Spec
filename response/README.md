@@ -13,7 +13,6 @@ One response per issue. Each file is self-contained and can be posted on its own
 
 Before posting:
 1. Push `SHUTTLE-NGCC-Code` branch `NGCC_SUF` to `pq-spin` (https://github.com/pq-spin/Shuttle_Implementation.git) and replace every `<COMMIT>` with the commit id.
-2. Settle the `<DECISION>` on the SHUTTLE-512 NGCC-mode cap (`sign-23-3-masking-seed.md`).
-3. Fill in `<AUDIT>` in `revision-summary.md` from the final internal audit.
+2. Fill in `<AUDIT>` in `revision-summary.md` from the final internal audit.
 
 Page, section and algorithm numbers refer to the revised specification (`Shuttle_Specification.pdf`, 2026-12-04, 116 pages).
