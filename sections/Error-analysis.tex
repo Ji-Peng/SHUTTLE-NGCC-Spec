@@ -1517,24 +1517,40 @@ The iterative sampler performs at most     $\tau\leq115$
 transition steps. The $\SamplerU$ mantissa grid adds a relative error of at most
 $2^{-\kappa_b}=2^{-57}$ at each comparison threshold
 (Section~\ref{subsec:uniform-log-approximation}), which multiplies the factor
-$e^{\delta_{\log}}$ above, so the per-step relative error is
+$e^{\delta_{\log}}$ above. $\SamplerU$ also collapses the tail $U<2^{-\kappa_a}$ to a single
+value of mass $2^{-\kappa_a}$, which changes each output probability by at most
+$2^{-\kappa_a}$. We call a state \emph{good} if $a_1\ge2^{-16}$ and \emph{bad} otherwise.
+Since $a_{k+1}\le\varrho\,a_k$ with $\varrho:=e^{-\NormTwo{\mathbf v}^2/(2r^2)}$ and $1-\varrho\ge1/C_{\mathbf v,r}$, pairing consecutive terms gives $p_+\ge a_0-a_1\ge1/C_{\mathbf v,r}$ and $p_-\ge a_1-a_2\ge a_1/C_{\mathbf v,r}$. On a good state the tail term is therefore at most $C_{\mathbf v,r}2^{16-\kappa_a}p_b$, and the per-step relative error is
 \[
     \varepsilon_{\log}
     =
-    C_{\mathbf v,r}\bigl(e^{\delta_{\log}}(1+2^{-57})-1\bigr).
+    C_{\mathbf v,r}\bigl(e^{\delta_{\log}}(1+2^{-\kappa_b})-1+2^{16-\kappa_a}\bigr).
 \]
 The $\mathrm{Q}44$ product $u=(2r^2\ln2)\,\ell$ of Algorithm~\ref{alg:Ryv} has
 error at most $2^{-38.95}$ and adds $2^{-38.95}/(2r^2)$ to $\delta_{\log}$. With the realized
 $\delta_{\log}\le(\ln2)\,2^{-59.37}+2^{-38.95}/(2r^2)\le2^{-58.58}$ we obtain
-$e^{\delta_{\log}}(1+2^{-57})-1\le2^{-56.58}$, $\varepsilon_{\log}\le2^{-51.57}$, and
+$e^{\delta_{\log}}(1+2^{-57})-1\le2^{-56.58}$, $\varepsilon_{\log}\le2^{5.02}(2^{-56.58}+2^{-64})\le2^{-51.56}$, and
 \[
     (1+\varepsilon_{\log})^{\tau}-1
     \le
-    2^{-46.18},\ 2^{-45.71},\ 2^{-44.72}
+    2^{-46.17},\ 2^{-45.70},\ 2^{-44.71}
 \]
 for $\tau=42,58,115$. At SUF-$512$ this exceeds the relative-error budget
 $2^{-45}$ of Section~\ref{subsubsec:concrete-renyi-estimate}; the loss tally of
 Table~\ref{tab:loss-tally} accounts for it.
+
+\paragraph{Bad states.} On a bad state the relative error of the implemented step is not bounded, because the collapsed tail can carry all of $p_-$. For $k\le4$ let $P'_k$ be the hybrid $P_k$ of Section~\ref{subsubsec:cid_security_correctness} with the logarithm evaluated exactly on bad states. $P_k$ and $P'_k$ coincide until the path first enters a bad state.
+
+\begin{lemma}[Bad states]
+\label{lem:bad-states}
+In every hybrid $P_0,\dots,P_5$ and $P'_0,\dots,P'_4$, a signing attempt enters a bad state with probability at most $\varepsilon_E:=2^{-650}$.
+\end{lemma}
+
+\begin{proof}
+With the normalization $t:=\langle\mathbf y,\mathbf v\rangle\ge0$, a state is bad exactly when $t>T_{\mathbf v}:=16r^2\ln2-\NormTwo{\mathbf v}^2/2$, and $T_{\mathbf v}\ge T:=7.50\cdot10^{6}$ for $\NormTwo{\mathbf v}\le296.19$. Let $d$ be the dimension of the state. For $\mathbf x\sim D_{\mathbb{Z},r}^{d}$ and $s\in\mathbb{R}$, completing the square gives $\mathbb{E}[e^{s\langle\mathbf x,\mathbf v\rangle}]=e^{s^2r^2\NormTwo{\mathbf v}^2/2}\rho_g(\mathbb{Z}^d-sr^2\mathbf v)/\rho_g(\mathbb{Z}^d)\le e^{s^2r^2\NormTwo{\mathbf v}^2/2}$, since $\rho_g(\mathbb{Z}^d+\mathbf c)\le\rho_g(\mathbb{Z}^d)$ for every $\mathbf c$ by Poisson summation and the positivity of the Fourier transform of $\rho_g$. Hence $\Pr[|\langle\mathbf x,\mathbf v\rangle|>T]\le2e^{-T^2/(2r^2\NormTwo{\mathbf v}^2)}\le2^{-679.3}$. In $P_5$ the mask, the series and the logarithm are exact, so by Lemmas~\ref{lem:gaussian-relative-error} and~\ref{lem:composition-relative-errors} the state after $j$ steps has a law at most $(1+\varepsilon_{\mathrm{int}})^j\le2$ times $D_{\mathbb{Z},r}^{d}$. A union bound over $\tau\le115$ steps gives probability at most $2^{-671.5}$ in $P_5$. The bounds $M_1,\dots,M_5$ of Section~\ref{subsubsec:cid_security_correctness} hold for the joint law of mask and path, along the chain $P'_0,\dots,P'_4,P_5$: both sides of each of the first four hops treat bad states alike, and $P'_4$ and $P_5$ differ only on good states. Probability preservation from $P_5$ back to $P'_0$, with $M_k\le2$ and exponents at least $e_5\ge0.98$, raises the bound to at most $2^{-650}$. The coupling transfers it from $P'_k$ to $P_k$.
+\end{proof}
+
+Hence the signer and the primed hybrid $P'_0$ differ with probability at most $\varepsilon_E$ per attempt, which the reduction charges as an additive term.
 
 
 \subsubsection{Multi-Step Composition and R\'enyi Divergence Bound}
@@ -2071,10 +2087,10 @@ Including the relative error $2^{-\kappa_b}=2^{-57}$ of the $\SamplerU$ mantissa
 (Section~\ref{subsec:uniform-log-approximation})
 and applying the same worst-case amplification $C_{v,r}$ as in the intrinsic
 analysis gives a per-step relative error
-$\varepsilon_{\log}\le C_{v,r}(\mathrm{e}^{\delta_{\log}}(1+2^{-57})-1)
-\le2^{-51.57}$, hence, as in the \emph{Accumulated truncation error} paragraph,
-$\delta_\tau^{\log}\le2^{-46.18},2^{-45.71},2^{-44.72}$ and, through Lemma~\ref{lem:prest-relative-error},
-$M_5-1\le2^{-85.35},2^{-83.42},2^{-80.44}$ for SUF-$128/256/512$. At SUF-$512$ this is above the target $2^{-82}$; Table~\ref{tab:loss-tally} accounts for it.
+$\varepsilon_{\log}\le C_{v,r}(\mathrm{e}^{\delta_{\log}}(1+2^{-57})-1+2^{-64})
+\le2^{-51.56}$ on good states, hence, as in the \emph{Accumulated truncation error} paragraph,
+$\delta_\tau^{\log}\le2^{-46.17},2^{-45.70},2^{-44.71}$ and, through Lemma~\ref{lem:prest-relative-error},
+$M_5-1\le2^{-85.33},2^{-83.40},2^{-80.43}$ for SUF-$128/256/512$; bad states are handled by Lemma~\ref{lem:bad-states}. At SUF-$512$ this is above the target $2^{-82}$; Table~\ref{tab:loss-tally} accounts for it.
 
 \paragraph{Conclusion.}
 For $q_s<2^{80}$ signing queries, we target
@@ -2091,7 +2107,7 @@ the intrinsic error meets the target R\'enyi-loss budget. The additional
 truncation error is bounded directly above and contributes a R\'enyi
 increment below $2^{-91.9}$ for every parameter set, more than nine bits below
 the intrinsic contribution. The logarithm-approximation error meets the target at
-SUF-$128$ and SUF-$256$ and exceeds it at SUF-$512$ ($2^{-80.44}$). The per-step
+SUF-$128$ and SUF-$256$ and exceeds it at SUF-$512$ ($2^{-80.43}$). The per-step
 targets are a rule of thumb; the total loss of the reduction at $Q_S=2^{80}$, with
 all five steps, is evaluated in Table~\ref{tab:loss-tally} and stays within the
 security level at all three levels.

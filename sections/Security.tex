@@ -243,7 +243,7 @@ For a $\Sigma$-protocol as in Definition~\ref{def:rhvzk-int} whose distributions
 \[
 \Sigma = \bigl((P_1,P_2),(V_1,V_2)\bigr)
 \]
-is an $(\mathrm{M}_1,\dots,\mathrm{M}_6,T_{\mathrm{Sim}})$-R\'enyi-HVZK of orders $(a_1,\dots,a_6)$ public-coin identification protocol whose distributions $P_0,\dots,P_5$ abort with probability at most $\beta$, and that the commitment message of the prover has min-entropy $\alpha$.
+is an $(\mathrm{M}_1,\dots,\mathrm{M}_6,T_{\mathrm{Sim}})$-R\'enyi-HVZK of orders $(a_1,\dots,a_6)$ public-coin identification protocol whose distributions $P_0,\dots,P_5$ abort with probability at most $\beta$, and that the commitment message of the prover has min-entropy $\alpha$. Assume further that the chain may start at a law $P'_0$ that differs from $P_0$ with probability at most $\varepsilon_E$ per attempt.
 Let $\mathcal{A}$ be any adversary against the UF-CMA security of
 \[
 \mathrm{SIG}_B = \mathsf{FSB}[\Sigma,H]
@@ -265,7 +265,7 @@ for all indices $i$ and all $y_i$, and is extended to general quantum states by 
     \mathrm{Adv}^{\mathrm{CMA}}_{\mathrm{SIG}_B}(\mathcal{A})
     \le
     \Phi\cdot\mathrm{Adv}^{\mathrm{UF\text{-}NMA}}_{\mathrm{SIG}_B}(\mathcal{B})^{e_6}
-    + 2^{-\alpha}\cdot B\cdot Q_S\cdot (B\cdot Q_S + Q_H + 1)
+    + 2^{-\alpha}\cdot B\cdot Q_S\cdot (B\cdot Q_S + Q_H + 1) + B Q_S\varepsilon_E
     $
 
     \item In the QROM, algorithm $\mathcal{B}$ runs in time
@@ -282,7 +282,7 @@ for all indices $i$ and all $y_i$, and is extended to general quantum states by 
     \mathrm{Adv}^{\mathrm{CMA}}_{\mathrm{SIG}_B}(\mathcal{A})
     \le
    \Phi\cdot\mathrm{Adv}^{\mathrm{UF\text{-}NMA}}_{\mathrm{SIG}_B}(\mathcal{B})^{e_6}
-    + 2^{-\alpha/2}\cdot 3B\cdot Q_S \cdot \sqrt{B\cdot Q_S + Q_H + 1}
+    + 2^{-\alpha/2}\cdot 3B\cdot Q_S \cdot \sqrt{B\cdot Q_S + Q_H + 1} + B Q_S\varepsilon_E
    $
 \end{itemize}
 \end{theorem}
@@ -515,13 +515,13 @@ We use the probability-preservation property of the R\'enyi divergence (in the c
 \[
 P(E)\;\le\;\bigl(R_a(P\,\|\,Q)\cdot Q(E)\bigr)^{(a-1)/a},
 \]
-which follows from H\"older's inequality with conjugate exponents $a$ and $a/(a-1)$; note that the divergence factor lies \emph{inside} the $(a-1)/a$ power. We apply this bound at the $k$-th step with that step's own R\'enyi order $a_k$. From $G_1$ on, the challenges are uniform and independent of the messages, so given the key the stopped attempt sequences of different signing queries are independent, and everything $\mathcal{A}$ sees is a function of them. Lemma~\ref{lem:stopped-sequence} bounds the divergence of one sequence by $\overline{\mathrm{M}}_k$; multiplicativity over the $Q_S$ queries and Lemma~\ref{lem:renyi-dpi} bound that of the view of $\mathcal{A}$ by $\overline{\mathrm{M}}_k^{\,Q_S}$, and the preservation exponent is $\rho_k=(a_k-1)/a_k$. Writing $G_{2.0}:=G_1$, applying the probability-preservation bound to each of the six consecutive intermediate steps gives, for $k=1,\dots,6$,
+which follows from H\"older's inequality with conjugate exponents $a$ and $a/(a-1)$; note that the divergence factor lies \emph{inside} the $(a-1)/a$ power. We apply this bound at the $k$-th step with that step's own R\'enyi order $a_k$. From $G_1$ on, the challenges are uniform and independent of the messages, so given the key the stopped attempt sequences of different signing queries are independent, and everything $\mathcal{A}$ sees is a function of them. Lemma~\ref{lem:stopped-sequence} bounds the divergence of one sequence by $\overline{\mathrm{M}}_k$; multiplicativity over the $Q_S$ queries and Lemma~\ref{lem:renyi-dpi} bound that of the view of $\mathcal{A}$ by $\overline{\mathrm{M}}_k^{\,Q_S}$, and the preservation exponent is $\rho_k=(a_k-1)/a_k$. Game $G'_1$ uses $P'_0$ in place of $P_0$; it differs from $G_1$ with probability at most $BQ_S\varepsilon_E$, and the chain continues from $P'_0$. Writing $G_{2.0}:=G'_1$, applying the probability-preservation bound to each of the six consecutive intermediate steps gives, for $k=1,\dots,6$,
 \[
 \Pr[1 \Leftarrow G_{2.(k-1)}^{\mathcal{A}}] \le \bigl(\overline{\mathrm{M}}_k^{\,Q_S}\cdot \Pr[1 \Leftarrow G_{2.k}^{\mathcal{A}}]\bigr)^{\rho_k}.
 \]
 Composing (telescoping) the six steps yields
 \[ \Pr[1 \Leftarrow G_1^{\mathcal{A}}] \le
-   \Phi\cdot \Pr[1 \Leftarrow G_{2.6}^{\mathcal{A}}]^{e_6}.
+   \Phi\cdot \Pr[1 \Leftarrow G_{2.6}^{\mathcal{A}}]^{e_6}+BQ_S\varepsilon_E.
  \]
 
 \textbf{Game $G_3$.} The signing algorithm does not use the signing key anymore and uses
@@ -638,7 +638,7 @@ efficient adversary $\mathcal{A}$.
 \end{definition}
 
 \begin{theorem}(adapted from~\cite{devevey2023detailed})
-Let $a_1,\dots,a_6 \ge 2$, ${\mathrm{M}}_1,\dots,{\mathrm{M}}_6, \alpha, \gamma, T_{\mathrm{Sim}} \ge 0$, $\beta\in(0,1)$, $B \ge 0$, and $H$ a hash function modeled as a random oracle. Assume that $\Sigma = ((P_1, P_2),(V_1, V_2))$ is an $(\mathrm{M}_1,\dots, \mathrm{M}_6, T_{\mathrm{Sim}})$-R\'enyi-HVZK of orders $(a_1,\dots,a_6)$ and $(\gamma, \beta)$-correct public-coin identification protocol whose distributions $P_0,\dots,P_5$ abort with probability at most $\beta$, and that its zero-knowledge simulator is also $\beta$-verifiable, and that both the simulator's commitment and the prover's commitment message have min-entropy at least $\alpha$. Let $A$ be any arbitrary adversary against sUF-CMA security of $\mathrm{SIG}_B = \mathrm{FSB}[\Sigma, H]$ that issues at most $Q_H$ queries to the random oracle $H$ and $Q_S$ classical queries to the signing oracle. There exist quantum adversaries $B$ and $C$ respectively against UF-NMA security of $\mathrm{SIG}_B$ and the computational unique response property of $\Sigma$ as follows:
+Let $a_1,\dots,a_6 \ge 2$, ${\mathrm{M}}_1,\dots,{\mathrm{M}}_6, \alpha, \gamma, T_{\mathrm{Sim}} \ge 0$, $\beta\in(0,1)$, $B \ge 0$, and $H$ a hash function modeled as a random oracle. Assume that $\Sigma = ((P_1, P_2),(V_1, V_2))$ is an $(\mathrm{M}_1,\dots, \mathrm{M}_6, T_{\mathrm{Sim}})$-R\'enyi-HVZK of orders $(a_1,\dots,a_6)$ and $(\gamma, \beta)$-correct public-coin identification protocol whose distributions $P_0,\dots,P_5$ abort with probability at most $\beta$, and that its zero-knowledge simulator is also $\beta$-verifiable, and that both the simulator's commitment and the prover's commitment message have min-entropy at least $\alpha$. Assume further that the chain may start at a law $P'_0$ that differs from $P_0$ with probability at most $\varepsilon_E$ per attempt. Let $A$ be any arbitrary adversary against sUF-CMA security of $\mathrm{SIG}_B = \mathrm{FSB}[\Sigma, H]$ that issues at most $Q_H$ queries to the random oracle $H$ and $Q_S$ classical queries to the signing oracle. There exist quantum adversaries $B$ and $C$ respectively against UF-NMA security of $\mathrm{SIG}_B$ and the computational unique response property of $\Sigma$ as follows:
 
 \begin{itemize}
 \item In the ROM, both $B$ and $C$ have runtime
@@ -652,7 +652,7 @@ and
 &\le
 \Phi\cdot\bigl(\mathrm{Adv}^{\mathrm{UF\text{-}NMA}}_{\mathrm{SIG}_B}(\mathcal{B})+\mathsf{Adv}^{\mathsf{CUR}}_{\Sigma}(\mathcal{C})+Q_S(\beta^{B} + B \cdot 2^{-\alpha})\bigr)^{e_6} \\
 &\quad
-+ 2^{-\alpha} \cdot B \cdot Q_S \cdot \bigl(B \cdot Q_S + Q_H + 1\bigr).
++ 2^{-\alpha} \cdot B \cdot Q_S \cdot \bigl(B \cdot Q_S + Q_H + 1\bigr) + B Q_S\varepsilon_E.
 \end{aligned}
 \]
 
@@ -671,7 +671,7 @@ without QRACM, and
 &\le
 \Phi\cdot\bigl(\mathrm{Adv}^{\mathrm{UF\text{-}NMA}}_{\mathrm{SIG}_B}(\mathcal{B})+\mathsf{Adv}^{\mathsf{CUR}}_{\Sigma}(\mathcal{C})+Q_S(\beta^{B} + B \cdot 2^{-\alpha})\bigr)^{e_6} \\
 &\quad
- +2^{-\alpha/2}\cdot 3B\cdot Q_S \cdot \sqrt{B\cdot Q_S + Q_H + 1}.
+ +2^{-\alpha/2}\cdot 3B\cdot Q_S \cdot \sqrt{B\cdot Q_S + Q_H + 1} + B Q_S\varepsilon_E.
 \end{aligned}
 \]
 \end{itemize}
@@ -1310,11 +1310,11 @@ Condition~\eqref{eq:hprr-c1} is exactly the requirement that this loss stay with
 
 \noindent\emph{Step $M_4$ ($P_3$ vs.\ $P_4$; exact series; order $a_4=2\lambda$).} The masks differ by the truncation of the alternating series $S_v$ after $N=29$ terms. By the concrete truncation analysis (Section~\ref{subsubsec:concrete-renyi-estimate}), $R_{a_4}(P_3\,\|\,P_4)=:M_4=R_{2\lambda}\bigl(\rho_\tau^{\mathrm{tr}}\,\|\,\rho_g\bigr)<1+2^{-91.9}$.
 
-\noindent\emph{Step $M_5$ ($P_4$ vs.\ $P_5$; exact logarithm; order $a_5=2\lambda$).} The masks differ by the finite-precision evaluation of the logarithm in the interval test, whose single-step relative contribution is $\varepsilon_{\log}=C_{v,r}\,(\mathrm{e}^{\delta_{\log}}(1+2^{-\kappa_b})-1)\le2^{-51.57}$, where $2^{-\kappa_b}=2^{-57}$ is the relative error of the \SamplerU{} mantissa grid at each comparison threshold (Section~\ref{subsec:uniform-log-approximation}); it is composed over the $\tau$ steps, giving $M_5-1\le2^{-85.4}$, $2^{-83.4}$ and $2^{-80.4}$ for SUF-$128/256/512$ (Section~\ref{subsubsec:concrete-renyi-estimate}). At SUF-$512$ this exceeds the per-step target $2^{-82}$; the loss tally below accounts for it.
+\noindent\emph{Step $M_5$ ($P_4$ vs.\ $P_5$; exact logarithm; order $a_5=2\lambda$).} The masks differ by the finite-precision evaluation of the logarithm in the interval test, whose single-step relative contribution on good states is $\varepsilon_{\log}=C_{v,r}\,(\mathrm{e}^{\delta_{\log}}(1+2^{-\kappa_b})-1+2^{16-\kappa_a})\le2^{-51.56}$, where $2^{-\kappa_b}=2^{-57}$ is the relative error of the \SamplerU{} mantissa grid at each comparison threshold and $2^{16-\kappa_a}$ covers its collapsed tail (Section~\ref{subsec:implementation-errors}); it is composed over the $\tau$ steps, giving $M_5-1\le2^{-85.3}$, $2^{-83.4}$ and $2^{-80.4}$ for SUF-$128/256/512$ (Section~\ref{subsubsec:concrete-renyi-estimate}). The bound holds between $P'_4$ and $P_5$, where $P'_4$ evaluates the logarithm exactly on bad states (Lemma~\ref{lem:bad-states}). At SUF-$512$ this exceeds the per-step target $2^{-82}$; the loss tally below accounts for it.
 
 \noindent\emph{Step $M_6$ ($P_5$ vs.\ $P_6$; secret removal; any order $a_6$).} The rejection-free iterative sampler is designed so that its exact output $\widetilde{\z}=\y+\StretchS(\sk)\,c'$ is distributed as the centered $\mathcal{D}_{\mathcal{R},\Ry}$, independently of the secret. Hence $P_5$ and $P_6$ apply the \emph{same} deterministic map $\widetilde{\z}\mapsto(\comY,c,\z)$ to the \emph{same} distribution $\mathcal{D}_{\mathcal{R},\Ry}$; the only difference is that $P_5$ forms the commitment with the secret while $P_6$ forms $\comY=\mathbf{A}\z-qc\mathbf{j}$ without it, and by $\mathbf{A}\circ[1,\s,\e]^{T}=q\mathbf{j}$ and the bimodal identity $qc'\mathbf{j}\equiv qc\mathbf{j}\bmod 2q$ the two coincide. Therefore $P_5=P_6$ and $R_{a_6}(P_5\,\|\,P_6)=:M_6=1$ for every order $a_6$.
 
-Hence the scheme is $(M_1,\dots,M_6,T_{\mathrm{Sim}})$-R\'enyi-HVZK of orders $(a_1,\dots,a_6)=(2\lambda+1,\,2\lambda-1,\,2\lambda,\,2\lambda,\,2\lambda,\,2\lambda)$. \emph{Verifiability:} the simulator applies the same $\z_2'$ reconstruction and bound $\Bv$ that $\mathsf{Verify}$ applies, so every non-aborting output ($\z\neq\bot$) is accepting; like the signer, it also aborts when $(\z_1,\hint)$ cannot be encoded, a test on public data only. The simulator is therefore $\beta$-verifiable for the bound $\beta$ given below. The commitment min-entropy is obtained by the same argument as above.
+Hence the scheme is $(M_1,\dots,M_6,T_{\mathrm{Sim}})$-R\'enyi-HVZK of orders $(a_1,\dots,a_6)=(2\lambda+1,\,2\lambda-1,\,2\lambda,\,2\lambda,\,2\lambda,\,2\lambda)$ along the chain $P'_0,\dots,P'_4,P_5,P_6$ of Lemma~\ref{lem:bad-states}; $P'_0$ differs from $P_0$ with probability at most $\varepsilon_E=2^{-650}$ per attempt, and the bounds $M_1,\dots,M_4$ hold for the primed hybrids as for the unprimed ones. \emph{Verifiability:} the simulator applies the same $\z_2'$ reconstruction and bound $\Bv$ that $\mathsf{Verify}$ applies, so every non-aborting output ($\z\neq\bot$) is accepting; like the signer, it also aborts when $(\z_1,\hint)$ cannot be encoded, a test on public data only. The simulator is therefore $\beta$-verifiable for the bound $\beta$ given below. The commitment min-entropy is obtained by the same argument as above.
 
 \noindent\emph{Correctness ($\gamma=1$).} The compressed CID protocol is
 $(\gamma,\beta)$-correct (Definition~\ref{def:gamma-beta-correct}) with
@@ -1332,7 +1332,7 @@ with probability exactly $1$, i.e.\ $\gamma=1$, and the only correctness slack i
 the restart probability $\beta$ analysed in
 Section~\ref{sec:rationale}.
 
-\noindent\emph{Abort probability.} Under the response law of $P_5=P_6$ the norm test fails with probability at most $2^{-30}$ (Table~\ref{tab:suf-parameters}). The rANS reserve overflows with probability at most its design target $2^{-35}$, and a quotient leaves its modelled support with probability at most $n(\lenS+1)\,2^{-87.5}$ (Section~\ref{subsubsec:rans}). Probability preservation along the chain from $P_5$ back to $P_0$, with the bounds $M_k$ above, turns the sum $2^{-29.96}$ into at most $2^{-29.37}$ for every hybrid $P_0,\dots,P_5$. We therefore use $\beta:=2^{-29}$ in Lemma~\ref{lem:stopped-sequence} and in Theorems~3--5.
+\noindent\emph{Abort probability.} Under the response law of $P_5=P_6$ the norm test fails with probability at most $2^{-30}$ (Table~\ref{tab:suf-parameters}). The rANS reserve overflows with probability at most its design target $2^{-35}$, and a quotient leaves its modelled support with probability at most $n(\lenS+1)\,2^{-87.5}$ (Section~\ref{subsubsec:rans}). Probability preservation along the chain from $P_5$ back to $P_0$, with the bounds $M_k$ above, turns the sum $2^{-29.96}$ into at most $2^{-29.37}$ for every hybrid $P_0,\dots,P_5$, and the primed hybrids differ by at most $\varepsilon_E$. We therefore use $\beta:=2^{-29}$ in Lemma~\ref{lem:stopped-sequence} and in Theorems~3--5.
 
 \paragraph{Concrete loss at $Q_S=2^{80}$.}
 We take $B=\lceil(\lambda+80)/29\rceil$, that is $B=8$, $12$ and $21$. Then $Q_S\beta^B$ equals $2^{-152}$, $2^{-268}$ and $2^{-529}$ in Theorems~4 and~5. Table~\ref{tab:loss-tally} evaluates Theorem~4 at $Q_S=2^{80}$. Let $\lambda_0$ be the smallest classical Core-SVP estimate among $\mathsf{MLWE}$, $\mathsf{MSIS\text{-}UF}$ and $\mathsf{MSIS\text{-}sUF}$ (Tables~\ref{tab:attack_costs} and~\ref{tab:msis-suf-security}), and let $\delta$ be the $\mathsf{KeyGen}$ acceptance rate of Table~\ref{tab:keygen-rejection-empirical}. Taking the advantage of a time-$t$ adversary against these problems to be at most $t2^{-\lambda_0}$, the UF-NMA lemma of Section~\ref{subsubsec:uf-nma} and the CUR reduction below bound the simulated advantage by $t2^{-\lambda_0}/\delta$. Then $t/\mathsf{Adv}\ge2^{\lambda'}$ with $\lambda'=e_6(\lambda_0-\log_2(1/\delta))-\log_2\Phi$, up to the additive terms, which are negligible.
@@ -1347,13 +1347,13 @@ We take $B=\lceil(\lambda+80)/29\rceil$, that is $B=8$, $12$ and $21$. Then $Q_S
 Mode & $B$ & $\alpha$ & $\log_2\sum(M_k{-}1)$ & $\log_2\Phi$ & $e_6$ & $\lambda_0$ & $(1-e_6)\lambda_0$ & $\log_2\frac1\delta$ & $\lambda'$ \\
 \midrule
 SUF-$128$ & $8$ & $394$ & $-82.92$ & $0.19$ & $0.98062$ & $138.0$ & $2.67$ & $1.57$ & $133.6$ \\
-SUF-$256$ & $12$ & $698$ & $-81.41$ & $0.54$ & $0.99027$ & $266.3$ & $2.59$ & $1.09$ & $262.1$ \\
-SUF-$512$ & $21$ & $1211$ & $-79.71$ & $1.76$ & $0.99513$ & $522.4$ & $2.55$ & $1.41$ & $516.7$ \\
+SUF-$256$ & $12$ & $698$ & $-81.40$ & $0.54$ & $0.99027$ & $266.3$ & $2.59$ & $1.09$ & $262.1$ \\
+SUF-$512$ & $21$ & $1211$ & $-79.70$ & $1.77$ & $0.99513$ & $522.4$ & $2.55$ & $1.41$ & $516.7$ \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-All three levels keep $\lambda'\ge\lambda$, with margins of $5.6$, $6.1$ and $4.7$ bits. Charging every attempt separately, with the prefactor $\prod_k\mathrm{M}_k^{BQ_Se_k}$, would instead give $\log_2$ of the prefactor equal to $1.5$, $6.5$ and $37.0$ and void the SUF-$512$ claim. The additive terms are small. For every $t\ge\max(Q_H,Q_S)$, the reprogramming term of Theorems~3 and~4 is at most $t\cdot2^{-305}$ in the ROM and at most $t\cdot2^{-150}$, $t\cdot2^{-301}$ and $t\cdot2^{-557}$ in the QROM, so the ratio of running time to this term exceeds the quantum levels $80/128/256$ required by NGCC for every number of hash queries.
+All three levels keep $\lambda'\ge\lambda$, with margins of $5.6$, $6.1$ and $4.7$ bits. Charging every attempt separately, with the prefactor $\prod_k\mathrm{M}_k^{BQ_Se_k}$, would instead give $\log_2$ of the prefactor equal to $1.5$, $6.5$ and $37.3$ and void the SUF-$512$ claim. The additive terms are small. $BQ_S\varepsilon_E\le2^{-567.0}$, $2^{-566.4}$ and $2^{-565.6}$. For every $t\ge\max(Q_H,Q_S)$, the reprogramming term of Theorems~3 and~4 is at most $t\cdot2^{-305}$ in the ROM and at most $t\cdot2^{-150}$, $t\cdot2^{-301}$ and $t\cdot2^{-557}$ in the QROM, so the ratio of running time to this term exceeds the quantum levels $80/128/256$ required by NGCC for every number of hash queries.
 
 \paragraph{Computational Uniqueness of Response (CUR).}
 The adversary $\mathcal{A}$ would instead produce
