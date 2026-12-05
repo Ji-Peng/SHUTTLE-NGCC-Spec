@@ -1,93 +1,104 @@
 \section{Performance Evaluation and Implementation Analysis}
 \label{sec:performance}
 
-This section reports measured x86-64 software performance of \algname{} in NGCC ($\SMthree$) mode alongside representative post-quantum lattice signature schemes.
+This section reports measured x86-64 software performance of \algname{} in both NGCC ($\SMthree$) and SHA-3 (lane-parallel $\mathsf{SHAKE256}$) modes alongside representative post-quantum lattice signature schemes.
 
 \subsection{Benchmarking Methodology and x86-64 Results}
 \label{subsec:performance-results}
 
 All measurements were collected on two x86-64 cluster node classes using \texttt{gcc-13}: an AMD EPYC~9755 (Zen~5, \texttt{xcnh}, \texttt{gcc} 13.4.0) and an Intel Xeon Gold~6326 (Ice Lake-SP, \texttt{xgph}, \texttt{gcc} 13.3.0). Each job runs under the \texttt{performance} governor on one pinned physical core (with its sibling SMT thread idle), with turbo boost and SMT enabled. Cycle counts are measured via \texttt{rdtsc} (TSC reference cycles, comparable within a node class only) over $1000$ samples for KeyGen and Sign and the driver default ($10{,}000$ samples) for Verify; KeyGen and Sign are reported by mean (and median/mean in Table~\ref{tab:perf-comparison}) and Verify by median. Every backend passes KAT verification before timing, and third-party AVX2 builds enforce \texttt{-mno-avx512f} verified by an ISA scan.
 
-All \algname{} measurements run in the normative NGCC ($\SMthree$) mode with $64$-byte messages. All comparison schemes (ML-DSA~\cite{DucasKLLSSS18,FIPS204}, HAETAE~\cite{HAETAE}, Lithium, Falcon~\cite{Falcon18}, and HAWK) use their own SHA-3/SHAKE hashing with $59$-byte messages and their upstream build flags.
+We measure \algname{} in both the normative NGCC ($\SMthree$) mode and the SHA-3 (lane-parallel $\mathsf{SHAKE256}$) mode with $64$-byte messages. All comparison schemes (ML-DSA~\cite{DucasKLLSSS18,FIPS204}, HAETAE~\cite{HAETAE}, Lithium, Falcon~\cite{Falcon18}, and HAWK) use their own SHA-3/SHAKE hashing with $59$-byte messages and their upstream build flags. The SHA-3 mode is the like-for-like comparison with SHA-3-based schemes.
 
-% TODO-BENCH2: cycle columns predate the current parameter sets; sizes are current.
 \begin{table}[htbp]
 \centering
-\caption{\algname{} NGCC ($\SMthree$) sizes (B) and x86-64 kcycles (KG/Sign mean, Vrfy med).}
+\caption{\algname{} NGCC and SHA-3 sizes (B) and x86-64 kcycles (KG/Sign mean, Vrfy med).}
 \label{tab:shuttle-perf}
 \scriptsize
-\setlength{\tabcolsep}{4pt}
-\renewcommand{\arraystretch}{1.04}
-\begin{tabular}{@{}llrrrrrrrrr@{}}
+\setlength{\tabcolsep}{3.5pt}
+\renewcommand{\arraystretch}{1.02}
+\begin{tabular}{@{}lllrrrrrrrrr@{}}
 \toprule
-& & & & & \multicolumn{3}{c}{\textbf{AMD EPYC 9755 (\texttt{xcnh})}} & \multicolumn{3}{c}{\textbf{Intel Xeon Gold 6326 (\texttt{xgph})}} \\
-\cmidrule(lr){6-8}\cmidrule(lr){9-11}
-\textbf{Set} & \textbf{Impl.} & $|pk|$ & $|\sigma|$ & $|pk|{+}|\sigma|$ & \textbf{KG} & \textbf{Sign} & \textbf{Vrfy} & \textbf{KG} & \textbf{Sign} & \textbf{Vrfy} \\
+& & & & & & \multicolumn{3}{c}{\textbf{AMD EPYC 9755 (\texttt{xcnh})}} & \multicolumn{3}{c}{\textbf{Intel Xeon Gold 6326 (\texttt{xgph})}} \\
+\cmidrule(lr){7-9}\cmidrule(lr){10-12}
+\textbf{Set} & \textbf{Mode} & \textbf{Impl.} & $|pk|$ & $|\sigma|$ & $|pk|{+}|\sigma|$ & \textbf{KG} & \textbf{Sign} & \textbf{Vrfy} & \textbf{KG} & \textbf{Sign} & \textbf{Vrfy} \\
 \midrule
-\multirow{3}{*}{\algname-128} & ref & 1168 & 1169 & 2337 & 2603 & 1111 & 298 & 5058 & 2007 & 527 \\
- & avx2 & 1168 & 1169 & 2337 & 863 & 348 & 100 & 1167 & 518 & 134 \\
- & avx512 & 1168 & 1169 & 2337 & 509 & 243 & 69 & 675 & 365 & 97 \\
+\multirow{6}{*}{\algname-128} & \multirow{3}{*}{NGCC} & ref & 1168 & 1169 & 2337 & 2109 & 1109 & 291 & 4058 & 2003 & 513 \\
+ & & avx2 & 1168 & 1169 & 2337 & 703 & 349 & 97 & 947 & 508 & 129 \\
+ & & avx512 & 1168 & 1169 & 2337 & 419 & 244 & 63 & 547 & 367 & 84 \\
+\cmidrule(lr){2-12}
+ & \multirow{3}{*}{SHA-3} & ref & 1168 & 1169 & 2337 & 1300 & 918 & 227 & 1958 & 1472 & 334 \\
+ & & avx2 & 1168 & 1169 & 2337 & 382 & 243 & 48 & 567 & 395 & 76 \\
+ & & avx512 & 1168 & 1169 & 2337 & 235 & 188 & 35 & 367 & 312 & 60 \\
 \midrule
-\multirow{3}{*}{\algname-256} & ref & 1824 & 2371 & 4195 & 2762 & 1839 & 468 & 5326 & 3302 & 823 \\
- & avx2 & 1824 & 2371 & 4195 & 929 & 503 & 155 & 1175 & 724 & 207 \\
- & avx512 & 1824 & 2371 & 4195 & 536 & 371 & 105 & 727 & 565 & 145 \\
+\multirow{6}{*}{\algname-256} & \multirow{3}{*}{NGCC} & ref & 1824 & 2371 & 4195 & 3151 & 1840 & 458 & 6121 & 3292 & 804 \\
+ & & avx2 & 1824 & 2371 & 4195 & 1062 & 508 & 145 & 1340 & 717 & 187 \\
+ & & avx512 & 1824 & 2371 & 4195 & 620 & 369 & 93 & 805 & 565 & 124 \\
+\cmidrule(lr){2-12}
+ & \multirow{3}{*}{SHA-3} & ref & 1824 & 2371 & 4195 & 1737 & 1515 & 347 & 2679 & 2471 & 520 \\
+ & & avx2 & 1824 & 2371 & 4195 & 515 & 396 & 71 & 725 & 599 & 107 \\
+ & & avx512 & 1824 & 2371 & 4195 & 312 & 316 & 50 & 498 & 522 & 86 \\
 \midrule
-\multirow{3}{*}{\algname-512} & ref & 3648 & 4784 & 8432 & 6182 & 4074 & 927 & 11902 & 7138 & 1600 \\
- & avx2 & 3648 & 4784 & 8432 & 2028 & 1004 & 281 & 2626 & 1432 & 382 \\
- & avx512 & 3648 & 4784 & 8432 & 1200 & 719 & 189 & 1628 & 1142 & 266 \\
+\multirow{6}{*}{\algname-512} & \multirow{3}{*}{NGCC} & ref & 3648 & 4784 & 8432 & 6170 & 4059 & 912 & 11643 & 7114 & 1569 \\
+ & & avx2 & 3648 & 4784 & 8432 & 2041 & 995 & 262 & 2643 & 1417 & 345 \\
+ & & avx512 & 3648 & 4784 & 8432 & 1214 & 712 & 169 & 1652 & 1141 & 226 \\
+\cmidrule(lr){2-12}
+ & \multirow{3}{*}{SHA-3} & ref & 3648 & 4784 & 8432 & 3492 & 3529 & 731 & 5343 & 5644 & 1084 \\
+ & & avx2 & 3648 & 4784 & 8432 & 1058 & 781 & 135 & 1522 & 1178 & 205 \\
+ & & avx512 & 3648 & 4784 & 8432 & 656 & 611 & 91 & 1074 & 1047 & 160 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-% TODO-BENCH2: speedups in this paragraph predate the current parameter sets.
-Table~\ref{tab:shuttle-perf} reports all nine \algname{} configurations across both machines. On \texttt{xcnh}, AVX-512 accelerates signing by $4.6\times$, $5.0\times$, and $5.7\times$ over portable C at $128$-, $256$-, and $512$-bit security, while KeyGen mean exceeds median due to the two-sided norm-window rejection of Section~\ref{sec:description}.
+Table~\ref{tab:shuttle-perf} reports all $18$ \algname{} configurations across both modes and machines. On \texttt{xcnh}, AVX-512 accelerates signing over portable C by $4.5\times$, $5.0\times$, and $5.7\times$ in NGCC mode and $4.9\times$, $4.8\times$, and $5.8\times$ in SHA-3 mode at $128$-, $256$-, and $512$-bit security. Switching from NGCC ($\SMthree$) to lane-parallel SHA-3 ($\mathsf{SHAKE256}$) in AVX-512 speeds up KeyGen by $1.8\times$--$2.0\times$, Verify by $1.8\times$--$1.9\times$, and Sign by $1.2\times$--$1.3\times$ on \texttt{xcnh}, while KeyGen mean exceeds median due to the two-sided norm-window rejection of Section~\ref{sec:description}.
 
-% TODO-BENCH2: cycle ratios in this paragraph predate the current parameter sets; size ratios are current.
-Table~\ref{tab:perf-comparison} compares the best measured implementation of each scheme on \texttt{xcnh} grouped by classical security level ($128$-bit, $256$-bit, and $512$-bit). Even while running $\SMthree$-based XOF expansion against competitors' SHA-3/SHAKE builds, \algname{}-128 and \algname{}-256 sign $4.1\times$ and $4.7\times$ faster than HAETAE-2 and HAETAE-5 and $1.5\times$ and $2.0\times$ faster than Falcon-512 and Falcon-1024, while cutting combined $|pk|{+}|\sigma|$ by $37.4\%$ and $41.9\%$ relative to ML-DSA-44 and ML-DSA-87. Because inner IRS transitions never abort, \algname{} median and mean signing times coincide to within $1\%$ ($242/243$, $371/371$, and $717/719$ kcycles), whereas rejection-aborting schemes (ML-DSA, HAETAE) show substantial mean-over-median gaps.
+Table~\ref{tab:perf-comparison} compares the best measured implementation of each scheme on \texttt{xcnh} grouped by classical security level ($128$-bit, $256$-bit, and $512$-bit), listing \algname{} in both NGCC and SHA-3 modes. Even in NGCC ($\SMthree$) mode, \algname{}-128 and \algname{}-256 sign $4.0\times$ and $4.8\times$ faster than HAETAE-2 and HAETAE-5 and $1.5\times$ and $2.0\times$ faster than Falcon-512 and Falcon-1024; in like-for-like SHA-3 mode, these signing speedups rise to $5.2\times$/$5.6\times$ over HAETAE and $2.0\times$/$2.4\times$ over Falcon, with verification at $35$k and $50$k cycles. Combined $|pk|{+}|\sigma|$ drops by $37.4\%$ and $41.9\%$ relative to ML-DSA-44 and ML-DSA-87. Because inner IRS transitions never abort, \algname{} median and mean signing times coincide to within $1\%$ in both NGCC ($243/244$, $369/369$, $711/712$ kcycles) and SHA-3 ($187/188$, $319/316$, $605/611$ kcycles) modes, whereas rejection-aborting schemes (ML-DSA, HAETAE) exhibit substantial mean-over-median gaps.
 
-% TODO-BENCH2: SHUTTLE cycle columns predate the current parameter sets; sizes are current.
 \begin{table}[htbp]
 \centering
 \caption{Comparison on AMD EPYC 9755 (\texttt{xcnh}, best impl.; sizes in B, cycles in kcycles).}
 \label{tab:perf-comparison}
 \scriptsize
 \setlength{\tabcolsep}{4pt}
-\renewcommand{\arraystretch}{1.04}
+\renewcommand{\arraystretch}{1.03}
 \begin{tabular}{@{}llrrrrrr@{}}
 \toprule
 \textbf{Scheme} & \textbf{Impl.} & $|pk|$ & $|\sigma|$ & $|pk|{+}|\sigma|$ & \textbf{KG (mean)} & \textbf{Sign (med/mean)} & \textbf{Vrfy (med)} \\
 \midrule
 \multicolumn{8}{@{}l}{\emph{$128$-bit classical security}} \\
-\algname-128 & avx512 & 1168 & 1169 & 2337 & 509 & 242/243 & 69 \\
-ML-DSA-44 & avx512 & 1312 & 2420 & 3732 & 35 & 55/67 & 22 \\
-HAETAE-2 & avx2 & 992 & 1474 & 2466 & 285 & 702/999 & 47 \\
-Lithium-1120 & avx512 & 1472 & 1278 & 2750 & 27 & 46/46 & 20 \\
-Falcon-512 & avx512f & 897 & 666 & 1563 & 7222 & 368/368 & 22$^\ast$ \\
-HAWK-512 & avx2 & 1024 & 555 & 1579 & 3649 & 49/49 & 61 \\
+\algname-128 (NGCC) & avx512 & 1168 & 1169 & 2337 & 419 & 243/244 & 63 \\
+\algname-128 (SHA-3) & avx512 & 1168 & 1169 & 2337 & 235 & 187/188 & 35 \\
+ML-DSA-44 & avx512 & 1312 & 2420 & 3732 & 36 & 61/78 & 22 \\
+HAETAE-2 & avx2 & 992 & 1474 & 2466 & 287 & 693/984 & 47 \\
+Lithium-1120 & avx512 & 1472 & 1278 & 2750 & 27 & 46/47 & 20 \\
+Falcon-512 & avx512f & 897 & 666 & 1563 & 7236 & 368/368 & 22$^\ast$ \\
+HAWK-512 & avx2 & 1024 & 555 & 1579 & 3653 & 49/49 & 61 \\
 \midrule
 \multicolumn{8}{@{}l}{\emph{$256$-bit classical security}} \\
-\algname-256 & avx512 & 1824 & 2371 & 4195 & 536 & 371/371 & 105 \\
-ML-DSA-87 & avx512 & 2592 & 4627 & 7219 & 80 & 104/122 & 49 \\
-HAETAE-5 & avx2 & 2080 & 2948 & 5028 & 441 & 1428/1760 & 92 \\
+\algname-256 (NGCC) & avx512 & 1824 & 2371 & 4195 & 620 & 369/369 & 93 \\
+\algname-256 (SHA-3) & avx512 & 1824 & 2371 & 4195 & 312 & 319/316 & 50 \\
+ML-DSA-87 & avx512 & 2592 & 4627 & 7219 & 81 & 103/120 & 48 \\
+HAETAE-5 & avx2 & 2080 & 2948 & 5028 & 441 & 1430/1763 & 92 \\
 Lithium-1256 & avx512 & 3104 & 2619 & 5723 & 49 & 91/91 & 38 \\
-Falcon-1024 & avx512f & 1793 & 1280 & 3073 & 33094 & 747/747 & 43$^\ast$ \\
-HAWK-1024 & avx2 & 2440 & 1221 & 3661 & 21828 & 101/101 & 123 \\
+Falcon-1024 & avx512f & 1793 & 1280 & 3073 & 33116 & 747/747 & 43$^\ast$ \\
+HAWK-1024 & avx2 & 2440 & 1221 & 3661 & 21823 & 100/101 & 123 \\
 \midrule
 \multicolumn{8}{@{}l}{\emph{$512$-bit classical security}} \\
-\algname-512 & avx512 & 3648 & 4784 & 8432 & 1200 & 717/719 & 189 \\
+\algname-512 (NGCC) & avx512 & 3648 & 4784 & 8432 & 1214 & 711/712 & 169 \\
+\algname-512 (SHA-3) & avx512 & 3648 & 4784 & 8432 & 656 & 605/611 & 91 \\
 \bottomrule
 \end{tabular}
 \vspace{2pt}
 \begin{minipage}{\textwidth}
 \footnotesize
-\emph{Notes.} \algname{} uses NGCC ($\SMthree$) mode; all other schemes use SHA-3/SHAKE. ML-DSA and HAETAE rows use the Hybrid-SHA3 vectorized implementations; Lithium rows use its sUF-CMA parameter sets ($1120/1256$). $^\ast$Falcon-Opt omits a separate verify benchmark, so Verify is taken from the identical Falcon-Ref verification routine.
+\emph{Notes.} \algname{} is shown in both NGCC ($\SMthree$) and SHA-3 (lane-parallel $\mathsf{SHAKE256}$) modes; all other schemes use SHA-3/SHAKE. ML-DSA and HAETAE rows use the Hybrid-SHA3 vectorized implementations; Lithium rows use its sUF-CMA parameter sets ($1120/1256$). $^\ast$Falcon-Opt omits a separate verify benchmark, so Verify is taken from the identical Falcon-Ref verification routine.
 \end{minipage}
 \end{table}
 
 \subsection{Implementation Analysis}
 \label{subsec:implementation-analysis}
 
-\algname{} provides a portable ISO~C reference implementation alongside byte-exact AVX2 and AVX-512 backends sharing the same KAT boundary and rANS signature format (Section~\ref{subsubsec:rans}). Vectorized speedups derive from SIMD NTT arithmetic, multi-stream $\XOF_{\SMthree}$ expansion, batched Gaussian sampling, and vectorized iterative-sampling comparisons. The AVX-512 backend requires AVX-512 VBMI2 (\texttt{vpcompressw}), supported on AMD Zen~5 and Intel Ice Lake-SP and newer processors.
+\algname{} provides a portable ISO~C reference implementation alongside byte-exact AVX2 and AVX-512 backends sharing the same KAT boundary and rANS signature format (Section~\ref{subsubsec:rans}). Vectorized speedups derive from SIMD NTT arithmetic, multi-stream $\XOF_{\SMthree}$ and lane-parallel $\mathsf{SHAKE256}$ expansion, batched Gaussian sampling, and vectorized iterative-sampling comparisons. The AVX-512 backend requires AVX-512 VBMI2 (\texttt{vpcompressw}), supported on AMD Zen~5 and Intel Ice Lake-SP and newer processors.
 
 \subsection{Transmission and Storage Overhead}
 \label{subsec:bandwidth}

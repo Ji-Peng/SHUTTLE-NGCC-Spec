@@ -143,8 +143,7 @@
 \begin{abstract}
 This document specifies \algname{}, a compact post-quantum digital signature scheme submitted to the New Generation Commercial Cryptography (NGCC) algorithm call. Built on the standard Module Learning with Errors (MLWE) and Module Short Integer Solution (MSIS) assumptions within the Fiat--Shamir with aborts paradigm, \algname{} combines three core techniques: (1) asymmetric structural compression eliminating the MLWE response-size overhead; (2) rejection-free approximate iterative sampling with R\'enyi-bounded drift, eliminating secret-dependent abort branches and long-tail latency; and (3) logarithmic-domain integer interval tests replacing transcendental evaluations.
 
-% TODO-BENCH2: the cycle counts in this paragraph predate the current parameter sets.
-Across its $128$-, $256$-, and $512$-bit parameter sets, \algname{} achieves combined public-key-plus-signature sizes of $2337$, $4195$, and $8432$ bytes (with a $1169$-byte signature at $128$-bit security fitting within a $1500$-byte Ethernet MTU, $37.4\%$ smaller combined than ML-DSA-44).  In NGCC ($\SMthree$) mode using AVX-512 on an AMD EPYC~9755 (Zen~5), mean signing takes $243$k, $371$k, and $719$k cycles and median verification takes $69$k, $105$k, and $189$k cycles, delivering compact, integer-only signatures with predictable signing latency.
+Across its $128$-, $256$-, and $512$-bit parameter sets, \algname{} achieves combined public-key-plus-signature sizes of $2337$, $4195$, and $8432$ bytes (with a $1169$-byte signature at $128$-bit security fitting within a $1500$-byte Ethernet MTU, $37.4\%$ smaller combined than ML-DSA-44). Using AVX-512 on an AMD EPYC~9755 (Zen~5), mean signing and median verification take $244/369/712$k and $63/93/169$k cycles in NGCC ($\SMthree$) mode, and $188/316/611$k and $35/50/91$k cycles in SHA-3 (lane-parallel $\mathsf{SHAKE256}$) mode.
 \end{abstract}
 
 \newpage
