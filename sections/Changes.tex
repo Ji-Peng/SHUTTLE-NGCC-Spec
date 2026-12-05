@@ -1,7 +1,7 @@
 \section{Changes in This Revision}
 \label{app:changes}
 
-Items~1--5 update KATs in both modes; items~6--11 leave reference outputs unchanged.
+Items~1--5 update KATs in both modes; items~6--11 leave reference outputs unchanged; item~12 updates SHA-3 mode only.
 
 \begin{enumerate}
 \item \textbf{Sampler transition.} Line~\ref{line:ryv-return} of $\R$ (Algorithm~\ref{alg:Ryv}, p.~\pageref{alg:Ryv}) returns $y-\flag\cdot v$ instead of $y+\flag\cdot v$, matching $p_v(y)$.
@@ -15,4 +15,5 @@ Items~1--5 update KATs in both modes; items~6--11 leave reference outputs unchan
 \item \textbf{Implementation hygiene.} Secret intermediates are zeroized before return and no mutable global state is kept (Section~\ref{sec:features}, p.~\pageref{par:hygiene}).
 \item \textbf{Internal-audit fixes.} Lifted the $8192$-B message cap, returned $-1$ on bad $pk$ in $\mathsf{Verify}$ (p.~\pageref{par:api-checks}), fixed an undefined shift in $\R$, and noted the $\HashMsg$ cap (Section~\ref{subsubsec:seed-lengths}).
 \item \textbf{No re-encode in $\sigDecode$.} In a previous version, $\sigDecode$ re-encoded the decoded signature and compared bytes to rule out a second encoding. We now prove that its other checks already force a unique encoding (Lemma~\ref{lem:canonical-decoding}). So we remove the re-encode, which cost about $10\%$ of $\mathsf{Verify}$.
+\item \textbf{SHA-3 lane-parallel hashing.} SHA-3 mode now hashes $pk$ ($\HashPK$, leaf tag \texttt{0x0A}), $\EncodeCom\parallel\mu$ ($\HashCh$, leaf tag \texttt{0x0B}), and the IRS coin stream (\texttt{0x09}) as four independent $\mathsf{SHAKE256}$ lanes (lane-parallel on AVX2/AVX-512; Section~\ref{subsubsec:xof}); NGCC mode is unchanged, and SHA-3 KATs change to \texttt{9474270199720333199} / \texttt{16489680417775399227} / \texttt{3138565212745572264}.
 \end{enumerate}

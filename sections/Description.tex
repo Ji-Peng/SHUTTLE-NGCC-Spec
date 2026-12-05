@@ -171,17 +171,18 @@ Every XOF-driven subroutine prepends a unique one-byte domain tag before $\XOFIn
 \toprule
 Tag & Subroutine & Tag & Subroutine \\
 \midrule
-\texttt{0x00} & $\ExpandSeeds$ (KeyGen seeds) & \texttt{0x05} & $\HashPK$ (public-key hash) \\
+\texttt{0x00} & $\ExpandSeeds$ (KeyGen seeds) & \texttt{0x05} & $\HashPK$ (public-key hash / root) \\
 \texttt{0x01} & $\ExpandSigningSeeds$ (signing seeds) & \texttt{0x06} & $\HashMsg$ (message digest) \\
 \texttt{0x02} & $\ExpandA$ (public matrix/vector) & \texttt{0x07} & $\SampleC$ (challenge sampler) \\
 \texttt{0x03} & $\ExpandS$ (secret vectors) & \texttt{0x08} & $\SampleY$ (masking sampler) \\
-\texttt{0x04} & $\HashCh$ (challenge seed) & \texttt{0x09} & $\IRS/\R/\SamplerU$ (IRS) \\
+\texttt{0x04} & $\HashCh$ (challenge seed / root) & \texttt{0x09} & $\IRS/\R/\SamplerU$ (IRS) \\
+\texttt{0x0A} & $\HashPK$ leaf (SHA-3 mode) & \texttt{0x0B} & $\HashCh$ leaf (SHA-3 mode) \\
 \bottomrule
 \end{tabular}
 \end{center}
 
 \paragraph{Per-MODE instantiation.}
-Two concrete XOF modes define two distinct KAT sets; within each mode, the \texttt{ref}, AVX2, and AVX512 backends are byte-exact. Under the default \textbf{NGCC} mode, both security classes use $\XOF_{\SMthree}$ below (the split is retained so a future $256$-bit NGCC hash can replace the secret class). Because each $\XOFSqueeze$ of $\XOF_{\SMthree}$ advances the state once regardless of length, the per-routine squeeze-block sizes below are binding across all backends. Under \textbf{SHA-3} mode, tag \texttt{0x02} uses $\mathsf{SHAKE128}$ and tags \texttt{0x00}, \texttt{0x01}, \texttt{0x03}--\texttt{0x09} use $\mathsf{SHAKE256}$; rate-buffered squeezing makes each lane's stream independent of squeeze granularity.
+Two concrete XOF modes define two distinct KAT sets; within each mode, the \texttt{ref}, AVX2, and AVX512 backends are byte-exact. Under the default \textbf{NGCC} mode, both security classes use $\XOF_{\SMthree}$ below (the split is retained so a future $256$-bit NGCC hash can replace the secret class), and tags \texttt{0x0A}--\texttt{0x0B} are unused. Because each $\XOFSqueeze$ of $\XOF_{\SMthree}$ advances the state once regardless of length, the per-routine squeeze-block sizes below are binding across all backends. Under \textbf{SHA-3} mode, tag \texttt{0x02} uses $\mathsf{SHAKE128}$ and tags \texttt{0x00}, \texttt{0x01}, \texttt{0x03}--\texttt{0x0B} use $\mathsf{SHAKE256}$; rate-buffered squeezing makes each lane's stream independent of squeeze granularity, and the three long $\mathsf{SHAKE256}$ calls ($\IRS$, $\HashPK$, $\HashCh$) use the four-lane definitions below.
 
 \paragraph{NGCC-mode XOF $\XOF_{\SMthree}$ (normative).}
 \label{par:xof-sm3}
@@ -206,32 +207,52 @@ These are the Hash\_DRBG Instantiate and Generate functions with empty nonce, pe
 \end{tabular}
 \end{center}
 
+\paragraph{SHA-3-mode lane-parallel hashing (normative).}\label{par:xof-sha3-lanes}
+Following Hybrid Parallel SHA-3~\cite{XHPL26}, SHA-3 mode defines $\IRS$ coins, $\HashPK$, and $\HashCh$ over four independent $\mathsf{SHAKE256}$ lanes so AVX2 and AVX-512 execute them in parallel while staying byte-identical to \texttt{ref} (NGCC mode is unchanged). Write $\mathsf{SHAKE256}(x,\ell)$ for the first $\ell$ bytes of $\mathsf{SHAKE256}$ on $x$.
+\begin{itemize}
+    \item \emph{IRS coins (tag \texttt{0x09}):} Compute four lanes ($i=0,1,2,3$) of $18\lceil\tau/4\rceil$ bytes ($198/270/522$ B),
+    \[
+        L_i := \mathsf{SHAKE256}\bigl(\texttt{0x09}\parallel\seedY\parallel\IntegerToBytes(i,2),\, 18\lceil\tau/4\rceil\bigr),
+    \]
+    and set $\mathit{coins} := L_0\parallel L_1\parallel L_2\parallel L_3$. Transition $s\in\{0,\ldots,\tau-1\}$ (ascending-$j$ order) reads $\mathit{coins}[18s:18s+18)$; trailing bytes from $18\tau$ onward are unused.
+    \item \emph{Four-leaf tree hash ($\HashPK$, $\HashCh$):} For input $S$ with $4\mid|S|$, split $S = S_0\parallel S_1\parallel S_2\parallel S_3$ into four equal quarters and set chaining-value length $\ell_{\mathrm{cv}} := \min(\lambdacat/4, 64)$ bytes ($\min(2\lambdacat,512)$ bits: $32/64/64$ bytes). Define
+    \begin{gather*}
+        d_i := \mathsf{SHAKE256}\bigl(\mathit{tag}_{\mathrm{l}}\parallel\IntegerToBytes(i,1)\parallel S_i,\, \ell_{\mathrm{cv}}\bigr) \qquad (i=0,1,2,3), \\
+        \mathsf{TreeHash}_4(\mathit{tag}_{\mathrm{r}},\mathit{tag}_{\mathrm{l}},S,\ell) := \mathsf{SHAKE256}\bigl(\mathit{tag}_{\mathrm{r}}\parallel d_0\parallel d_1\parallel d_2\parallel d_3,\, \ell\bigr).
+    \end{gather*}
+    SHA-3 mode sets $\HashPK(pk) := \mathsf{TreeHash}_4(\texttt{0x05},\texttt{0x0A},pk,\tfrac{\lambdacat}{4})$ (quarters $316/488/912$ bytes for $|pk|=1264/1952/3648$) and, on $S = \EncodeCom(\comY_h,\comY_0)\parallel\mu$ ($|S|=608/1088/1920$, quarters $152/272/480$ bytes), $\HashCh(S) := \mathsf{TreeHash}_4(\texttt{0x04},\texttt{0x0B},S,\tfrac{\lambdacat}{4})$.
+\end{itemize}
+\emph{Soundness.} For the IRS coins, distinct indices under the exclusive tag \texttt{0x09} yield four independent uniform lanes in the ROM, independent of $\SampleY$ (\texttt{0x08}) and all public hashes, preserving the ideal coin law. For $\HashPK$ and $\HashCh$, $\mathsf{TreeHash}_4$ meets the three sufficient conditions of Bertoni et al.~\cite{BDPV14} for indifferentiability from a random oracle: it is \emph{tree-decodable} (the root parses uniquely into four fixed $\ell_{\mathrm{cv}}$-byte chaining values), \emph{message-complete} (every input byte lies in one leaf of fixed quarter length $|S|/4$), and \emph{final-node separable} (leaf tags \texttt{0x0A}/\texttt{0x0B} are disjoint from root tags \texttt{0x05}/\texttt{0x04} and all other scheme tags \texttt{0x00}--\texttt{0x09}). Under ideal $\mathsf{SHAKE256}$, indifferentiability holds up to chaining-value collisions, $O(Q^2/2^{8\ell_{\mathrm{cv}}})$ classically and $O(Q^3/2^{8\ell_{\mathrm{cv}}})$ quantumly; since $8\ell_{\mathrm{cv}} = \min(2\lambdacat, 512) \in \{256, 512, 512\}$ bits matches the $2\lambdacat$-bit digest collision bound for $\lambdacat\in\{128,256\}$ and $\mathsf{SHAKE256}$'s own $512$-bit capacity cap for $\lambdacat=512$ (Section~\ref{subsubsec:seed-lengths}), all ROM and QROM security bounds are preserved.
+
 \paragraph{Per-stream squeeze blocks (binding).}\label{par:xof-blocks}
 Under NGCC mode, $\XOFSqueeze(\mathit{ctx},\ell)$ depends on how $\ell$ is split; issuing per-coefficient squeezes directly from Algorithms~\ref{alg:expanda} and~\ref{alg:samplec} does not reproduce the reference KATs. Each stream is opened once and advanced in fixed blocks, slicing across block boundaries when a logical unit straddles one. Write $\mathsf{L}$ for the squeeze quantum ($\mathsf{L}=128$ bytes under NGCC, $\mathsf{L}=168$ under SHA-3) and $\lceil x\rceil_{\mathsf{L}}=\mathsf{L}\lceil x/\mathsf{L}\rceil$. Every one-shot call ($\ExpandSeeds$, $\ExpandSigningSeeds$, $\HashPK$, $\HashMsg$, $\HashCh$) performs a single squeeze of its full output length $\ell$. Below, $m_A=\lenE n(1+\lenS)/16$ is the coefficient count per $\ExpandA$ lane, $s_Y=\lceil w/8\rceil$ is the sign-byte count per $\SampleY$ lane, and $K_0=4/7/14$ is the initial batch count of $\SampleY$:
 \begin{center}
+\small
+\setlength{\tabcolsep}{4pt}
 \begin{tabular}{@{}llccc@{}}
 \toprule
-Routine & Block & Definition & NGCC & SHA-3 \\
+Routine & Block & Definition (NGCC / SHA-3) & NGCC & SHA-3 \\
 \midrule
 $\ExpandA$ & $\ell_A$ & $\bigl\lceil\lceil 1.2\,b_q2^{d_q}m_A/q\rceil\bigr\rceil_{\mathsf{L}}$ & $512\,/\,768\,/\,1408$ & $504\,/\,672\,/\,1512$ \\
 $\ExpandS$ & $\ell_S$ & $12G+G/4$ & $392$ & $392$ \\
 $\SampleY$ (initial) & $\ell_Y$ & $s_Y+124+K_0\ell_Y^{\mathrm{ref}}$ & $1162\,/\,1940\,/\,3756$ & $1162\,/\,1940\,/\,3756$ \\
 $\SampleY$ (refill) & $\ell_Y^{\mathrm{ref}}$ & $8G$ & $256$ & $256$ \\
-$\SampleC$ & $\ell_C$ & $\bigl\lceil\lceil 1.25\,\tau b_n\rceil\bigr\rceil_{\mathsf{L}}$ & $128\,/\,256\,/\,384$ & $168\,/\,168\,/\,336$ \\
-$\IRS$ & -- & one squeeze of $18\tau$ bytes & $756\,/\,1044\,/\,2070$ & $756\,/\,1044\,/\,2070$ \\
+$\SampleC$ & $\ell_C$ & $\bigl\lceil\lceil 1.25\,\tau b_n\rceil\bigr\rceil_{\mathsf{L}}$\,/\,$136$ & $128\,/\,256\,/\,384$ & $136$ \\
+$\IRS$ & -- & $18\tau$\,/\,$4\times 18\lceil\tau/4\rceil$ & $756\,/\,1044\,/\,2070$ & $4{\times}(198\,/\,270\,/\,522)$ \\
 \bottomrule
 \end{tabular}
 \end{center}
-The $\ExpandA$ and $\SampleC$ blocks scale their respective mean byte demands, $b_q2^{d_q}m_A/q$ and $b_n\sum_{i=n-\tau}^{n-1}2^{d_n}/(i+1)\le 1.1\,\tau b_n$, by $1.2$ and $1.25$ before rounding; upon exhaustion (probability $<2^{-41}$ per stream), the stream continues in further blocks of the same size. $\RejectSample$ draws its entire $18\tau$-byte stream in one squeeze and slices it in ascending-$j$ order. For $\SampleY$, the initial $\ell_Y$-byte block holds the sign bytes, $124$-byte pool, and $K_0$ candidate batches (chosen to minimize expected $\SMthree$ compressions per lane), and each refill supplies one $\ell_Y^{\mathrm{ref}}$-byte batch; in NGCC mode, splitting the initial call or merging refill calls is forbidden. Under SHA-3, single-lane streams are prefix-stable, though $N$-way vectorized batches must still request each lane's $K_{\mathsf{b}}\ell_S$ bytes contiguously to avoid dropping sub-rate tails. Vectorized backends may pre-fetch $K_{\mathsf{b}}$ blocks per lane ($K_{\mathsf{b}}=6/9/16$ for $\ExpandS$, $2/1/1$ for $\SampleY$ at levels $128/256/512$) as a KAT-neutral optimization, provided NGCC generate-call boundaries are preserved.
+The $\ExpandA$ and NGCC $\SampleC$ blocks scale their respective mean byte demands, $b_q2^{d_q}m_A/q$ and $b_n\sum_{i=n-\tau}^{n-1}2^{d_n}/(i+1)\le 1.1\,\tau b_n$, by $1.2$ and $1.25$ before rounding (in SHA-3 mode, $\SampleC$ squeezes one $\mathsf{SHAKE256}$ rate block of $136$ bytes at a time, which is KAT-neutral); upon exhaustion (probability $<2^{-41}$ per stream), the stream continues in further blocks of the same size. In NGCC mode, $\RejectSample$ draws its entire $18\tau$-byte stream in one squeeze and slices it in ascending-$j$ order; in SHA-3 mode, it concatenates the four $18\lceil\tau/4\rceil$-byte lanes above and slices the first $18\tau$ bytes in ascending-$j$ order. For $\SampleY$, the initial $\ell_Y$-byte block holds the sign bytes, $124$-byte pool, and $K_0$ candidate batches (chosen to minimize expected $\SMthree$ compressions per lane), and each refill supplies one $\ell_Y^{\mathrm{ref}}$-byte batch; in NGCC mode, splitting the initial call or merging refill calls is forbidden. Under SHA-3, single-lane streams are prefix-stable, though $N$-way vectorized batches must still request each lane's $K_{\mathsf{b}}\ell_S$ bytes contiguously to avoid dropping sub-rate tails. Vectorized backends may pre-fetch $K_{\mathsf{b}}$ blocks per lane ($K_{\mathsf{b}}=6/9/16$ for $\ExpandS$, $2/1/1$ for $\SampleY$ at levels $128/256/512$) as a KAT-neutral optimization, provided NGCC generate-call boundaries are preserved.
 
 \subsubsection{Message Hashing and Challenge Generation}
 \label{subsubsec:hashing}
-All hashing uses $\XOF$ (Section~\ref{subsubsec:xof}) with disjoint one-byte domain tags. We define three collision-resistant hashes producing $\challengeSeedBytes = \lambdacat/4$ bytes ($2\lambdacat$ bits), yielding $2^{\lambdacat}$ generic collision resistance subject to the XOF instantiation caps of Section~\ref{subsubsec:seed-lengths}:
+All hashing uses $\XOF$ (Section~\ref{subsubsec:xof}) with disjoint one-byte domain tags. We define three collision-resistant hashes producing $\challengeSeedBytes = \lambdacat/4$ bytes ($2\lambdacat$ bits), yielding $2^{\lambdacat}$ generic collision resistance subject to the XOF instantiation caps of Section~\ref{subsubsec:seed-lengths}. In NGCC mode, all three are flat one-shot calls:
 \[
     \HashPK(S) := \XOF(\texttt{0x05}\parallel S,\tfrac{\lambdacat}{4}), \quad
     \HashMsg(S) := \XOF(\texttt{0x06}\parallel S,\tfrac{\lambdacat}{4}), \quad
     \HashCh(S) := \XOF(\texttt{0x04}\parallel S,\tfrac{\lambdacat}{4}).
 \]
+In SHA-3 mode, $\HashMsg$ keeps the same flat $\mathsf{SHAKE256}$ call, whereas $\HashPK$ and $\HashCh$ use the four-leaf tree $\mathsf{TreeHash}_4$ with leaf tags \texttt{0x0A} and \texttt{0x0B} defined in Section~\ref{subsubsec:xof}.
 The public-key hash $tr$, message digest $\mu$, and challenge seed $\seedC$ (each in $\mathbb{B}^{2\lambdacat}$) are computed as
 \[
     tr \gets \HashPK(pk), \qquad
@@ -673,7 +694,7 @@ To omit $\z_2$ from the signature, $\MakeHint$ computes a compressible hint $\hi
 
 \subsubsection{RejectSampling}
 
-$\RejectSample$ (Algorithm~\ref{alg:RejectSample}) implements iterative, rejection-free sampling over the $\tau$ nonzero coefficients of the binary challenge $\ch \in \{0,1\}^n$. Traversing $j = 0,\ldots,n-1$ in strictly ascending order, each index with $\ch_j = 1$ invokes $\R$ (Algorithm~\ref{alg:Ryv}) with shift $v = \widetilde{\sk}\cdot X^j$, where $\widetilde{\sk} = \StretchS(\sk)$. Because $\R$ never aborts and always returns $y - v$ or $y + v$, the sampler executes exactly $\tau$ transitions and outputs $z = y + \widetilde{\sk}\ch'$ ($\ch'$ differing from $\ch$ only in signs), keeping the accumulated distribution close to a key-independent discrete Gaussian. The context $\mathit{ctx}_\mathsf{R} \gets \XOFInit(\texttt{0x09}\parallel\seedY)$ (domain-separated from $\SampleY$'s tag \texttt{0x08}) is threaded through $\IRS \to \R \to \SamplerU$; the entire $18\tau$-byte IRS stream is drawn in a single squeeze and sliced in ascending-$j$ order (Section~\ref{subsubsec:xof}), making $\widetilde{\z}$ deterministic in $(\seedY,\ch,\widetilde{\sk})$ regardless of $\SampleC$'s shuffle order.
+$\RejectSample$ (Algorithm~\ref{alg:RejectSample}) implements iterative, rejection-free sampling over the $\tau$ nonzero coefficients of the binary challenge $\ch \in \{0,1\}^n$. Traversing $j = 0,\ldots,n-1$ in strictly ascending order, each index with $\ch_j = 1$ invokes $\R$ (Algorithm~\ref{alg:Ryv}) with shift $v = \widetilde{\sk}\cdot X^j$, where $\widetilde{\sk} = \StretchS(\sk)$. Because $\R$ never aborts and always returns $y - v$ or $y + v$, the sampler executes exactly $\tau$ transitions and outputs $z = y + \widetilde{\sk}\ch'$ ($\ch'$ differing from $\ch$ only in signs), keeping the accumulated distribution close to a key-independent discrete Gaussian. The context $\mathit{ctx}_\mathsf{R} \gets \XOFInit(\texttt{0x09}\parallel\seedY)$ (domain-separated from $\SampleY$'s tag \texttt{0x08}) is threaded through $\IRS \to \R \to \SamplerU$; in NGCC mode the entire $18\tau$-byte IRS stream is drawn in a single squeeze, whereas in SHA-3 mode four $18\lceil\tau/4\rceil$-byte $\mathsf{SHAKE256}$ lanes are concatenated (Section~\ref{subsubsec:xof}), with both modes sliced in ascending-$j$ order so $\widetilde{\z}$ is deterministic in $(\seedY,\ch,\widetilde{\sk})$ regardless of $\SampleC$'s shuffle order.
 
 To avoid multiple Gaussian-ratio evaluations, $\R$ realizes the $N$-term truncated alternating-series transition probability via a logarithmic interval test. Using $\ell \approx \log_2 U$ from $\SamplerU$ (Section~\ref{subsec:uniform-log-approximation}) for $U \sim \mathcal{U}(0,1]$, line~\ref{line:ryv-u} computes $u = (2r^2 \ln 2)\,\ell \approx 2r^2 \ln U$ with $2r^2\ln 2 = 2\cdot 825^2\ln 2 = 943546.5995372256\ldots$ ($2r^2 = 1{,}361{,}250$) and tests $u$ against the $\lceil N/2\rceil$ boundary pairs $\|y\|^2 - \|y+(2i+1)v\|^2 < u \le \|y\|^2 - \|y+2iv\|^2$ (error budget in Section~\ref{subsec:implementation-errors}). Carrying $\ell$ in base two makes the integer exponent exact and confines $\eta_{\log}$ to $\log_2 b$ on $[1,2)$. For bit-exact reproducibility, $2r^2\ln 2$ is represented in $\mathrm{Q}44$ as $C_{\log} = \lfloor 2r^2\ln 2\cdot 2^{44}\rceil = 16599047320634951608$: from the $\mathrm{Q}62$ fraction $\mathrm{frac}$ and integer exponent $a$ returned by $\SamplerU$ ($\ell = \mathrm{frac}/2^{62} - a$), signed $\mathrm{Q}44$ arithmetic forms $u = \bigl((C_{\log}\cdot\mathrm{frac} + 2^{61}) \gg 62\bigr) - C_{\log} a$, and the interval bounds are shifted left by $44$ before comparison.
 
