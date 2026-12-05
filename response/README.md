@@ -15,4 +15,4 @@ Before posting:
 1. Push `SHUTTLE-NGCC-Code` branch `NGCC_SUF` to `pq-spin` (https://github.com/pq-spin/Shuttle_Implementation.git) and replace every `<COMMIT>` with the commit id.
 2. Fill in `<AUDIT>` in `revision-summary.md` from the final internal audit.
 
-Page, section and algorithm numbers refer to the revised specification (`Shuttle_Specification.pdf`, 2026-12-04, 116 pages).
+Page, section and algorithm numbers refer to the revised specification (`Shuttle_Specification.pdf`, 2026-12-05, 119 pages).

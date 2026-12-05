@@ -1,4 +1,4 @@
-# Shuttle: revised specification and implementations (2026-12-04)
+# Shuttle: revised specification and implementations (2026-12-05)
 
 Dear NGCC reviewers,
 
@@ -44,7 +44,10 @@ An independent Python implementation reproduces KeyGen, Sign and Verify byte for
 - An undefined shift in the IRS interval test was replaced by multiplication, and a UBSan gate now covers the scheme code.
 - Sign also wipes the state of rejected attempts and the key-decoding scratch on every exit.
 - The constant-time taint gate now also builds the code with the compiler flags of the submission packages.
+- The vectorized SM3 now wipes its staged message blocks, which could hold an XOF state, before returning.
 - Section 4.3.4 now states that message-hash collisions bound plain EUF-CMA as well. In NGCC mode this route costs about 2^135 SM3 evaluations for SHUTTLE-256 and SHUTTLE-512, a property of the interim SM3 instantiation like the state cap discussed in our sign-23-3 reply.
+
+**Corrected security bounds.** Re-deriving the concrete bounds at Q_S = 2^80 showed that several values in Section 4 were wrong, although no parameter or security claim changes. The restart cap is now B = 8/12/21 (was 5/9/18). The Rényi loss is charged per signing query through a new stopped-sequence lemma, and new lemmas cover the reprogramming min-entropy, the derived coins and the collapsed tail of the logarithm sampler. The remaining margins over the claimed levels are +5.6 / +6.1 / +4.7 bits. Appendix A, item 9, lists every corrected value.
 
 **Test vectors.** The test vectors changed only because of the longer secret seeds (sign-23-3). All implementations produce identical outputs. FNV-1a hashes of the KAT stream:
 
