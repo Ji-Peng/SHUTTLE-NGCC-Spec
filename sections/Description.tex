@@ -164,7 +164,7 @@ All deterministic pseudorandom byte streams in \algname{} are derived through an
 The XOF is internal to the scheme (specified below for NGCC and SHA-3 modes) and never instantiates, reseeds, or reads the platform random bit generator (RBG). The platform RBG supplies only the key-generation seed $\xi$ and signing randomness $rnd$ (Section~\ref{subsubsec:conversion-seed-expansion}). The XOF subroutines fall into two security classes: $\ExpandA$ expands public material ($\Agen, \agen$, analogous to $\mathsf{SHAKE128}$ in ML-DSA~\cite{FIPS204}), whereas all remaining XOF routines process secret or signature-dependent material (analogous to $\mathsf{SHAKE256}$).
 
 \paragraph{Domain separation.}
-Every XOF-driven subroutine prepends a unique one-byte domain tag before $\XOFInit$. We write $\XOF(S,\ell)$ for the one-shot call $\mathit{ctx}\gets\XOFInit(S)$; $(\mathit{ctx},B)\gets\XOFSqueeze(\mathit{ctx},\ell)$; return $B$. The stream samplers $\ExpandA$, $\ExpandS$, $\SampleY$, and $\SampleC$ additionally append a two-byte stream index $\IntegerToBytes(t,2)$ after the seed ($t=0$ for the single stream of $\SampleC$). The fixed tag assignment is:
+Every XOF-driven subroutine prepends a unique one-byte domain tag before $\XOFInit$. We write $\XOF(S,\ell)$ for the one-shot call $\mathit{ctx}\gets\XOFInit(S)$; $(\mathit{ctx},B)\gets\XOFSqueeze(\mathit{ctx},\ell)$; return $B$. The stream samplers $\ExpandA$, $\ExpandS$, and $\SampleC$ additionally append a two-byte stream index $\IntegerToBytes(t,2)$ after the seed ($t=0$ for the single stream of $\SampleC$), whereas $\SampleY$ appends a one-byte sub-stream index $\IntegerToBytes(j,1)$ ($0\le j < L_Y$). The fixed tag assignment is:
 \begin{center}
 \setlength{\tabcolsep}{4pt}
 \begin{tabular}{@{}llll@{}}
@@ -182,7 +182,7 @@ Tag & Subroutine & Tag & Subroutine \\
 \end{center}
 
 \paragraph{Per-mode instantiation.}
-Two concrete XOF modes define two distinct Known-Answer Test (KAT) sets; within each mode, the \texttt{ref}, AVX2, and AVX-512 backends are byte-exact. Under the default \textbf{NGCC} mode, both security classes use $\XOF_{\SMthree}$ below (the split is retained so that a future $256$-bit NGCC hash can replace the secret class), and tags \texttt{0x0A}--\texttt{0x0B} are unused. Because each $\XOFSqueeze$ call of $\XOF_{\SMthree}$ advances the state once regardless of length, the per-routine squeeze-block sizes below are binding across all backends. Under \textbf{SHA-3} mode, tag \texttt{0x02} uses $\mathsf{SHAKE128}$ and tags \texttt{0x00}, \texttt{0x01}, and \texttt{0x03}--\texttt{0x0B} use $\mathsf{SHAKE256}$. Rate-buffered squeezing makes each lane's stream independent of squeeze granularity, and the three long $\mathsf{SHAKE256}$ calls ($\IRS$, $\HashPK$, $\HashCh$) use the four-lane definitions below.
+Two concrete XOF modes define two distinct Known-Answer Test (KAT) sets; within each mode, the \texttt{ref}, AVX2, and AVX-512 backends are byte-exact. Under the default \textbf{NGCC} mode, both security classes use $\XOF_{\SMthree}$ below (the split is retained so that a future $256$-bit NGCC hash can replace the secret class), and tags \texttt{0x0A}--\texttt{0x0B} are unused. Because each $\XOFSqueeze$ call of $\XOF_{\SMthree}$ advances the state once regardless of length, the per-routine squeeze-block sizes below are binding across all backends. Under \textbf{SHA-3} mode, tag \texttt{0x02} uses $\mathsf{SHAKE128}$ and tags \texttt{0x00}, \texttt{0x01}, and \texttt{0x03}--\texttt{0x0B} use $\mathsf{SHAKE256}$. Rate-buffered squeezing makes each single-lane stream independent of squeeze granularity (while the lane-major interleaving unit $U$ of $\SampleY$ remains binding), and the three long $\mathsf{SHAKE256}$ calls ($\IRS$, $\HashPK$, $\HashCh$) use the four-lane definitions below.
 
 \paragraph{NGCC-mode XOF $\XOF_{\SMthree}$ (normative).}
 \label{par:xof-sm3}
@@ -225,7 +225,7 @@ Following Hybrid Parallel SHA-3~\cite{XHPL26}, SHA-3 mode defines $\IRS$ coins, 
 \emph{Soundness.} For the IRS coins, distinct indices under the exclusive tag \texttt{0x09} yield four independent uniform lanes in the ROM. These lanes are independent of $\SampleY$ (\texttt{0x08}) and all public hashes, preserving the ideal coin law. For $\HashPK$ and $\HashCh$, $\mathsf{TreeHash}_4$ meets the three sufficient conditions of Bertoni et al.~\cite{BDPV14} for indifferentiability from a random oracle: it is \emph{tree-decodable} (the root parses uniquely into four fixed $\ell_{\mathrm{cv}}$-byte chaining values), \emph{message-complete} (every input byte lies in one leaf of fixed quarter length $|S|/4$), and \emph{final-node separable} (leaf tags \texttt{0x0A}/\texttt{0x0B} are disjoint from root tags \texttt{0x05}/\texttt{0x04} and all other scheme tags \texttt{0x00}--\texttt{0x09}). Under ideal $\mathsf{SHAKE256}$, indifferentiability holds up to chaining-value collisions, at cost $O(Q^2/2^{8\ell_{\mathrm{cv}}})$ classically and $O(Q^3/2^{8\ell_{\mathrm{cv}}})$ quantumly. Since $8\ell_{\mathrm{cv}} = \min(2\lambdacat, 512) \in \{256, 512, 512\}$ bits matches the $2\lambdacat$-bit digest collision bound for $\lambdacat\in\{128,256\}$ and the $512$-bit capacity cap of $\mathsf{SHAKE256}$ for $\lambdacat=512$ (Section~\ref{subsubsec:seed-lengths}), all ROM and QROM security bounds are preserved.
 
 \paragraph{Per-stream squeeze blocks (binding).}\label{par:xof-blocks}
-Under NGCC mode, $\XOFSqueeze(\mathit{ctx},\ell)$ depends on how $\ell$ is split; issuing per-coefficient squeezes directly from Algorithms~\ref{alg:expanda} and~\ref{alg:samplec} does not reproduce the reference KATs. Each stream is opened once and advanced in fixed blocks, slicing across block boundaries when a logical unit straddles one. Write $\mathsf{L}$ for the squeeze quantum ($\mathsf{L}=128$ bytes under NGCC, $\mathsf{L}=168$ under SHA-3) and $\lceil x\rceil_{\mathsf{L}}=\mathsf{L}\lceil x/\mathsf{L}\rceil$. Every one-shot call ($\ExpandSeeds$, $\ExpandSigningSeeds$, $\HashPK$, $\HashMsg$, $\HashCh$) performs a single squeeze of its full output length $\ell$. Below, $m_A=\lenE n(1+\lenS)/16$ is the coefficient count per $\ExpandA$ lane, $s_Y=\lceil w/8\rceil$ is the sign-byte count per $\SampleY$ lane, and $K_0=4/7/14$ is the initial batch count of $\SampleY$:
+Under NGCC mode, $\XOFSqueeze(\mathit{ctx},\ell)$ depends on how $\ell$ is split; issuing per-coefficient squeezes directly from Algorithms~\ref{alg:expanda} and~\ref{alg:samplec} does not reproduce the reference KATs. Each stream is opened once and advanced in fixed blocks, slicing across block boundaries when a logical unit straddles one. Write $\mathsf{L}$ for the squeeze quantum ($\mathsf{L}=128$ bytes under NGCC, $\mathsf{L}=168$ under SHA-3) and $\lceil x\rceil_{\mathsf{L}}=\mathsf{L}\lceil x/\mathsf{L}\rceil$. Every one-shot call ($\ExpandSeeds$, $\ExpandSigningSeeds$, $\HashPK$, $\HashMsg$, $\HashCh$) performs a single squeeze of its full output length $\ell$. Below, $m_A=\lenE n(1+\lenS)/16$ is the coefficient count per $\ExpandA$ lane:
 \begin{center}
 \small
 \setlength{\tabcolsep}{4pt}
@@ -235,14 +235,13 @@ Routine & Block & Definition (NGCC / SHA-3) & NGCC & SHA-3 \\
 \midrule
 $\ExpandA$ & $\ell_A$ & $\bigl\lceil\lceil 1.2\,b_q2^{d_q}m_A/q\rceil\bigr\rceil_{\mathsf{L}}$ & $512\,/\,768\,/\,1408$ & $504\,/\,672\,/\,1512$ \\
 $\ExpandS$ & $\ell_S$ & $12G+G/4$ & $392$ & $392$ \\
-$\SampleY$ (initial) & $\ell_Y$ & $s_Y+124+K_0\ell_Y^{\mathrm{ref}}$ & $1162\,/\,1940\,/\,3756$ & $1162\,/\,1940\,/\,3756$ \\
-$\SampleY$ (refill) & $\ell_Y^{\mathrm{ref}}$ & $8G$ & $256$ & $256$ \\
+$\SampleY$ & $U$ & $L_Y{\times}U$ lane-major & $16{\times}128$ & $8{\times}136$ \\
 $\SampleC$ & $\ell_C$ & $\bigl\lceil\lceil 1.25\,\tau b_n\rceil\bigr\rceil_{\mathsf{L}}$\,/\,$136$ & $128\,/\,256\,/\,384$ & $136$ \\
 $\IRS$ & -- & $18\tau$\,/\,$4\times 18\lceil\tau/4\rceil$ & $756\,/\,1044\,/\,2070$ & $4{\times}(198\,/\,270\,/\,522)$ \\
 \bottomrule
 \end{tabular}
 \end{center}
-The $\ExpandA$ and NGCC $\SampleC$ blocks scale their respective mean byte demands, $b_q2^{d_q}m_A/q$ and $b_n\sum_{i=n-\tau}^{n-1}2^{d_n}/(i+1)\le 1.1\,\tau b_n$, by $1.2$ and $1.25$ before rounding. In SHA-3 mode, $\SampleC$ squeezes one $\mathsf{SHAKE256}$ rate block of $136$ bytes at a time, which is KAT-neutral. Upon exhaustion (probability $<2^{-41}$ per stream), the stream continues in further blocks of the same size. In NGCC mode, $\RejectSample$ draws its entire $18\tau$-byte stream in one squeeze and slices it in ascending-$j$ order; in SHA-3 mode, it concatenates the four $18\lceil\tau/4\rceil$-byte lanes above and slices the first $18\tau$ bytes in ascending-$j$ order. For $\SampleY$, the initial $\ell_Y$-byte block holds the sign bytes, the $124$-byte pool, and $K_0$ candidate batches (chosen to minimize expected $\SMthree$ compressions per lane), and each refill supplies one $\ell_Y^{\mathrm{ref}}$-byte batch. In NGCC mode, splitting the initial call or merging refill calls is forbidden. Under SHA-3, single-lane streams are prefix-stable, though $N$-way vectorized batches must still request each lane's $K_{\mathsf{b}}\ell_S$ bytes contiguously to avoid dropping sub-rate tails. Vectorized backends may prefetch $K_{\mathsf{b}}$ blocks per lane ($K_{\mathsf{b}}=6/9/17$ for $\ExpandS$ and $2/1/1$ for $\SampleY$ at levels $128/256/512$) as a KAT-neutral optimization, provided that NGCC generate-call boundaries are preserved.
+The $\ExpandA$ and NGCC $\SampleC$ blocks scale their respective mean byte demands, $b_q2^{d_q}m_A/q$ and $b_n\sum_{i=n-\tau}^{n-1}2^{d_n}/(i+1)\le 1.1\,\tau b_n$, by $1.2$ and $1.25$ before rounding. In SHA-3 mode, $\SampleC$ squeezes one $\mathsf{SHAKE256}$ rate block of $136$ bytes at a time, which is KAT-neutral. Upon exhaustion (probability $<2^{-41}$ per stream), the stream continues in further blocks of the same size. In NGCC mode, $\RejectSample$ draws its entire $18\tau$-byte stream in one squeeze and slices it in ascending-$j$ order; in SHA-3 mode, it concatenates the four $18\lceil\tau/4\rceil$-byte lanes above and slices the first $18\tau$ bytes in ascending-$j$ order. For $\SampleY$, $L_Y$ sub-streams initialized on $\texttt{0x08}\parallel\seedY\parallel\IntegerToBytes(j,1)$ ($0\le j < L_Y$) are squeezed in fixed $U$-byte blocks and concatenated in cyclic lane-major order ($j=0,\ldots,L_Y-1$ per $L_Y U$-byte unit) to form one continuous byte stream: $(L_Y,U)=(16,128)$ bytes ($2048$-byte units) in NGCC mode, and $(L_Y,U)=(8,136)$ bytes ($1088$-byte units, one $\mathsf{SHAKE256}$ rate block per lane) in SHA-3 mode. Because the combined byte order depends on $(L_Y,U)$ and each $\XOF_{\SMthree}$ squeeze advances state once, the $U$-byte per-lane squeeze granularity is binding in both modes. Under SHA-3, single-lane streams are prefix-stable, though $N$-way vectorized batches must still request each lane's $K_{\mathsf{b}}\ell_S$ bytes contiguously to avoid dropping sub-rate tails. Vectorized backends may prefetch $K_{\mathsf{b}}=6/9/17$ blocks per lane for $\ExpandS$ (at levels $128/256/512$) as a KAT-neutral optimization, provided that NGCC generate-call boundaries are preserved.
 
 \subsubsection{Message Hashing and Challenge Generation}
 \label{subsubsec:hashing}
@@ -630,32 +629,43 @@ Because $\sigma_1$ and $\sigma_2$ are small (Table~\ref{tab:suf-parameters}), $\
 \end{algorithm}
 
 \paragraph{Masking-vector sampling ($\SampleY$).}
-Algorithm~\ref{alg:sampley} maps $\seedY$ to $\y \in R^{\lenS+\lenE+1}$ and an exhaustion flag $e \in \{0,1\}$. It initializes $P = 16$ XOF contexts once on $\texttt{0x08}\parallel\seedY\parallel\IntegerToBytes(t,2)$, each filling a contiguous chunk of width $w = (\lenS+\lenE+1)n/16$. Under the binding byte schedule, each lane squeezes an initial $\ell_Y$-byte block holding $s_Y = \lceil w/8\rceil$ output-indexed sign bytes (LSB first; bit $c$ is the sign $b$ of the $c$-th accepted coefficient), a $124$-byte pool $\pi$, and $K_0 = 4/7/14$ candidate batches of $\ell_Y^{\mathrm{ref}} = 8G = 256$ bytes ($G = 32$). Further $\ell_Y^{\mathrm{ref}}$-byte refill batches are squeezed as needed. Candidate $j$ of batch $\rho$ is $Q_j = \BytesToInteger(\rho[8j:8j+8], 8)$, which $\SampleDGauss$ unpacks into a fold bit, the top $23$ bits of a $64$-bit Bernoulli word, the low part $y$, and the top $32$ bits of a $96$-bit base-sampler input. For ambiguous candidates, the pool $\pi$ supplies low bits via eight $64$-bit base-sampler words $S_r = \BytesToInteger(\pi[8r:8r+8], 8)$ and ten $41$-bit Bernoulli words $T_r = \BytesToInteger(\pi[64+6r:70+6r], 6) \bmod 2^{41}$. These pool words are consumed sequentially via counters $m_S$ and $m_T$, with reads past the pool returning $0$. If any lane ends with $m_S > 8$ or $m_T > 10$ (probability $\le 2^{-172.6}$, Lemma~\ref{lem:pool-sampler}), $e = 1$ triggers a restart in $\mathsf{Sign}$.
+Algorithm~\ref{alg:sampley} maps $\seedY$ to all $d = (\lenS+\lenE+1)n$ coefficients of $\y \in R^{\lenS+\lenE+1}$ (in polynomial-major, coefficient-major flat order $\bar y[0\mathinner{\ldotp\ldotp}d-1]$) and an exhaustion flag $e \in \{0,1\}$. It draws from a single continuous byte stream $\mathcal{S}$ formed by $L_Y$ domain-separated sub-streams $\mathit{ctx}_j \gets \XOFInit(\texttt{0x08}\parallel\seedY\parallel\IntegerToBytes(j,1))$ ($0 \le j < L_Y$), read in cyclic lane-major $L_Y U$-byte units: $(L_Y, U) = (16, 128)$ bytes in NGCC mode ($\XOF_{\SMthree}$) and $(L_Y, U) = (8, 136)$ bytes in SHA-3 mode ($\mathsf{SHAKE256}$). Equivalently, $\mathsf{Read}(\mathcal{S}, \ell)$ extracts the next $\ell$ bytes from $\mathcal{S}$, refilling $U$ bytes from the next lane $\mathit{ctx}_j$ (cycling $j \gets (j+1) \bmod L_Y$) whenever fewer than $\ell$ unread bytes remain. Each attempt consumes three contiguous regions from $\mathcal{S}$:
+\begin{enumerate}
+    \item \emph{Sign block ($\mathit{Sg}$):} $s_Y = \lceil d/8\rceil$ bytes ($224/384/768$ bytes for SUF-$128/256/512$); bit $c$, namely $(\mathit{Sg}[\lfloor c/8\rfloor] \gg (c \bmod 8))\,\&\,1$, is the output sign $b$ of the $c$-th accepted coefficient ($0 \le c < d$).
+    \item \emph{Pool block ($\pi$):} $336$ bytes parsed into $W_s = 16$ base-sampler pool words $S_r = \BytesToInteger(\pi[9r:9r+9], 9) \in \{0,\ldots,2^{72}-1\}$ ($9$ bytes LE each, $144$ bytes total) and $W_t = 32$ Bernoulli pool words $T_r = \BytesToInteger(\pi[144+6r:150+6r], 6) \in \{0,\ldots,2^{48}-1\}$ ($6$ bytes LE each, $192$ bytes total).
+    \item \emph{Candidate mini-batches:} at most $c_{\max} \in \{73, 120, 231\}$ mini-batches (for SUF-$128/256/512$) of $G = 32$ candidates ($192$ bytes each). In each mini-batch $\rho$, bytes $0\mathinner{\ldotp\ldotp}95$ store $32$ fresh $24$-bit CDT words $f_j = \BytesToInteger(\rho[3j:3j+3], 3)$; bytes $96\mathinner{\ldotp\ldotp}127$ store $32$ uniform low bytes $y_j = \rho[96+j] \in \{0,\ldots,255\}$; and bytes $128\mathinner{\ldotp\ldotp}191$ store $32$ fresh $16$-bit tail words $w_j = \BytesToInteger(\rho[128+2j:130+2j], 2)$, with bit $0$ as the zero-fold bit and bits $1\mathinner{\ldotp\ldotp}15$ as the top $15$ Bernoulli bits $u_{h,j}$.
+\end{enumerate}
+Within each mini-batch, base sampling and $\ApproxExp$ run over all $G = 32$ candidates (advancing $m_S$ on every CDT-ambiguous candidate in the batch), while Bernoulli finalization iterates through candidates until $c = d$ (advancing $m_T$ only over consumed candidates). Reads past either pool return $0$ and flag exhaustion; if $m_S > 16$, $m_T > 32$, or $c < d$ after $c_{\max}$ mini-batches (probability $\le 2^{-195.31}/2^{-183.08}/2^{-166.81}$, Lemma~\ref{lem:pool-sampler}), $\SampleY$ returns $e = 1$ and $\mathsf{Sign}$ restarts under the next $\kappa$.
 
 \begin{algorithm}[htbp]
 \caption{$\SampleY(\seedY)$}
 \label{alg:sampley}
 \begin{algorithmic}[1]
-\State \textbf{Input:} Seed $\seedY$ \quad \textbf{Output:} $\y \in R^{\lenS+\lenE+1}$ and exhaustion flag $e$
-\State $P \gets 16$;\quad $G \gets 32$;\quad $w \gets (\lenS+\lenE+1)\,n / P$;\quad $s_Y \gets \lceil w/8\rceil$
-\State $\ell_Y^{\mathrm{ref}} \gets 8G$;\quad $\ell_Y \gets s_Y+124+K_0\ell_Y^{\mathrm{ref}}$;\quad $e \gets 0$
-\For{$t = 0$ to $P-1$}\ \ $\mathit{ctx}_t \gets \XOFInit(\texttt{0x08}\parallel\seedY\parallel\IntegerToBytes(t,2))$ \EndFor
-\For{$t = 0$ to $P-1$}
-    \State $(\mathit{ctx}_t, B) \gets \XOFSqueeze(\mathit{ctx}_t, \ell_Y)$
-    \State $\mathit{Sg} \gets B[0:s_Y]$;\quad $\pi \gets B[s_Y:s_Y+124]$;\quad $R \gets B[s_Y+124:\ell_Y]$
-    \State $c \gets 0$;\quad $m_S \gets 0$;\quad $m_T \gets 0$
-    \While{$c < w$}
-        \If{$R$ is empty}\ \ $(\mathit{ctx}_t, R) \gets \XOFSqueeze(\mathit{ctx}_t, \ell_Y^{\mathrm{ref}})$ \EndIf
-        \State $\rho \gets R[0:\ell_Y^{\mathrm{ref}}]$;\quad $R \gets R[\ell_Y^{\mathrm{ref}}:]$
-        \For{$j = 0$ to $G-1$}
-            \State $d \gets \mathsf{ct\_sel}(\llbracket c=w\rrbracket,w-1,c)$ \Comment{safe dummy sign index once lane fills}
-            \State $b \gets (\mathit{Sg}[\lfloor d/8\rfloor] \gg (d \bmod 8))\,\&\,1$
-            \State $(a, z, m_S, m_T) \gets \SampleDGauss(\BytesToInteger(\rho[8j:8j+8],8), b, \pi, m_S, m_T)$
-            \If{$c < w$ \textbf{and} $a = 1$}\ \ $\bar y[t w + c] \gets z$;\ \ $c \gets c + 1$ \EndIf
-        \EndFor
-    \EndWhile
-    \State $e \gets e \vee \llbracket m_S>8\rrbracket \vee \llbracket m_T>10\rrbracket$ \Comment{pool exhaustion}
-\EndFor
+\State \textbf{Input:} Seed $\seedY$ \quad \textbf{Output:} $\y \in R^{\lenS+\lenE+1}$ and exhaustion flag $e \in \{0,1\}$
+\State $d \gets (\lenS+\lenE+1)\,n$;\quad $s_Y \gets \lceil d/8\rceil$;\quad $G \gets 32$;\quad $c_{\max} \gets 73 / 120 / 231$ \Comment{SUF-$128/256/512$}
+\State $(L_Y, U) \gets (16, 128)$ (NGCC) or $(8, 136)$ (SHA-3) \Comment{lane-major unit size $L_Y U$}
+\For{$j = 0$ to $L_Y-1$}\ \ $\mathit{ctx}_j \gets \XOFInit(\texttt{0x08}\parallel\seedY\parallel\IntegerToBytes(j,1))$ \EndFor
+\State Initialize lane-major stream $\mathcal{S}$ cycling $U$-byte squeezes across $\mathit{ctx}_0,\ldots,\mathit{ctx}_{L_Y-1}$
+\State $\mathit{Sg} \gets \mathsf{Read}(\mathcal{S}, s_Y)$;\quad $\pi \gets \mathsf{Read}(\mathcal{S}, 336)$ \Comment{sign block and $16{\times}9\,\text{B} + 32{\times}6\,\text{B}$ pool}
+\State $c \gets 0$;\quad $\mathit{bat} \gets 0$;\quad $m_S \gets 0$;\quad $m_T \gets 0$;\quad $e \gets 0$
+\While{$c < d$ \textbf{and} $\mathit{bat} < c_{\max}$}
+    \State $\rho \gets \mathsf{Read}(\mathcal{S}, 192)$ \Comment{$32$ candidates: $96\,\text{B}$ CDT, $32\,\text{B}$ $y$, $64\,\text{B}$ tail}
+    \For{$j = 0$ to $G-1$} \Comment{base sampling and threshold over full mini-batch}
+        \State $f_j \gets \BytesToInteger(\rho[3j:3j+3], 3)$;\quad $a_S \gets \llbracket f_j \in \mathcal{H}_{24} \rrbracket$
+        \State $w_S \gets (S_{m_S}\ \text{if } m_S < 16\ \text{else } 0)$;\quad $e \gets e \vee (a_S \wedge \llbracket m_S \ge 16 \rrbracket)$;\quad $m_S \gets m_S + a_S$
+        \State $x_j \gets \BaseSampler(\mathrm{RCDT}_{\sigma_s}, \IntegerToBytes(2^{72} f_j + w_S, 12))$
+        \State $y_j \gets \rho[96 + j]$;\quad $\widehat p_j \gets \ApproxExp(x_j, y_j)$ \Comment{Algorithm~\ref{alg:approxexp} (\texttt{exp63})}
+    \EndFor
+    \For{$j = 0$ to $G-1$ \textbf{while} $c < d$} \Comment{Bernoulli finalize up to $d$ outputs (Algorithm~\ref{alg:samplegauss})}
+        \State $w_j \gets \BytesToInteger(\rho[128+2j:130+2j], 2)$;\quad $b \gets (\mathit{Sg}[\lfloor c/8\rfloor] \gg (c \bmod 8))\,\&\,1$
+        \State $\mathrm{fold} \gets w_j \bmod 2$;\quad $u_h \gets \lfloor w_j / 2 \rfloor$;\quad $a_T \gets \llbracket u_h = \lfloor \widehat p_j / 2^{48} \rfloor \rrbracket$
+        \State $w_T \gets (T_{m_T}\ \text{if } m_T < 32\ \text{else } 0)$;\quad $e \gets e \vee (a_T \wedge \llbracket m_T \ge 32 \rrbracket)$;\quad $m_T \gets m_T + a_T$
+        \State $z \gets 256\,x_j + y_j$;\quad $a \gets \llbracket 2^{48} u_h + w_T < \widehat p_j \rrbracket \wedge \lnot(z = 0 \wedge \mathrm{fold} = 1)$
+        \If{$a = 1$}\ \ $\bar y[c] \gets (-1)^b z$;\ \ $c \gets c + 1$ \EndIf
+    \EndFor
+    \State $\mathit{bat} \gets \mathit{bat} + 1$
+\EndWhile
+\State $e \gets e \vee \llbracket c < d \rrbracket$ \Comment{pool overflow or mini-batch cap exceeded}
 \State \Return $(\y, e)$
 \end{algorithmic}
 \end{algorithm}
@@ -839,38 +849,45 @@ A reverse cumulative distribution table of length $L$ at $\theta = 96$-bit preci
 When $G$ base-sampler inputs are squeezed together (as in $\ExpandS$), the $12G$ bytes are partitioned into groups of $8$ candidates: in group $t$ (byte base $96t$), candidate $j = 8t + s$ ($0 \le s < 8$) reads the three little-endian $32$-bit limbs of $\rho_u^{(j)}$ from offsets $96t + 4s$, $96t + 4s + 32$, and $96t + 4s + 64$, forming $\rho_u^{(j)} = \sum_{i=0}^{2} \mathrm{limb}_i\,2^{32i}$.
 
 \paragraph{Discrete Gaussian sampler and pool ambiguity.}
-Algorithm~\ref{alg:samplegauss} unpacks candidate word $Q$ into fold bit $f$, top $23$ Bernoulli bits $u_h$, low byte $y$, and top $32$ CDT bits $v_h$, accepting $z = kx + y$ when $U < \widehat p = \ApproxExp(x,y)$ and dropping $z = 0$ when $f = 1$. Let $\mathcal{H} = \{\lfloor\mathrm{RCDT}[i]/2^{64}\rfloor : 0 \le i < L\}$ denote the $21$ distinct top limbs of Table~\ref{tab:rcdt-wide} (including $0$). If $v_h \notin \mathcal{H}$, then $V < \mathrm{RCDT}[i]$ iff $v_h < \lfloor\mathrm{RCDT}[i]/2^{64}\rfloor$; if $u_h \ne \lfloor\widehat p/2^{41}\rfloor$, then $U < \widehat p$ iff $u_h < \lfloor\widehat p/2^{41}\rfloor$. Thus pool words $S_{m_S}$ and $T_{m_T}$ are consumed only on ambiguous candidates ($v_h \in \mathcal{H}$ or $u_h = \lfloor\widehat p/2^{41}\rfloor$).
+Algorithm~\ref{alg:samplegauss} specifies the per-candidate convolution kernel $\SampleDGauss$ executed inside each mini-batch of $\SampleY$. Each candidate supplies a $24$-bit fresh CDT word $f \in \{0,\ldots,2^{24}-1\}$, a uniform low byte $y \in \{0,\ldots,255\}$, and a $16$-bit tail word $w$ encoding the zero-fold bit $\mathrm{fold} = w \bmod 2$ and the $15$-bit fresh Bernoulli word $u_h = \lfloor w/2\rfloor \in \{0,\ldots,2^{15}-1\}$. Let $\mathcal{H}_{24} = \{\lfloor\mathrm{RCDT}[i]/2^{72}\rfloor : 0 \le i < L\} \cup \{0\}$ denote the set of top-$24$-bit prefixes of Table~\ref{tab:rcdt-wide}; rows $0\mathinner{\ldotp\ldotp}16$ have $17$ pairwise distinct nonzero top-$24$ prefixes and rows $17\mathinner{\ldotp\ldotp}35$ have prefix $0$, so $|\mathcal{H}_{24}| = 18$. If $f \notin \mathcal{H}_{24}$, then $V = 2^{72}f + w_S < \mathrm{RCDT}[i]$ iff $f < \lfloor\mathrm{RCDT}[i]/2^{72}\rfloor$, independently of the low $72$ bits $w_S$. Likewise, against the $\mathrm{Q}63$ threshold $\widehat p = \ApproxExp(x,y)$, if $u_h \ne \lfloor\widehat p/2^{48}\rfloor$, then $U = 2^{48}u_h + w_T < \widehat p$ iff $u_h < \lfloor\widehat p/2^{48}\rfloor$, independently of the low $48$ bits $w_T$. At $y = 0$, $\widehat p \ge 2^{63}$, so $\lfloor\widehat p/2^{48}\rfloor \ge 2^{15} > u_h$; hence $y = 0$ is never Bernoulli-ambiguous and always passes $U < \widehat p$. Pool words $S_{m_S}$ ($16 \times 72$ bits) and $T_{m_T}$ ($32 \times 48$ bits) are therefore consumed only on ambiguous candidates ($f \in \mathcal{H}_{24}$ or $u_h = \lfloor\widehat p/2^{48}\rfloor$), selected via constant-time full-array masked scans.
 
-\emph{Correctness of independent zero folding.} Under exact base sampling and exponential acceptance, $v = kx + y \ge 0$ has unnormalized mass $h(v) = e^{-x^2/(2\sigma_s^2)} e^{-y(y+2kx)/(2\Ry^2)} = e^{-v^2/(2\Ry^2)}$. With $C = h(0)/2 + \sum_{v \ge 1} h(v)$, the fresh per-candidate fold bit $f$ leaves magnitude mass $h(0)/(2C)$ at $0$ and $h(v)/C$ for $v > 0$. Because acceptance does not use the fixed output sign $b$, applying $(-1)^b$ yields mass $h(|z|)/(2C)$ for all $z \in \mathbb{Z}$, i.e., $D_{\mathbb{Z},\Ry}$ (and preserves sign symmetry under finite precision).
+\emph{Correctness of independent zero folding.} Under exact base sampling and exponential acceptance, $v = kx + y \ge 0$ has unnormalized mass $h(v) = e^{-x^2/(2\sigma_s^2)} e^{-y(y+2kx)/(2\Ry^2)} = e^{-v^2/(2\Ry^2)}$. With $C = h(0)/2 + \sum_{v \ge 1} h(v)$, the fresh per-candidate fold bit $\mathrm{fold}$ leaves magnitude mass $h(0)/(2C)$ at $0$ and $h(v)/C$ for $v > 0$. Because acceptance does not use the fixed output sign $b$, applying $(-1)^b$ yields mass $h(|z|)/(2C)$ for all $z \in \mathbb{Z}$, i.e., $D_{\mathbb{Z},\Ry}$ (and preserves sign symmetry under finite precision).
 
 \begin{algorithm}[htbp]
-\caption{$\SampleDGauss(Q, b, \pi, m_S, m_T)$}
+\caption{$\SampleDGauss(f, y, w, b, \pi, m_S, m_T)$}
 \label{alg:samplegauss}
 \begin{algorithmic}[1]
-\State \textbf{Input:} Candidate word $Q\in\{0,\dots,2^{64}{-}1\}$, sign $b$, pool $\pi$, counters $m_S,m_T$; $k=256$
+\State \textbf{Input:} Fresh CDT $f\in[0,2^{24})$, byte $y\in[0,256)$, tail $w\in[0,2^{16})$, sign $b$, pool $\pi$, counters $m_S,m_T$
 \State \textbf{Output:} Accept flag $a\in\{0,1\}$, signed candidate $z_{\mathrm{out}}$, updated counters $m_S,m_T$
-\State $f \gets Q \bmod 2$;\quad $u_h \gets \lfloor Q/2\rfloor \bmod 2^{23}$;\quad $y \gets \lfloor Q/2^{24}\rfloor \bmod 2^{8}$;\quad $v_h \gets \lfloor Q/2^{32}\rfloor$
-\State $V \gets 2^{64}v_h + S_{m_S}$;\quad $m_S \gets m_S+\llbracket v_h\in\mathcal{H}\rrbracket$ \Comment{CDT pool word}
+\State $w_S \gets (S_{m_S}\ \text{if } m_S < 16\ \text{else } 0)$;\quad $V \gets 2^{72}f + w_S$;\quad $m_S \gets m_S + \llbracket f \in \mathcal{H}_{24} \rrbracket$ \Comment{$72$-bit CDT pool}
 \State $x \gets \BaseSampler(\mathrm{RCDT}_{\sigma_s}, \IntegerToBytes(V,12))$
-\State $z \gets k x + y$;\quad $\widehat p \gets \ApproxExp(x, y)$ \Comment{$\widehat p \approx 2^{64}\exp\!\bigl(-y(y+2kx)/(2\Ry^2)\bigr)$}
-\State $U \gets 2^{41}u_h + T_{m_T}$;\quad $m_T \gets m_T+\llbracket u_h=\lfloor\widehat p/2^{41}\rfloor\rrbracket$ \Comment{Bernoulli pool word}
-\State $a \gets \llbracket U < \widehat p \rrbracket \wedge \lnot(z = 0 \wedge f = 1)$ \Comment{fold zero with independent bit}
+\State $z \gets 256\,x + y$;\quad $\widehat p \gets \ApproxExp(x, y)$ \Comment{$\widehat p \approx 2^{63}\exp\!\bigl(-y(y+512x)/(2\Ry^2)\bigr)$}
+\State $\mathrm{fold} \gets w \bmod 2$;\quad $u_h \gets \lfloor w/2\rfloor$
+\State $w_T \gets (T_{m_T}\ \text{if } m_T < 32\ \text{else } 0)$;\quad $U \gets 2^{48}u_h + w_T$;\quad $m_T \gets m_T + \llbracket u_h = \lfloor\widehat p/2^{48}\rfloor \rrbracket$ \Comment{$48$-bit Bernoulli pool}
+\State $a \gets \llbracket U < \widehat p \rrbracket \wedge \lnot(z = 0 \wedge \mathrm{fold} = 1)$ \Comment{fold zero with independent bit}
 \State \Return $(a,\ (-1)^b z,\ m_S,\ m_T)$
 \end{algorithmic}
 \end{algorithm}
 
-\paragraph{ApproxExp.}
-Algorithm~\ref{alg:approxexp} returns a branchless, table-free $\mathrm{Q}64$ value $\widehat p \in \{0,\ldots,2^{64}-1\}$ approximating $2^{64}\exp(p)$ for $p = -y(y+512x)/(2\Ry^2) \le 0$. Over all $37\cdot 256 = 9472$ admissible pairs $(x,y) \in \{0,\ldots,36\}\times\{0,\ldots,255\}$, $N = y(y+512x) \le 4{,}765{,}185 < 2^{23}$ and $p \in [-3.5006, 0]$. Setting $s = N/2^{23} \in [0,1)$ (exact in $\mathrm{Q}63$ as $N \ll 40$) and $a = 2^{23}/(128\cdot 2\Ry^2) = 0.0481439853\ldots$, we evaluate $\exp(p) = (\exp(-as))^{128}$ via the degree-$8$ Taylor polynomial $q(s) = \sum_{i=0}^{8} ((-a)^i/i!)s^i$ followed by seven squarings. The normative $\mathrm{Q}64$ coefficients $C_0 = 2^{64}-1$ and $C_i = \operatorname{round}(2^{64}(-a)^i/i!)$ ($i \ge 1$) are listed in Table~\ref{tab:approxexp-coeffs} (Appendix~\ref{app:constants}, generated by \texttt{tools/gen\_approx\_exp\_poly.py}). High-half products are defined by $\operatorname{mul}_{64,64}(u,w) = \lfloor uw/2^{64}\rfloor$ ($\mathrm{Q}64\times\mathrm{Q}64\to\mathrm{Q}64$) and $\operatorname{mul}_{64,63}(u,w) = 2\lfloor uw/2^{64}\rfloor$ ($\mathrm{Q}64\times\mathrm{Q}63\to\mathrm{Q}64$). Exhaustive enumeration over all $9472$ pairs establishes the worst-case accept-branch relative error $\eta = \max_{x,y} |(\widehat p\,2^{-64} - \exp(p))/\exp(p)| = 3.9644\cdot 10^{-17} \approx 2^{-54.49}$, attained at $(36,248)$.
+\paragraph{ApproxExp (\texttt{exp63}).}
+Algorithm~\ref{alg:approxexp} returns a constant-time, integer-only $\mathrm{Q}63$ acceptance threshold $\widehat p$ approximating $2^{63}\exp(-a)$ for $a = y(y+512x)/(2\Ry^2) \ge 0$ over all $37\cdot 256 = 9472$ admissible pairs $(x,y) \in \{0,\ldots,36\}\times\{0,\ldots,255\}$ (with $2\Ry^2 = 1{,}361{,}250$, $\mathit{num} = y(y+512x) \le 4{,}765{,}185 < 2^{23}$, and $a \in [0, 3.5006]$). It first scales $\mathit{num}$ to $\mathrm{Q}60$ via $a_{60} = \lfloor(\mathit{num}\cdot I_{80})/2^{20}\rfloor$ with $I_{80} = \lfloor 2^{80}/(2\Ry^2)\rfloor$. Using $B = 2^4 = 16$ table entries, it reduces $-a$ modulo $\frac{\ln 2}{16}$ into an integer $m_0 = 16\,\mathit{sh} + j$ ($\mathit{sh} \in \{0,\ldots,6\}$, $j \in \{0,\ldots,15\}$) and a $\mathrm{Q}64$ residual $X = \lfloor(m_0\cdot\mathrm{LB} - 2^{8}a_{60})/16\rfloor$ representing $r_{\mathrm{res}} = \frac{m_0}{16}\ln 2 - a \in [\frac{15}{16}\ln 2, \ln 2)$, so that $\exp(-a) = 2^{-\mathit{sh}}\cdot 2^{-j/16}\cdot \exp(r_{\mathrm{res}})$. Here $\mathrm{RCP} = \lfloor 2^{61}/\ln 2\rceil$ and $\mathrm{LB} = \lfloor 2^{64}\ln 2\rceil$. In $64$-bit unsigned arithmetic without $128$-bit types, splitting $I_{80} = I_{\mathrm{hi}}2^{32}+I_{\mathrm{lo}}$ and $\mathrm{LB} = \mathrm{LB}_{\mathrm{hi}}2^{32}+\mathrm{LB}_{\mathrm{lo}}$ yields exact $a_{60} = ((\mathit{num}\cdot I_{\mathrm{hi}})\ll 12) + ((\mathit{num}\cdot I_{\mathrm{lo}})\gg 20)$ and $X = ((m_0\cdot\mathrm{LB}_{\mathrm{hi}})\ll 28) + ((m_0\cdot\mathrm{LB}_{\mathrm{lo}})\gg 4) - (a_{60}\ll 4)$. Multiplications use the truncated three-partial-product high multiply
+\[
+    \operatorname{mulh}_3(u, w) := u_h w_h + \lfloor u_h w_l / 2^{32} \rfloor + \lfloor u_l w_h / 2^{32} \rfloor,
+\]
+where $u = u_h 2^{32} + u_l$ and $w = w_h 2^{32} + w_l$ ($u_l, w_l < 2^{32}$), which matches three $32\times 32\to 64$ SIMD products bit-for-bit and never wraps $64$ bits. A degree-$6$ Horner evaluation over the Remez minimax $\mathrm{Q}63$ coefficients $C[0\mathinner{\ldotp\ldotp}6]$ computes $p \approx 2^{63}\exp(r_{\mathrm{res}}) < 2^{64}$, a constant-time full scan fetches $s = T[j] = \lfloor 2^{63}\cdot 2^{-j/16}\rceil$, and $W = \operatorname{mulh}_3(p, s)$ is rescaled to $\widehat p = \lfloor (2W)/2^{\mathit{sh}}\rfloor$. All normative constants ($I_{80}$, $\mathrm{RCP}$, $\mathrm{LB}$, $T[0\mathinner{\ldotp\ldotp}15]$, $C[0\mathinner{\ldotp\ldotp}6]$) are listed in Table~\ref{tab:approxexp-coeffs} (Appendix~\ref{app:constants}, generated by \texttt{tools/gen\_approx\_exp\_poly.py}). Exhaustive enumeration over all $9472$ pairs confirms that $\widehat p = 2^{63} + 58 > 2^{63}$ whenever $y = 0$ (exact acceptance probability $1$), that $\widehat p < 2^{63}$ whenever $y \ge 1$, and that the worst-case accept-branch relative error is $\eta = \max_{x,y} |(\widehat p\,2^{-63} - \exp(-a))/\exp(-a)| = 9.3294\cdot 10^{-18} \approx 2^{-56.57}$ ($2^{-56.5729}$), attained at $(34, 232)$.
 
 \begin{algorithm}[htbp]
-\caption{$\ApproxExp(x,y)$ (branchless fixed-point acceptance probability)}
+\caption{$\ApproxExp(x,y)$ (constant-time $\mathrm{Q}63$ threshold, \texttt{exp63})}
 \label{alg:approxexp}
 \begin{algorithmic}[1]
-\State \textbf{Input:} $x\in\{0,\ldots,36\}$, $y\in\{0,\ldots,255\}$ ($k=256$) \quad \textbf{Output:} $\mathrm{Q}64$ integer $\widehat p \approx 2^{64}\exp\!\bigl(-y(y+512x)/(2\Ry^2)\bigr)$
-\State $N \gets y\,(y + 512\,x)$;\quad $s \gets N \ll 40$;\quad $v \gets C_8$ \Comment{$s=N/2^{23}$ in $\mathrm{Q}63$; $C_0,\ldots,C_8$ from Table~\ref{tab:approxexp-coeffs}}
-\For{$i = 7$ \textbf{down to} $0$}\ \ $v \gets C_i + \operatorname{mul}_{64,63}(v, s)$ \EndFor \Comment{Horner: $v \approx 2^{64}q(s)$}
-\For{$i = 1$ \textbf{to} $7$}\ \ $v \gets \operatorname{mul}_{64,64}(v, v)$ \EndFor \Comment{seven squarings: $v \approx 2^{64}q(s)^{128}$}
-\State \Return $\widehat p \gets v$
+\State \textbf{Input:} $x\in\{0,\ldots,36\}$, $y\in\{0,\ldots,255\}$ ($k=256$) \quad \textbf{Output:} $\mathrm{Q}63$ integer $\widehat p \approx 2^{63}\exp\!\bigl(-y(y+512x)/(2\Ry^2)\bigr)$
+\State $\mathit{num} \gets y\,(y + 512\,x)$;\quad $a_{60} \gets \lfloor (\mathit{num}\cdot I_{80}) / 2^{20} \rfloor$ \Comment{$I_{80}, \mathrm{RCP}, \mathrm{LB}, T, C$ from Table~\ref{tab:approxexp-coeffs}}
+\State $V \gets \lfloor a_{60} / 2^{32} \rfloor \cdot \lfloor \mathrm{RCP} / 2^{32} \rfloor$;\quad $m_0 \gets \lfloor (V + 2^{53} - 1) / 2^{53} \rfloor + 15$
+\State $\mathit{sh} \gets \lfloor m_0 / 16 \rfloor$;\quad $j \gets m_0 \bmod 16$;\quad $X \gets \lfloor (m_0\cdot\mathrm{LB} - 2^{8}a_{60}) / 16 \rfloor$ \Comment{$\mathrm{Q}64$ residual $r_{\mathrm{res}} \in [\frac{15}{16}\ln 2, \ln 2)$}
+\State $p \gets C[6]$
+\For{$i = 5$ \textbf{down to} $0$}\ \ $p \gets \operatorname{mulh}_3(p, X) + C[i]$ \EndFor \Comment{degree-$6$ Horner: $p \approx 2^{63}\exp(r_{\mathrm{res}})$}
+\State $s \gets T[j]$;\quad $W \gets \operatorname{mulh}_3(p, s)$ \Comment{constant-time full scan over $T[0\mathinner{\ldotp\ldotp}15]$}
+\State \Return $\widehat p \gets \lfloor (2\,W) / 2^{\mathit{sh}} \rfloor$ \Comment{$\mathrm{Q}63$ threshold; $\widehat p \ge 2^{63}$ iff $y = 0$}
 \end{algorithmic}
 \end{algorithm}
 
