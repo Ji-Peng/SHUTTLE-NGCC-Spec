@@ -1,11 +1,20 @@
-\section{Test Vectors}
+\section{Known-Answer Test Hashes}
 \label{app:test_vectors}
-This section provides a sample set of test vectors for Algo-Level1.
-\begin{verbatim}
-count = 0
-seed = 3A8F...
-pk = ...
-sk = ...
-ct = ...
-ss = ...
-\end{verbatim}
+
+The deterministic KAT harness (\texttt{ref/test/test\_kat.c}) replays the ten-iteration NGCC \texttt{KAT\_SIG.c} byte protocol (message lengths $56, 64, \ldots, 128$ bytes, production rANS signature format), verifies acceptance of each signature and rejection of a single-bit tampered copy, and computes the $64$-bit FNV-1a hash (offset basis \texttt{0xcbf29ce484222325}, prime \texttt{0x100000001b3}) over the concatenated transcript $pk\parallel sk\parallel\sigma$. Within each XOF mode, the \texttt{ref}, AVX2, and AVX-512 implementations produce byte-identical transcripts matching Table~\ref{tab:kat-hashes}.
+
+\begin{table}[htbp]
+\centering
+\caption{Normative $64$-bit FNV-1a KAT transcript hashes (production rANS path).}
+\label{tab:kat-hashes}
+\small
+\begin{tabular}{@{}lrr@{}}
+\toprule
+Parameter set & NGCC mode ($\XOF_{\SMthree}$) & SHA-3 mode ($\mathsf{SHAKE}$) \\
+\midrule
+\algname-128 & \texttt{5738080608089552419} & \texttt{4885010090368055177} \\
+\algname-256 & \texttt{11994596198700391923} & \texttt{12299088030245693210} \\
+\algname-512 & \texttt{13519924310812802007} & \texttt{3734885904235590627} \\
+\bottomrule
+\end{tabular}
+\end{table}
