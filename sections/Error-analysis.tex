@@ -22,7 +22,7 @@ $P_6$ & simulator of Figure~\ref{fig:cid_standard} ($P_6=P_5$) & any & Sec.~\ref
 \end{tabular}
 \end{table}
 
-Here $d=(\lenS+\lenE+1)n$ is the dimension of the mask. Every hybrid maps the mask $\y$, the path of the iterative sampler, the response and the challenge to the transcript by the same deterministic map, which includes the norm test and the encodability test of $\sigEncode$. We therefore bound the divergence of the joint law of mask, path and response; the transcript bound follows from the data-processing inequality.
+Here $d=(\lenS+\lenE+1)n$ is the dimension of the mask. Every hybrid maps the mask $\y$, the path of the iterative sampler, the response, and the challenge to the transcript by the same deterministic map, which includes the norm test and the encodability test of $\sigEncode$. We therefore bound the divergence of the joint law of mask, path, and response; the transcript bound follows from the data-processing inequality.
 
 \begin{lemma}[Data processing~\cite{prest2017sharper}]
 \label{lem:renyi-dpi}
@@ -109,7 +109,7 @@ SUF-$512$ & $512$ & $1024\cdot6$ & $2^{92.91}$ & $2^{-94.91}$ & $2^{-51.95}$ \\
 \end{tabular}
 \end{table}
 
-\emph{Verification.} The width $\Ry=825$ is shared by all modes, so the binding thresholds are those of SUF-$512$ ($a=1025$). For the table of Table~\ref{tab:rcdt-wide} at $\theta=96$ bits, direct evaluation gives $R_{1025}(\BaseSampler_{\sigma_s=3.22265625}\,\|\,D_{\mathbb{Z}^+,\sigma_s})=1+2^{-95.40}<1+2^{-94.91}$, so~\eqref{eq:hprr-c2} holds; the order-$\infty$ divergence is $1+2^{-89.55}$. The pinned $\ApproxExp$ has $\eta\le2^{-54.49}$ over all $9472$ inputs, so $\delta_{\exp}\le2^{-53.49}<2^{-51.95}$ and~\eqref{eq:hprr-c1} holds with $1.5$ bits of margin. By monotonicity in the order, the same $R_{\mathrm{bs}}\le1+2^{-95.40}$ applies to SUF-$128$ and SUF-$256$.
+\emph{Verification.} The width $\Ry=825$ is shared by all modes, so the binding thresholds are those of SUF-$512$ ($a=1025$). For Table~\ref{tab:rcdt-wide} at $\theta=96$ bits, direct evaluation shows that $R_{1025}(\BaseSampler_{\sigma_s=3.22265625}\,\|\,D_{\mathbb{Z}^+,\sigma_s})$ equals $1+2^{-95.40}<1+2^{-94.91}$, so~\eqref{eq:hprr-c2} holds; the order-$\infty$ divergence is $1+2^{-89.55}$. The specified $\ApproxExp$ has $\eta\le2^{-54.49}$ over all $9472$ inputs, so $\delta_{\exp}\le2^{-53.49}<2^{-51.95}$ and~\eqref{eq:hprr-c1} holds with $1.5$ bits of margin. By monotonicity in the order, the same $R_{\mathrm{bs}}\le1+2^{-95.40}$ applies to SUF-$128$ and SUF-$256$.
 
 \subsubsection{Intrinsic Error of the Ideal Transition}
 \label{subsubsec:intrinsic-error}
@@ -118,7 +118,7 @@ Let $\rho_g(y)=\exp(-\NormTwo{y}^2/(2\Ry^2))$ and let $v$ be the shift of one st
 \[
 p_v(y)=S_v(y)\ \text{ if }\langle y,v\rangle\ge0,\qquad p_v(y)=1-S_v(-y)\ \text{ if }\langle y,v\rangle<0 .
 \]
-For $\langle y,v\rangle\ge0$ the terms of $S_v(y)$ decrease in absolute value, so $0\le S_v(y)\le1$. Write $V=\NormTwo{v}^2$, $t=\langle y,v\rangle$ and $K_v=\{y:|t|\le V\}$. A point $y$ is reached only from $y+v$ and $y-v$, so the output law of the step on input $\rho_g$ is $\rho'_v(y)=\rho_g(y+v)p_v(y+v)+\rho_g(y-v)(1-p_v(y-v))$. If $t\ge V$, both preimages use the first branch and the sum telescopes:
+For $\langle y,v\rangle\ge0$ the terms of $S_v(y)$ decrease in absolute value, so $0\le S_v(y)\le1$. Write $V=\NormTwo{v}^2$, $t=\langle y,v\rangle$, and $K_v=\{y:|t|\le V\}$. A point $y$ is reached only from $y+v$ and $y-v$, so the output law of the step on input $\rho_g$ is $\rho'_v(y)=\rho_g(y+v)p_v(y+v)+\rho_g(y-v)(1-p_v(y-v))$. If $t\ge V$, both preimages use the first branch and the sum telescopes:
 \[
 \rho'_v(y)=\sum_{i\ge0}(-1)^i\rho_g(y+(i+1)v)+\rho_g(y)-\sum_{i\ge0}(-1)^i\rho_g(y+(i+1)v)=\rho_g(y).
 \]
@@ -175,12 +175,12 @@ The tail $p_+-p_{+,N}=\sum_{k>N}(-1)^k\varphi_k$ alternates with decreasing term
 For all parameter sets $\Ry=825$ and $290\le\NormTwo{v}\le\Bk\le297.34$. The constants $C_{v,r}$ and $\varepsilon_{\mathrm{tr}}$ decrease in $\NormTwo{v}$, so we evaluate them at $\NormTwo{v}=290$: $C_{v,r}\le32.383<2^{5.02}$ and, with $N=29$, $\varepsilon_{\mathrm{tr}}\le2^{-75.11}$.
 
 \paragraph{Uniform sampler and logarithm.}
-$\SamplerU$ represents $U=2^{-a}b$ by an exponent $a$ and a mantissa $b=1+m2^{-\kappa_b}$ with $m$ uniform on $\{0,\dots,2^{\kappa_b}-1\}$. For $a\le\kappa_a$ the exponent has $\Pr[a=j]=2^{-j}$, and the all-zero string ($a=\kappa_a+1$) has probability $2^{-\kappa_a}$, the mass of the tail $U<2^{-\kappa_a}$. Outside this tail, $U$ is the left end point of a cell of width $2^{-a-\kappa_b}$ that carries exactly that probability. Hence for every $x\in[2^{-\kappa_a},1]$,
+$\SamplerU$ represents $U=2^{-a}b$ by an exponent $a$ and a mantissa $b=1+m2^{-\kappa_b}$ with $m$ uniform on $\{0,\dots,2^{\kappa_b}-1\}$. For $a\le\kappa_a$ the exponent has $\Pr[a=j]=2^{-j}$, and the all-zero string ($a=\kappa_a+1$) has probability $2^{-\kappa_a}$, the mass of the tail $U<2^{-\kappa_a}$. Outside this tail, $U$ is the left endpoint of a cell of width $2^{-a-\kappa_b}$ that carries exactly that probability. Hence for every $x\in[2^{-\kappa_a},1]$,
 \begin{equation}
 \label{eq:grid-cdf}
 x\le\Pr[U<x\wedge a\le\kappa_a]+2^{-\kappa_a}\le x(1+2^{-\kappa_b}).
 \end{equation}
-$\ApproxLog$ returns $\ell=P_j(x)-a$ with $|\Delta_{a,b}|=|\log_2 U-\ell|\le2^{-59.37}$ uniformly in $a$ for $g=2$, $d=13$, $Q=62$ (Section~\ref{subsec:uniform-log-approximation}). It satisfies $\ApproxLog(0,1)=0$ because $c_{0,0}=0$. It is strictly increasing on the dyadic inputs, since one mantissa step raises $\log_2 b$ by about $2^{-\kappa_b}/(b\ln2)\ge2^{-58}$, while the cross-segment rounding wobble is at most $2^{-61}$. We require that line~\ref{line:ryv-u} computes $u$ with $|u-2\Ry^2\ln2\cdot\ell|\le2^{-38.5}$ by a nondecreasing function of $\ell$. The reference code, which multiplies by the $\mathrm{Q}44$ constant $\mathrm{round}(2^{44}\cdot2\Ry^2\ln2)$, meets this with error at most $2^{-38.95}$. Dividing by $2\Ry^2$, the comparison of $u$ with the integer boundary $-2kt-k^2V$ decides $\ln U$ against $\ln\varphi_k$ up to the additive error
+$\ApproxLog$ returns $\ell=P_j(x)-a$ with $|\Delta_{a,b}|=|\log_2 U-\ell|\le2^{-59.37}$ uniformly in $a$ for $g=2$, $d=13$, $Q=62$ (Section~\ref{subsec:uniform-log-approximation}). It satisfies $\ApproxLog(0,1)=0$ because $c_{0,0}=0$. It is strictly increasing on the dyadic inputs, since one mantissa step raises $\log_2 b$ by about $2^{-\kappa_b}/(b\ln2)\ge2^{-58}$, while the cross-segment rounding error is at most $2^{-61}$. We require that line~\ref{line:ryv-u} computes $u$ with $|u-2\Ry^2\ln2\cdot\ell|\le2^{-38.5}$ by a non-decreasing function of $\ell$. The reference code, which multiplies by the $\mathrm{Q}44$ constant $\mathrm{round}(2^{44}\cdot2\Ry^2\ln2)$, meets this with error at most $2^{-38.95}$. Dividing by $2\Ry^2$, the comparison of $u$ with the integer boundary $-2kt-k^2V$ decides $\ln U$ against $\ln\varphi_k$ up to the additive error
 \[
 \delta_{\log}:=(\ln2)\,2^{-59.37}+2^{-38.5}/(2\Ry^2)\le2^{-58.30}.
 \]
@@ -196,7 +196,7 @@ On every good state and for $b\in\{+,-\}$,
 \end{theorem}
 
 \begin{proof}
-Consider an auxiliary test that agrees with the implemented one when $a\le\kappa_a$ and compares the exact $U$ with $\varphi_k$ on the tail. The two tests differ only on the tail, so their output probabilities differ by at most $2^{-\kappa_a}$. Since $u$ is nondecreasing in $\ell$ and $\ell$ is increasing in $U$, the $k$-th comparison of the auxiliary test reports ``below'' exactly when $U$ lies below a cut point $x_k$. The cut points decrease in $k$ because the boundaries do. Outside the tail, the error $\delta_{\log}$ places $x_k$ in $[e^{-\delta_{\log}}\varphi_k,e^{\delta_{\log}}\varphi_k]$. By~\eqref{eq:grid-cdf}, the probability $g_k$ of reporting ``below'' satisfies $|g_k-\varphi_k|\le(e^{\delta_{\log}}(1+2^{-\kappa_b})-1)\varphi_k$. This also holds when $\varphi_k$ is close to or below $2^{-\kappa_a}$, since the tail part of $g_k$ is exact. The output $y-v$ is chosen exactly when $U$ falls in one of the intervals between the cut points $2i+1$ and $2i$. Its probability is therefore $\sum_{k=0}^{N}(-1)^kg_k$, and Lemma~\ref{lem:cvr-pairing} with $K=N$ bounds the difference to $p_{+,N}$ by $(e^{\delta_{\log}}(1+2^{-\kappa_b})-1)C_{v,r}\,p_{+,N}$. The output $y+v$ is handled identically. Finally, on a good state $p_{b,N}\ge\varphi_1/C_{v,r}\ge2^{-16}/C_{v,r}$, so the tail term $2^{-\kappa_a}$ is at most $C_{v,r}2^{16-\kappa_a}p_{b,N}$.
+Consider an auxiliary test that agrees with the implemented one when $a\le\kappa_a$ and compares the exact $U$ with $\varphi_k$ on the tail. The two tests differ only on the tail, so their output probabilities differ by at most $2^{-\kappa_a}$. Since $u$ is non-decreasing in $\ell$ and $\ell$ is increasing in $U$, the $k$-th comparison of the auxiliary test reports ``below'' exactly when $U$ lies below a cut point $x_k$. The cut points decrease in $k$ because the boundaries do. Outside the tail, the error $\delta_{\log}$ places $x_k$ in $[e^{-\delta_{\log}}\varphi_k,e^{\delta_{\log}}\varphi_k]$. By~\eqref{eq:grid-cdf}, the probability $g_k$ of reporting ``below'' satisfies $|g_k-\varphi_k|\le(e^{\delta_{\log}}(1+2^{-\kappa_b})-1)\varphi_k$. This also holds when $\varphi_k$ is close to or below $2^{-\kappa_a}$, since the tail part of $g_k$ is exact. The output $y-v$ is chosen exactly when $U$ falls in one of the intervals between the cut points $2i+1$ and $2i$. Its probability is therefore $\sum_{k=0}^{N}(-1)^kg_k$, and Lemma~\ref{lem:cvr-pairing} with $K=N$ bounds the difference to $p_{+,N}$ by $(e^{\delta_{\log}}(1+2^{-\kappa_b})-1)C_{v,r}\,p_{+,N}$. The output $y+v$ is handled identically. Finally, on a good state $p_{b,N}\ge\varphi_1/C_{v,r}\ge2^{-16}/C_{v,r}$, so the tail term $2^{-\kappa_a}$ is at most $C_{v,r}2^{16-\kappa_a}p_{b,N}$.
 \end{proof}
 
 With $\kappa_a=80$ and $\kappa_b=57$ we obtain $e^{\delta_{\log}}(1+2^{-57})-1\le2^{-56.51}$ and $\varepsilon_{\log}\le2^{5.02}(2^{-56.51}+2^{-64})\le2^{-51.48}$.
@@ -231,11 +231,11 @@ Let $\pi,\pi'$ be distributions and $\mathsf K,\mathsf K'$ Markov kernels with $
 Both claims follow by multiplying the pointwise bounds and summing over $x$, since all kernels are non-negative and linear.
 \end{proof}
 
-Applied to the joint law of the path, a hop that changes a per-step probability by a relative $\varepsilon$ changes the law of the mask, path and response by a relative $\delta_\tau=(1+\varepsilon)^{\tau}-1$. Lemma~\ref{lem:prest-relative-error} then gives
+Applied to the joint law of the path, a hop that changes a per-step probability by a relative $\varepsilon$ changes the law of the mask, path, and response by a relative $\delta_\tau=(1+\varepsilon)^{\tau}-1$. Lemma~\ref{lem:prest-relative-error} then gives
 \[
 M_k\le\Bigl(1+\frac{a_k(a_k-1)\delta_\tau^2}{2(1-\delta_\tau)^{a_k+1}}\Bigr)^{\frac{1}{a_k-1}}=1+\frac{a_k}{2}\delta_\tau^2+O(\delta_\tau^3),
 \]
-with $\varepsilon=\varepsilon_{\log}$ for $M_3$, $\varepsilon=\varepsilon_{\mathrm{tr}}$ for $M_4$ and $\varepsilon=\varepsilon_{\mathrm{int}}$ for $M_5$. For $M_5$, $P_4$ outputs the response of the exact series from an exact mask. By Lemma~\ref{lem:composition-relative-errors}, its law is within a relative $\delta_\tau$ of $D_{\mathbb{Z},\Ry}^{d}$, which is the response law of $P_5$. Every other part of the transcript is a function of the response and the challenge (Section~\ref{subsubsec:cid_security_correctness}).
+with $\varepsilon=\varepsilon_{\log}$ for $M_3$, $\varepsilon=\varepsilon_{\mathrm{tr}}$ for $M_4$, and $\varepsilon=\varepsilon_{\mathrm{int}}$ for $M_5$. For $M_5$, $P_4$ outputs the response of the exact series from an exact mask. By Lemma~\ref{lem:composition-relative-errors}, its law is within a relative $\delta_\tau$ of $D_{\mathbb{Z},\Ry}^{d}$, which is the response law of $P_5$. Every other part of the transcript is a function of the response and the challenge (Section~\ref{subsubsec:cid_security_correctness}).
 
 \subsubsection{Concrete R\'enyi Estimate}
 \label{subsubsec:concrete-renyi-estimate}
@@ -265,4 +265,4 @@ $\sum_k(M_k-1)$ & $-82.70$ & $-81.08$ & $-79.62$ \\
 \end{tabular}
 \end{table}
 
-$M_6=1$ by Section~\ref{subsubsec:cid_security_correctness}. Section~\ref{subsubsec:ufcma-suf-cma} turns these per-attempt bounds into per-query bounds and states the total loss at $Q_S=2^{80}$ (Table~\ref{tab:loss-tally}).
+Finally, $M_6=1$ by Section~\ref{subsubsec:cid_security_correctness}. Section~\ref{subsubsec:ufcma-suf-cma} turns these per-attempt bounds into per-query bounds and states the total loss at $Q_S=2^{80}$ (Table~\ref{tab:loss-tally}).
