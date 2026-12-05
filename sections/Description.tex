@@ -2058,10 +2058,11 @@ of the $\mathrm{Q}62$ output, i.e.\ $\le 2^{-61}$; this holds for every
 $\kappa_b\le 61$, and at $\kappa_b=57$ with more than three bits of margin, so
 $\ApproxLog$ is strictly increasing on the dyadic inputs
 $b\in\mathcal B_{\kappa_b}$. Second, the mantissa granularity $2^{-\kappa_b}$ is accounted
-for as an explicit absolute-probability term $\varepsilon_{\mathrm{q}}\le2^{-58}$ in $M_5$
+for as a relative error in $M_5$
 (Section~\ref{subsubsec:concrete-renyi-estimate}): $U'$ is uniform on a grid of spacing
-$2^{-a-\kappa_b}$ with $a\ge1$, whose Kolmogorov distance to $\mathcal{U}(0,1]$ is
-$2^{-\kappa_b-1}=2^{-58}$. The mantissa block then occupies
+$2^{-a-\kappa_b}$ on $[2^{-a},2^{1-a})$, so for every threshold $x\ge2^{-\kappa_a}$ the
+probability that $U'$ falls below $x$, counting the tail mass $2^{-\kappa_a}$, lies between $x$ and
+$x(1+2^{-\kappa_b})$, a relative error of at most $2^{-57}$. The mantissa block then occupies
 $\lceil\kappa_b/8\rceil=8$ bytes.
 
 

@@ -1514,29 +1514,27 @@ It follows that
     C_{\mathbf v,r}<2^{5.02}.
 \]
 The iterative sampler performs at most     $\tau\leq115$
-transition steps. Given an overall relative-error budget of $2^{-45}$,
-it is therefore sufficient to require the pointwise absolute error of
-the logarithm approximation, \emph{together with the $\SamplerU$ mantissa
-quantization} $\varepsilon_{\mathrm{q}}\le2^{-58}$
-(Section~\ref{subsec:uniform-log-approximation}), to satisfy
+transition steps. The $\SamplerU$ mantissa grid adds a relative error of at most
+$2^{-\kappa_b}=2^{-57}$ at each comparison threshold
+(Section~\ref{subsec:uniform-log-approximation}), which multiplies the factor
+$e^{\delta_{\log}}$ above, so the per-step relative error is
 \[
-    \delta_{\log}+\varepsilon_{\mathrm{q}}\leq2^{-56.9}.
+    \varepsilon_{\log}
+    =
+    C_{\mathbf v,r}\bigl(e^{\delta_{\log}}(1+2^{-57})-1\bigr).
 \]
-Indeed, using
+The $\mathrm{Q}44$ product $u=(2r^2\ln2)\,\ell$ of Algorithm~\ref{alg:Ryv} has
+error at most $2^{-38.95}$ and adds $2^{-38.95}/(2r^2)$ to $\delta_{\log}$. With the realized
+$\delta_{\log}\le(\ln2)\,2^{-59.37}+2^{-38.95}/(2r^2)\le2^{-58.58}$ we obtain
+$e^{\delta_{\log}}(1+2^{-57})-1\le2^{-56.58}$, $\varepsilon_{\log}\le2^{-51.57}$, and
 \[
-    e^{\delta_{\log}}-1\approx\delta_{\log}
+    (1+\varepsilon_{\log})^{\tau}-1
+    \le
+    2^{-46.18},\ 2^{-45.71},\ 2^{-44.72}
 \]
-in this small-error regime (the quantization term enters additively and is
-amplified by the same factor), the accumulated error is bounded by
-\[
-    \tau C_{\mathbf v,r}\bigl(\delta_{\log}+\varepsilon_{\mathrm{q}}\bigr)
-    <
-    115\cdot 2^{5.02}\cdot2^{-56.9}
-    <
-    2^{-45}.
-\]
-The realized values are $\delta_{\log}+\varepsilon_{\mathrm{q}}
-=2^{-59.9}+2^{-58}=2^{-57.67}$, giving $2^{-45.8}$ in this bound.
+for $\tau=42,58,115$. At SUF-$512$ this exceeds the relative-error budget
+$2^{-45}$ of Section~\ref{subsubsec:concrete-renyi-estimate}; the loss tally of
+Table~\ref{tab:loss-tally} accounts for it.
 
 
 \subsubsection{Multi-Step Composition and R\'enyi Divergence Bound}
@@ -1848,9 +1846,9 @@ and hence
 \begin{array}{c|c|c}
 \text{Security} & \beta_{\min} & \log_2 \varepsilon_{\mathrm{int}} \\
 \hline
-128 & 2.796 & -51.80 \\
-256 & 2.785 & -51.36 \\
-512 & 2.818 & -52.72
+128 & 2.796 & -51.76 \\
+256 & 2.785 & -51.34 \\
+512 & 2.818 & -52.63
 \end{array}
 \]
 Thus, the intrinsic one-step relative error is approximately $2^{-51}$ for all
@@ -1888,9 +1886,9 @@ obtain
 \text{Security} & \tau & \log_2 \varepsilon_{\mathrm{int}}
 & \log_2 \delta_\tau^{\mathrm{int}} \\
 \hline
-128 & 42  & -51.80 & -46.40 \\
-256 & 58  & -51.36 & -45.50 \\
-512 & 115 & -52.72 & -45.87
+128 & 42  & -51.76 & -46.36 \\
+256 & 58  & -51.34 & -45.48 \\
+512 & 115 & -52.63 & -45.78
 \end{array}
 \]
 where we used
@@ -1926,9 +1924,9 @@ Substituting the values above gives
 \text{Security} & \log_2 \delta_\tau^{\mathrm{int}}
 & \log_2\left(R_{2\lambda}(\rho_\tau\|\rho_g)-1\right) \\
 \hline
-128 & -46.40 & -85.80 \\
-256 & -45.50 & -83.00 \\
-512 & -45.87 & -82.74
+128 & -46.36 & -85.73 \\
+256 & -45.48 & -82.96 \\
+512 & -45.78 & -82.56
 \end{array}
 \]
 Consequently, for every proposed parameter set, the intrinsic contribution to
@@ -1939,7 +1937,7 @@ the R\'enyi-divergence increment satisfies
     2^{-82}.
 \]
 This meets the target R\'enyi-loss budget for $q_s<2^{80}$ signing queries,
-with about $0.7$ bit to spare at the tightest (SUF-512) level.
+with about $0.5$ bit to spare at the tightest (SUF-512) level.
 
 \paragraph{Concrete truncation error.}
 We now repeat the concrete analysis for the truncation error, in the same
@@ -2058,8 +2056,8 @@ Hence the truncation-induced R\'enyi-divergence increment satisfies
     <
     2^{-91.9}
 \]
-for every parameter set, more than ten bits below the intrinsic contribution
-($\approx2^{-82.7}$ to $2^{-85.8}$) and far below the overall target $2^{-82}$.
+for every parameter set, more than nine bits below the intrinsic contribution
+($\approx2^{-82.6}$ to $2^{-85.7}$) and far below the overall target $2^{-82}$.
 The truncation error is therefore negligible relative to the intrinsic loss.
 
 \paragraph{Concrete logarithm-approximation error.}
@@ -2068,15 +2066,15 @@ Theorem~\ref{thm:log-approximation-relative-error}: with the realized base-two
 bound $|\Delta_{a,b}|\le 2^{-59.37}$ of
 Section~\ref{subsec:uniform-log-approximation}, the induced additive transition
 error is $\delta_{\log}\le(\ln 2)\,2^{-59.37}\le 2^{-59.9}$, within the budget
-$\eta_{\log}\le 2^{-57}$. Adding the $\SamplerU$ mantissa quantization
-$\varepsilon_{\mathrm{q}}\le2^{-58}$ (Section~\ref{subsec:uniform-log-approximation})
+$\eta_{\log}\le 2^{-57}$; with the $\mathrm{Q}44$ product it is at most $2^{-58.58}$.
+Including the relative error $2^{-\kappa_b}=2^{-57}$ of the $\SamplerU$ mantissa grid
+(Section~\ref{subsec:uniform-log-approximation})
 and applying the same worst-case amplification $C_{v,r}$ as in the intrinsic
 analysis gives a per-step relative error
-$\delta^{\log}_{\mathrm{tot}}\le C_{v,r}(\mathrm{e}^{\delta_{\log}}-1+\varepsilon_{\mathrm{q}})
-\lesssim2^{-52.6}$, hence, as in the \emph{Accumulated truncation error} paragraph,
-$\delta_\tau^{\log}\lesssim2^{-45.8}$ and, through Lemma~\ref{lem:prest-relative-error},
-$M_5-1\le\lambda(\delta_\tau^{\log})^2\lesssim2^{-82.6}$ at the tightest (SUF-512) level---the
-same order as $M_3$ and, like it, inside the target $2^{-82}$.
+$\varepsilon_{\log}\le C_{v,r}(\mathrm{e}^{\delta_{\log}}(1+2^{-57})-1)
+\le2^{-51.57}$, hence, as in the \emph{Accumulated truncation error} paragraph,
+$\delta_\tau^{\log}\le2^{-46.18},2^{-45.71},2^{-44.72}$ and, through Lemma~\ref{lem:prest-relative-error},
+$M_5-1\le2^{-85.35},2^{-83.42},2^{-80.44}$ for SUF-$128/256/512$. At SUF-$512$ this is above the target $2^{-82}$; Table~\ref{tab:loss-tally} accounts for it.
 
 \paragraph{Conclusion.}
 For $q_s<2^{80}$ signing queries, we target
@@ -2088,13 +2086,15 @@ For $q_s<2^{80}$ signing queries, we target
 In the small-error regime this reduces to the sufficient condition
 $\delta_\tau\le 2^{-45}$. Substituting the concrete parameters gives
 $\delta_\tau^{\mathrm{int}}\approx 2^{-45.5}$ to $2^{-46.4}$ and
-$R_{2\lambda}-1\approx 2^{-82.7}$ to $2^{-85.8}$ at the intrinsic-error level. Therefore,
-the proposed parameters meet the target R\'enyi-loss budget. The additional
+$R_{2\lambda}-1\approx 2^{-82.6}$ to $2^{-85.7}$ at the intrinsic-error level. Therefore,
+the intrinsic error meets the target R\'enyi-loss budget. The additional
 truncation error is bounded directly above and contributes a R\'enyi
 increment below $2^{-91.9}$ for every parameter set, more than nine bits below
-the intrinsic contribution; the logarithm-approximation error is analyzed
-analogously, with the numbers settled above. Together these keep the full implementation
-loss within the same concrete security budget.
+the intrinsic contribution. The logarithm-approximation error meets the target at
+SUF-$128$ and SUF-$256$ and exceeds it at SUF-$512$ ($2^{-80.44}$). The per-step
+targets are a rule of thumb; the total loss of the reduction at $Q_S=2^{80}$, with
+all five steps, is evaluated in Table~\ref{tab:loss-tally} and stays within the
+security level at all three levels.
 
 
 % \subsubsection{Multi-Step Composition and Rényi Divergence Bound}
