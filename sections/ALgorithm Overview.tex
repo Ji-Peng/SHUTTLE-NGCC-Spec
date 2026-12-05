@@ -1,7 +1,7 @@
 \subsection{Algorithm Overview}
 \label{subsec:algorithm-overview}
 
-Figure~\ref{fig:simplified-scheme} presents a simplified algebraic skeleton of \algname{} (omitting public-key rounding, hints, and rANS coding) and contrasts G{\"a}rtner's aborting step $\mathsf{R}_v$~\cite{gartner2025compact} with our rejection-free transition $\mathsf{T}_v$.
+Figure~\ref{fig:simplified-scheme} presents a simplified algebraic skeleton of \algname{} (omitting public-key rounding, hints, and rANS coding) and contrasts G{\"a}rtner's aborting step $\mathsf{R}_v$~\cite{gartner2025compact} with our rejection-free transition $\mathsf{T}_v$ inside iterative rejection sampling ($\mathsf{IRS}$).
 
 \begin{figure}[htbp]
 \centering
@@ -96,6 +96,6 @@ Figure~\ref{fig:simplified-scheme} presents a simplified algebraic skeleton of \
 \end{minipage}
 \end{minipage}%
 }
-\caption{Simplified algebraic skeleton of \algname{} (left) and rejection-free transition $\mathsf{T}_v$ vs.\ G{\"a}rtner's aborting step $\mathsf{R}_v$ (right).}
+\caption{Simplified \algname{} skeleton (left) and transition $\mathsf{T}_v$ vs.\ G{\"a}rtner's $\mathsf{R}_v$ (right).}
 \label{fig:simplified-scheme}
 \end{figure}
