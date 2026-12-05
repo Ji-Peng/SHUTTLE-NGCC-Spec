@@ -220,7 +220,7 @@ Following Hybrid Parallel SHA-3~\cite{XHPL26}, SHA-3 mode defines $\IRS$ coins, 
         d_i := \mathsf{SHAKE256}\bigl(\mathit{tag}_{\mathrm{l}}\parallel\IntegerToBytes(i,1)\parallel S_i,\, \ell_{\mathrm{cv}}\bigr) \qquad (i=0,1,2,3), \\
         \mathsf{TreeHash}_4(\mathit{tag}_{\mathrm{r}},\mathit{tag}_{\mathrm{l}},S,\ell) := \mathsf{SHAKE256}\bigl(\mathit{tag}_{\mathrm{r}}\parallel d_0\parallel d_1\parallel d_2\parallel d_3,\, \ell\bigr).
     \end{gather*}
-    SHA-3 mode sets $\HashPK(pk) := \mathsf{TreeHash}_4(\texttt{0x05},\texttt{0x0A},pk,\tfrac{\lambdacat}{4})$ (quarters $316/488/912$ bytes for $|pk|=1264/1952/3648$) and, on $S = \EncodeCom(\comY_h,\comY_0)\parallel\mu$ ($|S|=608/1088/1920$, quarters $152/272/480$ bytes), $\HashCh(S) := \mathsf{TreeHash}_4(\texttt{0x04},\texttt{0x0B},S,\tfrac{\lambdacat}{4})$.
+    SHA-3 mode sets $\HashPK(pk) := \mathsf{TreeHash}_4(\texttt{0x05},\texttt{0x0A},pk,\tfrac{\lambdacat}{4})$ (quarters $292/456/912$ bytes for $|pk|=1168/1824/3648$) and, on $S = \EncodeCom(\comY_h,\comY_0)\parallel\mu$ ($|S|=608/1088/1920$, quarters $152/272/480$ bytes), $\HashCh(S) := \mathsf{TreeHash}_4(\texttt{0x04},\texttt{0x0B},S,\tfrac{\lambdacat}{4})$.
 \end{itemize}
 \emph{Soundness.} For the IRS coins, distinct indices under the exclusive tag \texttt{0x09} yield four independent uniform lanes in the ROM, independent of $\SampleY$ (\texttt{0x08}) and all public hashes, preserving the ideal coin law. For $\HashPK$ and $\HashCh$, $\mathsf{TreeHash}_4$ meets the three sufficient conditions of Bertoni et al.~\cite{BDPV14} for indifferentiability from a random oracle: it is \emph{tree-decodable} (the root parses uniquely into four fixed $\ell_{\mathrm{cv}}$-byte chaining values), \emph{message-complete} (every input byte lies in one leaf of fixed quarter length $|S|/4$), and \emph{final-node separable} (leaf tags \texttt{0x0A}/\texttt{0x0B} are disjoint from root tags \texttt{0x05}/\texttt{0x04} and all other scheme tags \texttt{0x00}--\texttt{0x09}). Under ideal $\mathsf{SHAKE256}$, indifferentiability holds up to chaining-value collisions, $O(Q^2/2^{8\ell_{\mathrm{cv}}})$ classically and $O(Q^3/2^{8\ell_{\mathrm{cv}}})$ quantumly; since $8\ell_{\mathrm{cv}} = \min(2\lambdacat, 512) \in \{256, 512, 512\}$ bits matches the $2\lambdacat$-bit digest collision bound for $\lambdacat\in\{128,256\}$ and $\mathsf{SHAKE256}$'s own $512$-bit capacity cap for $\lambdacat=512$ (Section~\ref{subsubsec:seed-lengths}), all ROM and QROM security bounds are preserved.
 
@@ -242,7 +242,7 @@ $\IRS$ & -- & $18\tau$\,/\,$4\times 18\lceil\tau/4\rceil$ & $756\,/\,1044\,/\,20
 \bottomrule
 \end{tabular}
 \end{center}
-The $\ExpandA$ and NGCC $\SampleC$ blocks scale their respective mean byte demands, $b_q2^{d_q}m_A/q$ and $b_n\sum_{i=n-\tau}^{n-1}2^{d_n}/(i+1)\le 1.1\,\tau b_n$, by $1.2$ and $1.25$ before rounding (in SHA-3 mode, $\SampleC$ squeezes one $\mathsf{SHAKE256}$ rate block of $136$ bytes at a time, which is KAT-neutral); upon exhaustion (probability $<2^{-41}$ per stream), the stream continues in further blocks of the same size. In NGCC mode, $\RejectSample$ draws its entire $18\tau$-byte stream in one squeeze and slices it in ascending-$j$ order; in SHA-3 mode, it concatenates the four $18\lceil\tau/4\rceil$-byte lanes above and slices the first $18\tau$ bytes in ascending-$j$ order. For $\SampleY$, the initial $\ell_Y$-byte block holds the sign bytes, $124$-byte pool, and $K_0$ candidate batches (chosen to minimize expected $\SMthree$ compressions per lane), and each refill supplies one $\ell_Y^{\mathrm{ref}}$-byte batch; in NGCC mode, splitting the initial call or merging refill calls is forbidden. Under SHA-3, single-lane streams are prefix-stable, though $N$-way vectorized batches must still request each lane's $K_{\mathsf{b}}\ell_S$ bytes contiguously to avoid dropping sub-rate tails. Vectorized backends may pre-fetch $K_{\mathsf{b}}$ blocks per lane ($K_{\mathsf{b}}=6/9/16$ for $\ExpandS$, $2/1/1$ for $\SampleY$ at levels $128/256/512$) as a KAT-neutral optimization, provided NGCC generate-call boundaries are preserved.
+The $\ExpandA$ and NGCC $\SampleC$ blocks scale their respective mean byte demands, $b_q2^{d_q}m_A/q$ and $b_n\sum_{i=n-\tau}^{n-1}2^{d_n}/(i+1)\le 1.1\,\tau b_n$, by $1.2$ and $1.25$ before rounding (in SHA-3 mode, $\SampleC$ squeezes one $\mathsf{SHAKE256}$ rate block of $136$ bytes at a time, which is KAT-neutral); upon exhaustion (probability $<2^{-41}$ per stream), the stream continues in further blocks of the same size. In NGCC mode, $\RejectSample$ draws its entire $18\tau$-byte stream in one squeeze and slices it in ascending-$j$ order; in SHA-3 mode, it concatenates the four $18\lceil\tau/4\rceil$-byte lanes above and slices the first $18\tau$ bytes in ascending-$j$ order. For $\SampleY$, the initial $\ell_Y$-byte block holds the sign bytes, $124$-byte pool, and $K_0$ candidate batches (chosen to minimize expected $\SMthree$ compressions per lane), and each refill supplies one $\ell_Y^{\mathrm{ref}}$-byte batch; in NGCC mode, splitting the initial call or merging refill calls is forbidden. Under SHA-3, single-lane streams are prefix-stable, though $N$-way vectorized batches must still request each lane's $K_{\mathsf{b}}\ell_S$ bytes contiguously to avoid dropping sub-rate tails. Vectorized backends may pre-fetch $K_{\mathsf{b}}$ blocks per lane ($K_{\mathsf{b}}=6/9/17$ for $\ExpandS$, $2/1/1$ for $\SampleY$ at levels $128/256/512$) as a KAT-neutral optimization, provided NGCC generate-call boundaries are preserved.
 
 \subsubsection{Message Hashing and Challenge Generation}
 \label{subsubsec:hashing}
@@ -518,7 +518,7 @@ Here $T \in \mathbb{B}^{5\lambdacat}$ splits sequentially into $\seedA := T[0\ma
 Public keys, secret keys, and signatures are serialized via $\PolyToBytes$/$\BytesToPoly$ and byte concatenation ($\parallel$).
 
 \paragraph{Public key ($\pkEncode$ / $\pkDecode$).}
-Because $\RoundB$ zeroes low-order bits modulo $\alpha_b$, every coefficient of $\pkb_1 := \pkb/\alpha_b$ lies in $[0,\lceil q/\alpha_b\rceil)$ and requires $d_b := \lceil \log_2\lceil q/\alpha_b\rceil \rceil$ bits ($d_b = 13, 15, 14$ vs.\ $d_q = 14, 16, 16$, with $\lceil q/\alpha_b\rceil = 7681, 30721, 14849$ for SUF-$128/256/512$). The encoded size is $|pk| = \seedBytes + \lceil \lenE n d_b / 8 \rceil = 1264, 1952, 3648$ bytes (Table~\ref{tab:suf-parameters}). Algorithm~\ref{alg:pkdecode} specifies $\pkEncode$ and $\pkDecode$; since $2^{d_b} > \lceil q/\alpha_b\rceil$, $\pkDecode$ rejects non-canonical coefficients or wrong lengths, causing $\mathsf{Verify}$ to reject.
+Because $\RoundB$ zeroes low-order bits modulo $\alpha_b$, every coefficient of $\pkb_1 := \pkb/\alpha_b$ lies in $[0,\lceil q/\alpha_b\rceil)$ and requires $d_b := \lceil \log_2\lceil q/\alpha_b\rceil \rceil$ bits ($d_b = 12, 14, 14$ vs.\ $d_q = 14, 16, 16$, with $\lceil q/\alpha_b\rceil = 3841, 15361, 14849$ for SUF-$128/256/512$). The encoded size is $|pk| = \seedBytes + \lceil \lenE n d_b / 8 \rceil = 1168, 1824, 3648$ bytes (Table~\ref{tab:suf-parameters}). Algorithm~\ref{alg:pkdecode} specifies $\pkEncode$ and $\pkDecode$; since $2^{d_b} > \lceil q/\alpha_b\rceil$, $\pkDecode$ rejects non-canonical coefficients or wrong lengths, causing $\mathsf{Verify}$ to reject.
 
 \begin{algorithm}[htbp]
 \caption{Public-key encoding $\pkEncode$ and decoding $\pkDecode$}
@@ -538,7 +538,7 @@ Because $\RoundB$ zeroes low-order bits modulo $\alpha_b$, every coefficient of 
 \end{algorithm}
 
 \paragraph{Secret key ($\skEncode$ / $\skDecode$).}
-The secret key stores $\seedA$, $\pkb$, $\masterSeed$, the cached public-key hash $tr$ (avoiding re-hashing $pk$ per signature), $\s \in R^{\lenS}$, and the adjusted error $\e' = \e + \delta_{\pkb} \in R^{\lenE}$. Because $\BaseSampler$ hard-truncates one-sided supports at $L_{0.85} = 9$, $L_{0.9} = 10$, $L_{1} = 11$ (Tables~\ref{tab:rcdt-sk-085}--\ref{tab:rcdt-sk-1}), every coefficient satisfies $|\s| \le \Bsenc := L_{\sigma_1}$ and $|\e'| \le \Beenc := L_{\sigma_2} + \lceil\alpha_b/2\rceil$, giving $\Bsenc = 9, 10, 10$, $\Beenc = 10, 12, 12$, and bit-widths $d_s = \lceil\log_2(2\Bsenc+1)\rceil = 5$, $d_e = \lceil\log_2(2\Beenc+1)\rceil = 5$ across SUF-$128/256/512$ (Table~\ref{tab:suf-parameters}). Algorithm~\ref{alg:skdecode} specifies $\skEncode$ and $\skDecode$; the two secret segments may differ in length, the embedded $\pkb$ copy is not range-checked, and a rejected secret key causes $\mathsf{Sign}$ to return $\bot$.
+The secret key stores $\seedA$, $\pkb$, $\masterSeed$, the cached public-key hash $tr$ (avoiding re-hashing $pk$ per signature), $\s \in R^{\lenS}$, and the adjusted error $\e' = \e + \delta_{\pkb} \in R^{\lenE}$. Because $\BaseSampler$ hard-truncates one-sided supports at $L_{0.8} = 9$, $L_{0.85} = 9$, $L_{0.9} = 10$ (Tables~\ref{tab:rcdt-sk-08}--\ref{tab:rcdt-sk-09}), every coefficient satisfies $|\s| \le \Bsenc := L_{\sigma_1}$ and $|\e'| \le \Beenc := L_{\sigma_2} + \lceil\alpha_b/2\rceil$, giving $\Bsenc = 9, 9, 9$, $\Beenc = 11, 12, 11$, and bit-widths $d_s = \lceil\log_2(2\Bsenc+1)\rceil = 5$, $d_e = \lceil\log_2(2\Beenc+1)\rceil = 5$ across SUF-$128/256/512$ (Table~\ref{tab:suf-parameters}). Algorithm~\ref{alg:skdecode} specifies $\skEncode$ and $\skDecode$; the two secret segments may differ in length, the embedded $\pkb$ copy is not range-checked, and a rejected secret key causes $\mathsf{Sign}$ to return $\bot$.
 
 \begin{algorithm}[htbp]
 \caption{Secret-key encoding $\skEncode$ and decoding $\skDecode$}
@@ -821,7 +821,7 @@ The tail collapse $U<2^{-\kappa_a}$, the grid spacing of $U$, and the fixed-poin
 Wide Gaussian sampling in $\SampleY$ draws independent samples from $D_{\mathbb{Z},\Ry}$ using the per-candidate convolution kernel $\SampleDGauss$ (Algorithm~\ref{alg:samplegauss}), following the BLISS-style convolution \cite{bliss2013,Ros20}: $z = k x + y$ with $x \sim D_{\mathbb{Z}^+,\sigma_s}$ via a cumulative distribution table and uniform $y \in \{0,\ldots,k-1\}$, followed by exponential rejection. All three modes share $\Ry = 825$ (Table~\ref{tab:suf-parameters}). Sweeping $k \in \{256, 512, 1024\}$ gives $\sigma_s \in \{3.22265625, 1.61132813, 0.80566406\}$ with acceptance rates $89.0\%$, $80.2\%$, and $66.9\%$; we fix $k = 256$ and $\sigma_s = \Ry/k = 825/256 = 3.22265625$, sharing one wide sampler and table across SHUTTLE-SUF-$128/256/512$.
 
 \paragraph{RCDT tables and $\BaseSampler$.}
-A reverse cumulative distribution table of length $L$ at $\theta = 96$-bit precision stores $\mathrm{RCDT}[i] = \lfloor 2^{\theta} \Pr_{X\sim D_{\mathbb{Z}^+,\sigma}}[X \ge i+1] \rceil$ ($i = 0,\ldots,L-1$) as three $32$-bit limbs ($\mathrm{RCDT}[i] = \mathrm{lo} + \mathrm{mid}\cdot 2^{32} + \mathrm{hi}\cdot 2^{64}$). For the shared wide sampler, truncating at $11\sigma_s$ gives $L = 36$; its normative entries are listed in Table~\ref{tab:rcdt-wide} (Appendix~\ref{app:constants}, generated by \texttt{tools/gen\_rcdt.py}). For the secret-key vectors $\s,\e$, Tables~\ref{tab:rcdt-sk-085}--\ref{tab:rcdt-sk-1} (Appendix~\ref{app:constants}, generated by \texttt{tools/gen\_rcdt.py}) list the normative $\theta = 96$-bit tables for $\sigma \in \{0.85, 0.9, 1\}$ ($L = 9, 10, 11$); their induced standard deviations deviate from target by only $2^{-15.98}$, $2^{-18.22}$, and $2^{-23.17}$, leaving MLWE security unaffected. Algorithm~\ref{alg:basesampler} performs a constant-time full-table scan via branchless $3$-limb comparisons~\cite{Ros20,HPRR20}.
+A reverse cumulative distribution table of length $L$ at $\theta = 96$-bit precision stores $\mathrm{RCDT}[i] = \lfloor 2^{\theta} \Pr_{X\sim D_{\mathbb{Z}^+,\sigma}}[X \ge i+1] \rceil$ ($i = 0,\ldots,L-1$) as three $32$-bit limbs ($\mathrm{RCDT}[i] = \mathrm{lo} + \mathrm{mid}\cdot 2^{32} + \mathrm{hi}\cdot 2^{64}$). For the shared wide sampler, truncating at $11\sigma_s$ gives $L = 36$; its normative entries are listed in Table~\ref{tab:rcdt-wide} (Appendix~\ref{app:constants}, generated by \texttt{tools/gen\_rcdt.py}). For the secret-key vectors $\s,\e$, Tables~\ref{tab:rcdt-sk-08}--\ref{tab:rcdt-sk-09} (Appendix~\ref{app:constants}, generated by \texttt{tools/gen\_rcdt.py}) list the normative $\theta = 96$-bit tables for $\sigma \in \{0.8, 0.85, 0.9\}$ ($L = 9, 9, 10$). Their output laws satisfy $R_\infty(\BaseSampler_\sigma\,\|\,D_{\mathbb{Z}^+,\sigma})\le1+2^{-93.41}$, and the standard deviations they induce after zero folding differ from that of the exact $D_{\mathbb{Z},\sigma}$ by at most $2^{-89.25}$, leaving MLWE security unaffected. Algorithm~\ref{alg:basesampler} performs a constant-time full-table scan via branchless $3$-limb comparisons~\cite{Ros20,HPRR20}.
 
 \begin{algorithm}[htbp]
 \caption{$\BaseSampler(\mathrm{RCDT}, \rho_u)$}
@@ -893,7 +893,7 @@ A coefficient with effective deviation $\sigma$ is split as $z = 2^{b}Q + R$, wi
 \[
     |\sigma| = \challengeSeedBytes + R_{\mathrm{rans}} + \Bigl\lceil\frac{n b_0}{8}\Bigr\rceil + \Bigl\lceil\frac{\lenS n b_s}{8}\Bigr\rceil,
 \]
-where $\mathit{com}$ is a fixed $R_{\mathrm{rans}}$-byte container holding the self-delimiting rANS stream (final states followed by renormalization bytes, no length prefix) right-padded with zero bytes, and $R$ holds the verbatim low bits (both $nb_0$ and $\lenS nb_s$ are multiples of $8$). For the $T = n(1+\lenS+\lenE)$ symbols with code lengths $\ell_k(s) = -\log_2(f_{k,s}/M)$, the $(1-2^{-10})$-quantile $q_{\mathrm{bits}}$ of $\sum_{t=0}^{T-1}\ell(S_t)$ is computed via characteristic-function Gil--Pelaez inversion (cross-checked by Lugannani--Rice saddlepoint approximation), setting $R_{\mathrm{rans}} = \lceil q_{\mathrm{bits}}/8\rceil + 4\Ns$ (including $4\Ns = 8$ state-flush bytes); the model estimates per-attempt overflow probabilities of $2^{-10.29}$, $2^{-10.27}$, and $2^{-10.16}$ for \algname-$128$, -$256$, and -$512$. The measured restart rates of the real signer are lower, $2^{-11.59}$, $2^{-11.34}$, and $2^{-10.85}$ (Section~\ref{subsubsec:cid_security_correctness}). The pair $(b_0,b_s)$ minimizes $|\sigma|$. Out-of-support or reserve overflow causes $\sigEncode$ to return $\bot$ and restart signing; since $\sigEncode$ depends only on the public candidate $(\seedC,\z_1,\hint)$ after the norm check, restarts leak no secret information and increase expected attempts by $< 0.1\%$.
+where $\mathit{com}$ is a fixed $R_{\mathrm{rans}}$-byte container holding the self-delimiting rANS stream (final states followed by renormalization bytes, no length prefix) right-padded with zero bytes, and $R$ holds the verbatim low bits (both $nb_0$ and $\lenS nb_s$ are multiples of $8$). For the $T = n(1+\lenS+\lenE)$ symbols with code lengths $\ell_k(s) = -\log_2(f_{k,s}/M)$, the $(1-2^{-10})$-quantile $q_{\mathrm{bits}}$ of $\sum_{t=0}^{T-1}\ell(S_t)$ is computed via characteristic-function Gil--Pelaez inversion (cross-checked by Lugannani--Rice saddlepoint approximation), setting $R_{\mathrm{rans}} = \lceil q_{\mathrm{bits}}/8\rceil + 4\Ns$ (including $4\Ns = 8$ state-flush bytes); the model estimates per-attempt overflow probabilities of $2^{-10.73}$, $2^{-10.58}$, and $2^{-10.03}$ for \algname-$128$, -$256$, and -$512$. The measured restart rates of the real signer are lower, $2^{-12.11}$, $2^{-11.68}$, and $2^{-10.71}$ (Section~\ref{subsubsec:cid_security_correctness}). The pair $(b_0,b_s)$ minimizes $|\sigma|$. Out-of-support or reserve overflow causes $\sigEncode$ to return $\bot$ and restart signing; since $\sigEncode$ depends only on the public candidate $(\seedC,\z_1,\hint)$ after the norm check, restarts leak no secret information and increase expected attempts by $< 0.1\%$.
 
 \begin{table}[htbp]
 \centering
@@ -904,9 +904,9 @@ where $\mathit{com}$ is a fixed $R_{\mathrm{rans}}$-byte container holding the s
 \toprule
 Mode & $\challengeSeedBytes$ & $b_0$ & $b_s$ & $R_{\mathrm{rans}}$ & $|R_0|$ & $|R_s|$ & $|\sigma|$ \\
 \midrule
-SHUTTLE-SUF-128 & 32  & 2 & 5 & 565  & 64  & 480  & 1141 \\
-SHUTTLE-SUF-256 & 64  & 1 & 6 & 1070 & 64  & 1152 & 2350 \\
-SHUTTLE-SUF-512 & 128 & 1 & 7 & 1971 & 128 & 2688 & 4915 \\
+SHUTTLE-SUF-128 & 32  & 2 & 5 & 593  & 64  & 480  & 1169 \\
+SHUTTLE-SUF-256 & 64  & 3 & 5 & 1155 & 192 & 960  & 2371 \\
+SHUTTLE-SUF-512 & 128 & 1 & 6 & 2224 & 128 & 2304 & 4784 \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -933,9 +933,9 @@ with $u = x\bmod M \in [F_s, F_s+f_s)$. Gaussian quotients $Q_0, \mathbf{Q}_s$ a
 \toprule
 Mode & $Q_0$ lo & $Q_0$ $N$ & $Q_s$ lo & $Q_s$ $N$ & $h$ lo & $h$ $N$ & $M$ & $L$ \\
 \midrule
-SHUTTLE-SUF-128 & $-26$ & 52 & $-29$ & 58 & 0 & 30  & 4096 & $2^{23}$ \\
-SHUTTLE-SUF-256 & $-34$ & 69 & $-29$ & 58 & 0 & 120 & 4096 & $2^{23}$ \\
-SHUTTLE-SUF-512 & $-32$ & 65 & $-24$ & 48 & 0 & 58  & 4096 & $2^{23}$ \\
+SHUTTLE-SUF-128 & $-24$ & 48 & $-36$ & 72 & 0 & 30  & 4096 & $2^{23}$ \\
+SHUTTLE-SUF-256 & $-24$ & 48 & $-41$ & 82 & 0 & 120 & 4096 & $2^{23}$ \\
+SHUTTLE-SUF-512 & $-37$ & 75 & $-36$ & 72 & 0 & 58  & 4096 & $2^{23}$ \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -1124,55 +1124,55 @@ $n$ & 256 & 512 & 1024 & Ring dimension \\
 $q$ & 15361 & 61441 & 59393 & Modulus \\
 $\lenS$ & 3 & 3 & 3 & Polynomial components in $\s$ \\
 $\lenE$ & 3 & 2 & 2 & Polynomial components in $\e$ \\
-$\sigma_1$ & 0.85 & 0.9 & 0.9 & Gaussian parameter for $\s$ \\
-$\sigma_2$ & 0.85 & 1 & 0.9 & Gaussian parameter for $\e$ \\
+$\sigma_1$ & 0.85 & 0.8 & 0.8 & Gaussian parameter for $\s$ \\
+$\sigma_2$ & 0.85 & 0.9 & 0.8 & Gaussian parameter for $\e$ \\
 $\Ry$ & 825 & 825 & 825 & Wide Gaussian parameter of $\y$ \\
 $\tau$ & 42 & 58 & 115 & Hamming weight of challenge $\ch$ \\
 $\alpha_h$ & 1024 & 1024 & 2048 & Compression parameter for $\hint$ \\
-$\alpha_b$ & 2 & 2 & 4 & Compression parameter for $\pkb$ \\
-$\Bsenc$ & 9 & 10 & 10 & Encoding bound for $\s$ ($=L_{\sigma_1}$) \\
-$\Beenc$ & 10 & 12 & 12 & Encoding bound for $\e'$ ($=L_{\sigma_2}+\lceil\alpha_b/2\rceil$) \\
+$\alpha_b$ & 4 & 4 & 4 & Compression parameter for $\pkb$ \\
+$\Bsenc$ & 9 & 9 & 9 & Encoding bound for $\s$ ($=L_{\sigma_1}$) \\
+$\Beenc$ & 11 & 12 & 11 & Encoding bound for $\e'$ ($=L_{\sigma_2}+\lceil\alpha_b/2\rceil$) \\
 $d_s$ & 5 & 5 & 5 & $\s$ coefficient bit-width ($=\lceil\log_2(2\Bsenc+1)\rceil$) \\
 $d_e$ & 5 & 5 & 5 & $\e'$ coefficient bit-width ($=\lceil\log_2(2\Beenc+1)\rceil$) \\
-$\alpha_1$ & 90 & 135 & 144 & Scaling divisor for first block of $\y$ \\
-$\alpha_s$ & 10 & 5 & 3 & Scaling divisor for $s$-block of $\y$ \\
-$\alpha_e$ & 5 & 5 & 3 & Scaling divisor for $e$-block of $\y$ \\
-$\Bk$ & 295.06 & 296.19 & 292.76 & Upper bound of KeyGen norm window \\
-$\Bk'$ & 290 & 290 & 290 & Lower bound of KeyGen norm window ($\Bk'\le\NormTwo{\StretchS(1,\s,\e')}\le\Bk$) \\
+$\alpha_1$ & 97 & 49 & 123 & Scaling divisor for first block of $\y$ \\
+$\alpha_s$ & 8 & 7 & 4 & Scaling divisor for $s$-block of $\y$ \\
+$\alpha_e$ & 5 & 4 & 3 & Scaling divisor for $e$-block of $\y$ \\
+$\Bk$ & 295.96 & 297.34 & 293.30 & Upper bound of KeyGen norm window \\
+$\Bk'$ & 290 & 292 & 290 & Lower bound of KeyGen norm window ($\Bk'\le\NormTwo{\StretchS(1,\s,\e')}\le\Bk$) \\
 $N$ & 29 & 29 & 29 & Alternating-series truncation length in $\R$ (Section~\ref{subsec:implementation-errors}) \\
 $B_{\mathrm{bdry}}$ & 15 & 15 & 15 & Interval boundaries per $\R$ call ($=\lceil N/2\rceil$; Algorithm~\ref{alg:Ryv}) \\
 $\eta_{\log}$ & $\le 2^{-57}$ & $\le 2^{-57}$ & $\le 2^{-57}$ & Additive log error budget (Theorem~\ref{thm:log-approximation-relative-error}) \\
 $\kappa_a$ & 80 & 80 & 80 & $\SamplerU$ exponent bits ($10$ B; Algorithm~\ref{alg:sampler-u}) \\
 $\kappa_b$ & 57 & 57 & 57 & $\SamplerU$ mantissa bits ($8$ B; strictly increasing for $\kappa_b\le 61$) \\
 $(g,d,Q)$ & $(2,13,62)$ & $(2,13,62)$ & $(2,13,62)$ & $\ApproxLog$ segments $2^g$, degree, Q-scale (Table~\ref{tab:approxlog-coeffs}) \\
-$\Bv$ & 7356.68 & 10385.53 & 25194.90 & Verification norm bound \\
+$\Bv$ & 7564.99 & 10260.51 & 22939.62 & Verification norm bound \\
 $\beta_v$ & $2^{-30}$ & $2^{-30}$ & $2^{-30}$ & $B_v$ norm-test rejection rate \\
 $B$ & 24 & 38 & 66 & Restart cap of the security proof ($=\lceil(\lambda+80)/9\rceil$) \\
-pk size & 1264 & 1952 & 3648 & Public key size (bytes) \\
-sk size & 2288 & 3680 & 7104 & Secret key size (bytes) \\
-Sign size & 1141 & 2350 & 4915 & Signature size in bytes (Table~\ref{tab:rans-size-constants}) \\
-Combined & 2405 & 4302 & 8563 & Public key plus signature size (bytes) \\
-MLWE & 138.0 (123.4) & 279.7 (252.0) & 625.0 (553.4) & MLWE classical (quantum) Core-SVP cost \\
-MSIS-sUF & 165.3 (145.5) & 266.3 (234.4) & 522.4 (459.8) & MSIS-sUF classical (quantum) Core-SVP cost \\
+pk size & 1168 & 1824 & 3648 & Public key size (bytes) \\
+sk size & 2192 & 3552 & 7104 & Secret key size (bytes) \\
+Sign size & 1169 & 2371 & 4784 & Signature size in bytes (Table~\ref{tab:rans-size-constants}) \\
+Combined & 2337 & 4195 & 8432 & Public key plus signature size (bytes) \\
+MLWE & 138.0 (123.4) & 277.5 (250.9) & 603.5 (537.1) & MLWE classical (quantum) Core-SVP cost \\
+MSIS-sUF & 163.8 (144.2) & 267.2 (235.2) & 534.1 (470.1) & MSIS-sUF classical (quantum) Core-SVP cost \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-\paragraph{Empirical KeyGen rejection rates.}
-With $\Bk' = 290$ and per-mode $\Bk$ near the median of $\NormTwo{\StretchS(1,\s,\e')}$ ($\approx 294.9/296.2/292.8$), Monte Carlo sampling ($3000/2000/1000$ trials for SUF-$128/256/512$, \texttt{np.random.seed(0)}) yields total KeyGen rejection rates of \textbf{53\%--66\%} (acceptance \textbf{34\%--47\%}; Table~\ref{tab:keygen-rejection-empirical}).
+\paragraph{KeyGen acceptance rates.}
+The upper bound $\Bk$ sits at the median of $\NormTwo{\StretchS(1,\s,\e')}$ ($\approx 295.9/297.3/293.3$). We compute the exact law of the squared norm by convolution. The coefficients of $\s$ and $\e$ follow $D_{\mathbb{Z},\sigma}$ truncated at the RCDT support, and the rounding error of $\pkb$ is uniform on $\{-1,0,1,2\}$. This gives KeyGen acceptance rates of $41.3\%$, $42.0\%$ and $42.8\%$ (Table~\ref{tab:keygen-rejection-empirical}). The reference implementation measures $41.11\%$, $42.10\%$ and $42.88\%$ over $62{,}500$, $62{,}500$ and $31{,}252$ generated keys.
 
 \begin{table}[htbp]
 \centering
-\caption{Empirical KeyGen acceptance/rejection for $\Bk'=290$ and per-mode $\Bk$ (Table~\ref{tab:suf-parameters}).}
+\caption{KeyGen acceptance and rejection for the window $[\Bk',\Bk]$ of Table~\ref{tab:suf-parameters}.}
 \label{tab:keygen-rejection-empirical}
 \small
-\begin{tabular}{@{}lccccc@{}}
+\begin{tabular}{@{}lcccccc@{}}
 \toprule
-Mode & $\Bk$ & Accept & Reject & Reject ($<\Bk'$) & Reject ($>\Bk$) \\
+Mode & $[\Bk',\Bk]$ & Accept & Reject & Reject ($<\Bk'$) & Reject ($>\Bk$) & Measured accept \\
 \midrule
-SUF-$128$ & $295.06$ & $33.6\%$ & $66.4\%$ & $17.6\%$ & $48.8\%$ \\
-SUF-$256$ & $296.19$ & $47.1\%$ & $52.9\%$ & $2.8\%$  & $50.2\%$ \\
-SUF-$512$ & $292.76$ & $37.6\%$ & $62.4\%$ & $11.8\%$ & $50.6\%$ \\
+SUF-$128$ & $[290, 295.96]$ & $41.3\%$ & $58.7\%$ & $9.1\%$ & $49.6\%$ & $41.11\%$ \\
+SUF-$256$ & $[292, 297.34]$ & $42.0\%$ & $58.0\%$ & $8.3\%$ & $49.6\%$ & $42.10\%$ \\
+SUF-$512$ & $[290, 293.30]$ & $42.8\%$ & $57.2\%$ & $7.4\%$ & $49.7\%$ & $42.88\%$ \\
 \bottomrule
 \end{tabular}
 \end{table}

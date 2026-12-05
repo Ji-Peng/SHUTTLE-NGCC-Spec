@@ -233,16 +233,16 @@ If $R_a(P\,\|\,Q)\le M$ and $H_\infty(Q)\ge\alpha$, then $H_\infty(P)\ge\frac{a-
 For every $x$, $P(x)^aQ(x)^{1-a}\le M^{a-1}$, so $P(x)\le(M\,Q(x))^{(a-1)/a}\le(M2^{-\alpha})^{(a-1)/a}$.
 \end{proof}
 
-For an exact mask, Lemmas~\ref{lem:lsb-minentropy} and~\ref{lem:high-minentropy} give $\alpha_{\mathrm{id}}\ge n(1-\log_2(1+2\varepsilon_A))+\lenE n\log_2(1/p_e)$ with $A=\alpha_1$, $\sigma=\Ry$. For $\alpha_1=90,135,144$ we have $\varepsilon_A<2^{-232}$, so the low part contributes $n$ bits up to $2^{-220}$. With $L=2565,2565,3075$ we get $p_e\le0.8800,0.8800,0.9377$ and high parts of $141.7$, $188.9$ and $190.3$ bits. The commitment depends only on the mask. Lemma~\ref{lem:minent-transfer} along $P_2\to P_1\to P_0$ with $M_2$ and $M_1$ of Table~\ref{tab:renyi-concrete} gives the honest commitment min-entropy
+For an exact mask, Lemmas~\ref{lem:lsb-minentropy} and~\ref{lem:high-minentropy} give $\alpha_{\mathrm{id}}\ge n(1-\log_2(1+2\varepsilon_A))+\lenE n\log_2(1/p_e)$ with $A=\alpha_1$, $\sigma=\Ry$. For $\alpha_1=97,49,123$ we have $\varepsilon_A<2^{-319}$, so the low part contributes $n$ bits up to $2^{-307}$. With $L=2565,2052,3075$ we get $p_e\le0.8800,0.7867,0.9377$ and high parts of $141.7$, $354.6$ and $190.3$ bits. The commitment depends only on the mask. Lemma~\ref{lem:minent-transfer} along $P_2\to P_1\to P_0$ with $M_2$ and $M_1$ of Table~\ref{tab:renyi-concrete} gives the honest commitment min-entropy
 \[
-\alpha\ge\frac{2\lambda}{2\lambda+1}\Bigl(\frac{2\lambda-2}{2\lambda-1}\bigl(\alpha_{\mathrm{id}}-\log_2M_2\bigr)-\log_2M_1\Bigr)\ge394,\ 698,\ 1211
+\alpha\ge\frac{2\lambda}{2\lambda+1}\Bigl(\frac{2\lambda-2}{2\lambda-1}\bigl(\alpha_{\mathrm{id}}-\log_2M_2\bigr)-\log_2M_1\Bigr)\ge394,\ 863,\ 1211
 \]
-for SUF-$128/256/512$. The simulator commitment satisfies $\alpha_{\mathrm{id}}\ge397$, $700$, $1214$ directly. This $\alpha$ assumes uniform signing coins; Lemma~\ref{lem:derived-coins} covers coins derived from seeds.
+for SUF-$128/256/512$. The simulator commitment satisfies $\alpha_{\mathrm{id}}\ge397$, $866$, $1214$ directly. This $\alpha$ assumes uniform signing coins; Lemma~\ref{lem:derived-coins} covers coins derived from seeds.
 
 \paragraph{R\'enyi-HVZK, aborts and correctness.}
 The hybrids are those of Table~\ref{tab:hybrids}, and $M_1,\dots,M_5$ are bounded in Table~\ref{tab:renyi-concrete}. For $M_6$, the exact iterative sampler outputs $\widetilde\z=\y+\StretchS(\sk)\,c'$ distributed as $D_{\mathcal{R},\Ry}^{\lenS+\lenE+1}$ independently of the secret. By $\mathbf{A}\circ[1,\s,\e]^{T}=q\mathbf{j}$ and the bimodal identity $qc'\mathbf{j}\equiv qc\mathbf{j}\bmod2q$, the honest commitment equals $\mathbf{A}\z-qc\mathbf{j}$. Hence $P_5$ and $P_6$ apply the same map to the same law, and $M_6=1$ for every order. The scheme is thus R\'enyi-HVZK of orders $(2\lambda+1,2\lambda-1,2\lambda,2\lambda,2\lambda,a_6)$, starting from the law $P'_0$ of Lemma~\ref{lem:bad-states}, which differs from $P_0$ with probability at most $\varepsilon_E=2^{-650}$ per attempt.
 
-An attempt aborts on the norm test or on an encoder failure. Under the response law of $P_5=P_6$, the norm test fails with probability at most $2^{-30}$ (Table~\ref{tab:suf-parameters}). The pool restart of $\SampleY$ happens before the commitment and is part of the first prover move (Section~\ref{subsubsec:wide-sampler-analysis}). The encoder failure rate is not proved. A heuristic coefficient model estimates it under $P_6$ as $2^{-10.29}$, $2^{-10.27}$ and $2^{-10.16}$ (Section~\ref{subsubsec:rans}), and probability preservation along the chain turns these into abort probabilities of at most $2^{-10.09}$, $2^{-10.17}$ and $2^{-10.11}$ for $P'_0,P'_1,P'_2,P_3,P_4,P_5$, and the true $P_0$ differs by at most $\varepsilon_E$. The measured restart rate of the real signer is $2^{-11.59}$, $2^{-11.34}$ and $2^{-10.85}$ ($8$, $6$ and $4$ million attempts on four keys), independent of the key. We therefore assume that every hybrid except $P_6$ aborts with probability at most $\beta:=2^{-10}$. The simulator applies the reconstruction of $\z_2'$, the bound $\Bv$ and the encoder test of $\mathsf{Verify}$, so it is $\beta$-verifiable. Every non-aborting honest transcript is accepted by Lemma~\ref{lem:challenge-consistency}, so the scheme is $(1,\beta)$-correct.
+An attempt aborts on the norm test or on an encoder failure. Under the response law of $P_5=P_6$, the norm test fails with probability at most $2^{-30}$ (Table~\ref{tab:suf-parameters}). The pool restart of $\SampleY$ happens before the commitment and is part of the first prover move (Section~\ref{subsubsec:wide-sampler-analysis}). The encoder failure rate is not proved. A heuristic coefficient model estimates it under $P_6$ as $2^{-10.73}$, $2^{-10.58}$ and $2^{-10.03}$ (Section~\ref{subsubsec:rans}), and probability preservation along the chain turns these into abort probabilities of at most $2^{-10.52}$, $2^{-10.47}$ and $2^{-9.98}$ for $P'_0,P'_1,P'_2,P_3,P_4,P_5$, and the true $P_0$ differs by at most $\varepsilon_E$. The measured restart rate of the real signer is $2^{-12.11}$, $2^{-11.68}$ and $2^{-10.71}$ ($4$, $4$ and $2$ million attempts, one key per $64$ signatures). We therefore assume that every hybrid except $P_6$ aborts with probability at most $\beta:=2^{-10}$. The analysis below also holds for $\beta=2^{-9}$, which covers the model bound at SUF-$512$. The simulator applies the reconstruction of $\z_2'$, the bound $\Bv$ and the encoder test of $\mathsf{Verify}$, so it is $\beta$-verifiable. Every non-aborting honest transcript is accepted by Lemma~\ref{lem:challenge-consistency}, so the scheme is $(1,\beta)$-correct.
 
 \paragraph{Concrete loss at $Q_S=2^{80}$.}
 We take $B=\lceil(\lambda+80)/9\rceil$, that is $B=24$, $38$ and $66$. Then $Q_S\beta^B$ equals $2^{-160}$, $2^{-300}$ and $2^{-580}$ in Theorems~\ref{thm:suf-cma} and~\ref{thm:unbounded}. It stays below $2^{-\lambda}$ even for $\beta=2^{-9}$. Table~\ref{tab:loss-tally} evaluates Theorem~\ref{thm:suf-cma} at $Q_S=2^{80}$. Let $\lambda_0$ be the smallest classical Core-SVP estimate among $\mathsf{MLWE}$, $\mathsf{MSIS\text{-}UF}$ and $\mathsf{MSIS\text{-}sUF}$ (Tables~\ref{tab:attack_costs} and~\ref{tab:msis-suf-security}). By Lemma~\ref{lem:uf-nma} and the $\mathsf{CUR}$ reduction below, the simulated advantage of a time-$t$ adversary is at most $t2^{-\lambda_0}/\delta$, where $\delta$ is the $\mathsf{KeyGen}$ acceptance rate of Table~\ref{tab:keygen-rejection-empirical}. Then $t/\mathsf{Adv}\ge2^{\lambda'}$ with $\lambda'=e_6(\lambda_0-\log_2(1/\delta))-\log_2\Pi$, up to the additive terms, which are negligible.
@@ -256,14 +256,14 @@ We take $B=\lceil(\lambda+80)/9\rceil$, that is $B=24$, $38$ and $66$. Then $Q_S
 \toprule
 Mode & $B$ & $\alpha$ & $\log_2\sum(M_k{-}1)$ & $\log_2\Pi$ & $e_6$ & $\lambda_0$ & $(1-e_6)\lambda_0$ & $\log_2\frac1\delta$ & $\lambda'$ \\
 \midrule
-SUF-$128$ & $24$ & $394$ & $-82.81$ & $0.21$ & $0.98062$ & $138.0$ & $2.67$ & $1.57$ & $133.6$ \\
-SUF-$256$ & $38$ & $698$ & $-81.44$ & $0.53$ & $0.99027$ & $266.3$ & $2.59$ & $1.09$ & $262.1$ \\
-SUF-$512$ & $66$ & $1211$ & $-79.69$ & $1.80$ & $0.99513$ & $522.4$ & $2.55$ & $1.41$ & $516.6$ \\
+SUF-$128$ & $24$ & $394$ & $-82.70$ & $0.22$ & $0.98062$ & $138.0$ & $2.67$ & $1.28$ & $133.8$ \\
+SUF-$256$ & $38$ & $863$ & $-81.08$ & $0.68$ & $0.99027$ & $267.2$ & $2.60$ & $1.25$ & $262.7$ \\
+SUF-$512$ & $66$ & $1211$ & $-79.62$ & $1.89$ & $0.99513$ & $534.1$ & $2.60$ & $1.22$ & $528.4$ \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-All three levels keep $\lambda'\ge\lambda$; SUF-$512$ has the smallest margin, $4.6$ bits. With $\beta=2^{-7}$ in place of $2^{-10}$, every margin shrinks by less than $0.1$ bit, so the tally hardly depends on the assumed encoder failure rate. The additive terms are small. $BQ_S\varepsilon_E\le2^{-563}$. For every $t\ge\max(Q_H,Q_S)$, $\varepsilon_{\mathrm{rep}}\le t\cdot2^{-304}$ in the ROM and $\varepsilon_{\mathrm{rep}}\le t\cdot2^{-148},\,t\cdot2^{-299},\,t\cdot2^{-554}$ in the QROM, so the reprogramming term stays below the quantum targets $80/128/256$ for every number of hash queries. The quantum estimates of the same problems ($123.4$, $234.4$ and $459.8$ bits at the binding problem) exceed these targets by a wider margin than the losses above.
+All three levels keep $\lambda'\ge\lambda$; SUF-$128$ has the smallest margin, $5.8$ bits. With $\beta=2^{-7}$ in place of $2^{-10}$, every margin shrinks by less than $0.1$ bit, so the tally hardly depends on the assumed encoder failure rate. The additive terms are small. $BQ_S\varepsilon_E\le2^{-563}$. For every $t\ge\max(Q_H,Q_S)$, $\varepsilon_{\mathrm{rep}}\le t\cdot2^{-304}$ in the ROM and $\varepsilon_{\mathrm{rep}}\le t\cdot2^{-148},\,t\cdot2^{-382},\,t\cdot2^{-554}$ in the QROM, so the reprogramming term stays below the quantum targets $80/128/256$ for every number of hash queries. The quantum estimates of the same problems ($123.4$, $235.2$ and $470.1$ bits at the binding problem) exceed these targets by a wider margin than the losses above.
 
 \paragraph{Computational unique response.}
 Two distinct accepting transcripts $(\comY,c,(\z_{a,1},\hint_a))$ and $(\comY,c,(\z_{b,1},\hint_b))$ give reconstructed responses $\z'_a=(\z_{a,1},\z'_{a,2})$ and $\z'_b$. Equal reconstructions force $\z_{a,1}=\z_{b,1}$ and $\hint_a\equiv\hint_b\pmod{2(q-1)}$. The encoding packs each hint coefficient in the canonical range $[0,2(q-1)/\alpha_h)$, and $\sigDecode$ rejects any other value. Hence $(\z_1,\hint)\mapsto\z'$ is injective, and distinct transcripts give $\z'_a\ne\z'_b$ with $\NormTwo{\z'_a},\NormTwo{\z'_b}\le\Bv$ and $\mathbf{A}\z'_a\equiv\alpha_h\comY_h+\comY_0'+qc\mathbf{j}\equiv\mathbf{A}\z'_b\pmod{2q}$ for $\mathbf{A}=[\,q\mathbf{j}-2\mathbf{b}\mid2\mathbf{A}_0\mid2\mathbf{I}\,]$. The difference $\boldsymbol{\Delta}=\z'_a-\z'_b$ is nonzero, satisfies $\NormTwo{\boldsymbol{\Delta}}\le2\Bv$ and $\mathbf{A}\boldsymbol{\Delta}\equiv\mathbf{0}\pmod{2q}$. For uniform $(\mathbf{A}_0,\mathbf{b})$ it solves $\mathsf{MSIS}_{q,m,\lenS+1,2\Bv}$, since the last $m$ coordinates are fixed modulo $q$ by the first $\lenS+1$. An $\mathsf{MLWE}$ distinguisher $\mathcal{B}$ installs its sample $(\mathbf{A}_0,\mathbf{t})$ as the key without key rejection and runs $\mathcal{C}$. On an $\mathsf{MLWE}$ sample it outputs $1$ with probability at least $\delta\cdot\mathsf{Adv}^{\mathsf{CUR}}_{\Sigma}(\mathcal{C})$, and on a uniform one with probability at most $\mathsf{Adv}^{\mathsf{MSIS}}_{q,m,\lenS+1,2\Bv}(\mathcal{B}')$. Therefore
@@ -379,7 +379,7 @@ The study in \cite{HJO26} exploits the special structure of $\mathbb{Z}_q[X]/(X^
 Additionally, we also consider it prudent to include the dual attack from~\cite{MATZOV} in our cost estimates, as noted in~\cite{GlabushLNPSV25}, notwithstanding the controversial assumptions underlying~\cite{MATZOV}. 
 We incorporate all the above-mentioned methods into our security evaluation of MLWE. 
 
-Table~\ref{tab:attack_costs} lists the individual MLWE attack costs for each parameter set under the Core-SVP model, obtained using the lattice estimator \cite{albrecht2015concrete} together with our adapted evaluation code from~\cite{CMST25}. The minimum cost in each row is bolded.
+Table~\ref{tab:attack_costs} lists the individual MLWE attack costs for each parameter set under the Core-SVP model, obtained using the lattice estimator \cite{albrecht2015concrete} together with our adapted evaluation code from~\cite{CMST25}. The minimum cost in each row is bolded. The primal, BDD and MATZOV columns use the error $D_{\mathbb{Z},\sigma_2}$ alone, and the BDD hybrid attack gives the same cost as BDD. The \cite{CMST25} column uses the ring variant of the attack and counts the public-key rounding as part of the error. Without the rounding term, \cite{CMST25} gives $139.4$, $267.9$ and $577.5$ bits, all above $\lambda+10$. For \algname-128 the value $138.0$ is a conservative bound: our evaluation of~\cite{CMST25} gives a higher cost, and we keep $138.0$ as the binding estimate.
 
 \begin{table}[t]
 	\centering
@@ -395,12 +395,12 @@ Table~\ref{tab:attack_costs} lists the individual MLWE attack costs for each par
 		\quad Quantum   & 127.0 & 127.9 & \textbf{123.4} & 133.1 \\
 		\midrule
 		\multicolumn{5}{c}{\textbf{\algname-256}} \\ \midrule
-		\quad Classical & 300.8 & 301.8 & 333.7 & \textbf{279.7} \\
-		\quad Quantum   & 264.7 & 265.7 & 297.9 & \textbf{252.0} \\
+		\quad Classical & 293.2 & 294.1 & 294.9 & \textbf{277.5} \\
+		\quad Quantum   & 258.0 & 258.8 & 259.5 & \textbf{250.9} \\
 		\midrule
 		\multicolumn{5}{c}{\textbf{\algname-512}} \\ \midrule
-		\quad Classical & 661.7 & 662.5 & $\infty$ & \textbf{625.0} \\
-		\quad Quantum   & 582.4 & 583.2 & $\infty$ & \textbf{553.4} \\
+		\quad Classical & 646.2 & 646.9 & $\infty$ & \textbf{603.5} \\
+		\quad Quantum   & 568.7 & 569.4 & $\infty$ & \textbf{537.1} \\
 		\bottomrule
 	\end{tabular}
 \end{table}
@@ -428,14 +428,14 @@ The corresponding results are reported in Table~\ref{tab:msis-suf-security}.
 \toprule
 \textbf{Scheme} & \textbf{Scenario} & \textbf{Classical} & \textbf{Quantum} \\
 \midrule
-\multirow{2}{*}{\algname-128} & MSIS-UF & 202.9 & 178.6 \\
-& MSIS-sUF  & 165.3 & 145.5 \\
+\multirow{2}{*}{\algname-128} & MSIS-UF & 201.2 & 177.1 \\
+& MSIS-sUF  & 163.8 & 144.2 \\
 \midrule
-\multirow{2}{*}{\algname-256} & MSIS-UF & 322.1 & 283.5 \\
-& MSIS-sUF  & 266.3 & 234.4 \\
+\multirow{2}{*}{\algname-256} & MSIS-UF & 323.2 & 284.5 \\
+& MSIS-sUF  & 267.2 & 235.2 \\
 \midrule
-\multirow{2}{*}{\algname-512} & MSIS-UF & 617.6 & 543.6 \\
-& MSIS-sUF  & 522.4 & 459.8 \\
+\multirow{2}{*}{\algname-512} & MSIS-UF & 632.2 & 556.4 \\
+& MSIS-sUF  & 534.1 & 470.1 \\
 \bottomrule
 \end{tabular}
 \end{table}

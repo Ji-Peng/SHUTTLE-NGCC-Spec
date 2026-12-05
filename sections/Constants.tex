@@ -1,7 +1,7 @@
 \section{Normative Constants}
 \label{app:constants}
 
-This appendix collects the normative precomputed constant tables of Section~\ref{sec:description}, reproduced verbatim by \texttt{tools/gen\_approx\_log\_poly.py} (Table~\ref{tab:approxlog-coeffs}), \texttt{tools/gen\_approx\_exp\_poly.py} (Table~\ref{tab:approxexp-coeffs}), \texttt{tools/gen\_rcdt.py} (Tables~\ref{tab:rcdt-wide}--\ref{tab:rcdt-sk-1}, with $\mathrm{RCDT}[i]=\mathrm{lo}+\mathrm{mid}\cdot 2^{32}+\mathrm{hi}\cdot 2^{64}$), and \texttt{tools/gen\_rans\_tables.py} (Table~\ref{tab:rans-freq}).
+This appendix collects the normative precomputed constant tables of Section~\ref{sec:description}, reproduced verbatim by \texttt{tools/gen\_approx\_log\_poly.py} (Table~\ref{tab:approxlog-coeffs}), \texttt{tools/gen\_approx\_exp\_poly.py} (Table~\ref{tab:approxexp-coeffs}), \texttt{tools/gen\_rcdt.py} (Tables~\ref{tab:rcdt-wide}--\ref{tab:rcdt-sk-09}, with $\mathrm{RCDT}[i]=\mathrm{lo}+\mathrm{mid}\cdot 2^{32}+\mathrm{hi}\cdot 2^{64}$; $R_\infty$ is the order-$\infty$ R\'enyi divergence $R_\infty(\BaseSampler_\sigma\,\|\,D_{\mathbb{Z}^+,\sigma})$), and \texttt{tools/gen\_rans\_tables.py} (Table~\ref{tab:rans-freq}).
 
 \begin{table}[htbp]
 \centering
@@ -87,7 +87,27 @@ $17$ & \texttt{0x030C33B1} & \texttt{0x9BDF6112} & \texttt{0x000000BE} & $35$ & 
 
 \begin{table}[htbp]
 \centering
-\caption{Secret-key RCDT for $\sigma=0.85$ ($\theta=96$, $L=9$; $|\sigma_{\text{actual}}-\sigma|=2^{-15.98}$).}
+\caption{Secret-key RCDT for $\sigma=0.8$ ($\theta=96$, $L=9$; $R_\infty=1+2^{-94.02}$).}
+\label{tab:rcdt-sk-08}
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\renewcommand{\arraystretch}{0.95}
+\begin{tabular}{@{}rrrr@{\hskip 2em}rrrr@{}}
+\toprule
+$i$ & $\mathrm{lo}$ & $\mathrm{mid}$ & $\mathrm{hi}$ & $i$ & $\mathrm{lo}$ & $\mathrm{mid}$ & $\mathrm{hi}$ \\
+\midrule
+$0$ & \texttt{0xAF6E24E8} & \texttt{0x55C7198F} & \texttt{0x55A29CA8} & $5$ & \texttt{0x936EA83B} & \texttt{0x00724E03} & \texttt{0x00000000} \\
+$1$ & \texttt{0xD9C185E8} & \texttt{0xB470A854} & \texttt{0x07A2F2A7} & $6$ & \texttt{0xE39F18EE} & \texttt{0x00000122} & \texttt{0x00000000} \\
+$2$ & \texttt{0x0F14B6DA} & \texttt{0x0052BE23} & \texttt{0x0026B597} & $7$ & \texttt{0x009B2C4A} & \texttt{0x00000000} & \texttt{0x00000000} \\
+$3$ & \texttt{0x58FE47B7} & \texttt{0x1C7A4215} & \texttt{0x000029A5} & $8$ & \texttt{0x00000011} & \texttt{0x00000000} & \texttt{0x00000000} \\
+$4$ & \texttt{0xD52A52CF} & \texttt{0x6A7E7E21} & \texttt{0x00000009} &  &  &  &  \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Secret-key RCDT for $\sigma=0.85$ ($\theta=96$, $L=9$; $R_\infty=1+2^{-93.83}$).}
 \label{tab:rcdt-sk-085}
 \scriptsize
 \setlength{\tabcolsep}{3.5pt}
@@ -107,7 +127,7 @@ $4$ & \texttt{0xB024ADB1} & \texttt{0x1B1BFD11} & \texttt{0x00000054} &  &  &  &
 
 \begin{table}[htbp]
 \centering
-\caption{Secret-key RCDT for $\sigma=0.9$ ($\theta=96$, $L=10$; $|\sigma_{\text{actual}}-\sigma|=2^{-18.22}$).}
+\caption{Secret-key RCDT for $\sigma=0.9$ ($\theta=96$, $L=10$; $R_\infty=1+2^{-93.41}$).}
 \label{tab:rcdt-sk-09}
 \scriptsize
 \setlength{\tabcolsep}{3.5pt}
@@ -125,26 +145,6 @@ $4$ & \texttt{0x81920B96} & \texttt{0x79103336} & \texttt{0x0000020C} & $9$ & \t
 \end{tabular}
 \end{table}
 
-\begin{table}[htbp]
-\centering
-\caption{Secret-key RCDT for $\sigma=1$ ($\theta=96$, $L=11$; $|\sigma_{\text{actual}}-\sigma|=2^{-23.17}$).}
-\label{tab:rcdt-sk-1}
-\scriptsize
-\setlength{\tabcolsep}{3.5pt}
-\renewcommand{\arraystretch}{0.95}
-\begin{tabular}{@{}rrrr@{\hskip 2em}rrrr@{}}
-\toprule
-$i$ & $\mathrm{lo}$ & $\mathrm{mid}$ & $\mathrm{hi}$ & $i$ & $\mathrm{lo}$ & $\mathrm{mid}$ & $\mathrm{hi}$ \\
-\midrule
-$0$  & \texttt{0x2BFDBDFC} & \texttt{0xB7D318D4} & \texttt{0x6DFDA4E6} & $6$  & \texttt{0xD8D1C6D8} & \texttt{0x0E5DF25B} & \texttt{0x00000000} \\
-$1$  & \texttt{0x2AA2B001} & \texttt{0xB85F106C} & \texttt{0x156E867A} & $7$  & \texttt{0xB536290E} & \texttt{0x00020893} & \texttt{0x00000000} \\
-$2$  & \texttt{0x15454C5F} & \texttt{0x1625B451} & \texttt{0x01ABEA39} & $8$  & \texttt{0x1CBE1E4D} & \texttt{0x0000001B} & \texttt{0x00000000} \\
-$3$  & \texttt{0x26C842F8} & \texttt{0xE66F73EE} & \texttt{0x000CADCC} & $9$  & \texttt{0x0084FE20} & \texttt{0x00000000} & \texttt{0x00000000} \\
-$4$  & \texttt{0xB773BC08} & \texttt{0x4710A6BD} & \texttt{0x000023CE} & $10$ & \texttt{0x000000EF} & \texttt{0x00000000} & \texttt{0x00000000} \\
-$5$  & \texttt{0x0F92A8AD} & \texttt{0x5D28DCBB} & \texttt{0x00000025} &  &  &  &  \\
-\bottomrule
-\end{tabular}
-\end{table}
 
 \begin{table}[htbp]
 \centering
@@ -157,15 +157,15 @@ $5$  & \texttt{0x0F92A8AD} & \texttt{0x5D28DCBB} & \texttt{0x00000025} &  &  &  
 \toprule
 Mode & Block & lo & $N$ & Frequencies \\
 \midrule
-SHUTTLE-SUF-128 & $Q_0$ & $-26$ & 52 & $1^{\times 18}$, 3, 12, 36, 95, 206, 371, 552, 682, 665, 593, 417, 243, 118, 47, 16, 4, $1^{\times 18}$ \\
-& $Q_s$ & $-29$ & 58 & $1^{\times 20}$, 3, 9, 27, 66, 138, 251, 393, 531, 617, 581, 535, 398, 256, 142, 68, 28, 10, 3, $1^{\times 20}$ \\
-& $h$ & $0$ & 30 & 3017, 526, $1^{\times 27}$, 526 \\
-SHUTTLE-SUF-256 & $Q_0$ & $-34$ & 69 & $1^{\times 24}$, 3, 9, 22, 47, 92, 161, 252, 356, 453, 517, 486, 490, 407, 304, 204, 123, 67, 33, 14, 6, 2, $1^{\times 24}$ \\
-& $Q_s$ & $-29$ & 58 & $1^{\times 20}$, 3, 10, 27, 66, 139, 252, 395, 532, 618, 580, 534, 397, 255, 141, 67, 27, 10, 3, $1^{\times 20}$ \\
-& $h$ & $0$ & 120 & 2927, 526, $1^{\times 117}$, 526 \\
-SHUTTLE-SUF-512 & $Q_0$ & $-32$ & 65 & $1^{\times 22}$, 2, 6, 15, 36, 77, 145, 243, 359, 472, 549, 523, 517, 418, 300, 191, 108, 54, 24, 9, 3, $1^{\times 23}$ \\
-& $Q_s$ & $-24$ & 48 & $1^{\times 16}$, 2, 8, 30, 87, 204, 387, 593, 704, 734, 594, 388, 205, 88, 30, 8, 2, $1^{\times 16}$ \\
-& $h$ & $0$ & 58 & 3163, 439, $1^{\times 55}$, 439 \\
+SHUTTLE-SUF-128 & $Q_0$ & $-24$ & 48 & $1^{\times 17}$, 6, 25, 75, 183, 360, 572, 730, 719, 620, 413, 221, 95, 33, 9, 2, $1^{\times 16}$ \\
+ & $Q_s$ & $-36$ & 72 & $1^{\times 25}$, 3, 7, 16, 34, 66, 118, 191, 280, 373, 452, 451, 499, 455, 376, 283, 193, 120, 68, 35, 16, 7, 3, $1^{\times 25}$ \\
+ & $h$ & $0$ & 30 & 3017, 526, $1^{\times 27}$, 526 \\
+SHUTTLE-SUF-256 & $Q_0$ & $-24$ & 48 & $1^{\times 17}$, 7, 25, 77, 189, 372, 587, 743, 719, 612, 398, 208, 87, 29, 8, 2, $1^{\times 16}$ \\
+ & $Q_s$ & $-41$ & 82 & $1^{\times 29}$, 3, 8, 16, 31, 56, 93, 145, 210, 281, 351, 407, 438, 383, 408, 353, 284, 212, 147, 95, 57, 32, 16, 8, 4, $1^{\times 29}$ \\
+ & $h$ & $0$ & 120 & 2672, 652, 3, $1^{\times 115}$, 3, 651 \\
+SHUTTLE-SUF-512 & $Q_0$ & $-37$ & 75 & $1^{\times 26}$, 3, 7, 17, 34, 65, 113, 179, 261, 348, 424, 474, 433, 453, 388, 305, 219, 144, 87, 48, 24, 11, 5, 2, $1^{\times 26}$ \\
+ & $Q_s$ & $-36$ & 72 & $1^{\times 25}$, 3, 7, 16, 34, 67, 118, 191, 280, 374, 453, 450, 499, 454, 376, 282, 193, 120, 68, 35, 16, 7, 3, $1^{\times 25}$ \\
+ & $h$ & $0$ & 58 & 3163, 439, $1^{\times 55}$, 439 \\
 \bottomrule
 \end{tabularx}
 \end{table}

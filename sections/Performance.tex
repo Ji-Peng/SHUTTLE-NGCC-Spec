@@ -10,6 +10,7 @@ All measurements were collected on two x86-64 cluster node classes using \texttt
 
 All \algname{} measurements run in the normative NGCC ($\SMthree$) mode with $64$-byte messages. All comparison schemes (ML-DSA~\cite{DucasKLLSSS18,FIPS204}, HAETAE~\cite{HAETAE}, Lithium, Falcon~\cite{Falcon18}, and HAWK) use their own SHA-3/SHAKE hashing with $59$-byte messages and their upstream build flags.
 
+% TODO-BENCH2: cycle columns predate the current parameter sets; sizes are current.
 \begin{table}[htbp]
 \centering
 \caption{\algname{} NGCC ($\SMthree$) sizes (B) and x86-64 kcycles (KG/Sign mean, Vrfy med).}
@@ -23,25 +24,28 @@ All \algname{} measurements run in the normative NGCC ($\SMthree$) mode with $64
 \cmidrule(lr){6-8}\cmidrule(lr){9-11}
 \textbf{Set} & \textbf{Impl.} & $|pk|$ & $|\sigma|$ & $|pk|{+}|\sigma|$ & \textbf{KG} & \textbf{Sign} & \textbf{Vrfy} & \textbf{KG} & \textbf{Sign} & \textbf{Vrfy} \\
 \midrule
-\multirow{3}{*}{\algname-128} & ref & 1264 & 1141 & 2405 & 2603 & 1111 & 298 & 5058 & 2007 & 527 \\
- & avx2 & 1264 & 1141 & 2405 & 863 & 348 & 100 & 1167 & 518 & 134 \\
- & avx512 & 1264 & 1141 & 2405 & 509 & 243 & 69 & 675 & 365 & 97 \\
+\multirow{3}{*}{\algname-128} & ref & 1168 & 1169 & 2337 & 2603 & 1111 & 298 & 5058 & 2007 & 527 \\
+ & avx2 & 1168 & 1169 & 2337 & 863 & 348 & 100 & 1167 & 518 & 134 \\
+ & avx512 & 1168 & 1169 & 2337 & 509 & 243 & 69 & 675 & 365 & 97 \\
 \midrule
-\multirow{3}{*}{\algname-256} & ref & 1952 & 2350 & 4302 & 2762 & 1839 & 468 & 5326 & 3302 & 823 \\
- & avx2 & 1952 & 2350 & 4302 & 929 & 503 & 155 & 1175 & 724 & 207 \\
- & avx512 & 1952 & 2350 & 4302 & 536 & 371 & 105 & 727 & 565 & 145 \\
+\multirow{3}{*}{\algname-256} & ref & 1824 & 2371 & 4195 & 2762 & 1839 & 468 & 5326 & 3302 & 823 \\
+ & avx2 & 1824 & 2371 & 4195 & 929 & 503 & 155 & 1175 & 724 & 207 \\
+ & avx512 & 1824 & 2371 & 4195 & 536 & 371 & 105 & 727 & 565 & 145 \\
 \midrule
-\multirow{3}{*}{\algname-512} & ref & 3648 & 4915 & 8563 & 6182 & 4074 & 927 & 11902 & 7138 & 1600 \\
- & avx2 & 3648 & 4915 & 8563 & 2028 & 1004 & 281 & 2626 & 1432 & 382 \\
- & avx512 & 3648 & 4915 & 8563 & 1200 & 719 & 189 & 1628 & 1142 & 266 \\
+\multirow{3}{*}{\algname-512} & ref & 3648 & 4784 & 8432 & 6182 & 4074 & 927 & 11902 & 7138 & 1600 \\
+ & avx2 & 3648 & 4784 & 8432 & 2028 & 1004 & 281 & 2626 & 1432 & 382 \\
+ & avx512 & 3648 & 4784 & 8432 & 1200 & 719 & 189 & 1628 & 1142 & 266 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
+% TODO-BENCH2: speedups in this paragraph predate the current parameter sets.
 Table~\ref{tab:shuttle-perf} reports all nine \algname{} configurations across both machines. On \texttt{xcnh}, AVX-512 accelerates signing by $4.6\times$, $5.0\times$, and $5.7\times$ over portable C at $128$-, $256$-, and $512$-bit security, while KeyGen mean exceeds median due to the two-sided norm-window rejection of Section~\ref{sec:description}.
 
-Table~\ref{tab:perf-comparison} compares the best measured implementation of each scheme on \texttt{xcnh} grouped by classical security level ($128$-bit, $256$-bit, and $512$-bit). Even while running $\SMthree$-based XOF expansion against competitors' SHA-3/SHAKE builds, \algname{}-128 and \algname{}-256 sign $4.1\times$ and $4.7\times$ faster than HAETAE-2 and HAETAE-5 and $1.5\times$ and $2.0\times$ faster than Falcon-512 and Falcon-1024, while cutting combined $|pk|{+}|\sigma|$ by $35.6\%$ and $40.4\%$ relative to ML-DSA-44 and ML-DSA-87. Because inner IRS transitions never abort, \algname{} median and mean signing times coincide to within $1\%$ ($242/243$, $371/371$, and $717/719$ kcycles), whereas rejection-aborting schemes (ML-DSA, HAETAE) show substantial mean-over-median gaps.
+% TODO-BENCH2: cycle ratios in this paragraph predate the current parameter sets; size ratios are current.
+Table~\ref{tab:perf-comparison} compares the best measured implementation of each scheme on \texttt{xcnh} grouped by classical security level ($128$-bit, $256$-bit, and $512$-bit). Even while running $\SMthree$-based XOF expansion against competitors' SHA-3/SHAKE builds, \algname{}-128 and \algname{}-256 sign $4.1\times$ and $4.7\times$ faster than HAETAE-2 and HAETAE-5 and $1.5\times$ and $2.0\times$ faster than Falcon-512 and Falcon-1024, while cutting combined $|pk|{+}|\sigma|$ by $37.4\%$ and $41.9\%$ relative to ML-DSA-44 and ML-DSA-87. Because inner IRS transitions never abort, \algname{} median and mean signing times coincide to within $1\%$ ($242/243$, $371/371$, and $717/719$ kcycles), whereas rejection-aborting schemes (ML-DSA, HAETAE) show substantial mean-over-median gaps.
 
+% TODO-BENCH2: SHUTTLE cycle columns predate the current parameter sets; sizes are current.
 \begin{table}[htbp]
 \centering
 \caption{Comparison on AMD EPYC 9755 (\texttt{xcnh}, best impl.; sizes in B, cycles in kcycles).}
@@ -54,7 +58,7 @@ Table~\ref{tab:perf-comparison} compares the best measured implementation of eac
 \textbf{Scheme} & \textbf{Impl.} & $|pk|$ & $|\sigma|$ & $|pk|{+}|\sigma|$ & \textbf{KG (mean)} & \textbf{Sign (med/mean)} & \textbf{Vrfy (med)} \\
 \midrule
 \multicolumn{8}{@{}l}{\emph{$128$-bit classical security}} \\
-\algname-128 & avx512 & 1264 & 1141 & 2405 & 509 & 242/243 & 69 \\
+\algname-128 & avx512 & 1168 & 1169 & 2337 & 509 & 242/243 & 69 \\
 ML-DSA-44 & avx512 & 1312 & 2420 & 3732 & 35 & 55/67 & 22 \\
 HAETAE-2 & avx2 & 992 & 1474 & 2466 & 285 & 702/999 & 47 \\
 Lithium-1120 & avx512 & 1472 & 1278 & 2750 & 27 & 46/46 & 20 \\
@@ -62,7 +66,7 @@ Falcon-512 & avx512f & 897 & 666 & 1563 & 7222 & 368/368 & 22$^\ast$ \\
 HAWK-512 & avx2 & 1024 & 555 & 1579 & 3649 & 49/49 & 61 \\
 \midrule
 \multicolumn{8}{@{}l}{\emph{$256$-bit classical security}} \\
-\algname-256 & avx512 & 1952 & 2350 & 4302 & 536 & 371/371 & 105 \\
+\algname-256 & avx512 & 1824 & 2371 & 4195 & 536 & 371/371 & 105 \\
 ML-DSA-87 & avx512 & 2592 & 4627 & 7219 & 80 & 104/122 & 49 \\
 HAETAE-5 & avx2 & 2080 & 2948 & 5028 & 441 & 1428/1760 & 92 \\
 Lithium-1256 & avx512 & 3104 & 2619 & 5723 & 49 & 91/91 & 38 \\
@@ -70,7 +74,7 @@ Falcon-1024 & avx512f & 1793 & 1280 & 3073 & 33094 & 747/747 & 43$^\ast$ \\
 HAWK-1024 & avx2 & 2440 & 1221 & 3661 & 21828 & 101/101 & 123 \\
 \midrule
 \multicolumn{8}{@{}l}{\emph{$512$-bit classical security}} \\
-\algname-512 & avx512 & 3648 & 4915 & 8563 & 1200 & 717/719 & 189 \\
+\algname-512 & avx512 & 3648 & 4784 & 8432 & 1200 & 717/719 & 189 \\
 \bottomrule
 \end{tabular}
 \vspace{2pt}
@@ -88,4 +92,4 @@ HAWK-1024 & avx2 & 2440 & 1221 & 3661 & 21828 & 101/101 & 123 \\
 \subsection{Transmission and Storage Overhead}
 \label{subsec:bandwidth}
 
-Concrete key and signature sizes for all three security levels are listed in Table~\ref{tab:suf-parameters} ($|pk|=1264/1952/3648$ B, $|sk|=2288/3680/7104$ B, $|\sigma|=1141/2350/4915$ B, combined $|pk|+|\sigma|=2405/4302/8563$ B). The secret key is stored in expanded form $sk = (\seedA, \pkb, \masterSeed, tr, \s, \e')$ to avoid re-expanding the secret vectors or re-hashing $pk$ during signing, minimizing signing latency at modest persistent-storage cost. Even when public key and signature are sent together at $128$-bit security ($2405$ B), transmission requires at most two standard Ethernet frames.
+Concrete key and signature sizes for all three security levels are listed in Table~\ref{tab:suf-parameters} ($|pk|=1168/1824/3648$ B, $|sk|=2192/3552/7104$ B, $|\sigma|=1169/2371/4784$ B, combined $|pk|+|\sigma|=2337/4195/8432$ B). The secret key is stored in expanded form $sk = (\seedA, \pkb, \masterSeed, tr, \s, \e')$ to avoid re-expanding the secret vectors or re-hashing $pk$ during signing, minimizing signing latency at modest persistent-storage cost. Even when public key and signature are sent together at $128$-bit security ($2337$ B), transmission requires at most two standard Ethernet frames.

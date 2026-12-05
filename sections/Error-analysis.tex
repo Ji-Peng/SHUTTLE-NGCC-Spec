@@ -172,7 +172,7 @@ For $b\in\{+,-\}$, $|p_{b,N}/p_b-1|\le\varepsilon_{\mathrm{tr}}:=C_{v,r}\,\varrh
 The tail $p_+-p_{+,N}=\sum_{k>N}(-1)^k\varphi_k$ alternates with decreasing terms, so $0\le p_+-p_{+,N}\le\varphi_{N+1}$ and $p_{-,N}-p_-=p_+-p_{+,N}$. The ratio bound gives $\varphi_{N+1}\le\varrho^{(N+1)^2}$ and $\varphi_{N+1}\le\varrho^{(N+1)^2-1}\varphi_1$. Lemma~\ref{lem:cvr-pairing} with $K=\infty$ gives $p_+\ge1/C_{v,r}$ and $p_-\ge\varphi_1/C_{v,r}$.
 \end{proof}
 
-For all parameter sets $\Ry=825$ and $290\le\NormTwo{v}\le\Bk\le296.19$. The constants $C_{v,r}$ and $\varepsilon_{\mathrm{tr}}$ decrease in $\NormTwo{v}$, so we evaluate them at $\NormTwo{v}=290$: $C_{v,r}\le32.383<2^{5.02}$ and, with $N=29$, $\varepsilon_{\mathrm{tr}}\le2^{-75.11}$.
+For all parameter sets $\Ry=825$ and $290\le\NormTwo{v}\le\Bk\le297.34$. The constants $C_{v,r}$ and $\varepsilon_{\mathrm{tr}}$ decrease in $\NormTwo{v}$, so we evaluate them at $\NormTwo{v}=290$: $C_{v,r}\le32.383<2^{5.02}$ and, with $N=29$, $\varepsilon_{\mathrm{tr}}\le2^{-75.11}$.
 
 \paragraph{Uniform sampler and logarithm.}
 $\SamplerU$ represents $U=2^{-a}b$ by an exponent $a$ and a mantissa $b=1+m2^{-\kappa_b}$ with $m$ uniform on $\{0,\dots,2^{\kappa_b}-1\}$. For $a\le\kappa_a$ the exponent has $\Pr[a=j]=2^{-j}$, and the all-zero string ($a=\kappa_a+1$) has probability $2^{-\kappa_a}$, the mass of the tail $U<2^{-\kappa_a}$. Outside this tail, $U$ is the left end point of a cell of width $2^{-a-\kappa_b}$ that carries exactly that probability. Hence for every $x\in[2^{-\kappa_a},1]$,
@@ -210,7 +210,7 @@ In every hybrid $P_0,\dots,P_4$ and $P'_0,P'_1,P'_2$, a signing attempt enters a
 \end{lemma}
 
 \begin{proof}
-A state is bad exactly when $t>T_v:=16\Ry^2\ln2-V/2$, and $T_v\ge T:=7.50\cdot10^{6}$ for $V\le296.19^2$. For $x\sim D_{\mathbb{Z},\Ry}^{d}$ and $s\in\mathbb{R}$, completing the square gives $\mathbb{E}[e^{s\langle x,v\rangle}]=e^{s^2\Ry^2V/2}\rho_g(\mathbb{Z}^d-s\Ry^2v)/\rho_g(\mathbb{Z}^d)\le e^{s^2\Ry^2V/2}$. The inequality holds because $\rho_g(\mathbb{Z}^d+c)\le\rho_g(\mathbb{Z}^d)$ for every $c$, by Poisson summation and the positivity of the Fourier transform of $\rho_g$. Hence $\Pr[|\langle x,v\rangle|>T]\le2e^{-T^2/(2\Ry^2V)}\le2^{-679.3}$. In $P_4$ the mask is exact and the kernel is the exact infinite series. By Lemmas~\ref{lem:gaussian-relative-error} and~\ref{lem:composition-relative-errors}, the state after $j$ steps has a law at most $(1+\varepsilon_{\mathrm{int}})^j\le2$ times $D_{\mathbb{Z},\Ry}^{d}$. A union bound over $\tau\le115$ steps gives probability at most $2^{-670.5}$ in $P_4$. The bounds $M_1,\dots,M_4$ of Section~\ref{subsubsec:concrete-renyi-estimate} hold for the joint law of mask and path, and those of $M_1,M_2,M_3$ also hold for the primed hybrids. Probability preservation along the chain therefore raises the bound to at most the power $e_4\ge0.98$, up to factors $M_k\le2$. The coupling transfers the bound from $P'_k$ to $P_k$.
+A state is bad exactly when $t>T_v:=16\Ry^2\ln2-V/2$, and $T_v\ge T:=7.50\cdot10^{6}$ for $V\le297.34^2$. For $x\sim D_{\mathbb{Z},\Ry}^{d}$ and $s\in\mathbb{R}$, completing the square gives $\mathbb{E}[e^{s\langle x,v\rangle}]=e^{s^2\Ry^2V/2}\rho_g(\mathbb{Z}^d-s\Ry^2v)/\rho_g(\mathbb{Z}^d)\le e^{s^2\Ry^2V/2}$. The inequality holds because $\rho_g(\mathbb{Z}^d+c)\le\rho_g(\mathbb{Z}^d)$ for every $c$, by Poisson summation and the positivity of the Fourier transform of $\rho_g$. Hence $\Pr[|\langle x,v\rangle|>T]\le2e^{-T^2/(2\Ry^2V)}\le2^{-673.2}$. In $P_4$ the mask is exact and the kernel is the exact infinite series. By Lemmas~\ref{lem:gaussian-relative-error} and~\ref{lem:composition-relative-errors}, the state after $j$ steps has a law at most $(1+\varepsilon_{\mathrm{int}})^j\le2$ times $D_{\mathbb{Z},\Ry}^{d}$. A union bound over $\tau\le115$ steps gives probability at most $2^{-664.4}$ in $P_4$. The bounds $M_1,\dots,M_4$ of Section~\ref{subsubsec:concrete-renyi-estimate} hold for the joint law of mask and path, and those of $M_1,M_2,M_3$ also hold for the primed hybrids. Probability preservation along the chain therefore raises the bound to at most the power $e_4\ge0.98$, up to factors $M_k\le2$. The coupling transfers the bound from $P'_k$ to $P_k$.
 \end{proof}
 
 The signer and its primed version thus differ with probability at most $\varepsilon_E$ per attempt, which the reduction charges as an additive term. The reduction uses the chain $P'_0,P'_1,P'_2,P_3,\dots,P_6$. The bounds $M_1$ and $M_2$ hold for the primed hybrids, since both sides of these hops use $\widehat{\mathsf R}$. The hop from $P'_2$ to $P_3$ is bounded by Theorem~\ref{thm:log-approximation-relative-error} on good states, and it changes nothing on bad states.
@@ -251,16 +251,16 @@ Table~\ref{tab:renyi-concrete} lists the per-attempt bounds. The intrinsic error
 Quantity & SUF-$128$ & SUF-$256$ & SUF-$512$ \\
 \midrule
 $\tau$ & $42$ & $58$ & $115$ \\
-$\varepsilon_{\mathrm{int}}$ at $\NormTwo{v}=\Bk$ & $-51.76$ & $-51.34$ & $-52.63$ \\
+$\varepsilon_{\mathrm{int}}$ at $\NormTwo{v}=\Bk$ & $-51.42$ & $-50.92$ & $-52.42$ \\
 $\delta_\tau$ from $\varepsilon_{\log}$ & $-46.09$ & $-45.62$ & $-44.64$ \\
 $\delta_\tau$ from $\varepsilon_{\mathrm{tr}}$ & $-69.72$ & $-69.25$ & $-68.27$ \\
-$\delta_\tau$ from $\varepsilon_{\mathrm{int}}$ & $-46.36$ & $-45.48$ & $-45.78$ \\
+$\delta_\tau$ from $\varepsilon_{\mathrm{int}}$ & $-46.03$ & $-45.06$ & $-45.57$ \\
 $M_1-1$ (base sampler) & $-83.40$ & $-82.94$ & $-82.15$ \\
 $M_2-1$ (exponential) & $-89.18$ & $-87.40$ & $-85.40$ \\
 $M_3-1$ (logarithm) & $-85.18$ & $-83.25$ & $-80.27$ \\
 $M_4-1$ (truncation) & $-132.44$ & $-130.51$ & $-127.53$ \\
-$M_5-1$ (intrinsic) & $-85.73$ & $-82.96$ & $-82.56$ \\
-$\sum_k(M_k-1)$ & $-82.81$ & $-81.44$ & $-79.68$ \\
+$M_5-1$ (intrinsic) & $-85.06$ & $-82.12$ & $-82.15$ \\
+$\sum_k(M_k-1)$ & $-82.70$ & $-81.08$ & $-79.62$ \\
 \bottomrule
 \end{tabular}
 \end{table}
