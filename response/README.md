@@ -12,7 +12,7 @@ One response per issue. Each file is self-contained and can be posted on its own
 | `revision-summary.md` | Further hardening + new KATs | (team announcement) | PKC Forum, after the replies above |
 
 Before posting:
-1. Push `SHUTTLE-NGCC-Code` branch `NGCC_SUF` to `pq-spin` (https://github.com/pq-spin/Shuttle_Implementation.git) and replace every `<COMMIT>` with the commit id.
+1. Push `SHUTTLE-NGCC-Code` branch `NGCC_SUF` to `pq-spin` (https://github.com/pq-spin/Shuttle_Implementation.git) and replace every `07a0b96` with the commit id.
 2. Fill in `<AUDIT>` in `revision-summary.md` from the final internal audit.
 
 Page, section and algorithm numbers refer to the revised specification (`Shuttle_Specification.pdf`, 2026-12-05, 119 pages).

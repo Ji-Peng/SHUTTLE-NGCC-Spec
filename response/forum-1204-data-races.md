@@ -4,7 +4,7 @@ Dear LK-PQC-Hunter team,
 
 Thank you for the ThreadSanitizer analysis. We fixed both races in all nine implementations and then searched for other mutable global state:
 
-- Code: https://github.com/pq-spin/Shuttle_Implementation.git (branch `NGCC_SUF`, commit `<COMMIT>`)
+- Code: https://github.com/pq-spin/Shuttle_Implementation.git (branch `NGCC_SUF`, commit `07a0b96`)
 
 **rANS decode tables (`rans.c`).** We removed the lazy initialization. The decode tables are now compile-time `static const` arrays. A script generates them from the frequency tables, and the build checks that the committed tables match its output. The frequency tables themselves are now printed in the specification (Table 10, p. 50).
 

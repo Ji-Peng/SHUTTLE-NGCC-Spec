@@ -4,7 +4,7 @@ Dear NGCC reviewers,
 
 We have published a revision of the Shuttle specification and of all nine implementations:
 
-- Code: https://github.com/pq-spin/Shuttle_Implementation.git (branch `NGCC_SUF`, commit `<COMMIT>`)
+- Code: https://github.com/pq-spin/Shuttle_Implementation.git (branch `NGCC_SUF`, commit `07a0b96`)
 - Specification: https://github.com/pq-spin/Shuttle_Implementation/blob/NGCC_SUF/Shuttle_Specification.pdf (Appendix A lists all changes)
 
 We replied to the individual public comments separately (sign-23-1 to sign-23-4 and the data-race report). Prompted by those comments, we also reviewed the design and the code for related weaknesses. This note summarizes the additional changes.
