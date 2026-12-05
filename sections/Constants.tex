@@ -34,20 +34,29 @@ $13$ & $1717255301$ & $124985134$ & $14130118$ & $2187745$ \\
 
 \begin{table}[htbp]
 \centering
-\caption{Normative $\ApproxExp$ coefficients $C_i$ ($\mathrm{Q}64$, $C_0=2^{64}-1$, $C_i=\operatorname{round}(2^{64}(-a)^i/i!)$).}
+\caption{Normative $\ApproxExp$ (\texttt{exp63}) constants: $I_{80}, \mathrm{RCP}, \mathrm{LB}$, degree-$6$ $C[0\mathinner{\ldotp\ldotp}6]$, and $T[0\mathinner{\ldotp\ldotp}15]$.}
 \label{tab:approxexp-coeffs}
 \scriptsize
 \setlength{\tabcolsep}{5pt}
 \renewcommand{\arraystretch}{0.95}
-\begin{tabular}{@{}cr@{\hskip 2.5em}cr@{}}
+\begin{tabular}{@{}lr@{\hskip 2.5em}lr@{}}
 \toprule
-$i$ & $C_i$ & $i$ & $C_i$ \\
+Constant & Value ($\mathrm{uint64}$, hex) & Constant & Value ($\mathrm{uint64}$, hex) \\
 \midrule
-$0$ & $2^{64}-1 = 18446744073709551615$ & $5$ & $-39760209654$ \\
-$1$ & $-888099775658129789$ & $6$ & $319035825$ \\
-$2$ & $21378331275493551$ & $7$ & $-2194237$ \\
-$3$ & $-343079355609610$ & $8$ & $13205$ \\
-$4$ & $4129301863954$ &  &  \\
+$I_{80}$ & \texttt{0x0C532A0A6534F97C} & $\mathrm{RCP}$ & \texttt{0x2E2A8ECA5705FC2F} \\
+$\mathrm{LB}$ & \texttt{0xB17217F7D1CF79AC} & $C[0]$ & \texttt{0x8000B876A5EF2A9D} \\
+$C[1]$ & \texttt{0x7FF891937A69AA22} & $C[2]$ & \texttt{0x4020B8E5A50D8749} \\
+$C[3]$ & \texttt{0x1505C3871AAB7D95} & $C[4]$ & \texttt{0x05C83966E27A3415} \\
+$C[5]$ & \texttt{0x00AF9562DD2147A2} & $C[6]$ & \texttt{0x0059120C22672701} \\
+\midrule
+$T[0]$ & \texttt{0x8000000000000000} & $T[8]$ & \texttt{0x5A827999FCEF3242} \\
+$T[1]$ & \texttt{0x7A92BE8A92436616} & $T[9]$ & \texttt{0x56AC1F752150A563} \\
+$T[2]$ & \texttt{0x75606373EE921C97} & $T[10]$ & \texttt{0x52FF6B54D8A89C75} \\
+$T[3]$ & \texttt{0x70666F76154A7089} & $T[11]$ & \texttt{0x4F7A993048D088D7} \\
+$T[4]$ & \texttt{0x6BA27E656B4EB57A} & $T[12]$ & \texttt{0x4C1BF828C6DC54B8} \\
+$T[5]$ & \texttt{0x6712460A8FC24072} & $T[13]$ & \texttt{0x48E1E9B9D588E19B} \\
+$T[6]$ & \texttt{0x62B39508AA836D6F} & $T[14]$ & \texttt{0x45CAE0F1F545EB73} \\
+$T[7]$ & \texttt{0x5E8451CFAC061B5F} & $T[15]$ & \texttt{0x42D561B3E6243D8A} \\
 \bottomrule
 \end{tabular}
 \end{table}
