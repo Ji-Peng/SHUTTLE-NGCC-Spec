@@ -1,7 +1,7 @@
 \section{Changes in This Revision}
 \label{app:changes}
 
-Items~1--5 update KATs in both modes; items~6--10 leave reference outputs unchanged.
+Items~1--5 update KATs in both modes; items~6--11 leave reference outputs unchanged.
 
 \begin{enumerate}
 \item \textbf{Sampler transition.} Line~\ref{line:ryv-return} of $\R$ (Algorithm~\ref{alg:Ryv}, p.~\pageref{alg:Ryv}) returns $y-\flag\cdot v$ instead of $y+\flag\cdot v$, matching $p_v(y)$.
@@ -14,4 +14,5 @@ Items~1--5 update KATs in both modes; items~6--10 leave reference outputs unchan
 \item \textbf{Constant-time hardening.} Section~\ref{subsec:side-channel:timing} details masked selects, division-free arithmetic, full-length counters, Valgrind taint gates, and disassembly audits.
 \item \textbf{Implementation hygiene.} Secret intermediates are zeroized before return and no mutable global state is kept (Section~\ref{sec:features}, p.~\pageref{par:hygiene}).
 \item \textbf{Internal-audit fixes.} Lifted the $8192$-B message cap, returned $-1$ on bad $pk$ in $\mathsf{Verify}$ (p.~\pageref{par:api-checks}), fixed an undefined shift in $\R$, and noted the $\HashMsg$ cap (Section~\ref{subsubsec:seed-lengths}).
+\item \textbf{No re-encode in $\sigDecode$.} In a previous version, $\sigDecode$ re-encoded the decoded signature and compared bytes to rule out a second encoding. We now prove that its other checks already force a unique encoding (Lemma~\ref{lem:canonical-decoding}). So we remove the re-encode, which cost about $10\%$ of $\mathsf{Verify}$.
 \end{enumerate}

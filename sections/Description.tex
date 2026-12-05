@@ -986,22 +986,39 @@ Algorithms~\ref{alg:rans-encode} and~\ref{alg:rans-decode} define the merged $\N
 \State $(Q_0,\mathbf Q_s,\hint,\mathit{bp}) \gets \mathsf{rANSDecode}(\mathit{com};\,n,\lenS n,\lenE n)$;\ \ \textbf{if} $=\bot$ \textbf{then return} $\bot$ \Comment{self-delimiting}
 \For{each hint coefficient $h$}\ \ \textbf{if} $h \notin [0,\Hh)$ \textbf{then return} $\bot$ \EndFor \Comment{range-check, never reduce mod $\Hh$}
 \State $z_0[k] \gets 2^{b_0}Q_0[k] + R^{(0)}_k$;\quad $\mathbf z_{s,i}[k] \gets 2^{b_s}\mathbf Q_s[i,k] + R^{(s)}_{i,k}$ \Comment{$R^{(\cdot)}$: low bits from $R$; no mod}
-\State $\mathit{com}' \gets \mathsf{rANSEncode}(Q_0,\mathbf Q_s,\hint;\,R_{\mathrm{rans}})$
-\If{$\mathit{com}' = \bot$ \textbf{or} $|\mathit{com}'| \ne \mathit{bp}$ \textbf{or} $\mathit{com}' \ne \mathit{com}[0\mathinner{\ldotp\ldotp}\mathit{bp})$}\ \ \Return $\bot$ \EndIf \Comment{byte-exact re-encode}
 \State \Return $(\seedC,\z_1,\hint)$
 \end{algorithmic}
 \end{algorithm}
 
 \paragraph{Canonical decoding and strong unforgeability.}
-Algorithm~\ref{proc:sigdecode} rejects before verification unless all five canonical checks hold:
+Algorithm~\ref{proc:sigdecode} rejects before verification unless all four canonical checks hold:
 \begin{enumerate}
     \item Exact length $|\sigma|_{\mathrm{fixed}}$, parsing as $\seedC\parallel\mathit{com}\parallel R$ ($|\seedC|=\challengeSeedBytes$, $|\mathit{com}|=R_{\mathrm{rans}}$ with no length prefix, $R$ of exact width $(nb_0+\lenS nb_s)/8$ bytes).
     \item Initial rANS states in $[L,256L)$, decoding exactly $n(1+\lenS+\lenE)$ symbols with final cursor $\mathit{bp}\le R_{\mathrm{rans}}$.
-    \item Terminal state $x_s = L$ for every stream and all-zero padding $\mathit{com}[\mathit{bp}\mathinner{\ldotp\ldotp}R_{\mathrm{rans}})$ (rANS bijectivity on $[L,256L)$ uniquely pins $\mathit{bp}$ even if the last stream byte is \texttt{0x00}).
+    \item Terminal state $x_s = L$ for every stream and all-zero padding $\mathit{com}[\mathit{bp}\mathinner{\ldotp\ldotp}R_{\mathrm{rans}})$.
     \item Every quotient lies in its modelled support, every low part lies in $[0,2^b)$, reconstruction $z = 2^b Q + R$ uses no modular reduction ($N_{\mathrm{md}}\cdot 2^b < q$), and every hint lies in $[0,\Hh)$ without modular folding.
-    \item Re-encoding $(\z_1,\hint)$ reproduces $\mathit{com}[0\mathinner{\ldotp\ldotp}\mathit{bp})$ byte-for-byte with $|\mathit{com}'|=\mathit{bp}$.
 \end{enumerate}
-These checks define the accepted set $\mathcal{A}$ on which $\sigDecode\circ\sigEncode$ is the identity on $(\seedC,\z_1,\hint)$ and $\sigDecode$ is injective: distinct accepted byte strings cannot represent the same triple. Together with hierarchical hashing (Section~\ref{subsec:encoding_hash}) and the verifier's check $\seedC'=\seedC$ on verbatim $\seedC$, this rules out both new-message and re-encoding forgeries as required for SUF-CMA.
+Lemma~\ref{lem:canonical-decoding} shows that these checks admit exactly one byte string per decoded triple. It relies on four properties of each model's table $(f,F)$ and of the decode table that maps a slot $u\in[0,M)$ to a symbol:
+\begin{itemize}
+    \item[(H1)] every frequency satisfies $f_s\ge1$, and $\sum_s f_s=M=2^{12}$;
+    \item[(H2)] the slots that decode to $s$ are exactly $[F_s,F_s+f_s)$;
+    \item[(H3)] if an implementation evaluates $\lfloor x/f_s\rfloor$ in $C(x,s)$ by a reciprocal multiply, it returns the exact quotient for every $x\in J_s:=[f_s2^{11},f_s2^{19})$;
+    \item[(H4)] the symbols of the quotient models lie in their supports, and the hint symbols are exactly $[0,\Hh)$.
+\end{itemize}
+Properties~(H1)--(H3) are verified exhaustively for all nine published tables by the reference gate \texttt{make check-rans-canon}. Its test T1 checks the frequencies, cumulatives and every decode-table entry; its test T2 runs the encoder step on every $x\in J_s$ of every symbol and checks that the result equals $C(x,s)$, lies in $[L,256L)$ and decodes back to $x$. Property~(H4) holds by the construction of Table~\ref{tab:rans-model-constants}.
+
+\begin{lemma}[Canonical decoding]
+\label{lem:canonical-decoding}
+Under (H1)--(H4), let $\sigma$ be accepted by $\sigDecode$ with output $(\seedC,\z_1,\hint)$. Then $\sigEncode(\seedC,\z_1,\hint)=\sigma$. Hence $\sigDecode$ is injective on the set of accepted byte strings.
+\end{lemma}
+
+\begin{proof}
+Write $I=[L,256L)=[2^{23},2^{31})$. Fix one decoding step $t$ on stream $s$, with state $X\in I$ and decoded symbol $a$ (frequency $f$, cumulative $F$). By~(H2), $u=X\bmod M$ ranges over $[F,F+f)$, so $x'=D(X,a)=f\lfloor X/M\rfloor+(u-F)$ is a bijection from $\{X\in I:\ X\bmod M\in[F,F+f)\}$ onto $J_a=[f2^{11},f2^{19})$, since $\lfloor X/M\rfloor$ ranges over $[2^{11},2^{19})$. Its inverse is $C(\cdot,a)$, and by~(H3) the encoder computes $C$ exactly. The decoder then reads $j\ge0$ bytes until the state is at least $L$. The result $Y=256^jx'+\beta$, where $\beta<256^j$ is the big-endian value of the bytes read, lies in $I$: if $j>0$, the last read starts from a state below $L$, and if $j=0$, then $Y=x'<f2^{19}\le2^{31}$. Hence every decoder state lies in $I$, initially by check~2 and afterwards by this argument. The encoder, started from $Y$ on symbol $a$, emits low bytes while the state is at least $f2^{19}$. For $i<j$ we have $\lfloor Y/256^i\rfloor\ge256x'\ge f2^{19}$, and $\lfloor Y/256^j\rfloor=x'<f2^{19}$. So it emits exactly $j$ bytes, namely the bytes read, and then maps $x'$ to $X$. The encoder writes backward, so these bytes land in the positions from which the decoder read them.
+
+Now induct downward on $t$. After the last step both decoder states equal $L$ by check~3, which is the encoder's initial state. If before encoder step $t$ the encoder states equal the decoder states after step $t$, the previous paragraph shows that after encoder step $t$ they equal the decoder states before step $t$, and that the bytes written are those read in step $t$. After step $t=0$ the encoder states are the initial states that the decoder read from $\mathit{com}[0\mathinner{\ldotp\ldotp}8)$, and the final flush writes them in the same order. So $\mathsf{rANSEncode}$ outputs exactly $\mathit{com}[0\mathinner{\ldotp\ldotp}\mathit{bp})$. It never returns $\bot$: by~(H4) every symbol is in support, and the output has $\mathit{bp}\le R_{\mathrm{rans}}$ bytes, so the reserve test never fires. Check~3 makes $\mathit{com}[\mathit{bp}\mathinner{\ldotp\ldotp}R_{\mathrm{rans}})$ zero, which is the padding that $\sigEncode$ appends. The seed $\seedC$ is copied verbatim, and $(Q,R)\mapsto2^bQ+R$ with $R\in[0,2^b)$ is inverted by $\sigEncode$'s split. Hence $\sigEncode(\seedC,\z_1,\hint)=\sigma$. If two accepted strings decode to the same triple, both equal its encoding.
+\end{proof}
+
+By Lemma~\ref{lem:canonical-decoding}, two distinct accepted byte strings decode to distinct triples $(\seedC,\z_1,\hint)$. A second encoding of a valid signature is therefore not a valid new signature, and a SUF-CMA forgery must be a new transcript. The sUF reduction (Theorem~\ref{thm:suf-cma}) works on transcripts and is unaffected. Together with hierarchical hashing (Section~\ref{subsec:encoding_hash}) and the verifier's check $\seedC'=\seedC$ on the verbatim $\seedC$, this rules out both new-message and re-encoding forgeries.
 
 \subsection{Correctness}
 Because verification reconstructs $\z_2'$ from $(\hint, \z_1, \comY'_0)$, $\mathsf{Sign}$ explicitly evaluates the same $\z_2'$ and enforces $\NormTwo{(\z_1,\z_2')}\le\Bv$ before outputting $\sigma$. Following~\cite[Lemma~5]{gartner2025compact}, we first establish that signing (with bimodal $\ch'$) and verification (with binary $\ch$) recompute the same challenge seed modulo~$2q$.
