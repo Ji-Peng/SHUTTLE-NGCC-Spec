@@ -109,7 +109,7 @@ SUF-$512$ & $512$ & $1024\cdot6$ & $2^{92.91}$ & $2^{-94.91}$ & $2^{-51.95}$ \\
 \end{tabular}
 \end{table}
 
-\emph{Verification.} The width $\Ry=825$ is shared by all modes, so the binding thresholds are those of SUF-$512$ ($a=1025$). For Table~\ref{tab:rcdt-wide} at $\theta=96$ bits, direct evaluation shows that $R_{1025}(\BaseSampler_{\sigma_s=3.22265625}\,\|\,D_{\mathbb{Z}^+,\sigma_s})$ equals $1+2^{-95.40}<1+2^{-94.91}$, so~\eqref{eq:hprr-c2} holds; the order-$\infty$ divergence is $1+2^{-89.55}$. The specified $\ApproxExp$ (\texttt{exp63}) has $\eta\le2^{-56.57}$ over all $9472$ inputs (exact $1$ at $y=0$, worst-case relative error $2^{-56.5729}$ at $(34,232)$), so $\delta_{\exp}=2\eta/(1-\eta)\le2^{-55.57}<2^{-51.95}$ and~\eqref{eq:hprr-c1} holds against all three thresholds ($2^{-50.06}/2^{-50.95}/2^{-51.95}$) with at least $3.6$ bits of margin. By monotonicity in the order, the same $R_{\mathrm{bs}}\le1+2^{-95.40}$ applies to SUF-$128$ and SUF-$256$.
+\emph{Verification.} The width $\Ry=825$ is shared by all modes, so the binding thresholds are those of SUF-$512$ ($a=1025$). For Table~\ref{tab:rcdt-wide} at $\theta=96$ bits, direct evaluation shows that $R_{1025}(\BaseSampler_{\sigma_s=3.22265625}\,\|\,D_{\mathbb{Z}^+,\sigma_s})$ equals $1+2^{-95.398}<1+2^{-94.91}$, so~\eqref{eq:hprr-c2} holds; the order-$\infty$ divergence is $1+2^{-89.55}$. The specified $\ApproxExp$ (\texttt{exp63}) has $\eta\le2^{-56.57}$ over all $9472$ inputs (exact $1$ at $y=0$, worst-case relative error $2^{-56.5729}$ at $(34,232)$), so $\delta_{\exp}=2\eta/(1-\eta)\le2^{-55.57}<2^{-51.95}$ and~\eqref{eq:hprr-c1} holds against all three thresholds ($2^{-50.06}/2^{-50.95}/2^{-51.95}$) with at least $3.6$ bits of margin. By monotonicity in the order, the same $R_{\mathrm{bs}}\le1+2^{-95.39}$ applies to SUF-$128$ and SUF-$256$.
 
 \subsubsection{Intrinsic Error of the Ideal Transition}
 \label{subsubsec:intrinsic-error}
@@ -244,7 +244,7 @@ Table~\ref{tab:renyi-concrete} lists the per-attempt bounds. The intrinsic error
 
 \begin{table}[t]
 \centering
-\caption{Per-attempt R\'enyi bounds ($\log_2$ of upper bounds).}
+\caption{Per-attempt R\'enyi bounds ($\log_2$ of upper bounds, rounded to $2$ decimals).}
 \label{tab:renyi-concrete}
 \begin{tabular}{lrrr}
 \toprule
