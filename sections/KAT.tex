@@ -1,7 +1,7 @@
 \section{Known-Answer Test Hashes}
 \label{app:test_vectors}
 
-The deterministic KAT harness (\texttt{ref/test/test\_kat.c}) replays the ten-iteration NGCC \texttt{KAT\_SIG.c} byte protocol (message lengths $56, 64, \ldots, 128$ bytes, production rANS signature format), verifies acceptance of each signature and rejection of a single-bit tampered copy, and computes the $64$-bit FNV-1a hash (offset basis \texttt{0xcbf29ce484222325}, prime \texttt{0x100000001b3}) over the concatenated transcript $pk\parallel sk\parallel\sigma$. Within each XOF mode, the \texttt{ref}, AVX2, and AVX-512 implementations produce byte-identical transcripts matching Table~\ref{tab:kat-hashes}.
+The deterministic KAT harness (\texttt{test\_kat.c} in \texttt{ref/test/}) replays the ten-iteration NGCC \texttt{KAT\_SIG.c} byte protocol (message lengths $56, 64, \ldots, 128$ bytes, production rANS signature format), verifies acceptance of each signature and rejection of a single-bit tampered copy, and computes the $64$-bit FNV-1a hash (offset basis \texttt{0xcbf29ce484222325}, prime \texttt{0x100000001b3}) over the concatenated transcript $pk\parallel sk\parallel\sigma$. Within each XOF mode, the \texttt{ref}, AVX2, and AVX-512 implementations produce byte-identical transcripts matching Table~\ref{tab:kat-hashes}.
 
 \begin{table}[htbp]
 \centering

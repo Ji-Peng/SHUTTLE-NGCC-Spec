@@ -632,8 +632,8 @@ Because $\sigma_1$ and $\sigma_2$ are small (Table~\ref{tab:suf-parameters}), $\
 Algorithm~\ref{alg:sampley} maps $\seedY$ to all $d = (\lenS+\lenE+1)n$ coefficients of $\y \in R^{\lenS+\lenE+1}$ (in polynomial-major, coefficient-major flat order $\bar y[0\mathinner{\ldotp\ldotp}d-1]$) and an exhaustion flag $e \in \{0,1\}$. It draws from a single continuous byte stream $\mathcal{S}$ formed by $L_Y$ domain-separated sub-streams $\mathit{ctx}_j \gets \XOFInit(\texttt{0x08}\parallel\seedY\parallel\IntegerToBytes(j,1))$ ($0 \le j < L_Y$), read in cyclic lane-major $L_Y U$-byte units: $(L_Y, U) = (16, 128)$ bytes in NGCC mode ($\XOF_{\SMthree}$) and $(L_Y, U) = (8, 136)$ bytes in SHA-3 mode ($\mathsf{SHAKE256}$). Equivalently, $\mathsf{Read}(\mathcal{S}, \ell)$ extracts the next $\ell$ bytes from $\mathcal{S}$, refilling $U$ bytes from the next lane $\mathit{ctx}_j$ (cycling $j \gets (j+1) \bmod L_Y$) whenever fewer than $\ell$ unread bytes remain. Each attempt consumes three contiguous regions from $\mathcal{S}$:
 \begin{enumerate}
     \item \emph{Sign block ($\mathit{Sg}$):} $s_Y = \lceil d/8\rceil$ bytes ($224/384/768$ bytes for SUF-$128/256/512$); bit $c$, namely $(\mathit{Sg}[\lfloor c/8\rfloor] \gg (c \bmod 8))\,\&\,1$, is the output sign $b$ of the $c$-th accepted coefficient ($0 \le c < d$).
-    \item \emph{Pool block ($\pi$):} $336$ bytes parsed into $W_s = 16$ base-sampler pool words $S_r = \BytesToInteger(\pi[9r:9r+9], 9) \in \{0,\ldots,2^{72}-1\}$ ($9$ bytes LE each, $144$ bytes total) and $W_t = 32$ Bernoulli pool words $T_r = \BytesToInteger(\pi[144+6r:150+6r], 6) \in \{0,\ldots,2^{48}-1\}$ ($6$ bytes LE each, $192$ bytes total).
-    \item \emph{Candidate mini-batches:} at most $c_{\max} \in \{73, 120, 231\}$ mini-batches (for SUF-$128/256/512$) of $G = 32$ candidates ($192$ bytes each). In each mini-batch $\rho$, bytes $0\mathinner{\ldotp\ldotp}95$ store $32$ fresh $24$-bit CDT words $f_j = \BytesToInteger(\rho[3j:3j+3], 3)$; bytes $96\mathinner{\ldotp\ldotp}127$ store $32$ uniform low bytes $y_j = \rho[96+j] \in \{0,\ldots,255\}$; and bytes $128\mathinner{\ldotp\ldotp}191$ store $32$ fresh $16$-bit tail words $w_j = \BytesToInteger(\rho[128+2j:130+2j], 2)$, with bit $0$ as the zero-fold bit and bits $1\mathinner{\ldotp\ldotp}15$ as the top $15$ Bernoulli bits $u_{h,j}$.
+    \item \emph{Pool block ($\pi$):} $336$ bytes parsed into $W_s = 16$ base-sampler words ($9$ bytes LE each, $144$ bytes total), $S_r = \BytesToInteger(\pi[9r:9r+9], 9) \in \{0,\ldots,2^{72}-1\}$, and $W_t = 32$ Bernoulli words ($6$ bytes LE each, $192$ bytes total), $T_r = \BytesToInteger(\pi[144+6r:150+6r], 6) \in \{0,\ldots,2^{48}-1\}$.
+    \item \emph{Candidate mini-batches:} up to $c_{\max} \in \{73, 120, 231\}$ mini-batches (SUF-$128/256/512$) of $G = 32$ candidates ($192$ bytes each). In each mini-batch $\rho$, bytes $0\mathinner{\ldotp\ldotp}95$ store $32$ fresh $24$-bit CDT words $f_j = \BytesToInteger(\rho[3j:3j+3], 3)$; bytes $96\mathinner{\ldotp\ldotp}127$ store $32$ uniform low bytes $y_j = \rho[96+j] \in \{0,\ldots,255\}$; and bytes $128\mathinner{\ldotp\ldotp}191$ store $32$ fresh $16$-bit tail words $w_j = \BytesToInteger(\rho[128+2j:130+2j], 2)$, with bit $0$ as the zero-fold bit and bits $1\mathinner{\ldotp\ldotp}15$ as the top $15$ Bernoulli bits $u_{h,j}$.
 \end{enumerate}
 Within each mini-batch, base sampling and $\ApproxExp$ run over all $G = 32$ candidates (advancing $m_S$ on every CDT-ambiguous candidate in the batch), while Bernoulli finalization iterates through candidates until $c = d$ (advancing $m_T$ only over consumed candidates). Reads past either pool return $0$ and flag exhaustion; if $m_S > 16$, $m_T > 32$, or $c < d$ after $c_{\max}$ mini-batches (probability $\le 2^{-195.31}/2^{-183.08}/2^{-166.81}$, Lemma~\ref{lem:pool-sampler}), $\SampleY$ returns $e = 1$ and $\mathsf{Sign}$ restarts under the next $\kappa$.
 
@@ -857,13 +857,13 @@ Algorithm~\ref{alg:samplegauss} specifies the per-candidate convolution kernel $
 \caption{$\SampleDGauss(f, y, w, b, \pi, m_S, m_T)$}
 \label{alg:samplegauss}
 \begin{algorithmic}[1]
-\State \textbf{Input:} Fresh CDT $f\in[0,2^{24})$, byte $y\in[0,256)$, tail $w\in[0,2^{16})$, sign $b$, pool $\pi$, counters $m_S,m_T$
+\State \textbf{Input:} CDT $f\in[0,2^{24})$, byte $y\in[0,256)$, tail $w\in[0,2^{16})$, sign $b$, pool $\pi$, counters $m_S,m_T$
 \State \textbf{Output:} Accept flag $a\in\{0,1\}$, signed candidate $z_{\mathrm{out}}$, updated counters $m_S,m_T$
-\State $w_S \gets (S_{m_S}\ \text{if } m_S < 16\ \text{else } 0)$;\quad $V \gets 2^{72}f + w_S$;\quad $m_S \gets m_S + \llbracket f \in \mathcal{H}_{24} \rrbracket$ \Comment{$72$-bit CDT pool}
+\State $w_S \gets (S_{m_S}\ \text{if } m_S < 16\ \text{else } 0)$;\quad $V \gets 2^{72}f + w_S$;\quad $m_S \gets m_S + \llbracket f \in \mathcal{H}_{24} \rrbracket$ \Comment{CDT pool}
 \State $x \gets \BaseSampler(\mathrm{RCDT}_{\sigma_s}, \IntegerToBytes(V,12))$
 \State $z \gets 256\,x + y$;\quad $\widehat p \gets \ApproxExp(x, y)$ \Comment{$\widehat p \approx 2^{63}\exp\!\bigl(-y(y+512x)/(2\Ry^2)\bigr)$}
 \State $\mathrm{fold} \gets w \bmod 2$;\quad $u_h \gets \lfloor w/2\rfloor$
-\State $w_T \gets (T_{m_T}\ \text{if } m_T < 32\ \text{else } 0)$;\quad $U \gets 2^{48}u_h + w_T$;\quad $m_T \gets m_T + \llbracket u_h = \lfloor\widehat p/2^{48}\rfloor \rrbracket$ \Comment{$48$-bit Bernoulli pool}
+\State $w_T \gets (T_{m_T}\ \text{if } m_T < 32\ \text{else } 0)$;\quad $U \gets 2^{48}u_h + w_T$;\quad $m_T \gets m_T + \llbracket u_h = \lfloor\widehat p/2^{48}\rfloor \rrbracket$ \Comment{tail pool}
 \State $a \gets \llbracket U < \widehat p \rrbracket \wedge \lnot(z = 0 \wedge \mathrm{fold} = 1)$ \Comment{fold zero with independent bit}
 \State \Return $(a,\ (-1)^b z,\ m_S,\ m_T)$
 \end{algorithmic}
@@ -880,10 +880,10 @@ where $u = u_h 2^{32} + u_l$ and $w = w_h 2^{32} + w_l$ ($u_l, w_l < 2^{32}$), w
 \caption{$\ApproxExp(x,y)$ (constant-time $\mathrm{Q}63$ threshold, \texttt{exp63})}
 \label{alg:approxexp}
 \begin{algorithmic}[1]
-\State \textbf{Input:} $x\in\{0,\ldots,36\}$, $y\in\{0,\ldots,255\}$ ($k=256$) \quad \textbf{Output:} $\mathrm{Q}63$ integer $\widehat p \approx 2^{63}\exp\!\bigl(-y(y+512x)/(2\Ry^2)\bigr)$
+\State \textbf{Input:} $x\in\{0,\ldots,36\}$, $y\in\{0,\ldots,255\}$ \quad \textbf{Output:} $\mathrm{Q}63$ $\widehat p \approx 2^{63}\exp\!\bigl(-y(y+512x)/(2\Ry^2)\bigr)$
 \State $\mathit{num} \gets y\,(y + 512\,x)$;\quad $a_{60} \gets \lfloor (\mathit{num}\cdot I_{80}) / 2^{20} \rfloor$ \Comment{$I_{80}, \mathrm{RCP}, \mathrm{LB}, T, C$ from Table~\ref{tab:approxexp-coeffs}}
 \State $V \gets \lfloor a_{60} / 2^{32} \rfloor \cdot \lfloor \mathrm{RCP} / 2^{32} \rfloor$;\quad $m_0 \gets \lfloor (V + 2^{53} - 1) / 2^{53} \rfloor + 15$
-\State $\mathit{sh} \gets \lfloor m_0 / 16 \rfloor$;\quad $j \gets m_0 \bmod 16$;\quad $X \gets \lfloor (m_0\cdot\mathrm{LB} - 2^{8}a_{60}) / 16 \rfloor$ \Comment{$\mathrm{Q}64$ residual $r_{\mathrm{res}} \in [\frac{15}{16}\ln 2, \ln 2)$}
+\State $\mathit{sh} \gets \lfloor m_0 / 16 \rfloor$;\quad $j \gets m_0 \bmod 16$;\quad $X \gets \lfloor (m_0\cdot\mathrm{LB} - 2^{8}a_{60}) / 16 \rfloor$ \Comment{$\mathrm{Q}64$ residual}
 \State $p \gets C[6]$
 \For{$i = 5$ \textbf{down to} $0$}\ \ $p \gets \operatorname{mulh}_3(p, X) + C[i]$ \EndFor \Comment{degree-$6$ Horner: $p \approx 2^{63}\exp(r_{\mathrm{res}})$}
 \State $s \gets T[j]$;\quad $W \gets \operatorname{mulh}_3(p, s)$ \Comment{constant-time full scan over $T[0\mathinner{\ldotp\ldotp}15]$}
