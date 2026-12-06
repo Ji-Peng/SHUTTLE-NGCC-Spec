@@ -284,7 +284,7 @@ Let $q$ be odd. For any $\mathbf{u} = (u_0, \mathbf{u}_s, \mathbf{u}_e) \in R^{1
 Expanding $\pkA\mathbf{u} = (2(\agen-\pkb)+q\mathbf{j})u_0 + 2\Agen\mathbf{u}_s + 2\mathbf{u}_e$ modulo $2$, every term carrying a factor $2$ vanishes, leaving $q\mathbf{j}\,u_0 \equiv u_0\mathbf{j} \pmod 2$ since $q$ is odd. Applying this coefficient-wise to $\mathbf{u} = \y'$ yields $\LSB(\comY) = \LSB(\y'_0)\,\mathbf{j}$.
 \end{proof}
 
-After error absorption, KeyGen enforces the norm window $\Bk' \le \NormTwo{\StretchS(1,\s,\e')} \le \Bk$, retrying with an incremented counter $\kappa$ on failure. The upper bound $\Bk$ guarantees $\nu_{\min} = \Ry/\Bk$ uniformly for all accepted keys, keeping the sampling-distribution deviation within the R\'enyi bounds of Section~\ref{sec:security}. The lower bound $\Bk'$ excludes atypically small stretched secrets so that all keys lie inside the fixed-parameter window of the iterative sampler. Because $\kappa$ is expanded deterministically, this rejection affects only key generation and introduces no secret-dependent timing during signing.
+After error absorption, KeyGen enforces the norm window $\Bk' \le \NormTwo{\StretchS(1,\s,\e')} \le \Bk$, retrying with an incremented counter $\kappa$ up to $B_{\mathrm{kg}} = 1000$ attempts (returning $\bot$ on exhaustion, which occurs with probability $(1-\delta)^{1000} < 2^{-768}$). The upper bound $\Bk$ guarantees $\nu_{\min} = \Ry/\Bk$ uniformly for all accepted keys, keeping the sampling-distribution deviation within the R\'enyi bounds of Section~\ref{sec:security}. The lower bound $\Bk'$ excludes atypically small stretched secrets so that all keys lie inside the fixed-parameter window of the iterative sampler. Because $\kappa$ is expanded deterministically, this rejection affects only key generation and introduces no secret-dependent timing during signing.
 
 \begin{algorithm}[htbp]
 \caption{KeyGen($\xi$)}
@@ -294,7 +294,7 @@ After error absorption, KeyGen enforces the norm window $\Bk' \le \NormTwo{\Stre
 \State \textbf{Output:} Encoded public key $pk$ and encoded secret key $sk$
 
 \State $\kappa \gets 0$
-\State\label{key reject}$\kappa \gets \kappa +1$
+\State\label{key reject}$\kappa \gets \kappa +1$;\quad \textbf{if} $\kappa > B_{\mathrm{kg}}$ \textbf{then return} $\bot$ \Comment{$B_{\mathrm{kg}} = 1000$}
 
 \State $(\seedA,\seedsk,\masterSeed) \gets \ExpandSeeds(\xi \| \IntegerToBytes(\lenE,2)\| \IntegerToBytes(\kappa,4), \frac{5\lambdacat}{8})$
 \Comment{$\seedA\in\{0,1\}^{\lambdacat}$; $\seedsk,\masterSeed\in\{0,1\}^{2\lambdacat}$}

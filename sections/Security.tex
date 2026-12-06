@@ -456,14 +456,25 @@ The modeling assumption holds because $\seedY$ is the XOF output on an input tha
 
 \begin{lemma}[Derived coins]
 \label{lem:derived-coins}
-Model the XOF as a random oracle and let $\mathcal{A}$ make $Q_H$ queries to it and $Q_S$ signing queries. Replacing every coin that $\mathsf{Sign}$ derives from $\masterSeed$ and $\seedY$, and every key coin derived from $\xi$, by independent uniform coins changes the success probability of $\mathcal{A}$ by at most $Q_H(2+BQ_S)2^{-2\lambda}$ in the ROM and $2(Q_H+1)\sqrt{(2+BQ_S)2^{-2\lambda}}$ in the QROM.
+Model the XOF as a random oracle, let $\mathsf{KeyGen}$ run at most $B_{\mathrm{kg}}$ iterations and $\mathsf{Sign}$ at most $B$ iterations per query, and let $\mathcal{A}$ make $Q_H$ oracle queries and $Q_S$ signing queries. Replacing every coin that $\mathsf{KeyGen}$ derives from $\xi$ and $\seedsk^{(\kappa)}$ and every coin that $\mathsf{Sign}$ derives from $\masterSeed$ and $\seedY$ by independent uniform coins changes the success probability of $\mathcal{A}$ by at most
+\[
+\begin{aligned}
+&\text{ROM:}\quad Q_H(2+B_{\mathrm{kg}}+BQ_S)2^{-2\lambda} + \varepsilon_{\mathrm{bday}},\\
+&\text{QROM:}\quad 2(Q_H+1)\bigl(1+\sqrt{1+B_{\mathrm{kg}}}+\sqrt{BQ_S}\bigr)2^{-\lambda} + \varepsilon_{\mathrm{bday}},
+\end{aligned}
+\]
+where $\varepsilon_{\mathrm{bday}}:=\bigl(\binom{B_{\mathrm{kg}}}{2}+\binom{BQ_S}{2}\bigr)2^{-2\lambda}$ (plus the cap failure probability $(1-\delta)^{B_{\mathrm{kg}}}$ relative to unbounded $\mathsf{KeyGen}$).
 \end{lemma}
 
 \begin{proof}
-Repeated signing queries with the same $(rnd,\mu)$ return the stored signature in both worlds, so all derived inputs differ between attempts. The two worlds differ only on the oracle inputs with prefix $\xi$ or $\masterSeed$ and on the at most $BQ_S$ inputs that start with a masking seed. These $2\lambda$-bit values are uniform and independent of the view of $\mathcal{A}$ in the second world, so each query hits the set with probability at most $(2+BQ_S)2^{-2\lambda}$. A union bound gives the ROM bound, and the one-way-to-hiding lemma~\cite{AHU19} gives the QROM bound.
+Repeated signing queries with the same $(rnd,\mu)$ return the identical deterministic transcript in all hybrids, so derived inputs across distinct attempts use distinct $(\mu,rnd,\kappa)$ tuples. Because $(\seedsk^{(\kappa)},\masterSeed^{(\kappa)})$ are outputs of $\XOF(\texttt{0x00}\parallel\xi\parallel\cdots)$ and $\seedY^{(j)}$ are outputs of $\XOF(\texttt{0x01}\parallel\masterSeed\parallel\cdots)$, we proceed through three sequential hybrids:
+(i)~replace $\XOF(\texttt{0x00}\parallel\allowbreak\xi\parallel\cdots)$ on the singleton uniform $2\lambda$-bit seed $\{\xi\}$ with independent uniform $(\seedA^{(\kappa)},\allowbreak\seedsk^{(\kappa)},\allowbreak\masterSeed^{(\kappa)})$ for $\kappa=1,\dots,B_{\mathrm{kg}}$; since key acceptance depends only on $(\seedA^{(\kappa)},\seedsk^{(\kappa)})$, the retained $\masterSeed:=\masterSeed^{(\kappa^\star)}$ is uniform and independent of all $(\seedA^{(\kappa)},\seedsk^{(\kappa)})$;
+(ii)~exclude collisions among $\seedsk^{(1)},\dots,\seedsk^{(B_{\mathrm{kg}})}$ at cost $\binom{B_{\mathrm{kg}}}{2}2^{-2\lambda}$, and replace $\XOF(\texttt{0x03}\parallel\allowbreak\seedsk^{(\kappa)}\parallel\cdots)$ and $\XOF(\texttt{0x01}\parallel\allowbreak\masterSeed\parallel\cdots)$ on the independent uniform set $\{\masterSeed\}\cup\{\seedsk^{(1)},\dots,\seedsk^{(B_{\mathrm{kg}})}\}$ (size $1+B_{\mathrm{kg}}$, disjoint tags \texttt{0x01} and \texttt{0x03}) with uniform $\ExpandS$ streams and independent uniform $\seedY^{(1)},\dots,\seedY^{(BQ_S)}$;
+(iii)~exclude collisions among $\seedY^{(1)},\dots,\seedY^{(BQ_S)}$ at cost $\binom{BQ_S}{2}2^{-2\lambda}$, and replace $\XOF(\texttt{0x08}/\texttt{0x09}\parallel\allowbreak\seedY^{(j)}\parallel\cdots)$ on $\{\seedY^{(1)},\dots,\seedY^{(BQ_S)}\}$ (size $BQ_S$) with uniform signing coins.
+In each hop, the reprogrammed $2\lambda$-bit prefixes are uniform and independent of the adversary's view in the target hybrid; summing union bounds across the three hops gives the ROM bound, and applying the one-way-to-hiding lemma~\cite{AHU19} to each hop gives the QROM bound.
 \end{proof}
 
-At $Q_S=2^{80}$ and $B=24,38,66$, the QROM bound is at most $(Q_H+1)$ times $2^{-84.7}$, $2^{-212.3}$, and $2^{-467.9}$. The ratio of running time to this advantage thus exceeds the quantum targets $80/128/256$ of the three levels. The ROM bound is at most $Q_H\cdot2^{-171}$.
+At $B_{\mathrm{kg}}=1000$, $Q_S=2^{80}$, and $B=24,38,66$, we have $(1-\delta)^{B_{\mathrm{kg}}}<2^{-768}$ and $\varepsilon_{\mathrm{bday}}\le 2^{-87.8}$, $2^{-342.5}$, and $2^{-852.9}$. The QROM bound is at most $(Q_H+1)$ times $2^{-84.7}$, $2^{-212.4}$, and $2^{-468.0}$ (plus $\varepsilon_{\mathrm{bday}}$), so the ratio of running time to advantage exceeds the quantum targets $\lambda_q\in\{80,128,256\}$. The ROM bound is at most $Q_H\cdot 2^{-171.4}+\varepsilon_{\mathrm{bday}}$.
 
 \paragraph{Caps from the instantiated XOF.}
 Lemma~\ref{lem:seed-routes} treats the XOF as ideal. The concrete instantiations impose the following caps, which we state as limitations of the current instantiation.
