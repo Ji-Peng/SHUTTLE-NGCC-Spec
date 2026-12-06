@@ -1,0 +1,358 @@
+% !TeX program = pdflatex
+\documentclass[11pt, a4paper]{article}
+
+\usepackage{geometry}
+\geometry{a4paper, top=0.74in, bottom=0.74in, left=0.85in, right=0.85in}
+\usepackage[T1]{fontenc}
+\usepackage{microtype}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{tabularray}
+\usepackage{enumitem}
+\setlist{nosep, leftmargin=*}
+\usepackage{hyperref}
+\usepackage[nameinlink, noabbrev]{cleveref}
+
+\renewcommand{\topfraction}{0.85}
+\renewcommand{\textfraction}{0.10}
+\renewcommand{\floatpagefraction}{0.75}
+
+% Notation consistent with the SHUTTLE-NGCC specification (main.tex)
+\newcommand{\algname}{\textsc{Shuttle}}
+\newcommand{\lenS}{l}
+\newcommand{\lenE}{m}
+\newcommand{\s}{\mathbf{s}_1}
+\newcommand{\e}{\mathbf{s}_2}
+\newcommand{\pkA}{\mathbf{A}}
+\newcommand{\Agen}{\mathbf{A}_{\mathrm{gen}}}
+\newcommand{\hAgen}{\hat{\mathbf{A}}_{\mathrm{gen}}}
+\newcommand{\agen}{\mathbf{a}_{\mathrm{gen}}}
+\newcommand{\pkb}{\mathbf{b}}
+\newcommand{\seedA}{\mathit{seed}_{A}}
+\newcommand{\seedY}{\mathit{seed}_{y}}
+\newcommand{\seedC}{\mathit{seed}_{c}}
+\newcommand{\y}{\mathbf{y}}
+\newcommand{\Ry}{r}
+\newcommand{\z}{\mathbf{z}}
+\newcommand{\hint}{\mathbf{h}}
+\newcommand{\comY}{\mathbf{w}}
+\newcommand{\ch}{c}
+\newcommand{\Bv}{B_v}
+\newcommand{\NormTwo}[1]{\|#1\|_2}
+\newcommand{\SMthree}{\mathsf{SM3}}
+\newcommand{\skDecode}{\mathsf{skDecode}}
+\newcommand{\ExpandA}{\mathsf{ExpandA}}
+\newcommand{\SampleY}{\mathsf{SampleY}}
+\newcommand{\BaseSampler}{\mathsf{BaseSampler}}
+\newcommand{\ApproxExp}{\mathsf{ApproxExp}}
+\newcommand{\CompressY}{\mathsf{CompressY}}
+\newcommand{\NTT}{\mathsf{NTT}}
+\newcommand{\iNTT}{\mathsf{NTT}^{-1}}
+\newcommand{\HashCh}{\mathsf{H}_{\mathsf{ch}}}
+\newcommand{\SampleC}{\mathsf{SampleC}}
+\newcommand{\StretchS}{\mathsf{StretchS}}
+\newcommand{\IRS}{\mathsf{RejectSample}}
+\newcommand{\SamplerU}{\mathsf{SamplerU}}
+\newcommand{\ApproxLog}{\mathsf{ApproxLog}}
+\newcommand{\MakeHint}{\mathsf{MakeHint}}
+\newcommand{\sigEncode}{\mathsf{sigEncode}}
+
+\title{Signing Performance Analysis of \algname{} (SHA-3 AVX-512) Versus ML-DSA}
+\author{Technical Note Accompanying the \algname{} Specification}
+\date{\today}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+In SHA-3 AVX-512 mode, \algname-128 and \algname-256 sign faster than the FIPS~204 KAT-compatible Hybrid Parallel SHA-3 AVX-512 implementation of ML-DSA-44 and ML-DSA-65 on both AMD EPYC~9755 (Zen~5) and Intel Xeon Gold~6326 (Ice Lake), whereas \algname-512 signs $1.6\times$--$1.7\times$ slower in median ($1.4\times$--$1.5\times$ in mean) than ML-DSA-87. Cycle-accurate profiling, function sampling, and iteration regressions show that iteration count is the primary cause: ML-DSA averages $4.35$, $5.15$, and $3.90$ iterations per signature (mostly low-bit rejections), whereas \algname{} runs $1.000$--$1.001$ iterations because iterative rejection sampling ($\IRS$) never aborts internally. Although one \algname{} iteration costs $3.2\times$--$9.4\times$ more than one ML-DSA iteration, smaller matrices, lower Keccak work, and geometric skew widen \algname{}'s win at levels 128 and 256. At level 512, scaling of $\SampleY$ with Gaussian dimension $d = 6144$ and of $\IRS$ with $\tau d$ ($\tau = 115$) pushes $\SampleY$ plus $\IRS$ alone past ML-DSA-87's entire signing mean, reflecting a parameter and design limit.
+\end{abstract}
+
+\section{Introduction and Headline Comparison}
+\label{sec:intro}
+
+In its SHA-3 AVX-512 configuration, \algname{} signs faster than ML-DSA~\cite{DucasKLLSSS18,FIPS204} at 128- and 256-bit security and slower at 512-bit security across two distinct x86-64 microarchitectures: AMD EPYC~9755 (Zen~5) and Intel Xeon Gold~6326 (Ice Lake). Because \algname{} draws discrete Gaussian masking vectors and runs iterative rejection sampling ($\IRS$)~\cite{gartner2025compact} followed by range Asymmetric Numeral Systems (rANS) entropy coding, its signing speed relative to ML-DSA's uniform-masking Fiat--Shamir with aborts loop~\cite{Lyubashevsky12} merits a quantitative explanation.
+
+\Cref{tab:headline} reproduces the headline same-job signing measurements reported in the \algname{} specification. Both schemes are compiled with \texttt{gcc-13} at \texttt{-O3} and benchmarked in the same job on a single pinned physical core. The ML-DSA baseline is the FIPS~204 KAT-compatible Hybrid Parallel SHA-3 AVX-512 implementation~\cite{XHPL26}, paired by security tier: \algname-128 against ML-DSA-44, \algname-256 against ML-DSA-65, and \algname-512 against ML-DSA-87. Note that \algname-128, -256, and -512 target $128$-, $256$-, and $512$-bit classical security, whereas ML-DSA-44, -65, and -87 target NIST Security Categories~2, 3, and 5 ($128$-, $192$-, and $256$-bit classical security).
+
+\begin{table}[t]
+  \centering
+  \begin{talltblr}[
+    caption = {Headline same-job signing latency (median / mean kcycles).},
+    label = {tab:headline},
+    remark{Note} = {Same-job AVX-512 ($1000$ samples); ratio is ML-DSA/\algname{} ($>1$: \algname{} faster).},
+  ]{
+    width = \linewidth,
+    colsep = 4pt,
+    rowsep = 1pt,
+    colspec = {X[0.9,l] X[1.45,l] X[1.15,r] X[1.05,r] X[1.15,r] X[1.2,r]},
+    row{1} = {font=\bfseries},
+    rows = {valign=m},
+    hline{1,2,Z} = {1pt},
+  }
+    CPU & Level Pair & \algname{} & ML-DSA & Med.\ Ratio & Mean Ratio \\
+    Zen~5 & 128 / ML-DSA-44 & 46 / 46 & 55 / 68 & 1.20$\times$ & 1.48$\times$ \\
+    Zen~5 & 256 / ML-DSA-65 & 80 / 80 & 86 / 103 & 1.08$\times$ & 1.29$\times$ \\
+    Zen~5 & 512 / ML-DSA-87 & 174 / 174 & 103 / 118 & 0.59$\times$ & 0.68$\times$ \\
+    Ice Lake & 128 / ML-DSA-44 & 83 / 83 & 97 / 121 & 1.17$\times$ & 1.46$\times$ \\
+    Ice Lake & 256 / ML-DSA-65 & 138 / 138 & 157 / 187 & 1.14$\times$ & 1.36$\times$ \\
+    Ice Lake & 512 / ML-DSA-87 & 312 / 312 & 192 / 222 & 0.62$\times$ & 0.71$\times$ \\
+  \end{talltblr}
+\end{table}
+
+Three empirical patterns stand out in \Cref{tab:headline}. First, \algname-128 and \algname-256 beat ML-DSA-44 and ML-DSA-65 on both processors in both median and mean. Second, the advantage is substantially larger on means ($1.29\times$--$1.48\times$) than on medians ($1.08\times$--$1.20\times$), because \algname{} has virtually identical median and mean latency while ML-DSA exhibits a $15\%$--$25\%$ mean-over-median gap. Third, the ordering reverses sharply at the highest parameter set, where \algname-512 is $1.69\times$ slower in median ($1.47\times$ in mean) than ML-DSA-87 on Zen~5, and $1.63\times$ slower in median ($1.41\times$ in mean) on Ice Lake.
+
+To decompose these timings without perturbing the headline binaries, we collected dedicated sign-only profiling runs ($5000$ uninstrumented signatures per level) on both processors alongside instrumented phase timers, function-level program-counter (PC) sampling, and ML-DSA iteration counters. These uninstrumented sign-only medians/means closely match \Cref{tab:headline}: on Zen~5, \algname{} takes $46.7/47.9$, $76.7/77.9$, and $173.6/175.2$~kcycles versus $56.4/70.7$, $86.3/104.6$, and $103.9/120.8$~kcycles for ML-DSA; on Ice Lake, \algname{} takes $83.0/83.2$, $137.9/138.8$, and $311.3/311.8$~kcycles versus $94.9/119.5$, $156.8/187.3$, and $190.3/222.5$~kcycles for ML-DSA. All breakdowns in \Cref{sec:breakdown,sec:iterations,sec:secondary,sec:level512} anchor to these sign-only baselines.
+
+\section{Where Signing Time Goes}
+\label{sec:breakdown}
+
+Signing cost breaks down very differently in the two schemes. \algname{} spends most of a single signing attempt in Gaussian masking ($\SampleY$) and iterative rejection sampling ($\IRS$), whereas ML-DSA~\cite{FIPS204,XHPL26} spends most of its time in Keccak~\cite{FIPS202} and sparse challenge-secret products repeated across rejected attempts.
+
+\subsection{SHUTTLE Per-Phase Breakdown}
+\label{subsec:shuttle-breakdown}
+
+\Cref{tab:shuttle-phases} reports the per-phase signing profile of \algname{} across all three parameter sets on both processors. Because the per-phase timing instrumentation inflates total cycle counts by $37\%$--$43\%$ on Zen~5 and $15\%$--$28\%$ on Ice Lake (\Cref{sec:methodology}), each cell scales the instrumented phase share to the uninstrumented sign-only median ($46.7$, $76.7$, and $173.6$~kcycles on Zen~5; $83.0$, $137.9$, and $311.3$~kcycles on Ice Lake).
+
+\begin{table}[t]
+  \centering
+  \begin{talltblr}[
+    caption = {\algname{} signing phases: scaled kcycles / instrumented share (\%).},
+    label = {tab:shuttle-phases},
+    remark{Note} = {Instrumented shares scaled to uninstrumented medians; $\SMthree$ DRBG excluded.},
+  ]{
+    width = \linewidth,
+    colsep = 2.5pt,
+    rowsep = 1pt,
+    colspec = {X[1.9,l] X[1.0,r] X[1.0,r] X[1.0,r] X[1.0,r] X[1.0,r] X[1.0,r]},
+    row{1} = {font=\bfseries},
+    rows = {valign=m},
+    hline{1,2,Z} = {1pt},
+  }
+    Signing Phase & Z5-128 & Z5-256 & Z5-512 & IL-128 & IL-256 & IL-512 \\
+    Setup ($\skDecode$) & 0.4/0.8 & 0.7/0.9 & 1.8/1.0 & 0.8/1.0 & 2.2/1.6 & 4.6/1.5 \\
+    $\ExpandA$ & 4.4/9.4 & 5.5/7.2 & 9.4/5.4 & 10.1/12.1 & 13.7/9.9 & 21.7/7.0 \\
+    $\SampleY$ (total) & 27.5/59.0 & 45.5/59.3 & 93.2/53.6 & 41.9/50.5 & 70.6/51.2 & 141.0/45.3 \\
+    \quad XOF squeeze & 5.7/12.2 & 9.1/11.8 & 18.6/10.7 & 11.0/13.2 & 19.5/14.1 & 35.6/11.4 \\
+    \quad $\BaseSampler$ & 4.7/10.1 & 7.7/10.1 & 16.1/9.3 & 5.4/6.6 & 9.0/6.5 & 18.4/5.9 \\
+    \quad $\ApproxExp$ & 5.8/12.4 & 10.0/13.0 & 19.8/11.4 & 12.0/14.4 & 20.9/15.2 & 41.3/13.3 \\
+    \quad Fold/finalize & 4.0/8.6 & 6.9/9.0 & 14.3/8.3 & 5.5/6.6 & 9.1/6.6 & 20.2/6.5 \\
+    Commit ($\NTT$) & 1.8/3.8 & 2.5/3.3 & 5.1/3.0 & 4.3/5.2 & 6.1/4.4 & 14.1/4.5 \\
+    $\CompressY$ & 0.1/0.2 & 0.1/0.1 & 0.2/0.1 & 0.4/0.5 & 0.8/0.6 & 1.3/0.4 \\
+    Challenge & 2.3/4.9 & 3.1/4.1 & 4.4/2.5 & 4.4/5.3 & 6.4/4.6 & 8.5/2.7 \\
+    $\IRS$ & 5.7/12.1 & 11.8/15.4 & 44.5/25.6 & 11.6/14.0 & 23.4/17.0 & 88.3/28.4 \\
+    Norm + $\MakeHint$ & 0.4/0.8 & 0.5/0.6 & 1.0/0.5 & 0.7/0.9 & 1.1/0.8 & 2.4/0.8 \\
+    rANS ($\sigEncode$) & 4.2/9.0 & 6.9/9.1 & 13.9/8.0 & 8.7/10.4 & 13.6/9.9 & 29.3/9.4 \\
+    Uninstr.\ median & 46.7 & 76.7 & 173.6 & 83.0 & 137.9 & 311.3 \\
+  \end{talltblr}
+\end{table}
+
+Two phases dominate \algname{} signing on both processors: $\SampleY$ and $\IRS$. At levels 128 and 256, $\SampleY$ accounts for $59.0\%$ and $59.3\%$ of instrumented signing time on Zen~5 ($50.5\%$ and $51.2\%$ on Ice Lake), while $\IRS$ accounts for $12.1\%$ and $15.4\%$ on Zen~5 ($14.0\%$ and $17.0\%$ on Ice Lake). At level 512, $\IRS$ surges to $25.6\%$ on Zen~5 and $28.4\%$ on Ice Lake, so $\SampleY$ and $\IRS$ together consume $79.2\%$ of Zen~5 signing time and $73.7\%$ of Ice Lake signing time. By contrast, polynomial arithmetic for the commitment $\comY = \pkA \y' \bmod 2q$ (forward $\NTT$, pointwise multiply-accumulate, and $\iNTT$) takes only $3.0\%$--$5.2\%$, and rANS signature encoding takes a steady $8.0\%$--$10.4\%$.
+
+The instrumented build covers the internal signing core and omits the $\SMthree$ Hash-DRBG call that draws signing randomness $rnd$ in the NGCC API wrapper. Uninstrumented PC sampling over the full API call confirms the same hierarchy while accounting for that wrapper. Across levels 128, 256, and 512 on Zen~5 (and Ice Lake in parentheses), Keccak/XOF across $\SampleY$, $\ExpandA$, and hashes takes $31.4\%$, $29.3\%$, and $23.7\%$ ($30.2\%$, $30.2\%$, and $22.2\%$); $\SampleY$ Gaussian arithmetic takes $20.3\%$, $20.0\%$, and $17.3\%$ ($20.5\%$, $21.6\%$, and $17.8\%$); $\IRS$ takes $16.1\%$, $20.6\%$, and $34.6\%$ ($15.3\%$, $17.5\%$, and $31.9\%$); rANS encoding takes $12.7\%$, $12.0\%$, and $10.2\%$ ($10.7\%$, $10.2\%$, and $9.7\%$); and commitment NTT arithmetic takes $4.7\%$, $5.4\%$, and $4.8\%$ ($6.2\%$, $5.8\%$, and $6.0\%$). The external $\SMthree$ DRBG for $rnd$ adds $2.9$, $2.6$, and $3.2$~kcycles ($6.0\%$, $3.4\%$, and $1.8\%$) on Zen~5, and $4.3$, $4.6$, and $5.3$~kcycles ($5.2\%$, $3.3\%$, and $1.7\%$) on Ice Lake. Because this DRBG lies outside the phase timers, the scaled entries in \Cref{tab:shuttle-phases} slightly overstate each internal phase by $2\%$--$6\%$.
+
+\subsection{ML-DSA Component Breakdown}
+\label{subsec:mldsa-breakdown}
+
+\Cref{tab:mldsa-components} groups the uninstrumented PC-sampler symbols of Hybrid Parallel SHA-3 ML-DSA~\cite{XHPL26} into seven functional components, multiplying each share by the uninstrumented sign-only mean ($70.7$, $104.6$, and $120.8$~kcycles on Zen~5; $119.5$, $187.3$, and $222.5$~kcycles on Ice Lake). On Ice Lake, hardware \texttt{perf} \texttt{cpu-clock} sampling of the identical binaries agrees with every component share within $0.5$ percentage points for ML-DSA ($2.2$ percentage points across both schemes).
+
+\begin{table}[t]
+  \centering
+  \begin{talltblr}[
+    caption = {ML-DSA signing components: kcycles (share $\times$ mean) / share (\%).},
+    label = {tab:mldsa-components},
+    remark{Note} = {PC-sampler shares times uninstrumented means; Z5 = Zen~5, IL = Ice Lake.},
+  ]{
+    width = \linewidth,
+    colsep = 2.5pt,
+    rowsep = 1pt,
+    colspec = {X[2.2,l] X[1.0,r] X[1.0,r] X[1.0,r] X[1.0,r] X[1.0,r] X[1.0,r]},
+    row{1} = {font=\bfseries},
+    rows = {valign=m},
+    hline{1,2,Z} = {1pt},
+  }
+    Component & Z5-44 & Z5-65 & Z5-87 & IL-44 & IL-65 & IL-87 \\
+    Keccak (8-way hybrid) & 35.0/49.5 & 46.0/44.0 & 54.0/44.7 & 53.3/44.6 & 71.2/38.0 & 85.7/38.5 \\
+    Sparse $c\s, c\e, c\mathbf{t}_0$ & 16.0/22.6 & 27.9/26.7 & 30.1/24.9 & 28.1/23.5 & 50.6/27.0 & 59.0/26.5 \\
+    $\NTT$/$\iNTT$ ($\pkA\y$) & 9.3/13.2 & 15.6/14.9 & 17.8/14.7 & 20.8/17.4 & 37.1/19.8 & 43.8/19.7 \\
+    Decomp./hint/norm & 2.9/4.1 & 6.3/6.0 & 7.5/6.2 & 5.3/4.4 & 11.2/6.0 & 12.9/5.8 \\
+    Rejection / unpack & 2.0/2.8 & 3.1/3.0 & 4.3/3.6 & 3.3/2.8 & 5.8/3.1 & 8.0/3.6 \\
+    SampleInBall arith. & 0.8/1.1 & 1.0/1.0 & 1.3/1.1 & 1.2/1.0 & 2.1/1.1 & 2.0/0.9 \\
+    Glue / pack / libc & 4.7/6.6 & 4.7/4.5 & 5.8/4.8 & 7.3/6.1 & 9.2/4.9 & 11.3/5.1 \\
+    Uninstr.\ mean & 70.7 & 104.6 & 120.8 & 119.5 & 187.3 & 222.5 \\
+  \end{talltblr}
+\end{table}
+
+Three structural features of the Hybrid Parallel SHA-3 implementation explain the ML-DSA profile. First, Keccak permutations across $\mathsf{ExpandA}$, $\mathsf{ExpandMask}$, the challenge hash $H$, and $\mathsf{SampleInBall}$ are fused into 8-way AVX-512 batches (including speculative squeezing of the next iteration's masking vector during the challenge hash), forming one dominant bucket at $44.0\%$--$49.5\%$ on Zen~5 and $38.0\%$--$44.6\%$ on Ice Lake. Second, the implementation computes $c\s$, $c\e$, and $c\mathbf{t}_0$ via sparse schoolbook products rather than NTTs; these products consume $22.6\%$--$26.7\%$ on Zen~5 and $23.5\%$--$27.0\%$ on Ice Lake and are recomputed on every rejected iteration. Third, NTT arithmetic for $\pkA\y$ accounts for $13.2\%$--$14.9\%$ on Zen~5 ($17.4\%$--$19.8\%$ on Ice Lake), whereas fixed-width signature packing takes under $1\%$.
+
+\section{Primary Cause: Iterations and Rejections}
+\label{sec:iterations}
+
+The single largest factor separating the two schemes is how many times the signing loop executes per signature. ML-DSA~\cite{FIPS204} follows Fiat--Shamir with aborts~\cite{Lyubashevsky12}, restarting the entire masking-and-commitment loop whenever a candidate violates a security or correctness bound. \algname{} replaces response rejection with rejection-free iterative rejection sampling ($\IRS$)~\cite{gartner2025compact}, whose internal transitions always succeed with a R\'enyi-bounded distributional drift~\cite{prest2017sharper}.
+
+\Cref{tab:iter-model} quantifies the iteration counts, rejection causes, and fixed-versus-iterative cost split on both processors. For ML-DSA, a separate counter-instrumented build recorded $2 \times 200{,}000$ signatures per level on each processor. Measured mean iteration counts are $4.35$, $5.15$, and $3.90$ for ML-DSA-44, ML-DSA-65, and ML-DSA-87 (pooled across both runs per processor, where individual runs range over $4.33$--$4.36$, $5.13$--$5.16$, and $3.89$--$3.91$), closely matching the FIPS~204 expected values of $4.25$, $5.1$, and $3.85$. For \algname{}, the instrumented phase profile executes $\SampleY$ $2000$, $2002$, and $2000$ times across $2000$ signatures on both processors, giving $1.000$, $1.001$, and $1.000$ iterations per signature. Outer restarts in \algname{} occur only on $\SampleY$ pool/cap exhaustion (probability below $2^{-166}$), $\Bv$ norm failure ($\beta_v = 2^{-30}$), or rANS overflow (measured below $0.1\%$).
+
+\begin{table}[t]
+  \centering
+  \begin{talltblr}[
+    caption = {Iterations, rejection causes, and fixed-plus-iterative model (kcycles).},
+    label = {tab:iter-model},
+    remark{Note} = {128/256/512 vs.\ ML-DSA-44/65/87. \textsuperscript{a}Z5 ML-DSA-44 counter ${\approx}10\%$ slow.},
+  ]{
+    width = \linewidth,
+    colsep = 2.5pt,
+    rowsep = 1pt,
+    colspec = {X[2.2,l] X[1.0,r] X[1.0,r] X[1.0,r] X[1.0,r] X[1.0,r] X[1.0,r]},
+    row{1} = {font=\bfseries},
+    rows = {valign=m},
+    hline{1,2,Z} = {1pt},
+  }
+    Metric & Z5-128 & Z5-256 & Z5-512 & IL-128 & IL-256 & IL-512 \\
+    \algname{} iters / sig & 1.000 & 1.001 & 1.000 & 1.000 & 1.001 & 1.000 \\
+    ML-DSA iters / sig & 4.35 & 5.15 & 3.90 & 4.35 & 5.15 & 3.90 \\
+    ML-DSA $r_0$ rej / sig & 2.47 & 3.52 & 2.39 & 2.48 & 3.53 & 2.39 \\
+    ML-DSA $\z$ rej / sig & 0.85 & 0.62 & 0.52 & 0.86 & 0.62 & 0.51 \\
+    ML-DSA hint rej / sig & 0.010 & 0.002 & 0.008 & 0.011 & 0.005 & 0.009 \\
+    ML-DSA fixed $F$ & 25.1\textsuperscript{a} & 36.8 & 54.0 & 40.7 & 68.2 & 99.4 \\
+    ML-DSA per-iter $I$ & 12.1\textsuperscript{a} & 13.0 & 16.8 & 18.0 & 22.9 & 31.0 \\
+    ML-DSA $\mathrm{it}{\cdot}I$ / \% & 52.6/68 & 67.0/65 & 65.5/55 & 78.3/66 & 117.9/63 & 120.9/55 \\
+    ML-DSA no-rej $F{+}I$ & 37.2\textsuperscript{a} & 49.8 & 70.8 & 58.7 & 91.1 & 130.4 \\
+    \algname{} fixed part & 8.9 & 10.6 & 17.7 & 15.0 & 19.4 & 33.2 \\
+    \algname{} per-iter & 39.0 & 67.3 & 157.5 & 68.2 & 119.4 & 278.6 \\
+    Iter ratio (S / ML) & 3.2$\times$ & 5.2$\times$ & 9.4$\times$ & 3.8$\times$ & 5.2$\times$ & 9.0$\times$ \\
+  \end{talltblr}
+\end{table}
+
+\paragraph{Rejection causes in ML-DSA.}
+The counter measurements show that the low-bits check on $r_0 = \mathsf{LowBits}(\comY - c\e)$ dominates ML-DSA aborts: $2.47$, $3.52$, and $2.39$ rejections per signature on Zen~5 ($2.48$, $3.53$, and $2.39$ on Ice Lake), which equals $74\%$, $85\%$, and $82\%$ of all rejections. The $\z$-norm check contributes $0.85$, $0.62$, and $0.52$ rejections per signature ($25\%$, $15\%$, and $18\%$), the hint-weight bound $\omega$ contributes $0.002$--$0.011$ rejections per signature, and the $c\mathbf{t}_0$ bound did not trigger once in $1.2 \times 10^6$ signatures. Because the implementation checks $r_0$ before $\z$ and checks both before hint generation, most rejected iterations discard the commitment $\pkA\y$, challenge hash, sparse products $c\e$ and $c\s$, and the speculatively squeezed masking vector.
+
+\paragraph{Fixed-plus-iterative cost model.}
+Fitting per-signature cycle counts from the ML-DSA counter build against the realized iteration count $K$ yields a linear model $T(K) = F + I \cdot K$, where $F$ captures one-time work (secret-key unpacking, $\mu$, $\ExpandA$, and the initial masking vector) and $I$ captures one loop iteration. Per-bucket means are linear in $K$: for example, on Zen~5 ML-DSA-44, signatures finishing in $K = 1, 2, 3, 4$ iterations average $37.1$, $49.3$, $61.4$, and $73.5$~kcycles (steps of $12.1$~kcycles). Across five of the six configurations, $F + \mathbb{E}[K] \cdot I$ reproduces the uninstrumented mean within $1.5\%$; only the Zen~5 ML-DSA-44 counter build runs $10\%$ slower than its uninstrumented counterpart ($77.7$k vs.\ $70.7$k), so its fitted $F$ and $I$ read roughly $10\%$ high.
+
+For \algname{}, we estimate the fixed part by summing the uninstrumented isolated medians for setup, $\ExpandA$ plus prehash, and $\hat{\pkb}$ construction with the profiled $\SMthree$ DRBG cost ($8.9$, $10.6$, and $17.7$~kcycles on Zen~5; $15.0$, $19.4$, and $33.2$~kcycles on Ice Lake), and subtract this fixed part from the uninstrumented mean to obtain the single-iteration cost ($39.0$, $67.3$, and $157.5$~kcycles on Zen~5; $68.2$, $119.4$, and $278.6$~kcycles on Ice Lake).
+
+Two conclusions follow directly from \Cref{tab:iter-model}. First, repeated iterations account for $68\%$, $65\%$, and $55\%$ of ML-DSA signing time on Zen~5 ($66\%$, $63\%$, and $55\%$ on Ice Lake). If ML-DSA never rejected ($K = 1$), its cost $F + I$ would be $37.2$, $49.8$, and $70.8$~kcycles on Zen~5 ($58.7$, $91.1$, and $130.4$~kcycles on Ice Lake), beating \algname{} at every security level. Second, one \algname{} iteration is $3.2\times$, $5.2\times$, and $9.4\times$ more expensive than one ML-DSA iteration on Zen~5 ($3.8\times$, $5.2\times$, and $9.0\times$ on Ice Lake). At levels 128 and 256, this per-iteration multiplier ($3.2\times$--$5.2\times$) is offset by ML-DSA's $4.35$--$5.15$ iterations together with ML-DSA's larger fixed cost $F$, allowing \algname{} to finish faster overall.
+
+\paragraph{Mean-over-median effect.}
+Because ML-DSA's iteration count $K$ follows a geometric distribution with success probability $p = 1/\mathbb{E}[K]$, its distribution is right-skewed: the discrete median iteration count is $K_{\mathrm{med}} = \lceil -\ln 2 / \ln(1-p) \rceil = 3, 4, 3$ for ML-DSA-44, ML-DSA-65, and ML-DSA-87, trailing the mean $\mathbb{E}[K] = 4.35, 5.15, 3.90$ by $1.35$, $1.15$, and $0.90$ iterations. Evaluating $F + K_{\mathrm{med}} I$ predicts Ice Lake medians of $94.7$, $159.8$, and $192.4$~kcycles, matching the measured sign-only medians of $94.9$, $156.8$, and $190.3$~kcycles within $2\%$. Because the mean exceeds the median by $(\mathbb{E}[K] - K_{\mathrm{med}}) I$, ML-DSA's mean-to-median ratio is $1.24$, $1.20$, and $1.15$ in the headline Zen~5 table ($1.25$, $1.19$, and $1.16$ on Ice Lake). \algname{}, executing one iteration with probability above $99.9\%$, exhibits a mean-to-median ratio of $1.00$--$1.03$. Consequently, \algname{}'s speed advantage at levels 128 and 256 is larger on mean throughput ($1.48\times$ and $1.29\times$ headline on Zen~5; $1.46\times$ and $1.36\times$ on Ice Lake) than on median latency ($1.20\times$ and $1.08\times$ on Zen~5; $1.17\times$ and $1.14\times$ on Ice Lake).
+
+\section{Secondary Factors at 128- and 256-Bit Security}
+\label{sec:secondary}
+
+Eliminating signing aborts is necessary but not sufficient for \algname-128 and \algname-256 to outpace ML-DSA~\cite{FIPS204,XHPL26}: three secondary factors keep \algname{}'s fixed cost and single-iteration cost low enough to stay below ML-DSA's multi-iteration total.
+
+\paragraph{Smaller public matrix and lower fixed cost.}
+During signing, \algname{} expands $\agen \in R_q^{\lenE}$ and $\hAgen \in R_q^{\lenE \times \lenS}$ via $\ExpandA$, totaling $\lenE(1+\lenS) = 12$, $8$, and $8$ polynomials of degree $n = 256$, $512$, and $1024$ (for $(\lenE, \lenS) = (3,3)$, $(2,3)$, and $(2,3)$). By contrast, ML-DSA expands $K \times L = 16$, $30$, and $56$ polynomials of degree $256$. Caching the public-key hash $tr$ in the secret key further limits setup work, keeping \algname{}'s fixed cost to $8.9$, $10.6$, and $17.7$~kcycles on Zen~5 ($15.0$, $19.4$, and $33.2$~kcycles on Ice Lake), roughly one third of ML-DSA's $F = 25.1$, $36.8$, and $54.0$~kcycles ($40.7$, $68.2$, and $99.4$~kcycles on Ice Lake).
+
+\paragraph{Lower total Keccak work per signature.}
+Because both implementations execute most XOF calls through 8-way AVX-512 Keccak-$f[1600]$~\cite{FIPS202,XHPL26}, total lane permutations per signature provide an architecture-independent measure of hashing demand. \Cref{tab:keccak} compares lane permutations and profiled Keccak cycles across all six parameter sets, explicitly marking which permutation counts are measured from profile byte counters and which are computed from scheme parameters and measured iteration counts.
+
+\begin{table}[t]
+  \centering
+  \begin{talltblr}[
+    caption = {Keccak-$f[1600]$ lane permutations and profiled Keccak time per signature.},
+    label = {tab:keccak},
+    remark{Note} = {\textsuperscript{m}Measured bytes; \textsuperscript{c}computed from parameters and iterations; kcycles from PC sampler.},
+  ]{
+    width = \linewidth,
+    colsep = 3pt,
+    rowsep = 1pt,
+    colspec = {X[2.9,l] X[0.9,r] X[0.9,r] X[0.9,r] X[0.9,r] X[0.9,r] X[0.9,r]},
+    row{1} = {font=\bfseries},
+    rows = {valign=m},
+    hline{1,2,Z} = {1pt},
+  }
+    Keccak Source & S-128 & S-256 & S-512 & ML-44 & ML-65 & ML-87 \\
+    Mask sampling ($\y$) & 96\textsuperscript{m} & 161\textsuperscript{m} & 318\textsuperscript{m} & 107\textsuperscript{c} & 154\textsuperscript{c} & 172\textsuperscript{c} \\
+    Matrix ($\ExpandA$) & ${\sim}48$\textsuperscript{c} & ${\sim}36$\textsuperscript{c} & ${\sim}56$\textsuperscript{c} & 80\textsuperscript{c} & 150\textsuperscript{c} & 280\textsuperscript{c} \\
+    Challenge / $H$ & 1.2\textsuperscript{m} & 1.5\textsuperscript{m} & 2.9\textsuperscript{m} & 30\textsuperscript{c} & 36\textsuperscript{c} & 35\textsuperscript{c} \\
+    IRS coins & 5.6\textsuperscript{c} & 7.7\textsuperscript{c} & 15.2\textsuperscript{c} & -- & -- & -- \\
+    Other hashes & ${\sim}5$\textsuperscript{c} & ${\sim}5$\textsuperscript{c} & ${\sim}5$\textsuperscript{c} & 6\textsuperscript{c} & 7\textsuperscript{c} & 6\textsuperscript{c} \\
+    Total lane perms / sig & ${\sim}155$ & ${\sim}210$ & ${\sim}400$ & ${\sim}224$ & ${\sim}347$ & ${\sim}493$ \\
+    Zen~5 Keccak (kcyc) & 15.0 & 22.8 & 41.5 & 35.0 & 46.0 & 54.0 \\
+    Ice Lake Keccak (kcyc) & 25.1 & 41.9 & 69.2 & 53.3 & 71.2 & 85.7 \\
+  \end{talltblr}
+\end{table}
+
+At 128- and 256-bit security, \algname{} requires roughly $155$ and $210$ lane permutations per signature versus $224$ and $347$ for ML-DSA-44 and ML-DSA-65. Although Gaussian sampling in $\SampleY$ consumes $13{,}056$ and $21{,}831$ squeezed bytes ($96$ and $161$ lane permutations) for only $1792$ and $3072$ coefficients, ML-DSA's repeated iterations plus speculative next-iteration sampling force $\mathsf{ExpandMask}$ to sample $(\mathbb{E}[K]+1) \cdot L \cdot 256 = 5478$ and $7872$ uniform coefficients ($107$ and $154$ lane permutations). Combined with ML-DSA's larger $\ExpandA$ ($80$ and $150$ vs.\ ${\sim}48$ and ${\sim}36$) and repeated challenge hashes $H(\mu, \comY_1)$ ($30$ and $36$ vs.\ ${\sim}5$--$7$ total challenge and auxiliary hashes in \algname{}), \algname{} saves $20.0$ and $23.2$~kcycles of Keccak time on Zen~5 ($28.2$ and $29.3$~kcycles on Ice Lake) at levels 128 and 256.
+
+\paragraph{Implementation techniques keeping a single iteration cheap.}
+Three AVX-512 implementation techniques keep \algname{}'s single-iteration cost low enough to preserve the iteration-count advantage:
+\begin{itemize}
+  \item \emph{Batched pool sampler ($\SampleY$).} In SHA-3 mode, $\SampleY$ runs $L_Y = 8$ parallel $\mathsf{SHAKE256}$ lanes in $U_Y = 136$-byte blocks and processes candidates in $G = 32$-element mini-batches using constant-time $\BaseSampler$ lookups, integer-only $\mathrm{Q}63$ exponential thresholds ($\ApproxExp$), and small ambiguity pools. This achieves a consistent $15.4$, $14.8$, and $15.2$ scaled cycles per Gaussian coefficient on Zen~5 ($23.4$, $23.0$, and $22.9$ on Ice Lake).
+  \item \emph{Vectorized $\IRS$ and parallel hashing.} $\IRS$ draws its $18\tau$-byte coin stream across four parallel $\mathsf{SHAKE256}$ lanes (and computes $\HashCh$ via a four-leaf $\mathsf{SHAKE256}$ tree), evaluates each inner product $\langle \y, \widetilde{\mathbf{s}}\cdot X^j \rangle$ with AVX-512 vector instructions, and replaces floating-point Gaussian ratios with integer logarithmic interval comparisons ($\SamplerU$ and $\ApproxLog$) over $B_{\mathrm{bdry}} = 15$ boundary pairs per transition.
+  \item \emph{Fast two-stream rANS encoding.} Splitting low bits verbatim and entropy-coding quotients and hints across two interleaved static rANS streams keeps $\sigEncode$ to $4.2$ and $6.9$~kcycles scaled on Zen~5 ($8.7$ and $13.6$~kcycles on Ice Lake, or $10\%$--$13\%$ of uninstrumented signing time). This overhead is modest relative to the savings from eliminating rejection aborts and shrinking signatures by $51.7\%$ at level 128.
+\end{itemize}
+
+\section{Why SHUTTLE-512 Is Slower Than ML-DSA-87}
+\label{sec:level512}
+
+The performance crossover at level 512 is a parameter and design limit rather than an implementation bottleneck. Unlike ML-DSA-87~\cite{FIPS204,XHPL26}, which targets NIST Category~5 ($256$-bit classical security), \algname-512 targets $512$-bit classical security (MLWE $603.5$ and MSIS $534.1$ Core-SVP bits), forcing simultaneous increases in ring dimension $n$, Gaussian vector dimension $d = (\lenS + \lenE + 1)n$, and challenge Hamming weight $\tau$. \Cref{tab:scaling-512} isolates the exact scaling factors from level 128 to 256 and from level 256 to 512.
+
+\begin{table}[t]
+  \centering
+  \begin{talltblr}[
+    caption = {Parameter and cycle scaling across \algname{} levels vs.\ ML-DSA.},
+    label = {tab:scaling-512},
+    remark{Note} = {Z5 = Zen~5, IL = Ice Lake; $\SampleY$ and $\IRS$ show scaled kcycles from \Cref{tab:shuttle-phases}.},
+  ]{
+    width = \linewidth,
+    colsep = 3pt,
+    rowsep = 1pt,
+    colspec = {X[2.9,l] X[1.0,r] X[1.0,r] X[1.0,r] X[0.9,r] X[0.9,r]},
+    row{1} = {font=\bfseries},
+    rows = {valign=m},
+    hline{1,2,Z} = {1pt},
+  }
+    Scaling Quantity & 128 / 44 & 256 / 65 & 512 / 87 & 256/128 & 512/256 \\
+    Gaussian dim.\ $d$ & 1792 & 3072 & 6144 & 1.71$\times$ & 2.00$\times$ \\
+    Challenge weight $\tau$ & 42 & 58 & 115 & 1.38$\times$ & 1.98$\times$ \\
+    IRS work $\tau d$ ($\times 10^3$) & 75.3 & 178.2 & 706.6 & 2.37$\times$ & 3.97$\times$ \\
+    Z5 $\SampleY$ (kcyc) & 27.5 & 45.5 & 93.2 & 1.65$\times$ & 2.05$\times$ \\
+    Z5 $\IRS$ (kcyc) & 5.7 & 11.8 & 44.5 & 2.07$\times$ & 3.77$\times$ \\
+    IL $\SampleY$ (kcyc) & 41.9 & 70.6 & 141.0 & 1.68$\times$ & 2.00$\times$ \\
+    IL $\IRS$ (kcyc) & 11.6 & 23.4 & 88.3 & 2.02$\times$ & 3.77$\times$ \\
+    ML-DSA iters / sig & 4.35 & 5.15 & 3.90 & 1.18$\times$ & 0.76$\times$ \\
+    Z5 ML-DSA mean (kcyc) & 70.7 & 104.6 & 120.8 & 1.48$\times$ & 1.15$\times$ \\
+    IL ML-DSA mean (kcyc) & 119.5 & 187.3 & 222.5 & 1.57$\times$ & 1.19$\times$ \\
+  \end{talltblr}
+\end{table}
+
+Three structural mechanisms compound at level 512:
+\begin{enumerate}
+  \item \emph{$\SampleY$ grows linearly with the Gaussian dimension $d$.} Moving from level 128 to 256 to 512 increases $d = (\lenS + \lenE + 1)n$ from $1792$ to $3072$ ($\times 1.71$) and then to $6144$ ($\times 2.00$). Instrumented $\SampleY$ cycles track this almost identically ($37.9\text{k} \to 65.2\text{k} \to 127.8\text{k}$ on Zen~5, ratios $1.72\times$ and $1.96\times$), holding steady at $14.8$--$15.4$ scaled cycles per coefficient on Zen~5 ($22.9$--$23.4$ on Ice Lake). Squeezed $\SampleY$ randomness doubles in tandem from $21{,}831$ to $43{,}291$ bytes ($318$ lane permutations).
+  \item \emph{$\IRS$ grows with $\tau d = \tau (\lenS + \lenE + 1)n$.} Achieving $512$-bit challenge entropy requires $\tbinom{1024}{\tau} \ge 2^{512}$, which forces $\tau = 115$ (nearly double level 256's $\tau = 58$). Because each of the $\tau$ transitions performs an inner product and vector update across all $d$ coordinates, total IRS work $\tau d$ jumps by $2.37\times$ from 128 to 256 and by $3.97\times$ from 256 to 512 ($75{,}264 \to 178{,}176 \to 706{,}560$). Measured IRS cost scales directly with $\tau d$, running at a steady $0.09$--$0.10$ instrumented cycles per unit on Zen~5 ($0.15$--$0.18$ on Ice Lake; $0.06$--$0.08$ and $0.13$--$0.15$ scaled). Consequently, $\IRS$ surges from $11.8$k to $44.5$k scaled cycles on Zen~5 ($23.4$k to $88.3$k on Ice Lake), and reaches $34.6\%$ ($60.6$k) and $31.9\%$ ($99.5$k) of total signing time in the uninstrumented PC profiles.
+  \item \emph{ML-DSA-87 needs fewer iterations than ML-DSA-65.} Whereas \algname{}'s single-iteration cost rises $2.34\times$ on Zen~5 ($67.3$k to $157.5$k) and $2.33\times$ on Ice Lake ($119.4$k to $278.6$k) between levels 256 and 512, ML-DSA-87 drops from $5.15$ to $3.90$ iterations per signature ($\times 0.76$). That drop offsets its wider $(8 \times 7)$ matrix and larger per-iteration cost, so ML-DSA's uninstrumented mean rises by only $15\%$ on Zen~5 ($104.6$k to $120.8$k) and $19\%$ on Ice Lake ($187.3$k to $222.5$k).
+\end{enumerate}
+
+The combined effect leaves no implementation margin for \algname-512 to catch ML-DSA-87. On Zen~5, $\SampleY$ plus $\IRS$ alone costs $93.2\text{k} + 44.5\text{k} = 137.7\text{k}$ scaled cycles (and $30.3\text{k} + 60.6\text{k} + \text{XOF}$ in the PC profile), already exceeding ML-DSA-87's entire mean signing cost of $120.8\text{k}$ cycles (headline $118\text{k}$). On Ice Lake, $\SampleY$ plus $\IRS$ alone costs $141.0\text{k} + 88.3\text{k} = 229.3\text{k}$ scaled cycles, again exceeding ML-DSA-87's entire mean signing cost of $222.5\text{k}$ cycles (headline $222\text{k}$). Meanwhile, Keccak work no longer separates the schemes at level 512 (${\sim}400$ vs.\ ${\sim}493$ lane permutations; $41.5\text{k}$ vs.\ $54.0\text{k}$ cycles on Zen~5). Even if $\ExpandA$, commitment NTTs, challenge hashing, and rANS encoding were reduced to zero, $\SampleY$ and $\IRS$ alone would make \algname-512 slower than ML-DSA-87.
+
+\section{Methodology and Measurement Scope}
+\label{sec:methodology}
+
+\paragraph{Platforms, compiler, and pinning.}
+All measurements were collected on two x86-64 servers equipped with AVX-512F/BW/DQ/VL, VBMI2, and VNNI: an AMD EPYC~9755 (Zen~5, \texttt{gcc-13} 13.4.0 at \texttt{-O3}) and an Intel Xeon Gold~6326 (Ice Lake, \texttt{gcc-13} 13.3.0 at \texttt{-O3}). Each job ran under the \texttt{performance} CPU frequency governor on a single pinned physical core with its sibling SMT thread idle, measuring \texttt{rdtsc} reference cycles (comparable within each processor, not across processors). Headline measurements (\Cref{tab:headline}) timed $1000$ signatures per level for both schemes in the same job ($64$-byte messages for \algname{}; $59$-byte messages with empty FIPS~204 context for ML-DSA~\cite{FIPS204,XHPL26}). Dedicated sign-only drivers timed $5000$ uninstrumented signatures per level to anchor all breakdowns.
+
+\paragraph{KAT verification gates.}
+Before timing on either processor, both implementations passed byte-exact Known-Answer Test (KAT) verification. \algname{} in SHA-3 AVX-512 mode matched the recorded portable-C reference KAT checksums at levels 128, 256, and 512. The Hybrid Parallel SHA-3 ML-DSA AVX-512 binaries matched the FIPS~204 reference implementation on $100/100$ public keys, $100/100$ secret keys, and $100/100$ signatures across ML-DSA-44, ML-DSA-65, and ML-DSA-87, with $100/100$ cross-verification acceptance.
+
+\paragraph{Profiling builds and instrumentation overhead.}
+Three specialized measurements complement the uninstrumented runs, and none are used for headline timing:
+\begin{itemize}
+  \item \emph{Per-phase timer build.} Averaged over $2000$ signatures per level, the embedded \texttt{rdtsc} phase timers in \algname{} inflate total signing cycles by $37.7\%$, $43.3\%$, and $37.3\%$ ($37\%$--$43\%$) on Zen~5 ($64.3$k, $109.9$k, and $238.3$k instrumented vs.\ $46.7$k, $76.7$k, and $173.6$k uninstrumented medians) and by $14.8\%$, $28.4\%$, and $15.9\%$ ($15\%$--$28\%$) on Ice Lake ($95.3$k, $177.1$k, and $360.9$k vs.\ $83.0$k, $137.9$k, and $311.3$k). This build is used only for phase shares, XOF byte counts, and call counts. Its internal $\IRS$ sub-timers ($\SamplerU$ and $\ApproxLog$) are not wired and read zero.
+  \item \emph{Function-level PC sampling.} Because kernel policy restricts hardware \texttt{perf} events on the Zen~5 server (\texttt{perf\_\allowbreak event\_\allowbreak paranoid}~$= 4$), both processors were profiled using a $50\,\mu\text{s}$ POSIX-timer program-counter sampler linked into the sign-only binaries. On Ice Lake (\texttt{perf\_\allowbreak event\_\allowbreak paranoid}~$= -1$), a hardware \texttt{perf} \texttt{cpu-clock} profile of the identical binaries agrees with the PC sampler within $2.2$ percentage points across every component of both schemes ($0.5$ percentage points for ML-DSA). On Zen~5, the main profiling job and the PC-sampling job executed concurrently on separate cores.
+  \item \emph{ML-DSA iteration-counter build.} A separate copy of the ML-DSA signing loop with counters at the rejection label and each abort branch ran $2 \times 200{,}000$ signatures per level per processor to measure iteration counts, rejection causes, and least-squares $F + I \cdot K$ regressions. On Zen~5 ML-DSA-44, this counter build ran $10\%$ slower than the uninstrumented binary ($77.7$k vs.\ $70.7$k mean), so its fitted $F$ and $I$ carry a ${\approx}10\%$ upward bias.
+\end{itemize}
+
+\paragraph{Measured versus estimated quantities.}
+To separate direct observation from derived accounting, every quantity in this note falls into one of two categories:
+\begin{itemize}
+  \item \emph{Directly measured:} all headline and sign-only cycle counts, \algname{} instrumented phase shares, call counts, and $\SampleY$/$\SampleC$ squeezed bytes, isolated phase medians (setup, $\ExpandA$, commitment, challenge, hint/normcheck), ML-DSA iteration counts, per-cause rejection counts, $F/I$ regressions, PC-sampler shares on both processors, and \texttt{perf} shares on Ice Lake.
+  \item \emph{Computed or estimated:} scaled \algname{} phase cycles (instrumented share $\times$ uninstrumented median), component cycle counts (PC-sampler share $\times$ uninstrumented mean), the \algname{} fixed-versus-iterative split (sum of isolated fixed phases plus profiled $\SMthree$ DRBG, subtracted from the uninstrumented mean), ML-DSA Keccak lane permutations (FIPS~204~\cite{FIPS204} block counts multiplied by measured iterations), and \algname{} $\ExpandA$, IRS-coin, and auxiliary hash lane permutations.
+\end{itemize}
+
+\bibliographystyle{plain}
+\bibliography{reference}
+
+\end{document}
