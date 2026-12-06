@@ -9,7 +9,7 @@ Thank you for the analysis of the masking-seed length and for the extension to S
 
 The revised materials are in our repository:
 
-- Code: https://github.com/pq-spin/Shuttle_Implementation.git (branch `NGCC_SUF`, commit `<COMMIT>`)
+- Code: https://github.com/pq-spin/Shuttle_Implementation.git (branch `NGCC_SUF`, commit `07a0b96`)
 - Specification: https://github.com/pq-spin/Shuttle_Implementation/blob/NGCC_SUF/Shuttle_Specification.pdf
 
 ## Fix
@@ -29,7 +29,7 @@ Key and signature sizes are unchanged. The signing time changes by less than 2%,
 
 ## Resulting bounds
 
-Section 4.3.4 (Lemma 10, pp. 99–100) gives the bounds:
+Section 4.3.4 (Lemma 13, pp. 101–102) gives the bounds:
 
 - Among Q_s ≤ 2^80 signatures, a seed collision occurs with probability at most Q_s²/2^{2λ+1} ≤ 2^{-97}.
 - Multi-target enumeration needs at least 2^{2λ}/Q_s ≥ 2^λ XOF evaluations.

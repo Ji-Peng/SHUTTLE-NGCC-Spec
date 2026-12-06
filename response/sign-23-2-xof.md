@@ -4,7 +4,7 @@ Dear Markku-Juhani Saarinen,
 
 Thank you for this observation. We agree that the XOF must be defined by the scheme and must not depend on resetting the platform RBG object. The revision addresses this in both the specification and the code:
 
-- Code: https://github.com/pq-spin/Shuttle_Implementation.git (branch `NGCC_SUF`, commit `<COMMIT>`)
+- Code: https://github.com/pq-spin/Shuttle_Implementation.git (branch `NGCC_SUF`, commit `07a0b96`)
 - Specification: https://github.com/pq-spin/Shuttle_Implementation/blob/NGCC_SUF/Shuttle_Specification.pdf
 
 **Specification.** The NGCC-mode XOF, XOF_SM3, is now fully specified in the scheme (Section 2.3.2, pp. 11–13). The section gives:

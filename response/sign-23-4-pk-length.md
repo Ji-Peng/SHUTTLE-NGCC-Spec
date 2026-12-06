@@ -4,7 +4,7 @@ Dear LK-PQC-Hunter team,
 
 Thank you for the report and the reproduction details. We fixed this in all nine implementations (Reference, Optimized and Additional at SHUTTLE-128/256/512):
 
-- Code: https://github.com/pq-spin/Shuttle_Implementation.git (branch `NGCC_SUF`, commit `<COMMIT>`)
+- Code: https://github.com/pq-spin/Shuttle_Implementation.git (branch `NGCC_SUF`, commit `07a0b96`)
 - Specification: https://github.com/pq-spin/Shuttle_Implementation/blob/NGCC_SUF/Shuttle_Specification.pdf
 
 **Fix.** The API entry points now check every declared length and pointer before any parsing:

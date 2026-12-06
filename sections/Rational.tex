@@ -63,7 +63,7 @@ Every admissible parameter set satisfies three mathematical constraints:
 \begin{itemize}
     \item \textbf{SIS and LWE hardness:} Using the lattice estimator~\cite{albrecht2015concrete}\footnote{\url{https://github.com/malb/lattice-estimator}}, both $\log_2(1/\mathsf{Adv}_{q,m,l+1,2B_v}^{\mathrm{SIS}}) \ge \lambda$ and $\log_2(1/\mathsf{Adv}_{q,m,l,\chi_1,\chi_2}^{\mathrm{LWE}}) \ge \lambda$ must hold.
     \item \textbf{Challenge space size:} Binary weight-$\tau$ challenges have space size $|\mathcal{C}| = \binom{n}{\tau}$. To withstand classical guessing and Grover's $O(\sqrt{|\mathcal{C}|})$ quantum search for post-quantum level $\lambda_q \in \{80, 128, 256\}$, we enforce $\log_2 \binom{n}{\tau} \ge \max\{\lambda, 2\lambda_q\}$.
-    \item \textbf{IRS distributional error:} Each transition respects $\eta_{\log} \le 2^{-57}$ (Theorem~\ref{thm:log-approximation-relative-error}), and the combined intrinsic, truncation, and log errors over $\tau$ steps stay well below the $2^{-82}$ target across all three parameter sets (Sections~\ref{subsec:distributional-deviation-airs} and~\ref{subsubsec:concrete-renyi-estimate}).
+    \item \textbf{IRS distributional error:} Each transition respects $\eta_{\log} \le 2^{-57}$ (Theorem~\ref{thm:log-approximation-relative-error}), and the combined per-attempt R\'enyi divergences over $\tau$ steps keep the total $Q_S = 2^{80}$ reduction loss within the claimed security level across all three parameter sets (Tables~\ref{tab:renyi-concrete} and~\ref{tab:loss-tally}).
 \end{itemize}
 
 \subsection{Rejection Sampling on the Key}
