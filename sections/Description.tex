@@ -333,24 +333,24 @@ After error absorption, KeyGen enforces the norm window $\Bk' \le \NormTwo{\Stre
 
 \subsubsection{Signing}
 
-Algorithm~\ref{alg:sign-internal} produces a signature $\sigma$ on $M$ using $sk$ and $rnd\in\mathbb{B}^{\lambdacat}$. Before entering the signing loop, $\mathsf{Sign}$ decodes $sk$, recomputes $\HashPK(\pkEncode(\seedA,\pkb))$ from the public-key prefix $sk[0\mathinner{\ldotp\ldotp}|pk|)$ and aborts in constant time if it differs from the cached $tr$, and verifies that the exact integer squared norm $\NormTwo{\StretchS(1,\s,\e')}^2$ lies in $[\lceil\Bk'^2\rceil,\lfloor\Bk^2\rfloor]$ (preventing faulted or out-of-window keys from emitting signatures). Hashing $M$ with $tr$ binds the digest $\mu$ to the public key for strong unforgeability and multi-target resistance. Before accepting a candidate response, the signer explicitly reconstructs the verifier-side vector $\z_2'$ from $\hint$, $\z_1$, and $\comY'_0$ and enforces the exact integer norm bound $\NormTwo{(\z_1,\z_2')}^2 \le \lfloor\Bv^2\rfloor$ over $\mathbb{Z}$ (without reducing $\z_1$ modulo $q$), guaranteeing that honest signatures satisfy verification. The challenge seed $\seedC$ is transmitted verbatim; seed aliases are ruled out by the verifier's recomputation check $\seedC' = \seedC$. An iteration restarts only on $\SampleY$ pool or cap exhaustion, norm-bound failure, or $\sigEncode$ failure.
+Algorithm~\ref{alg:sign-internal} signs $M$ under $sk$ using hedged randomness $rnd\in\mathbb{B}^{\lambdacat}$ drawn fresh from the platform RBG by default (with deterministic mode $rnd=0^{\lambdacat}$ available when explicitly requested). Before entering the signing loop, $\mathsf{Sign}$ decodes $sk$, checks $\HashPK(\pkEncode(\seedA,\pkb)) = tr$ on $sk[0\mathinner{\ldotp\ldotp}|pk|)$ in constant time, expands $(\agen,\hAgen)\gets\ExpandA(\seedA)$, checks the key relation $\pkb \equiv \agen + \iNTT(\hAgen\circ\NTT(\s)) + \e' \pmod q$ in constant time (binding $(\s,\e')$ to the embedded public key), and enforces the sampler-parameter sanity window $\|\StretchS(1,\s,\e')\|_2^2\in[\lceil\Bk'^2\rceil,\allowbreak\lfloor\Bk^2\rfloor]$ over $\mathbb{Z}$. Hashing $M$ with $tr$ binds the digest $\mu$ to the public key for strong unforgeability and multi-target resistance. On each attempt, $\mathsf{Sign}$ rejects any compressed mask with $\NormTwo{\y'}^2 < B_{y,\mathrm{low}}^2$ over $\mathbb{Z}$ (honest failure probability $\le 2^{-128}$, stopping loop-abort and zeroed-mask faults; Section~\ref{subsec:side-channel:power}). Before accepting a candidate response, the signer explicitly reconstructs the verifier-side vector $\z_2'$ from $\hint$, $\z_1$, and $\comY'_0$ and enforces the exact integer norm bound $\NormTwo{(\z_1,\z_2')}^2 \le \lfloor\Bv^2\rfloor$ over $\mathbb{Z}$ (without reducing $\z_1$ modulo $q$), guaranteeing that honest signatures satisfy verification. The challenge seed $\seedC$ is transmitted verbatim; seed aliases are ruled out by the verifier's recomputation check $\seedC' = \seedC$. An iteration restarts only on $\SampleY$ pool or cap exhaustion, mask lower-bound failure, response norm-bound failure, or $\sigEncode$ failure.
 
 \begin{algorithm}[htbp]
-\caption{Sign($sk, M, rnd$)}
+\caption{Sign($sk, M[, rnd]$)}
 \label{alg:sign-internal}
 \begin{algorithmic}[1]
-\State \textbf{Input:} Encoded secret key $sk$, message $M$, randomness $rnd\in\mathbb{B}^{\lambdacat}$ ($\rndBytes$ bytes)
+\State \textbf{Input:} Encoded secret key $sk$, message $M$, optional randomness $rnd\in\mathbb{B}^{\lambdacat}$ (fresh from RBG by default)
 \State \textbf{Output:} Signature $\sigma$
 
 \State $(\seedA,\pkb,\masterSeed,tr,\s,\e') \gets \skDecode(sk)$
 \Comment{return $\bot$ if $\skDecode$ fails}
 \If{$\HashPK(\pkEncode(\seedA,\pkb)) \neq tr$}\ \ \Return $\bot$ \Comment{constant-time check on $sk[0\mathinner{\ldotp\ldotp}|pk|)$}\EndIf
-\State $\sk \gets [1,\s,\e']^T$;\quad $\widetilde{\sk} \gets \StretchS(\sk)$
-\Comment{stretch complete secret vector}
-\If{$\NormTwo{\widetilde{\sk}}^2 < \lceil\Bk'^2\rceil\ \mathsf{or}\ \NormTwo{\widetilde{\sk}}^2 > \lfloor\Bk^2\rfloor$}\ \ \Return $\bot$ \Comment{exact integer norm check over $\mathbb{Z}$}\EndIf
-
 \State $(\agen,\hAgen) \gets \ExpandA(\seedA)$
 \Comment{regenerate $\agen$ and NTT-domain $\hAgen$}
+\If{$\pkb \not\equiv \bigl(\agen + \iNTT(\hAgen\circ\NTT(\s)) + \e'\bigr) \pmod q$}\ \ \Return $\bot$ \Comment{constant-time key-relation check}\EndIf
+\State $\sk \gets [1,\s,\e']^T$;\quad $\widetilde{\sk} \gets \StretchS(\sk)$
+\Comment{stretch complete secret vector}
+\If{$\NormTwo{\widetilde{\sk}}^2 < \lceil\Bk'^2\rceil\ \mathsf{or}\ \NormTwo{\widetilde{\sk}}^2 > \lfloor\Bk^2\rfloor$}\ \ \Return $\bot$ \Comment{exact integer sanity window over $\mathbb{Z}$}\EndIf
 
 \State $\hat{\pkA} \gets [\,\NTT(2(\agen-\pkb)+q\mathbf{j}) \mid 2\hAgen \mid 2\hat{\mathbf{I}}_{\lenE}\,]$
 \Comment{derived public matrix in NTT form}
@@ -369,6 +369,7 @@ Algorithm~\ref{alg:sign-internal} produces a signature $\sigma$ on $M$ using $sk
     \If{$e = 1$}\ \ \textbf{continue}\Comment{pool or cap exhausted (Lemma~\ref{lem:pool-sampler})}\EndIf
 
     \State $\y' \gets \CompressY(\y)$
+    \If{$\NormTwo{\y'}^2 < B_{y,\mathrm{low}}^2$}\ \ \textbf{continue}\Comment{exact integer mask floor (Section~\ref{subsec:side-channel:power})}\EndIf
     \State $\overline{\comY} \gets \iNTT(\hat{\pkA} \cdot \NTT(\y')) \bmod q$
 
     \State $\comY \gets \LiftToModTwoQ(\overline{\comY},\, \LSB(\y'_0)\,\mathbf{j})$
@@ -467,7 +468,7 @@ Algorithm~\ref{alg:verify-internal} checks a signature $\sigma$ on $M$ under $pk
 The NGCC API passes each key and signature with a caller-declared length. Before reading any buffer, entry points reject null pointers and verify that declared lengths match $|sk|$, $|pk|$, and $|\sigma|$ (Table~\ref{tab:suf-parameters}), enforcing the length checks of $\skDecode$, $\pkDecode$, and $\sigDecode$ without out-of-bounds reads. Malformed keys or signatures are never accepted. Return codes follow the NGCC convention ($0$ success/valid, $-1$ invalid, $-2$ and below other errors):
 \begin{itemize}
     \item \texttt{sig\_verify} returns $-1$ for a null public-key or signature pointer, a null message pointer with nonzero message length, or a declared public-key length other than $|pk|$, and $-2$ for a declared signature length other than $|\sigma|$; failure of $\pkDecode$ or $\sigDecode$ returns $-1$.
-    \item \texttt{sig\_sign} returns $-2$ for a null pointer or a declared secret-key length other than $|sk|$, $-2$ (or $-1$) if $\skDecode$, the $tr = \HashPK(pk)$ consistency check, or the $\NormTwo{\StretchS(1,\s,\e')}^2\in[\lceil\Bk'^2\rceil,\lfloor\Bk^2\rfloor]$ check fails (wiping temporary buffers before returning), and $-10$ if the platform RBG or NGCC \texttt{drng\_algorithm} wrapper is uninitialized or fails.
+    \item \texttt{sig\_sign} returns $-2$ for a null pointer or a declared secret-key length other than $|sk|$, $-2$ (or $-1$) if $\skDecode$, the $tr = \HashPK(pk)$ check, the $\pkb \equiv \agen + \Agen\s + \e'\pmod q$ key-relation check, or the $\NormTwo{\StretchS(1,\s,\e')}^2\in[\lceil\Bk'^2\rceil,\lfloor\Bk^2\rfloor]$ sanity check fails (wiping temporary buffers before returning), and $-10$ if the platform RBG or NGCC \texttt{drng\_algorithm} wrapper is uninitialized or fails.
     \item \texttt{sig\_keygen} returns $-2$ for a null pointer and $-10$ if the platform RBG or NGCC \texttt{drng\_algorithm} wrapper is uninitialized or fails during instantiation or generation (wiping output/temporary buffers).
 \end{itemize}
 
@@ -1125,9 +1126,9 @@ Table~\ref{tab:suf-parameters} specifies the three parameter sets targeting the 
 
 \begin{table}[htbp]
 \centering
-\small
+\footnotesize
 \setlength{\tabcolsep}{3.5pt}
-\renewcommand{\arraystretch}{1.0}
+\renewcommand{\arraystretch}{0.92}
 \caption{Parameter sets for \algname{} (KeyGen rejection rates in Table~\ref{tab:keygen-rejection-empirical}).}
 \label{tab:suf-parameters}
 \begin{tabularx}{\textwidth}{@{}lccc>{\raggedright\arraybackslash}X@{}}
@@ -1155,14 +1156,18 @@ $\alpha_1$ & 97 & 49 & 123 & Scaling divisor for first block of $\y$ \\
 $\alpha_s$ & 8 & 7 & 4 & Scaling divisor for $s$-block of $\y$ \\
 $\alpha_e$ & 5 & 4 & 3 & Scaling divisor for $e$-block of $\y$ \\
 $\Bk$ & 295.96 & 297.34 & 293.30 & Upper bound of KeyGen norm window \\
+$\lfloor\Bk^2\rfloor$ & 87592 & 88411 & 86024 & Integer upper KeyGen norm-square bound (\texttt{BK\_SQ}) \\
 $\Bk'$ & 290 & 292 & 290 & Lower bound of KeyGen norm window ($\Bk'\le\NormTwo{\StretchS(1,\s,\e')}\le\Bk$) \\
+$\lceil\Bk'^2\rceil$ & 84100 & 85264 & 84100 & Integer lower KeyGen norm-square bound (\texttt{BK\_LOW\_SQ}) \\
 $N$ & 29 & 29 & 29 & Alternating-series truncation length in $\R$ (Section~\ref{subsec:implementation-errors}) \\
 $B_{\mathrm{bdry}}$ & 15 & 15 & 15 & Interval boundaries per $\R$ call ($=\lceil N/2\rceil$; Algorithm~\ref{alg:Ryv}) \\
 $|\Delta_{\log}|$ & $\le 2^{-58.91}$ & $\le 2^{-58.91}$ & $\le 2^{-58.91}$ & Rigorous $\ApproxLog$ base-$2$ error bound ($8.50$ ulp; Theorem~\ref{thm:log-approximation-relative-error}) \\
 $\kappa_a$ & 80 & 80 & 80 & $\SamplerU$ exponent bits ($10$ B; Algorithm~\ref{alg:sampler-u}) \\
 $\kappa_b$ & 57 & 57 & 57 & $\SamplerU$ mantissa bits ($8$ B; strictly increasing for $\kappa_b\le 61$) \\
 $(g,d,Q)$ & $(2,13,62)$ & $(2,13,62)$ & $(2,13,62)$ & $\ApproxLog$ segments $2^g$, degree, Q-scale (Table~\ref{tab:approxlog-coeffs}) \\
+$B_{y,\mathrm{low}}^2$ & \multicolumn{3}{c}{see Section~\ref{subsec:side-channel:power}} & Mask norm-square lower bound ($\Pr[\text{reject}]\le 2^{-128}$) \\
 $\Bv$ & 7564.99 & 10260.51 & 22939.62 & Verification norm bound \\
+$\lfloor\Bv^2\rfloor$ & 57229073 & 105278065 & 526226165 & Integer verification norm-square bound (\texttt{BV\_SQ}) \\
 $\beta_v$ & $2^{-27.2}$ & $2^{-27.6}$ & $2^{-28.8}$ & $B_v$ norm-test rejection rate ($\le 2^{-27}$) \\
 $B$ & 24 & 38 & 66 & Restart cap of the security proof ($=\lceil(\lambda+80)/9\rceil$) \\
 pk size & 1168 & 1824 & 3648 & Public key size (bytes) \\
