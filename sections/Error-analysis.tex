@@ -116,13 +116,13 @@ SUF-$512$ & $512$ & $1024\cdot6$ & $2^{92.91}$ & $2^{-94.91}$ & $2^{-51.95}$ \\
 
 Let $\rho_g(y)=\exp(-\NormTwo{y}^2/(2\Ry^2))$ and let $v$ be the shift of one step, a cyclic shift of the stretched secret. Following G\"artner~\cite{gartner2025compact}, define $S_v(y)=\sum_{i\ge0}(-1)^i\rho_g(y+iv)/\rho_g(y)$ and the ideal transition, which outputs $y-v$ with probability $p_v(y)$ and $y+v$ otherwise:
 \[
-p_v(y)=S_v(y)\ \text{ if }\langle y,v\rangle\ge0,\qquad p_v(y)=1-S_v(-y)\ \text{ if }\langle y,v\rangle<0 .
+p_v(y)=S_v(y)\ \text{ if }\langle y,v\rangle>0,\qquad p_v(y)=1-S_v(-y)\ \text{ if }\langle y,v\rangle\le0 .
 \]
-For $\langle y,v\rangle\ge0$ the terms of $S_v(y)$ decrease in absolute value, so $0\le S_v(y)\le1$. Write $V=\NormTwo{v}^2$, $t=\langle y,v\rangle$, and $K_v=\{y:|t|\le V\}$. A point $y$ is reached only from $y+v$ and $y-v$, so the output law of the step on input $\rho_g$ is $\rho'_v(y)=\rho_g(y+v)p_v(y+v)+\rho_g(y-v)(1-p_v(y-v))$. If $t\ge V$, both preimages use the first branch and the sum telescopes:
+For $\langle y,v\rangle\ge0$ the terms of $S_v(y)$ decrease in absolute value (since $V:=\NormTwo{v}^2>0$), so $0\le S_v(y)\le1$. Write $t=\langle y,v\rangle$ and $K_v=\{y:|t|\le V\}$. A point $y$ is reached only from $y+v$ and $y-v$, so the output law of the step on input $\rho_g$ is $\rho'_v(y)=\rho_g(y+v)p_v(y+v)+\rho_g(y-v)(1-p_v(y-v))$. If $t>V$, both preimages use the first branch and the sum telescopes:
 \[
 \rho'_v(y)=\sum_{i\ge0}(-1)^i\rho_g(y+(i+1)v)+\rho_g(y)-\sum_{i\ge0}(-1)^i\rho_g(y+(i+1)v)=\rho_g(y).
 \]
-The case $t<-V$ is symmetric. If $-V\le t<V$, the preimages use opposite branches, and $\rho_g(x)=\rho_g(-x)$ gives $\rho'_v(y)=\sum_{j\ne0}(-1)^{j-1}\rho_g(y+jv)=\rho_g(y)-\sum_{i\in\mathbb{Z}}(-1)^i\rho_g(y+iv)$. Hence the ideal step preserves $\rho_g$ outside $K_v$, and
+The case $t\le -V$ is symmetric. If $-V<t\le V$, the preimages use opposite branches, and $\rho_g(x)=\rho_g(-x)$ gives $\rho'_v(y)=\sum_{j\ne0}(-1)^{j-1}\rho_g(y+jv)=\rho_g(y)-\sum_{i\in\mathbb{Z}}(-1)^i\rho_g(y+iv)$ (which also equals $\rho_g(y)$ at $t=-V$, since $A_v(y)=0$ there). Hence the ideal step preserves $\rho_g$ outside $K_v$, and
 \[
 \frac{\rho'_v(y)}{\rho_g(y)}=1-A_v(y),\qquad A_v(y):=\sum_{k\in\mathbb Z}(-1)^k\frac{\rho_g(y+kv)}{\rho_g(y)}\qquad(y\in K_v).
 \]

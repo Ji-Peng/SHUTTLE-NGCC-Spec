@@ -708,7 +708,7 @@ $\RejectSample$ (Algorithm~\ref{alg:RejectSample}) implements iterative, rejecti
 
 To avoid multiple Gaussian-ratio evaluations, $\R$ evaluates the $N$-term truncated alternating series for the transition probability via a logarithmic interval test. Using $\ell \approx \log_2 U$ from $\SamplerU$ (Section~\ref{subsec:uniform-log-approximation}) for $U \sim \mathcal{U}(0,1]$, line~\ref{line:ryv-u} computes $u = (2r^2 \ln 2)\,\ell \approx 2r^2 \ln U$, where $2r^2\ln 2 = 2\cdot 825^2\ln 2 = 943546.5995372256\ldots$ and $2r^2 = 1{,}361{,}250$. It then tests $u$ against the $\lceil N/2\rceil$ boundary pairs $\|y\|^2 - \|y+(2i+1)v\|^2 < u \le \|y\|^2 - \|y+2iv\|^2$ (see Section~\ref{subsec:implementation-errors} for the error budget). Carrying $\ell$ in base two makes the integer exponent exact and confines $\eta_{\log}$ to $\log_2 b$ on $[1,2)$. For bit-exact reproducibility, $2r^2\ln 2$ is represented in $\mathrm{Q}44$ as $C_{\log} = \lfloor 2r^2\ln 2\cdot 2^{44}\rceil$, which equals $16599047320634951608$. From the $\mathrm{Q}62$ fraction $\mathrm{frac}$ and integer exponent $a$ returned by $\SamplerU$ ($\ell = \mathrm{frac}/2^{62} - a$), signed $\mathrm{Q}44$ arithmetic forms $u = \bigl((C_{\log}\cdot\mathrm{frac} + 2^{61}) \gg 62\bigr) - C_{\log} a$, and the interval bounds are shifted left by $44$ before comparison.
 
-Expanding $\NormTwo{y}^2 - \NormTwo{y+mv}^2 = -2m\,\langle y,v\rangle - m^2\NormTwo{v}^2$ expresses every boundary in terms of one inner product $t = \langle y,v\rangle$ and the squared shift norm $V = \NormTwo{v}^2$. Since multiplication by $X^j$ is an isometry of $R = \mathbb{Z}[X]/(X^n+1)$, $V = \langle\widetilde{\sk},\widetilde{\sk}\rangle$ is computed once per $\RejectSample$ call, requiring $\tau$ inner products in total. Normalizing $v$ so that $\langle y,v\rangle > 0$ ensures decreasing Gaussian-ratio magnitudes along $y + m v$ so the alternating interval test is valid.
+Expanding $\NormTwo{y}^2 - \NormTwo{y+mv}^2 = -2m\,\langle y,v\rangle - m^2\NormTwo{v}^2$ expresses every boundary in terms of one inner product $t = \langle y,v\rangle$ and the squared shift norm $V = \NormTwo{v}^2$. Since multiplication by $X^j$ is an isometry of $R = \mathbb{Z}[X]/(X^n+1)$, $V = \langle\widetilde{\sk},\widetilde{\sk}\rangle$ is computed once per $\RejectSample$ call, requiring $\tau$ inner products in total. Normalizing $v$ so that $\langle y,v\rangle \ge 0$ ensures decreasing Gaussian-ratio magnitudes along $y + m v$ (since $V > 0$) so the alternating interval test is valid.
 
 \begin{algorithm}[htbp]
 \caption{\(\R(\mathit{ctx}, y, v, V)\)}
@@ -723,10 +723,10 @@ Expanding $\NormTwo{y}^2 - \NormTwo{y+mv}^2 = -2m\,\langle y,v\rangle - m^2\Norm
 \Comment{single inner product per transition}
 \If{$t \leq 0$}
     \State $v \gets -v$;\quad $t \gets -t$
-    \Comment{normalize sign so $\langle y,v\rangle > 0$}
+    \Comment{normalize sign so $\langle y,v\rangle \ge 0$}
 \EndIf
 \For{$i = 0\ \text{to}\ \lceil N/2\rceil - 1$}
-\Comment{tests boundary pair $k=2i, 2i+1$ across $N$ truncated terms}
+\Comment{tests boundary pairs $(2i,2i+1)$ for $k=0,\dots,N$}
     \If{$-2(2i+1)\,t - (2i+1)^2 V \;<\; u \;\leq\; -4i\,t - 4i^2 V$}
         \State $\flag \gets 1$
     \EndIf

@@ -42,8 +42,8 @@ Maintaining $f_v(\mathbf{y}) + g_v(\mathbf{y}) \le 1$ globally forces $M \ge \ma
 \label{eq:shuttle-pv-def}
 p_v(\mathbf{y}) =
 \begin{cases}
-S_v(\mathbf{y}), & \text{if } \langle \mathbf{y}, v \rangle \ge 0, \\
-1 - S_v(-\mathbf{y}), & \text{if } \langle \mathbf{y}, v \rangle < 0.
+S_v(\mathbf{y}), & \text{if } \langle \mathbf{y}, v \rangle > 0, \\
+1 - S_v(-\mathbf{y}), & \text{if } \langle \mathbf{y}, v \rangle \le 0.
 \end{cases}
 \end{equation}
 Omitting the $1/M$ scaling introduces a bounded one-step relative error confined to $K_v$:
