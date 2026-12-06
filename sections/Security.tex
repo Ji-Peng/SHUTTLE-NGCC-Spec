@@ -167,7 +167,7 @@ Figure~\ref{fig:cid_standard} shows the identification scheme behind \algname{} 
             $\y' = \CompressY(\y)$ & & \\
             $\comY = \mathbf{A}\y' \bmod 2q$ & & \\
             $\comY_0 \gets \LSB(\comY)$ & & \\
-            $\comY_h \gets \lfloor \comY/\alpha_h \rceil$ & $\xrightarrow{\ (\comY_h,\comY_0)\ }$ & $c \leftarrow \mathcal{U}(\mathcal{C})$ \\
+            $\comY_h \gets \lfloor \comY/\alpha_h \rceil \bmod \Hh$ & $\xrightarrow{\ (\comY_h,\comY_0)\ }$ & $c \leftarrow \mathcal{U}(\mathcal{C})$ \\
              & $\xleftarrow{\quad c \quad}$ & \\
             $\widetilde{\z} \gets \IRS(\y,c,\StretchS(\sk))$ & & \\
             $\z = \CompressY(\widetilde{\z})$ & & \\
@@ -182,7 +182,7 @@ Figure~\ref{fig:cid_standard} shows the identification scheme behind \algname{} 
 
     \vspace{2em}
 
-    \begin{minipage}{0.45\textwidth}
+    \begin{minipage}{0.56\textwidth}
         \centering
         \textbf{CID simulator} \\
         \rule{\textwidth}{0.8pt}
@@ -192,7 +192,7 @@ Figure~\ref{fig:cid_standard} shows the identification scheme behind \algname{} 
                 \item[$1:$] $\widetilde{\z} \leftarrow \mathcal{D}_{\mathcal{R},r}^{\lenS+\lenE+1}$ \quad {\footnotesize(centered discrete Gaussian of width $r=\Ry$)}
                 \item[$2:$] $c \leftarrow \mathcal{U}(\mathcal{C})$
                 \item[$3:$] $\z \gets \CompressY(\widetilde{\z})$
-                \item[$4:$] $\comY = \mathbf{A}\z - qc\mathbf{j} \bmod 2q$,\ $\comY_0 \gets \LSB(\comY)$,\ $\comY_h \gets \lfloor \comY/\alpha_h \rceil$
+                \item[$4:$] $\comY = \mathbf{A}\z - qc\mathbf{j} \bmod 2q$,\ $\comY_0 \gets \LSB(\comY)$,\ $\comY_h \gets \lfloor \comY/\alpha_h \rceil \bmod \Hh$
                 \item[$5:$] $(\z_1, \z_2) \leftarrow \z$,\ $\hint \leftarrow \MakeHint(\z_2, \comY)$
                 \item[$6:$] $\z_2' = (\alpha_h\comY_h+\comY_0-\comY+2\z_2)/2 \bmodpm q$
                 \item[$7:$] \textbf{if} $\NormTwo{(\z_1,\z_2')} > \Bv$ or $\sigEncode$ fails:\ \textbf{return} $\bigl((\comY_h,\comY_0),\, c,\, \bot\bigr)$
@@ -274,7 +274,7 @@ All three levels keep $\lambda'\ge\lambda$, with margins of $5.9$, $6.7$, and $1
 \end{itemize}
 
 \paragraph{Computational unique response.}
-Two distinct accepting transcripts $(\comY,c,(\z_{a,1},\hint_a))$ and $(\comY,c,(\z_{b,1},\hint_b))$ give reconstructed responses $\z'_a=(\z_{a,1},\z'_{a,2})$ and $\z'_b$. Equal reconstructions force $\z_{a,1}=\z_{b,1}$ and $\hint_a\equiv\hint_b\pmod{2(q-1)}$. The encoding packs each hint coefficient in the canonical range $[0,2(q-1)/\alpha_h)$, and $\sigDecode$ rejects any other value. Hence $(\z_1,\hint)\mapsto\z'$ is injective, and distinct transcripts give $\z'_a\ne\z'_b$ with $\NormTwo{\z'_a},\NormTwo{\z'_b}\le\Bv$ and $\mathbf{A}\z'_a\equiv\alpha_h\comY_h+\comY_0'+qc\mathbf{j}\equiv\mathbf{A}\z'_b\pmod{2q}$ for $\mathbf{A}=[\,q\mathbf{j}-2\mathbf{b}\mid2\mathbf{A}_0\mid2\mathbf{I}\,]$. The difference $\boldsymbol{\Delta}=\z'_a-\z'_b$ is nonzero, satisfies $\NormTwo{\boldsymbol{\Delta}}\le2\Bv$ and $\mathbf{A}\boldsymbol{\Delta}\equiv\mathbf{0}\pmod{2q}$. For uniform $(\mathbf{A}_0,\mathbf{b}_{\mathrm{eff}})$ it solves $\mathsf{MSIS}_{q,m,\lenS+1,2\Bv}$, since the last $m$ coordinates are fixed modulo $q$ by the first $\lenS+1$. Modeling $\ExpandA$ as a random oracle, a $\mathsf{Rounded\text{-}MLWE}$ distinguisher $\mathcal{B}$ receives $(\mathbf{A}_0,\agen,\pkb)$ (or an unrounded $\mathsf{MLWE}$ distinguisher receives $(\mathbf{A}_0,\mathbf{t})$, samples $\agen\leftarrow\mathcal{R}_q^m$, and sets $\pkb\gets\RoundB((\agen+\mathbf{t})\bmod q,\alpha_b)$), samples $\seedA\leftarrow\mathbb{B}^\lambda$, programs $\ExpandA(\seedA):=(\agen,\NTT(\mathbf{A}_0))$ at setup, and runs $\mathcal{C}$ on $pk=\pkEncode(\seedA,\pkb)$ without key rejection; on uniform $(\mathbf{A}_0,\mathbf{b}_{\mathrm{eff}})$, $\mathcal{B}'$ samples $\pkb_0\leftarrow\mathcal{R}_q^m$, sets $\pkb\gets\RoundB(\pkb_0,\alpha_b)$ and $\agen\gets(\pkb-\mathbf{b}_{\mathrm{eff}})\bmod q$, and simulates the identical uniform key view with $\mathbf{b}=\mathbf{b}_{\mathrm{eff}}$ (see Lemma~\ref{lem:uf-nma}). On a real-key sample $\mathcal{B}$ outputs $1$ with probability at least $\delta\cdot\mathsf{Adv}^{\mathsf{CUR}}_{\Sigma}(\mathcal{C})$, and on a uniform one with probability at most $\mathsf{Adv}^{\mathsf{MSIS}}_{q,m,\lenS+1,2\Bv}(\mathcal{B}')$. Therefore
+Two distinct accepting transcripts $(\comY,c,(\z_{a,1},\hint_a))$ and $(\comY,c,(\z_{b,1},\hint_b))$ give reconstructed responses $\z'_a=(\z_{a,1},\z'_{a,2})$ and $\z'_b$. Equal reconstructions force $\z_{a,1}=\z_{b,1}$ and $\hint_a\equiv\hint_b\pmod{\Hh}$. The encoding packs each hint coefficient in the canonical range $[0,\Hh)$, where $\Hh=2(q-1)/\alpha_h$, and $\sigDecode$ rejects any other value. Hence $(\z_1,\hint)\mapsto\z'$ is injective, and distinct transcripts give $\z'_a\ne\z'_b$ with $\NormTwo{\z'_a},\NormTwo{\z'_b}\le\Bv$ and $\mathbf{A}\z'_a\equiv\alpha_h\comY_h+\comY_0'+qc\mathbf{j}\equiv\mathbf{A}\z'_b\pmod{2q}$ for $\mathbf{A}=[\,q\mathbf{j}-2\mathbf{b}\mid2\mathbf{A}_0\mid2\mathbf{I}\,]$. The difference $\boldsymbol{\Delta}=\z'_a-\z'_b$ is nonzero, satisfies $\NormTwo{\boldsymbol{\Delta}}\le2\Bv$ and $\mathbf{A}\boldsymbol{\Delta}\equiv\mathbf{0}\pmod{2q}$. For uniform $(\mathbf{A}_0,\mathbf{b}_{\mathrm{eff}})$ it solves $\mathsf{MSIS}_{q,m,\lenS+1,2\Bv}$, since the last $m$ coordinates are fixed modulo $q$ by the first $\lenS+1$. Modeling $\ExpandA$ as a random oracle, a $\mathsf{Rounded\text{-}MLWE}$ distinguisher $\mathcal{B}$ receives $(\mathbf{A}_0,\agen,\pkb)$ (or an unrounded $\mathsf{MLWE}$ distinguisher receives $(\mathbf{A}_0,\mathbf{t})$, samples $\agen\leftarrow\mathcal{R}_q^m$, and sets $\pkb\gets\RoundB((\agen+\mathbf{t})\bmod q,\alpha_b)$), samples $\seedA\leftarrow\mathbb{B}^\lambda$, programs $\ExpandA(\seedA):=(\agen,\NTT(\mathbf{A}_0))$ at setup, and runs $\mathcal{C}$ on $pk=\pkEncode(\seedA,\pkb)$ without key rejection; on uniform $(\mathbf{A}_0,\mathbf{b}_{\mathrm{eff}})$, $\mathcal{B}'$ samples $\pkb_0\leftarrow\mathcal{R}_q^m$, sets $\pkb\gets\RoundB(\pkb_0,\alpha_b)$ and $\agen\gets(\pkb-\mathbf{b}_{\mathrm{eff}})\bmod q$, and simulates the identical uniform key view with $\mathbf{b}=\mathbf{b}_{\mathrm{eff}}$ (see Lemma~\ref{lem:uf-nma}). On a real-key sample $\mathcal{B}$ outputs $1$ with probability at least $\delta\cdot\mathsf{Adv}^{\mathsf{CUR}}_{\Sigma}(\mathcal{C})$, and on a uniform one with probability at most $\mathsf{Adv}^{\mathsf{MSIS}}_{q,m,\lenS+1,2\Bv}(\mathcal{B}')$. Therefore
 \[
 \mathsf{Adv}^{\mathsf{CUR}}_{\Sigma}(\mathcal{C})\le\frac1\delta\Bigl(\mathsf{Adv}^{\mathsf{Rounded\text{-}MLWE}}_{q,m,\lenS,\alpha_b,\mathcal{D}_{\mathcal{R},\sigma_1},\mathcal{D}_{\mathcal{R},\sigma_2}}(\mathcal{B})+\mathsf{Adv}^{\mathsf{MSIS}}_{q,m,\lenS+1,2\Bv}(\mathcal{B}')\Bigr),
 \]
