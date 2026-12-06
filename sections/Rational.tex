@@ -46,9 +46,9 @@ S_v(\mathbf{y}), & \text{if } \langle \mathbf{y}, v \rangle > 0, \\
 1 - S_v(-\mathbf{y}), & \text{if } \langle \mathbf{y}, v \rangle \le 0.
 \end{cases}
 \end{equation}
-Omitting the $1/M$ scaling introduces a bounded one-step relative error confined to $K_v$:
+Omitting the $1/M$ scaling introduces a bounded one-step relative error confined to the strip $K_v^\circ := \{\mathbf{y} : -\|v\|_2^2 < \langle\mathbf{y}, v\rangle \le \|v\|_2^2\}$:
 \[
-\varepsilon_v = \max_{\mathbf{y} \in K_v} \left| \frac{\rho'_{g,v}(\mathbf{y})}{\rho_g(\mathbf{y})} - 1 \right| = \max_{\mathbf{y}\in K_v} \left| \sum_{i\in\mathbb{Z}}(-1)^i \frac{\rho_g(\mathbf{y}+iv)}{\rho_g(\mathbf{y})} \right|.
+\varepsilon_v = \max_{\mathbf{y} \in K_v^\circ} \left| \frac{\rho'_{g,v}(\mathbf{y})}{\rho_g(\mathbf{y})} - 1 \right| = \max_{\mathbf{y}\in K_v^\circ} \left| \sum_{i\in\mathbb{Z}}(-1)^i \frac{\rho_g(\mathbf{y}+iv)}{\rho_g(\mathbf{y})} \right|.
 \]
 Poisson summation bounds $\varepsilon_v$ in terms of the flatness ratio $\nu = r/\|v\|_2$ (Lemma~\ref{lem:gaussian-relative-error}). Composition over $\tau$ steps keeps the accumulated intrinsic drift below $2^{-45}$ ($\delta_\tau^{\mathrm{int}} \le 2^{-45.06}$, with logarithm drift $\delta_\tau^{\log} \le 2^{-44.59}$; Lemma~\ref{lem:composition-relative-errors} and Table~\ref{tab:renyi-concrete}), and R\'enyi divergence (Lemma~\ref{lem:prest-relative-error}) preserves security with zero internal aborts.
 

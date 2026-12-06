@@ -36,7 +36,7 @@ Figure~\ref{fig:simplified-scheme} presents a simplified algebraic skeleton of \
     \State $\mathbf{w} \gets \mathbf{A}\mathbf{y} \bmod 2q$
     \State $c \gets \Hash(\mathbf{w} \parallel M)$ \Comment{$c \in \{0,1\}^n$, wt $\tau$}
     \State $\mathbf{z} \gets \mathsf{IRS}(\mathbf{y}, c, \mathbf{s})$
-\Until{$\NormTwo{\mathbf{z}} \le \Bv$ (over $\mathbb{Z}$) and $\mathbf{z} \neq \bot$}
+\Until{$\NormTwo{\mathbf{z}} \le \Bv$ (over $\mathbb{Z}$)}
 \State \Return $(\mathbf{z}, c)$
 \end{algorithmic}
 
@@ -56,16 +56,12 @@ Figure~\ref{fig:simplified-scheme} presents a simplified algebraic skeleton of \
 \begin{algorithmic}[1]
 \Statex \textbf{$\mathsf{IRS}(\mathbf{y}, c, \mathbf{s})$}
 \State $\widetilde{\mathbf{z}} \gets \mathbf{y}$
-\State $k \gets 0$
 \For{$j=0$ to $n-1$}
     \If{$c_j = 1$}
-        \State $k \gets k + 1$
         \State $v \gets \mathbf{s} \cdot X^j$
         \State $\widetilde{\mathbf{z}} \gets \mathsf{T}_v(\widetilde{\mathbf{z}})$ 
     \EndIf
 \EndFor
-\State $u \gets U([0,1))$
-\State \textbf{if} $u > M^{k-\tau}$ \textbf{return} $\bot$
 \State \Return $\widetilde{\mathbf{z}}$
 \end{algorithmic}
 
