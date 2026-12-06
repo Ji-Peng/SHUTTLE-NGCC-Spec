@@ -180,9 +180,9 @@ $\SamplerU$ represents $U=2^{-a}b$ by an exponent $a$ and a mantissa $b=1+m2^{-\
 \label{eq:grid-cdf}
 x\le\Pr[U<x\wedge a\le\kappa_a]+2^{-\kappa_a}\le x(1+2^{-\kappa_b}).
 \end{equation}
-$\ApproxLog$ returns $\ell=P_j(x)-a$ with $|\Delta_{a,b}|=|\log_2 U-\ell|\le2^{-59.37}$ uniformly in $a$ for $g=2$, $d=13$, $Q=62$ (Section~\ref{subsec:uniform-log-approximation}). It satisfies $\ApproxLog(0,1)=0$ because $c_{0,0}=0$. It is strictly increasing on the dyadic inputs, since one mantissa step raises $\log_2 b$ by about $2^{-\kappa_b}/(b\ln2)\ge2^{-58}$, while the cross-segment rounding error is at most $2^{-61}$. We require that line~\ref{line:ryv-u} computes $u$ with $|u-2\Ry^2\ln2\cdot\ell|\le2^{-38.5}$ by a non-decreasing function of $\ell$. The reference code, which multiplies by the $\mathrm{Q}44$ constant $\mathrm{round}(2^{44}\cdot2\Ry^2\ln2)$, meets this with error at most $2^{-38.95}$. Dividing by $2\Ry^2$, the comparison of $u$ with the integer boundary $-2kt-k^2V$ decides $\ln U$ against $\ln\varphi_k$ up to the additive error
+$\ApproxLog$ returns $(a, z)$ representing $\ell = 2^{-62}z - a$ with rigorous error $|\Delta_{a,b}|=|\log_2 U-\ell|\le 8.50\cdot 2^{-62}\le 2^{-58.91}$ uniformly in $a$ for $g=2$, $d=13$, $Q=62$ (Section~\ref{subsec:uniform-log-approximation}; sampled maximum $\le 2^{-59.37}$). It satisfies $z=0$ at $m=0$ because $c_{0,0}=0$, and is strictly increasing across all $2^{57}$ mantissas since one step raises $2^{62}\log_2 b$ by at least $23.08$ ulp $> 2\times 8.50$ ulp (cross-segment jumps $\le 2$ ulp $= 2^{-61}$). Line~\ref{line:ryv-u} computes $u = 2^{-44}u_{\mathrm{q}44}$ as a non-decreasing function of $z$ (and $-a$) with $|u-2\Ry^2\ln2\cdot\ell|\le 2^{-38.95} < 2^{-38.5}$ for $C_{\log}=\lfloor 2\Ry^2\ln 2\cdot 2^{44}\rceil$. Dividing by $2\Ry^2$, comparing $u_{\mathrm{q}44}$ against $(-2kt-k^2V)\cdot 2^{44}$ decides $\ln U$ against $\ln\varphi_k$ up to the additive error
 \[
-\delta_{\log}:=(\ln2)\,2^{-59.37}+2^{-38.5}/(2\Ry^2)\le2^{-58.29}.
+\delta_{\log}:=(\ln2)\,2^{-58.91}+2^{-38.5}/(2\Ry^2)\le2^{-58.13}.
 \]
 
 A state $(y,v)$ is \emph{good} if $\varphi_1\ge2^{-16}$ and \emph{bad} otherwise. Let $\widetilde p_b$ denote the output probabilities of Algorithm~\ref{alg:Ryv} as implemented.
@@ -199,7 +199,7 @@ On every good state and for $b\in\{+,-\}$,
 Consider an auxiliary test that agrees with the implemented one when $a\le\kappa_a$ and compares the exact $U$ with $\varphi_k$ on the tail. The two tests differ only on the tail, so their output probabilities differ by at most $2^{-\kappa_a}$. Since $u$ is non-decreasing in $\ell$ and $\ell$ is increasing in $U$, the $k$-th comparison of the auxiliary test reports ``below'' exactly when $U$ lies below a cut point $x_k$. The cut points decrease in $k$ because the boundaries do. Outside the tail, the error $\delta_{\log}$ places $x_k$ in $[e^{-\delta_{\log}}\varphi_k,e^{\delta_{\log}}\varphi_k]$. By~\eqref{eq:grid-cdf}, the probability $g_k$ of reporting ``below'' satisfies $|g_k-\varphi_k|\le(e^{\delta_{\log}}(1+2^{-\kappa_b})-1)\varphi_k$. This also holds when $\varphi_k$ is close to or below $2^{-\kappa_a}$, since the tail part of $g_k$ is exact. The output $y-v$ is chosen exactly when $U$ falls in one of the intervals between the cut points $2i+1$ and $2i$. Its probability is therefore $\sum_{k=0}^{N}(-1)^kg_k$, and Lemma~\ref{lem:cvr-pairing} with $K=N$ bounds the difference to $p_{+,N}$ by $(e^{\delta_{\log}}(1+2^{-\kappa_b})-1)C_{v,r}\,p_{+,N}$. The output $y+v$ is handled identically. Finally, on a good state $p_{b,N}\ge\varphi_1/C_{v,r}\ge2^{-16}/C_{v,r}$, so the tail term $2^{-\kappa_a}$ is at most $C_{v,r}2^{16-\kappa_a}p_{b,N}$.
 \end{proof}
 
-With $\kappa_a=80$, $\kappa_b=57$, and $C_{v,r}\le32.383$, the specification bound $|u-2\Ry^2\ln2\cdot\ell|\le2^{-38.5}$ gives $e^{\delta_{\log}}(1+2^{-57})-1\le2^{-56.507}$ and $\varepsilon_{\log}\le2^{-51.48}$. For the reference $\mathrm{Q}44$ product (error at most $2^{-38.95}$), the realized bounds tighten to $\delta_{\log}\le2^{-58.58}$ and $\varepsilon_{\log}\le2^{-51.55}$. Composing the specification bound $\varepsilon_{\log}$ over $\tau=42,58,115$ steps yields $\delta_\tau^{\log}=(1+\varepsilon_{\log})^\tau-1$ of $2^{-46.09}$, $2^{-45.62}$, and $2^{-44.64}$ (Table~\ref{tab:renyi-concrete}). At SUF-$512$, this exceeds the $2^{-45}$ rule-of-thumb threshold; Table~\ref{tab:loss-tally} accounts for it directly.
+With $\kappa_a=80$, $\kappa_b=57$, and $C_{v,r}\le32.383$, the specification bound $|u-2\Ry^2\ln2\cdot\ell|\le2^{-38.5}$ gives $e^{\delta_{\log}}(1+2^{-57})-1\le2^{-56.456}$ and $\varepsilon_{\log}\le2^{-51.43}$. Using the exact $\mathrm{Q}44$ product bound $2^{-38.95}$ tightens these to $\delta_{\log}\le2^{-58.38}$ and $\varepsilon_{\log}\le2^{-51.50}$. Composing $\varepsilon_{\log}\le 2^{-51.432}$ over $\tau=42,58,115$ steps yields $\delta_\tau^{\log}=(1+\varepsilon_{\log})^\tau-1$ of $2^{-46.04}$, $2^{-45.57}$, and $2^{-44.59}$ (Table~\ref{tab:renyi-concrete}). At SUF-$512$, this exceeds the $2^{-45}$ rule-of-thumb threshold; Table~\ref{tab:loss-tally} accounts for it directly.
 
 \paragraph{Bad states.}
 On a bad state the relative error of the implemented step is not bounded, because the collapsed tail can hold all of $p_-$. Let $\widehat{\mathsf R}$ be the kernel that equals the implemented step on good states and the exact step $p_{\pm,N}$ on bad states. Let $P'_0,P'_1,P'_2$ be $P_0,P_1,P_2$ with $\widehat{\mathsf R}$ in place of the implemented step. A hybrid and its primed version coincide until the path first enters a bad state.
@@ -252,17 +252,17 @@ Quantity & SUF-$128$ & SUF-$256$ & SUF-$512$ \\
 \midrule
 $\tau$ & $42$ & $58$ & $115$ \\
 $\varepsilon_{\mathrm{int}}$ at $\NormTwo{v}=\Bk$ & $-51.42$ & $-50.92$ & $-52.42$ \\
-$\delta_\tau$ from $\varepsilon_{\log}$ & $-46.09$ & $-45.62$ & $-44.64$ \\
+$\delta_\tau$ from $\varepsilon_{\log}$ & $-46.04$ & $-45.57$ & $-44.59$ \\
 $\delta_\tau$ from $\varepsilon_{\mathrm{tr}}$ & $-69.72$ & $-69.25$ & $-68.27$ \\
 $\delta_\tau$ from $\varepsilon_{\mathrm{int}}$ & $-46.03$ & $-45.06$ & $-45.57$ \\
 $M_1-1$ (base sampler) & $-84.21$ & $-83.49$ & $-82.55$ \\
 $M_2-1$ (exponential) & $-93.34$ & $-91.56$ & $-89.56$ \\
-$M_3-1$ (logarithm) & $-85.18$ & $-83.25$ & $-80.27$ \\
+$M_3-1$ (logarithm) & $-85.08$ & $-83.15$ & $-80.17$ \\
 $M_4-1$ (truncation) & $-132.44$ & $-130.51$ & $-127.53$ \\
 $M_5-1$ (intrinsic) & $-85.06$ & $-82.12$ & $-82.15$ \\
-$\sum_k(M_k-1)$ & $-83.16$ & $-81.23$ & $-79.71$ \\
+$\sum_k(M_k-1)$ & $-83.14$ & $-81.21$ & $-79.64$ \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-Finally, $M_6=1$ by Section~\ref{subsubsec:cid_security_correctness}. For $Q_S=2^{80}$ signing queries, a standard rule-of-thumb per-step target is $M_k-1\le2^{-82}$ (roughly $\delta_\tau\le2^{-45}$). Every step meets this target except the logarithm step at SUF-$512$ ($M_3-1\le2^{-80.27}$), while the truncation increment ($M_4-1\le2^{-127.53}$) is negligible. Because the per-step target is only a rule of thumb, Section~\ref{subsubsec:ufcma-suf-cma} converts all per-attempt bounds into per-query bounds and evaluates the full reduction loss at $Q_S=2^{80}$ in Table~\ref{tab:loss-tally}, which stays within the claimed security level across all three modes.
+Finally, $M_6=1$ by Section~\ref{subsubsec:cid_security_correctness}. For $Q_S=2^{80}$ signing queries, a standard rule-of-thumb per-step target is $M_k-1\le2^{-82}$ (roughly $\delta_\tau\le2^{-45}$). Every step meets this target except the logarithm step at SUF-$512$ ($M_3-1\le2^{-80.17}$), while the truncation increment ($M_4-1\le2^{-127.53}$) is negligible. Because the per-step target is only a rule of thumb, Section~\ref{subsubsec:ufcma-suf-cma} converts all per-attempt bounds into per-query bounds and evaluates the full reduction loss at $Q_S=2^{80}$ in Table~\ref{tab:loss-tally}, which stays within the claimed security level across all three modes.

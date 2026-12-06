@@ -710,7 +710,7 @@ To omit $\z_2$ from the signature, $\MakeHint$ computes a compressible hint $\hi
 
 $\RejectSample$ (Algorithm~\ref{alg:RejectSample}) implements iterative, rejection-free sampling over the $\tau$ nonzero coefficients of the binary challenge $\ch \in \{0,1\}^n$. Traversing $j = 0,\ldots,n-1$ in strictly ascending order, each index with $\ch_j = 1$ invokes $\R$ (Algorithm~\ref{alg:Ryv}) with shift $v = \widetilde{\sk}\cdot X^j$, where $\widetilde{\sk} = \StretchS(\sk)$. Because $\R$ never aborts and always returns $y - v$ or $y + v$, the sampler executes exactly $\tau$ transitions and outputs $z = y + \widetilde{\sk}\ch'$ ($\ch'$ differing from $\ch$ only in signs), keeping the accumulated distribution close to a key-independent discrete Gaussian. The context $\mathit{ctx}_\mathsf{R} \gets \XOFInit(\texttt{0x09}\parallel\seedY)$ (domain-separated from $\SampleY$'s tag \texttt{0x08}) is threaded through $\IRS \to \R \to \SamplerU$. In NGCC mode, the entire $18\tau$-byte IRS stream is drawn in a single squeeze; in SHA-3 mode, four $18\lceil\tau/4\rceil$-byte $\mathsf{SHAKE256}$ lanes are concatenated (Section~\ref{subsubsec:xof}). Both modes slice the stream in ascending-$j$ order, so $\widetilde{\z}$ is deterministic in $(\seedY,\ch,\widetilde{\sk})$ regardless of the shuffle order in $\SampleC$.
 
-To avoid multiple Gaussian-ratio evaluations, $\R$ evaluates the $N$-term truncated alternating series for the transition probability via a logarithmic interval test. Using $\ell \approx \log_2 U$ from $\SamplerU$ (Section~\ref{subsec:uniform-log-approximation}) for $U \sim \mathcal{U}(0,1]$, line~\ref{line:ryv-u} computes $u = (2r^2 \ln 2)\,\ell \approx 2r^2 \ln U$, where $2r^2\ln 2 = 2\cdot 825^2\ln 2 = 943546.5995372256\ldots$ and $2r^2 = 1{,}361{,}250$. It then tests $u$ against the $\lceil N/2\rceil$ boundary pairs $\|y\|^2 - \|y+(2i+1)v\|^2 < u \le \|y\|^2 - \|y+2iv\|^2$ (see Section~\ref{subsec:implementation-errors} for the error budget). Carrying $\ell$ in base two makes the integer exponent exact and confines $\eta_{\log}$ to $\log_2 b$ on $[1,2)$. For bit-exact reproducibility, $2r^2\ln 2$ is represented in $\mathrm{Q}44$ as $C_{\log} = \lfloor 2r^2\ln 2\cdot 2^{44}\rceil$, which equals $16599047320634951608$. From the $\mathrm{Q}62$ fraction $\mathrm{frac}$ and integer exponent $a$ returned by $\SamplerU$ ($\ell = \mathrm{frac}/2^{62} - a$), signed $\mathrm{Q}44$ arithmetic forms $u = \bigl((C_{\log}\cdot\mathrm{frac} + 2^{61}) \gg 62\bigr) - C_{\log} a$, and the interval bounds are shifted left by $44$ before comparison.
+To avoid multiple Gaussian-ratio evaluations, $\R$ evaluates the $N$-term truncated alternating series for the transition probability via a logarithmic interval test. Using the unfolded pair $(a,z)$ returned by $\SamplerU$ (Section~\ref{subsec:uniform-log-approximation}), which represents $\ell = 2^{-62}z - a \approx \log_2 U$ for $U \sim \mathcal{U}(0,1]$ with integer $a \in \{1,\dots,\kappa_a+1\}$ and signed $\mathrm{Q}62$ fraction $z \in [0,2^{62})$, line~\ref{line:ryv-u} scales $\ell$ by $2r^2\ln 2 = 2\cdot 825^2\ln 2 = 943546.5995372256\ldots$ ($2r^2 = 1{,}361{,}250$) to form $u \approx 2r^2\ln U$. Carrying $\ell$ in base two makes $-a$ exact and confines approximation error to $\log_2 b$ on $[1,2)$. Normatively, $2r^2\ln 2$ is represented in $\mathrm{Q}44$ as $C_{\log} = \lfloor 2r^2\ln 2\cdot 2^{44}\rceil = 16599047320634951608$, signed $128$-bit integer arithmetic computes $u_{\mathrm{q}44} = \lfloor(C_{\log}\cdot z + 2^{61})/2^{62}\rfloor - C_{\log}\cdot a$ ($u = 2^{-44}u_{\mathrm{q}44}$, satisfying $|u - 2r^2\ln 2\cdot\ell| \le 2^{-38.95} < 2^{-38.5}$), and the $\lceil N/2\rceil$ boundary pairs are tested in exact integer arithmetic scaled by $2^{44}$ (Section~\ref{subsec:implementation-errors}).
 
 Expanding $\NormTwo{y}^2 - \NormTwo{y+mv}^2 = -2m\,\langle y,v\rangle - m^2\NormTwo{v}^2$ expresses every boundary in terms of one inner product $t = \langle y,v\rangle$ and the squared shift norm $V = \NormTwo{v}^2$. Since multiplication by $X^j$ is an isometry of $R = \mathbb{Z}[X]/(X^n+1)$, $V = \langle\widetilde{\sk},\widetilde{\sk}\rangle$ is computed once per $\RejectSample$ call, requiring $\tau$ inner products in total. Normalizing $v$ so that $\langle y,v\rangle \ge 0$ ensures decreasing Gaussian-ratio magnitudes along $y + m v$ (since $V > 0$) so the alternating interval test is valid.
 
@@ -720,9 +720,9 @@ Expanding $\NormTwo{y}^2 - \NormTwo{y+mv}^2 = -2m\,\langle y,v\rangle - m^2\Norm
 \begin{algorithmic}[1]
 \Require XOF context $\mathit{ctx}$, input vector \(y\), shift vector \(v\), squared shift norm \(V=\NormTwo{v}^2\)
 \Ensure Updated context $\mathit{ctx}$ and output \(y'\in\{y-v,y+v\}\)
-\State $(\mathit{ctx}, \ell) \gets \SamplerU(\mathit{ctx}, \kappa_a, \kappa_b)$
-\State $u \gets 2\Ry^2 \ln 2 \cdot \ell$ \label{line:ryv-u}
-\Comment{$\ell \approx \log_2 U$; gives $u \approx 2r^2\ln U$ for $U \sim \mathcal{U}(0,1]$}
+\State $(\mathit{ctx}, (a, z)) \gets \SamplerU(\mathit{ctx}, \kappa_a, \kappa_b)$
+\State $u_{\mathrm{q}44} \gets \lfloor (C_{\log}\cdot z + 2^{61}) / 2^{62} \rfloor - C_{\log}\cdot a$ \label{line:ryv-u}
+\Comment{$\mathrm{Q}44$ $u = 2^{-44}u_{\mathrm{q}44} \approx 2\Ry^2\ln U$; $C_{\log}=16599047320634951608$}
 \State $\flag \gets -1$;\quad $t \gets \langle y,v \rangle$
 \Comment{single inner product per transition}
 \If{$t \leq 0$}
@@ -731,7 +731,7 @@ Expanding $\NormTwo{y}^2 - \NormTwo{y+mv}^2 = -2m\,\langle y,v\rangle - m^2\Norm
 \EndIf
 \For{$i = 0\ \text{to}\ \lceil N/2\rceil - 1$}
 \Comment{tests boundary pairs $(2i,2i+1)$ for $k=0,\dots,N$}
-    \If{$-2(2i+1)\,t - (2i+1)^2 V \;<\; u \;\leq\; -4i\,t - 4i^2 V$}
+    \If{$\bigl(-2(2i+1)\,t - (2i+1)^2 V\bigr)\cdot 2^{44} \;<\; u_{\mathrm{q}44} \;\leq\; \bigl(-4i\,t - 4i^2 V\bigr)\cdot 2^{44}$}
         \State $\flag \gets 1$
     \EndIf
 \EndFor
@@ -791,18 +791,18 @@ We partition $[1,2)$ into $2^{g}$ equal segments indexed by the top $g$ mantissa
 \[
     P_j(x) = 2^{-Q}\sum_{i=0}^{d} c_{j,i}\,x^{i} \;\approx\; \log_2\!\bigl(b_j + x\,2^{-g}\bigr) = \log_2 b,
 \]
-absorbing $\log_2 b_j$ into $c_{j,0}$. We fix $g = 2$, $d = 13$, and $Q = 62$ ($4$ segments, degree $13$, signed $\mathrm{Q}62$). The $4\times 14$ normative coefficients $c_{j,i}$ are listed in Table~\ref{tab:approxlog-coeffs} (Appendix~\ref{app:constants}) and generated by \texttt{tools/gen\_approx\_log\_poly.py}. Because $c_{0,0} = 0$ exactly, $\ApproxLog(0,1) = 0$. Algorithm~\ref{alg:approx-log} evaluates $P_j(x) - a$ by Horner's rule (using a constant-time full-table scan over $j$ and rounded high-half fixed-point multiplies).
+absorbing $\log_2 b_j$ into $c_{j,0}$. We fix $g = 2$, $d = 13$, and $Q = 62$ ($4$ segments, degree $13$, signed $\mathrm{Q}62$). The $4\times 14$ normative coefficients $c_{j,i}$ are listed in Table~\ref{tab:approxlog-coeffs} (Appendix~\ref{app:constants}) and generated by \texttt{tools/gen\_approx\_log\_poly.py}. Algorithm~\ref{alg:approx-log} specifies the bit-exact signed integer Horner evaluation: $x$ is scaled to the unsigned $\mathrm{Q}64$ integer $x_{\mathrm{q}64} = (m \bmod 2^{\kappa_b - g})\cdot 2^{64 - (\kappa_b - g)} = (m\bmod 2^{55})\cdot 2^{9}$, a constant-time full-table scan selects row $j$, and each Horner step rounds to nearest with floor tie-breaking via $\lfloor(z\cdot x_{\mathrm{q}64} + 2^{63})/2^{64}\rfloor$ (matching two's-complement $128$-bit arithmetic right shift $\gg 64$ on both positive and negative products). Because $c_{0,0} = 0$, $\ApproxLog(a,0)$ returns $z = 0$ ($\ell = -a$, so $\ApproxLog(0,1) = 0$ at $b = 1$), and $0 \le z \le 2^{62} - 21 < 2^{62}$ across all $m \in \{0,\ldots,2^{57}-1\}$.
 
 \begin{algorithm}[htbp]
 \caption{$\ApproxLog(a,m)$}
 \label{alg:approx-log}
 \begin{algorithmic}[1]
 \State \textbf{Input:} Integer $a \ge 1$ and mantissa integer $m \in \{0,\ldots,2^{\kappa_b}-1\}$ ($b = 1 + m/2^{\kappa_b}$)
-\State \textbf{Output:} Approximation $\ell$ of $\log_2(2^{-a} b) = \log_2 b - a$
-\State $j \gets \lfloor m/2^{\kappa_b-g}\rfloor$;\quad $x \gets (m\bmod 2^{\kappa_b-g})/2^{\kappa_b-g}$ \Comment{segment index and reduced argument in $[0,1)$}
-\State $z \gets c_{j,d}$
-\For{$i = d-1, d-2, \ldots, 0$}\ \ $z \gets z\cdot x + c_{j,i}$ \EndFor \Comment{Horner evaluation of $2^{Q}P_j(x)$}
-\State \Return $\ell \gets 2^{-Q} z - a$
+\State \textbf{Output:} Unfolded pair $(a, z)$ with signed $\mathrm{Q}62$ integer $z \in [0, 2^{62})$ representing $\ell = 2^{-62} z - a \approx \log_2(2^{-a} b)$
+\State $j \gets \lfloor m/2^{\kappa_b-g}\rfloor$;\quad $x_{\mathrm{q}64} \gets (m\bmod 2^{\kappa_b-g})\cdot 2^{64-(\kappa_b-g)}$ \Comment{$g=2, \kappa_b=57$: $j = \lfloor m/2^{55}\rfloor$, $x_{\mathrm{q}64} = (m\bmod 2^{55})\cdot 2^9$}
+\State $z \gets c_{j,d}$ \Comment{constant-time full-table scan over $j\in\{0,1,2,3\}$}
+\For{$i = d-1, d-2, \ldots, 0$}\ \ $z \gets c_{j,i} + \bigl\lfloor (z\cdot x_{\mathrm{q}64} + 2^{63}) / 2^{64} \bigr\rfloor$ \EndFor \Comment{signed $128$-bit round-to-nearest Horner}
+\State \Return $(a, z)$ \Comment{$\ell = 2^{-62} z - a$}
 \end{algorithmic}
 \end{algorithm}
 
@@ -813,7 +813,7 @@ Let $\BytesToBits(B,\ell)$ expand an $\ell$-byte string into $(R_0,\ldots,R_{8\e
 \caption{$\SamplerU(\mathit{ctx}, \kappa_a, \kappa_b)$}
 \label{alg:sampler-u}
 \begin{algorithmic}[1]
-\State \textbf{Input:} XOF context $\mathit{ctx}$, precisions $\kappa_a, \kappa_b$ \quad \textbf{Output:} Updated $\mathit{ctx}$ and $\ell \approx \log_2 u$
+\State \textbf{Input:} XOF context $\mathit{ctx}$, precisions $\kappa_a, \kappa_b$ \quad \textbf{Output:} Updated $\mathit{ctx}$ and $(a, z)$ representing $\ell = 2^{-62}z - a$
 \State $(\mathit{ctx}, \rho_a) \gets \XOFSqueeze(\mathit{ctx}, \lceil \kappa_a/8\rceil)$ \Comment{first $10$ B of the $18\tau$-byte IRS block}
 \State $R \gets \BytesToBits(\rho_a, \lceil \kappa_a/8\rceil)$;\quad $a \gets \mathsf{CLZ}(R) + 1$ \Comment{$\kappa_a = 80$; $a = \kappa_a + 1$ if $R$ all-zero}
 \State $(\mathit{ctx}, \rho_b) \gets \XOFSqueeze(\mathit{ctx}, \lceil \kappa_b/8\rceil)$
@@ -823,9 +823,9 @@ Let $\BytesToBits(B,\ell)$ expand an $\ell$-byte string into $(R_0,\ldots,R_{8\e
 \end{algorithm}
 
 \paragraph{Precision and parameter choices.}
-Because the integer exponent $-a$ is exact, the pointwise error $\Delta_{a,b} := \log_2(2^{-a}b) - \ApproxLog(a,m) = (\log_2 b - P_j(x)) + \Delta_{\mathrm{arith}}(a,m)$ satisfies $|\Delta_{a,b}| \le \delta_{\mathrm{poly}} + \delta_{\mathrm{arith}}$ uniformly in $a$, where $\delta_{\mathrm{poly}} = \max_j \sup_{x\in[0,1)} |\log_2(b_j+x 2^{-g}) - P_j(x)|$ and $|\Delta_{\mathrm{arith}}(a,m)| \le \delta_{\mathrm{arith}}$. With $(g,d,Q) = (2,13,62)$ (Table~\ref{tab:approxlog-coeffs}), the realized error is $|\Delta_{a,b}| \le 2^{-59.37}$, more than two bits below the budget $\eta_{\log} = 2^{-57}$.
+Because the integer exponent $-a$ is exact, the pointwise error $\Delta_{a,b} := \log_2(2^{-a}b) - (2^{-62}z - a) = (\log_2 b - P_j(x)) + \Delta_{\mathrm{arith}}(m)$ is independent of $a$. Each of the $d = 13$ round-to-nearest Horner steps incurs error at most $\frac12\cdot 2^{-62}$ ($0.5$ ulp), so $|\Delta_{\mathrm{arith}}(m)| \le 2^{-62}\cdot \frac12\sum_{k=0}^{12} x^k$ for every $x \in [0,1)$. Combining this with the exact polynomial error across all four segments of Table~\ref{tab:approxlog-coeffs} gives the rigorous bound $\max_j \sup_{x\in[0,1)}\bigl(|\log_2(b_j + x/4) - P_j(x)| + 2^{-63}\sum_{k=0}^{12}x^k\bigr) = 8.50\cdot 2^{-62} \le 2^{-58.91}$ (attained as $x\to 1$ on segment $3$: $2.00 + 6.50 = 8.50$ ulp; sampled maximum $\le 2^{-59.37}$).
 
-We set $\kappa_a = 80$ ($\lceil\kappa_a/8\rceil = 10$ bytes) and $\kappa_b = 57$ ($\lceil\kappa_b/8\rceil = 8$ bytes). With $N = 29$, $\Ry = 825$, and $\NormTwo{v} \le \Bk \le 297.34$, the smallest retained Gaussian-ratio threshold at $t = 0$ is $\varphi_{29} = \exp(-841\NormTwo{v}^2/(2\Ry^2)) \ge 2^{-78.81}$, over one bit above $2^{-\kappa_a}$. For $\kappa_b = 57$, $\ApproxLog$ satisfies $\ApproxLog(0,1) = 0$ and is strictly increasing on $\mathcal{B}_{\kappa_b}$: each mantissa step raises $\log_2 b$ by about $2^{-\kappa_b}/(b\ln 2) \ge 2^{-58}$, whereas the cross-segment rounding error is at most $2^{-61}$ (over three bits of margin below the monotonicity limit $\kappa_b \le 61$). Moreover, $U$ sits on a grid of spacing $2^{-a-\kappa_b}$ on $[2^{-a},2^{1-a})$, so for every threshold $x \ge 2^{-\kappa_a}$ the probability that $U$ falls below $x$ (counting the tail mass $2^{-\kappa_a}$) lies between $x$ and $x(1+2^{-\kappa_b})$, a relative error of at most $2^{-57}$. Section~\ref{subsec:implementation-errors} analyzes this grid spacing, the tail collapse $U < 2^{-\kappa_a}$ (via good and bad states, Lemma~\ref{lem:bad-states}), and the fixed-point product $u$ of Algorithm~\ref{alg:Ryv}. The product must be non-decreasing in $\ell$ and satisfy $|u - 2\Ry^2\ln 2\cdot\ell| \le 2^{-38.5}$, where $\ell$ is the value returned by $\ApproxLog$.
+We set $\kappa_a = 80$ ($\lceil\kappa_a/8\rceil = 10$ bytes) and $\kappa_b = 57$ ($\lceil\kappa_b/8\rceil = 8$ bytes). With $N = 29$, $\Ry = 825$, and $\NormTwo{v} \le \Bk \le 297.34$, the smallest retained Gaussian-ratio threshold at $t = 0$ is $\varphi_{29} = \exp(-841\NormTwo{v}^2/(2\Ry^2)) \ge 2^{-78.81}$, over one bit above $2^{-\kappa_a}$. For $\kappa_b = 57$, $\ApproxLog$ is strictly increasing over all $2^{57}$ mantissas: each mantissa step increases $2^{62}\log_2 b$ by at least $2^{62-57}/(2\ln 2) \approx 23.08$ ulp $> 2\times 8.50$ ulp, and cross-segment boundary jumps are at most $2$ ulp ($2^{-61}$). Moreover, $U$ sits on a grid of spacing $2^{-a-\kappa_b}$ on $[2^{-a},2^{1-a})$, so for every threshold $x \ge 2^{-\kappa_a}$ the probability that $U$ falls below $x$ (counting the tail mass $2^{-\kappa_a}$) lies between $x$ and $x(1+2^{-\kappa_b})$, a relative error of at most $2^{-57}$. Section~\ref{subsec:implementation-errors} analyzes this grid spacing, the tail collapse $U < 2^{-\kappa_a}$ (via good and bad states, Lemma~\ref{lem:bad-states}), and the fixed-point product $u = 2^{-44}u_{\mathrm{q}44}$ of Algorithm~\ref{alg:Ryv}, which is non-decreasing in $z$ (and $-a$) and satisfies $|u - 2\Ry^2\ln 2\cdot\ell| \le 2^{-38.95} < 2^{-38.5}$.
 
 
 
@@ -1158,7 +1158,7 @@ $\Bk$ & 295.96 & 297.34 & 293.30 & Upper bound of KeyGen norm window \\
 $\Bk'$ & 290 & 292 & 290 & Lower bound of KeyGen norm window ($\Bk'\le\NormTwo{\StretchS(1,\s,\e')}\le\Bk$) \\
 $N$ & 29 & 29 & 29 & Alternating-series truncation length in $\R$ (Section~\ref{subsec:implementation-errors}) \\
 $B_{\mathrm{bdry}}$ & 15 & 15 & 15 & Interval boundaries per $\R$ call ($=\lceil N/2\rceil$; Algorithm~\ref{alg:Ryv}) \\
-$\eta_{\log}$ & $\le 2^{-57}$ & $\le 2^{-57}$ & $\le 2^{-57}$ & Additive log error budget (Theorem~\ref{thm:log-approximation-relative-error}) \\
+$|\Delta_{\log}|$ & $\le 2^{-58.91}$ & $\le 2^{-58.91}$ & $\le 2^{-58.91}$ & Rigorous $\ApproxLog$ base-$2$ error bound ($8.50$ ulp; Theorem~\ref{thm:log-approximation-relative-error}) \\
 $\kappa_a$ & 80 & 80 & 80 & $\SamplerU$ exponent bits ($10$ B; Algorithm~\ref{alg:sampler-u}) \\
 $\kappa_b$ & 57 & 57 & 57 & $\SamplerU$ mantissa bits ($8$ B; strictly increasing for $\kappa_b\le 61$) \\
 $(g,d,Q)$ & $(2,13,62)$ & $(2,13,62)$ & $(2,13,62)$ & $\ApproxLog$ segments $2^g$, degree, Q-scale (Table~\ref{tab:approxlog-coeffs}) \\

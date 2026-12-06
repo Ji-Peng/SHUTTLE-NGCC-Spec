@@ -50,7 +50,7 @@ Omitting the $1/M$ scaling introduces a bounded one-step relative error confined
 \[
 \varepsilon_v = \max_{\mathbf{y} \in K_v} \left| \frac{\rho'_{g,v}(\mathbf{y})}{\rho_g(\mathbf{y})} - 1 \right| = \max_{\mathbf{y}\in K_v} \left| \sum_{i\in\mathbb{Z}}(-1)^i \frac{\rho_g(\mathbf{y}+iv)}{\rho_g(\mathbf{y})} \right|.
 \]
-Poisson summation bounds $\varepsilon_v$ in terms of the flatness ratio $\nu = r/\|v\|_2$ (Lemma~\ref{lem:gaussian-relative-error}). Composition over $\tau$ steps keeps the accumulated drift small ($\delta_\tau \le 2^{-45}$, Lemma~\ref{lem:composition-relative-errors}), and R\'enyi divergence (Lemma~\ref{lem:prest-relative-error}) preserves security with zero internal aborts.
+Poisson summation bounds $\varepsilon_v$ in terms of the flatness ratio $\nu = r/\|v\|_2$ (Lemma~\ref{lem:gaussian-relative-error}). Composition over $\tau$ steps keeps the accumulated intrinsic drift below $2^{-45}$ ($\delta_\tau^{\mathrm{int}} \le 2^{-45.06}$, with logarithm drift $\delta_\tau^{\log} \le 2^{-44.59}$; Lemma~\ref{lem:composition-relative-errors} and Table~\ref{tab:renyi-concrete}), and R\'enyi divergence (Lemma~\ref{lem:prest-relative-error}) preserves security with zero internal aborts.
 
 \paragraph{Logarithmic-domain transition kernel.}
 Evaluating $S_v(\mathbf{y})$ directly requires repeated $\exp$ computations on secret-dependent inner products. Transforming the interval test into the base-two logarithmic domain converts Gaussian-ratio thresholds into linear and quadratic expressions in $\langle \mathbf{y}, v\rangle$ and $\|v\|_2^2$ (Section~\ref{subsec:uniform-log-approximation}), reducing each transition to one logarithm evaluation on public randomness and fixed integer comparisons.
@@ -63,7 +63,7 @@ Every admissible parameter set satisfies three mathematical constraints:
 \begin{itemize}
     \item \textbf{SIS and LWE hardness:} Using the lattice estimator~\cite{albrecht2015concrete}\footnote{\url{https://github.com/malb/lattice-estimator}}, both $\log_2(1/\mathsf{Adv}_{q,m,l+1,2B_v}^{\mathrm{SIS}}) \ge \lambda$ and $\log_2(1/\mathsf{Adv}_{q,m,l,\chi_1,\chi_2}^{\mathrm{LWE}}) \ge \lambda$ must hold.
     \item \textbf{Challenge space size:} Binary weight-$\tau$ challenges have space size $|\mathcal{C}| = \binom{n}{\tau}$. To withstand classical guessing and Grover's $O(\sqrt{|\mathcal{C}|})$ quantum search for post-quantum level $\lambda_q \in \{80, 128, 256\}$, we enforce $\log_2 \binom{n}{\tau} \ge \max\{\lambda, 2\lambda_q\}$.
-    \item \textbf{IRS distributional error:} Each transition respects $\eta_{\log} \le 2^{-57}$ (Theorem~\ref{thm:log-approximation-relative-error}), and the combined per-attempt R\'enyi divergences over $\tau$ steps keep the total $Q_S = 2^{80}$ reduction loss within the claimed security level across all three parameter sets (Tables~\ref{tab:renyi-concrete} and~\ref{tab:loss-tally}).
+    \item \textbf{IRS distributional error:} Each transition respects the rigorous base-$2$ logarithm error bound $|\Delta_{\log}| \le 2^{-58.91}$ and mantissa-grid relative error $2^{-57}$ (Theorem~\ref{thm:log-approximation-relative-error}), and the combined per-attempt R\'enyi divergences over $\tau$ steps keep the total $Q_S = 2^{80}$ reduction loss within the claimed security level across all three parameter sets (Tables~\ref{tab:renyi-concrete} and~\ref{tab:loss-tally}).
 \end{itemize}
 
 \subsection{Rejection Sampling on the Key}
