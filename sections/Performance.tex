@@ -23,29 +23,29 @@ We benchmark \algname{} in NGCC ($\SMthree$) and SHA-3 ($\mathsf{SHAKE128}$ and 
 \cmidrule(lr){6-8}\cmidrule(lr){9-11}
 \textbf{Set} & $|pk|$ & $|\sigma|$ & \textbf{Mode} & \textbf{Impl.} & \textbf{KG} & \textbf{Sign} & \textbf{Vrfy} & \textbf{KG} & \textbf{Sign} & \textbf{Vrfy} \\
 \midrule
-\multirow{6}{*}{\algname-128} & \multirow{6}{*}{1168} & \multirow{6}{*}{1169} & \multirow{3}{*}{NGCC} & ref & 1793/2097 & 1296/1296 & 292 & 3520/4113 & 2346/2352 & 520 \\
- & & & & avx2 & 605/702 & 219/219 & 89 & 803/932 & 306/323 & 125 \\
- & & & & avx512 & 356/412 & 126/127 & 58 & 463/537 & 176/177 & 80 \\
+\multirow{6}{*}{\algname-128} & \multirow{6}{*}{1168} & \multirow{6}{*}{1169} & \multirow{3}{*}{NGCC} & ref & 1789/2092 & 1396/1397 & 290 & 3519/4109 & 2478/2484 & 518 \\
+ & & & & avx2 & 610/708 & 224/224 & 90 & 810/941 & 315/316 & 126 \\
+ & & & & avx512 & 362/420 & 130/131 & 59 & 470/545 & 183/183 & 81 \\
 \cmidrule(lr){4-11}
- & & & \multirow{3}{*}{SHA-3} & ref & 1004/1248 & 1025/1029 & 223 & 1568/1950 & 1725/1732 & 335 \\
- & & & & avx2 & 307/381 & 104/104 & 43 & 448/556 & 168/168 & 72 \\
- & & & & avx512 & 169/210 & 46/46 & 26 & 259/320 & 83/83 & 48 \\
+ & & & \multirow{3}{*}{SHA-3} & ref & 1013/1262 & 1125/1129 & 222 & 1558/1939 & 1869/1876 & 330 \\
+ & & & & avx2 & 302/375 & 108/109 & 43 & 449/557 & 173/174 & 72 \\
+ & & & & avx512 & 168/208 & 49/49 & 27 & 261/323 & 88/89 & 47 \\
 \midrule
-\multirow{6}{*}{\algname-256} & \multirow{6}{*}{1824} & \multirow{6}{*}{2371} & \multirow{3}{*}{NGCC} & ref & 2668/3169 & 2224/2226 & 466 & 5182/6155 & 3990/3992 & 812 \\
- & & & & avx2 & 901/1062 & 371/373 & 152 & 1122/1325 & 475/475 & 182 \\
- & & & & avx512 & 515/609 & 199/199 & 88 & 671/822 & 280/286 & 119 \\
+\multirow{6}{*}{\algname-256} & \multirow{6}{*}{1824} & \multirow{6}{*}{2371} & \multirow{3}{*}{NGCC} & ref & 2648/3146 & 2361/2366 & 453 & 5154/6122 & 4232/4234 & 801 \\
+ & & & & avx2 & 894/1056 & 362/363 & 138 & 1132/1337 & 487/488 & 183 \\
+ & & & & avx512 & 516/610 & 202/203 & 89 & 679/827 & 289/290 & 121 \\
 \cmidrule(lr){4-11}
- & & & \multirow{3}{*}{SHA-3} & ref & 1537/1778 & 1769/1772 & 352 & 2314/2677 & 2972/2979 & 526 \\
- & & & & avx2 & 435/510 & 171/172 & 65 & 611/715 & 258/259 & 102 \\
- & & & & avx512 & 244/288 & 80/80 & 45 & 373/440 & 138/138 & 72 \\
+ & & & \multirow{3}{*}{SHA-3} & ref & 1513/1751 & 1931/1935 & 346 & 2297/2657 & 3203/3210 & 514 \\
+ & & & & avx2 & 436/511 & 176/177 & 64 & 612/716 & 266/266 & 101 \\
+ & & & & avx512 & 242/284 & 80/82 & 40 & 375/442 & 146/146 & 71 \\
 \midrule
-\multirow{6}{*}{\algname-512} & \multirow{6}{*}{3648} & \multirow{6}{*}{4784} & \multirow{3}{*}{NGCC} & ref & 5092/6042 & 4858/4860 & 914 & 9855/11683 & 8556/8562 & 1585 \\
- & & & & avx2 & 1670/1971 & 702/702 & 254 & 2107/2486 & 938/940 & 338 \\
- & & & & avx512 & 971/1143 & 395/396 & 161 & 1259/1491 & 566/567 & 220 \\
+\multirow{6}{*}{\algname-512} & \multirow{6}{*}{3648} & \multirow{6}{*}{4784} & \multirow{3}{*}{NGCC} & ref & 5140/6097 & 5136/5138 & 901 & 9869/11706 & 9015/9021 & 1570 \\
+ & & & & avx2 & 1682/1983 & 719/721 & 254 & 2131/2514 & 965/968 & 339 \\
+ & & & & avx512 & 984/1159 & 407/409 & 164 & 1290/1521 & 587/588 & 224 \\
 \cmidrule(lr){4-11}
- & & & \multirow{3}{*}{SHA-3} & ref & 3036/3540 & 4036/4039 & 736 & 5192/6049 & 6845/6847 & 1155 \\
- & & & & avx2 & 838/980 & 367/367 & 126 & 1170/1367 & 557/556 & 199 \\
- & & & & avx512 & 454/532 & 174/174 & 72 & 710/829 & 312/312 & 135 \\
+ & & & \multirow{3}{*}{SHA-3} & ref & 2917/3401 & 4337/4339 & 712 & 4559/5312 & 7180/7183 & 1071 \\
+ & & & & avx2 & 840/981 & 385/386 & 126 & 1171/1369 & 566/567 & 195 \\
+ & & & & avx512 & 458/536 & 181/181 & 73 & 716/836 & 325/326 & 133 \\
 \bottomrule
 \end{tabular}
 \vspace{2pt}
@@ -55,7 +55,7 @@ We benchmark \algname{} in NGCC ($\SMthree$) and SHA-3 ($\mathsf{SHAKE128}$ and 
 \end{minipage}
 \end{table}
 
-Table~\ref{tab:shuttle-perf} reports all $18$ \algname{} configurations across both XOF modes and processors. On AMD EPYC~9755, AVX-512 accelerates mean signing over portable C by $10.2\times$, $11.2\times$, and $12.3\times$ in NGCC mode, and by $22.4\times$, $22.1\times$, and $23.2\times$ in SHA-3 mode, at $128$-, $256$-, and $512$-bit security. On Intel Xeon Gold~6326, the corresponding AVX-512 signing speedups are $13.3\times$--$15.1\times$ in NGCC mode and $20.9\times$--$21.9\times$ in SHA-3 mode. Switching from NGCC ($\SMthree$) to SHA-3 in AVX-512 speeds up KeyGen by $2.0\times$--$2.1\times$, Sign by $2.3\times$--$2.8\times$, and Verify by $2.0\times$--$2.2\times$ on EPYC~9755, and by $1.7\times$--$1.9\times$, $1.8\times$--$2.1\times$, and $1.6\times$--$1.7\times$ on Xeon Gold~6326. KeyGen mean exceeds median because of the two-sided norm-window rejection in Section~\ref{sec:description}. Because inner IRS transitions do not abort, \algname{} median and mean signing times agree closely across all configurations.
+Table~\ref{tab:shuttle-perf} reports all $18$ \algname{} configurations across both XOF modes and processors. On AMD EPYC~9755, AVX-512 accelerates mean signing over portable C by $10.7\times$, $11.7\times$, and $12.6\times$ in NGCC mode, and by $23.0\times$, $23.6\times$, and $24.0\times$ in SHA-3 mode, at $128$-, $256$-, and $512$-bit security. On Intel Xeon Gold~6326, the corresponding AVX-512 signing speedups are $13.6\times$--$15.3\times$ in NGCC mode and $21.1\times$--$22.0\times$ in SHA-3 mode. Switching from NGCC ($\SMthree$) to SHA-3 in AVX-512 speeds up KeyGen by $2.1\times$--$2.2\times$, Sign by $2.3\times$--$2.7\times$, and Verify by $2.2\times$--$2.3\times$ on EPYC~9755, and by $1.8\times$, $1.8\times$--$2.1\times$, and $1.7\times$ on Xeon Gold~6326. KeyGen mean exceeds median because of the two-sided norm-window rejection in Section~\ref{sec:description}. Because inner IRS transitions do not abort, \algname{} median and mean signing times agree closely across all configurations.
 
 \begin{table}[t]
 \centering
@@ -70,13 +70,13 @@ Table~\ref{tab:shuttle-perf} reports all $18$ \algname{} configurations across b
 \cmidrule(lr){5-7}\cmidrule(lr){8-10}
 \textbf{Scheme (AVX-512)} & $|pk|$ & $|\sigma|$ & $|pk|{+}|\sigma|$ & \textbf{KG} & \textbf{Sign} & \textbf{Vrfy} & \textbf{KG} & \textbf{Sign} & \textbf{Vrfy} \\
 \midrule
-\algname-128 (SHA-3) & 1168 & 1169 & 2337 & 169/210 & 46/46 & 26 & 259/320 & 83/83 & 48 \\
+\algname-128 (SHA-3) & 1168 & 1169 & 2337 & 168/208 & 49/49 & 27 & 261/323 & 88/89 & 47 \\
 ML-DSA-44 & 1312 & 2420 & 3732 & 35/36 & 55/68 & 22 & 48/48 & 97/121 & 36 \\
 \midrule
-\algname-256 (SHA-3) & 1824 & 2371 & 4195 & 244/288 & 80/80 & 45 & 373/440 & 138/138 & 72 \\
+\algname-256 (SHA-3) & 1824 & 2371 & 4195 & 242/284 & 80/82 & 40 & 375/442 & 146/146 & 71 \\
 ML-DSA-65 & 1952 & 3309 & 5261 & 53/55 & 86/103 & 32 & 84/84 & 157/187 & 54 \\
 \midrule
-\algname-512 (SHA-3) & 3648 & 4784 & 8432 & 454/532 & 174/174 & 72 & 710/829 & 312/312 & 135 \\
+\algname-512 (SHA-3) & 3648 & 4784 & 8432 & 458/536 & 181/181 & 73 & 716/836 & 325/326 & 133 \\
 ML-DSA-87 & 2592 & 4627 & 7219 & 81/82 & 103/118 & 49 & 130/130 & 192/222 & 82 \\
 \bottomrule
 \end{tabular}
@@ -87,7 +87,7 @@ ML-DSA-87 & 2592 & 4627 & 7219 & 81/82 & 103/118 & 49 & 130/130 & 192/222 & 82 \
 \end{minipage}
 \end{table}
 
-Table~\ref{tab:perf-comparison} compares \algname{} in SHA-3 AVX-512 mode against the Hybrid Parallel SHA-3 AVX-512 implementation of ML-DSA~\cite{XHPL26} on both processors. At \algname-128 and \algname-256, SHA-3-mode signing is faster than ML-DSA-44 and ML-DSA-65 in both median and mean on both machines ($46/46$ vs.\ $55/68$ and $80/80$ vs.\ $86/103$ kcycles on EPYC~9755; $83/83$ vs.\ $97/121$ and $138/138$ vs.\ $157/187$ kcycles on Xeon Gold~6326). Combined $|pk|{+}|\sigma|$ is also $37.4\%$ and $20.3\%$ smaller, respectively. At \algname-512, signing is $1.6\times$--$1.7\times$ slower than ML-DSA-87 in median ($1.4\times$--$1.5\times$ in mean) on both machines ($174/174$ vs.\ $103/118$ kcycles on EPYC~9755; $312/312$ vs.\ $192/222$ kcycles on Xeon Gold~6326), while targeting $512$-bit classical security. Across all three sets, ML-DSA remains faster in KeyGen and Verify, whereas \algname{} avoids the $15\%$--$25\%$ mean-over-median signing gap caused by rejection aborts in ML-DSA.
+Table~\ref{tab:perf-comparison} compares \algname{} in SHA-3 AVX-512 mode against the Hybrid Parallel SHA-3 AVX-512 implementation of ML-DSA~\cite{XHPL26} on both processors. At \algname-128 and \algname-256, SHA-3-mode signing is faster than ML-DSA-44 and ML-DSA-65 in both median and mean on both machines ($49/49$ vs.\ $55/68$ and $80/82$ vs.\ $86/103$ kcycles on EPYC~9755; $88/89$ vs.\ $97/121$ and $146/146$ vs.\ $157/187$ kcycles on Xeon Gold~6326). Combined $|pk|{+}|\sigma|$ is also $37.4\%$ and $20.3\%$ smaller, respectively. At \algname-512, signing is $1.7\times$--$1.8\times$ slower than ML-DSA-87 in median ($1.5\times$ in mean) on both machines ($181/181$ vs.\ $103/118$ kcycles on EPYC~9755; $325/326$ vs.\ $192/222$ kcycles on Xeon Gold~6326), while targeting $512$-bit classical security. Across all three sets, ML-DSA remains faster in KeyGen and Verify, whereas \algname{} avoids the $15\%$--$25\%$ mean-over-median signing gap caused by rejection aborts in ML-DSA.
 
 \subsection{Implementation Analysis}
 \label{subsec:implementation-analysis}
