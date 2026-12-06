@@ -36,7 +36,7 @@ Figure~\ref{fig:simplified-scheme} presents a simplified algebraic skeleton of \
     \State $\mathbf{w} \gets \mathbf{A}\mathbf{y} \bmod 2q$
     \State $c \gets \Hash(\mathbf{w} \parallel M)$ \Comment{$c \in \{0,1\}^n$, wt $\tau$}
     \State $\mathbf{z} \gets \mathsf{IRS}(\mathbf{y}, c, \mathbf{s})$
-\Until{$\NormTwo{\mathbf{z}} \le \Bv$ and $\mathbf{z} \neq \bot$}
+\Until{$\NormTwo{\mathbf{z}} \le \Bv$ (over $\mathbb{Z}$) and $\mathbf{z} \neq \bot$}
 \State \Return $(\mathbf{z}, c)$
 \end{algorithmic}
 
@@ -47,7 +47,7 @@ Figure~\ref{fig:simplified-scheme} presents a simplified algebraic skeleton of \
 \Statex \textbf{$\mathsf{Verify}(pk, M, (\mathbf{z}, c))$}
 \State $\mathbf{w}' \gets \mathbf{A}\mathbf{z} - q c \mathbf{j} \bmod 2q$
 \State $c' \gets \Hash(\mathbf{w}' \parallel M)$
-\State \Return \textsf{accept} iff $c' = c$ and $\NormTwo{\mathbf{z}} \le \Bv$
+\State \Return \textsf{accept} iff $c' = c$ and $\NormTwo{\mathbf{z}} \le \Bv$ (over $\mathbb{Z}$)
 \end{algorithmic}
 \end{minipage}
 \hfill

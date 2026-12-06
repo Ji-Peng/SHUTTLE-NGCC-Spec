@@ -18,7 +18,7 @@ This section defines the notation, algebraic structures, modular arithmetic, Num
 \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.22\textwidth} >{\raggedright\arraybackslash}X@{}}
 $\mathbb{N}, \mathbb{Z}$ & non-negative integers and the ring of integers \\
 $\lambda$ & target security level $\lambda\in\{128,256,512\}$ (Table~\ref{tab:suf-parameters}), fixing seed/hash lengths ($\seedBytes=\lambda/8$, $\secretSeedBytes=\lambda/4$), R\'enyi budgets, and inputs $1^\lambda$ \\
-$\NormTwo{\mathbf{x}}, \langle \mathbf{x}_1, \mathbf{x}_2 \rangle$ & Euclidean norm and inner product of vectors \\
+$\NormTwo{\mathbf{x}}, \langle \mathbf{x}_1, \mathbf{x}_2 \rangle$ & exact Euclidean norm and inner product of vectors over $\mathbb{Z}$ (no modular reduction) \\
 $\Pr[\mathcal{E}]$ & probability that event $\mathcal{E}$ occurs \\
 $\s, \e$ & secret-key vectors of $\lenS$ and $\lenE$ ring elements, respectively \\
 $\Agen, \hAgen, \agen$ & public $\lenE \times \lenS$ matrix, its NTT form, and public $\lenE$-vector from $\seedA$ \\
@@ -161,7 +161,7 @@ All deterministic pseudorandom byte streams in \algname{} are derived through an
     \item \phantomsection\label{proc:xofinit}$\mathit{ctx} \gets \XOFInitSym(\mathit{str})$: initialize a fresh context $\mathit{ctx}$ and absorb the byte string $\mathit{str}$.
     \item \phantomsection\label{proc:xofsqueeze}$(\mathit{ctx}, B) \gets \XOFSqueezeSym(\mathit{ctx}, \ell)$: extract $\ell$ bytes $B$ and update $\mathit{ctx}$ to continue the same stream.
 \end{itemize}
-The XOF is internal to the scheme (specified below for NGCC and SHA-3 modes) and never instantiates, reseeds, or reads the platform random bit generator (RBG). The platform RBG supplies only the key-generation seed $\xi$ and signing randomness $rnd$ (Section~\ref{subsubsec:conversion-seed-expansion}). The XOF subroutines fall into two security classes: $\ExpandA$ expands public material ($\Agen, \agen$, analogous to $\mathsf{SHAKE128}$ in ML-DSA~\cite{FIPS204}), whereas all remaining XOF routines process secret or signature-dependent material (analogous to $\mathsf{SHAKE256}$).
+The XOF is internal to the scheme (specified below for NGCC and SHA-3 modes) and never instantiates, reseeds, or reads the platform random bit generator (RBG). The platform RBG (including the NGCC \texttt{drng\_algorithm} wrapper) supplies only the key-generation seed $\xi$ and signing randomness $rnd$ (Section~\ref{subsubsec:conversion-seed-expansion}) and must fail closed: any uninitialized context, failed instantiation, or internal derivation/allocation error must abort the caller without emitting output. The XOF subroutines fall into two security classes: $\ExpandA$ expands public material ($\Agen, \agen$, analogous to $\mathsf{SHAKE128}$ in ML-DSA~\cite{FIPS204}), whereas all remaining XOF routines process secret or signature-dependent material (analogous to $\mathsf{SHAKE256}$).
 
 \paragraph{Domain separation.}
 Every XOF-driven subroutine prepends a unique one-byte domain tag before $\XOFInit$. We write $\XOF(S,\ell)$ for the one-shot call $\mathit{ctx}\gets\XOFInit(S)$; $(\mathit{ctx},B)\gets\XOFSqueeze(\mathit{ctx},\ell)$; return $B$. The stream samplers $\ExpandA$, $\ExpandS$, and $\SampleC$ additionally append a two-byte stream index $\IntegerToBytes(t,2)$ after the seed ($t=0$ for the single stream of $\SampleC$), whereas $\SampleY$ appends a one-byte sub-stream index $\IntegerToBytes(j,1)$ ($0\le j < L_Y$). The fixed tag assignment is:
@@ -317,7 +317,8 @@ After error absorption, KeyGen enforces the norm window $\Bk' \le \NormTwo{\Stre
 \State\label{line:absorb-error} $\e' \gets \e + \delta_{\pkb}$
 \Comment{absorb rounding error into secret error}
 
-\If{$\NormTwo{\StretchS(1,\s,\e')} > \Bk$ \text{or} $ \NormTwo{\StretchS(1,\s,\e')} < \Bk'$}
+\If{$\NormTwo{\StretchS(1,\s,\e')}^2 > \lfloor\Bk^2\rfloor$ \text{or} $\NormTwo{\StretchS(1,\s,\e')}^2 < \lceil\Bk'^2\rceil$}
+    \Comment{exact integer norm over $\mathbb{Z}$}
     \State $\mathbf{goto}\ $\ref{key reject}
 \EndIf
 
@@ -332,7 +333,7 @@ After error absorption, KeyGen enforces the norm window $\Bk' \le \NormTwo{\Stre
 
 \subsubsection{Signing}
 
-Algorithm~\ref{alg:sign-internal} produces a signature $\sigma$ on $M$ using $sk$ and $rnd\in\mathbb{B}^{\lambdacat}$. Hashing $M$ with $tr$ binds the digest $\mu$ to the public key for strong unforgeability and multi-target resistance. Before accepting a candidate response, the signer explicitly reconstructs the verifier-side vector $\z_2'$ from $\hint$, $\z_1$, and $\comY'_0$ and enforces $\NormTwo{(\z_1,\z_2')} \le \Bv$, guaranteeing that honest signatures satisfy verification. The challenge seed $\seedC$ is transmitted verbatim; seed aliases are ruled out by the verifier's recomputation check $\seedC' = \seedC$. An iteration restarts only on $\SampleY$ pool or cap exhaustion, norm-bound failure, or $\sigEncode$ failure.
+Algorithm~\ref{alg:sign-internal} produces a signature $\sigma$ on $M$ using $sk$ and $rnd\in\mathbb{B}^{\lambdacat}$. Before entering the signing loop, $\mathsf{Sign}$ decodes $sk$, recomputes $\HashPK(\pkEncode(\seedA,\pkb))$ from the public-key prefix $sk[0\mathinner{\ldotp\ldotp}|pk|)$ and aborts in constant time if it differs from the cached $tr$, and verifies that the exact integer squared norm $\NormTwo{\StretchS(1,\s,\e')}^2$ lies in $[\lceil\Bk'^2\rceil,\lfloor\Bk^2\rfloor]$ (preventing faulted or out-of-window keys from emitting signatures). Hashing $M$ with $tr$ binds the digest $\mu$ to the public key for strong unforgeability and multi-target resistance. Before accepting a candidate response, the signer explicitly reconstructs the verifier-side vector $\z_2'$ from $\hint$, $\z_1$, and $\comY'_0$ and enforces the exact integer norm bound $\NormTwo{(\z_1,\z_2')}^2 \le \lfloor\Bv^2\rfloor$ over $\mathbb{Z}$ (without reducing $\z_1$ modulo $q$), guaranteeing that honest signatures satisfy verification. The challenge seed $\seedC$ is transmitted verbatim; seed aliases are ruled out by the verifier's recomputation check $\seedC' = \seedC$. An iteration restarts only on $\SampleY$ pool or cap exhaustion, norm-bound failure, or $\sigEncode$ failure.
 
 \begin{algorithm}[htbp]
 \caption{Sign($sk, M, rnd$)}
@@ -343,8 +344,10 @@ Algorithm~\ref{alg:sign-internal} produces a signature $\sigma$ on $M$ using $sk
 
 \State $(\seedA,\pkb,\masterSeed,tr,\s,\e') \gets \skDecode(sk)$
 \Comment{return $\bot$ if $\skDecode$ fails}
-\State $\sk \gets [1,\s,\e']^T$
-\Comment{complete secret vector}
+\If{$\HashPK(\pkEncode(\seedA,\pkb)) \neq tr$}\ \ \Return $\bot$ \Comment{constant-time check on $sk[0\mathinner{\ldotp\ldotp}|pk|)$}\EndIf
+\State $\sk \gets [1,\s,\e']^T$;\quad $\widetilde{\sk} \gets \StretchS(\sk)$
+\Comment{stretch complete secret vector}
+\If{$\NormTwo{\widetilde{\sk}}^2 < \lceil\Bk'^2\rceil\ \mathsf{or}\ \NormTwo{\widetilde{\sk}}^2 > \lfloor\Bk^2\rfloor$}\ \ \Return $\bot$ \Comment{exact integer norm check over $\mathbb{Z}$}\EndIf
 
 \State $(\agen,\hAgen) \gets \ExpandA(\seedA)$
 \Comment{regenerate $\agen$ and NTT-domain $\hAgen$}
@@ -379,8 +382,6 @@ Algorithm~\ref{alg:sign-internal} produces a signature $\sigma$ on $M$ using $sk
     \State $\ch \gets \SampleC(\seedC)$
     \Comment{challenge with $\tau$ entries equal to $+1$}
 
-    \State $\widetilde{\sk} \gets \StretchS(\sk)$
-    \Comment{stretch full secret vector}
     \State $\mathit{ctx}_\mathsf{R} \gets \XOFInit(\texttt{0x09}\parallel\seedY)$
     \State $(\mathit{ctx}_\mathsf{R}, \widetilde{\z}) \gets \IRS(\mathit{ctx}_\mathsf{R}, \y, \ch, \widetilde{\sk})$
     \Comment{iterative rejection sampling (Algorithm~\ref{alg:RejectSample})}
@@ -399,7 +400,8 @@ Algorithm~\ref{alg:sign-internal} produces a signature $\sigma$ on $M$ using $sk
     \State $\comY^{\mathrm{app}} \gets \alpha_h\bigl(\hint+\lfloor\widetilde{\comY}/\alpha_h\rceil \bmod \Hh\bigr)+\comY'_0$
     \Comment{reassemble as in $\UseHint$}
     \State $\z_2' \gets (\comY^{\mathrm{app}}-\widetilde{\comY})/2 \bmodpm q$
-    \If{$\NormTwo{(\z_1,\z_2')} > \Bv$}
+    \If{$\NormTwo{(\z_1,\z_2')}^2 > \lfloor\Bv^2\rfloor$}
+        \Comment{exact integer norm over $\mathbb{Z}$, no $\bmod\,q$ on $\z_1$}
         \State \textbf{continue}
     \EndIf
 
@@ -416,7 +418,7 @@ The input $rnd$ has $\lambda$ bits ($\rndBytes$ bytes) and is absorbed without a
 
 \subsubsection{Verifying}
 
-Algorithm~\ref{alg:verify-internal} checks a signature $\sigma$ on $M$ under $pk$ by decoding both inputs, reconstructing the commitment and $\z_2'$ via $\UseHint$, and accepting if and only if $\seedC' = \seedC$ and $\NormTwo{(\z_1,\z_2')} \le \Bv$. Because $\mathsf{Sign}$ checks the same reconstructed norm bound, honestly generated signatures always pass.
+Algorithm~\ref{alg:verify-internal} checks a signature $\sigma$ on $M$ under $pk$ by decoding both inputs, reconstructing the commitment and $\z_2'$ via $\UseHint$, and accepting if and only if $\seedC' = \seedC$ and the exact integer squared norm over $\mathbb{Z}$ (with no modular reduction on $\z_1$) satisfies $\NormTwo{(\z_1,\z_2')}^2 \le \lfloor\Bv^2\rfloor$ (equivalently $\NormTwo{(\z_1,\z_2')} \le \Bv$). Because $\mathsf{Sign}$ checks the same reconstructed norm bound, honestly generated signatures always pass.
 
 \begin{algorithm}[htbp]
 \caption{Verify($pk, M, \sigma$)}
@@ -452,7 +454,8 @@ Algorithm~\ref{alg:verify-internal} checks a signature $\sigma$ on $M$ under $pk
 \State $\seedC' \gets \HashCh( \EncodeCom(\comY_h, \comY'_0) \| \mu )$
 \Comment{recompute challenge seed (domain tag \texttt{0x04})}
 
-\If{$\seedC = \seedC'\ \mathsf{and}\ \NormTwo{(\z_1,\z_2')} \le \Bv$}
+\If{$\seedC = \seedC'\ \mathsf{and}\ \NormTwo{(\z_1,\z_2')}^2 \le \lfloor\Bv^2\rfloor$}
+    \Comment{exact integer norm over $\mathbb{Z}$, no $\bmod\,q$ on $\z_1$}
     \State \Return \textsf{accept}
 \Else
     \State \Return \textsf{reject}
@@ -464,8 +467,8 @@ Algorithm~\ref{alg:verify-internal} checks a signature $\sigma$ on $M$ under $pk
 The NGCC API passes each key and signature with a caller-declared length. Before reading any buffer, entry points reject null pointers and verify that declared lengths match $|sk|$, $|pk|$, and $|\sigma|$ (Table~\ref{tab:suf-parameters}), enforcing the length checks of $\skDecode$, $\pkDecode$, and $\sigDecode$ without out-of-bounds reads. Malformed keys or signatures are never accepted. Return codes follow the NGCC convention ($0$ success/valid, $-1$ invalid, $-2$ and below other errors):
 \begin{itemize}
     \item \texttt{sig\_verify} returns $-1$ for a null public-key or signature pointer, a null message pointer with nonzero message length, or a declared public-key length other than $|pk|$, and $-2$ for a declared signature length other than $|\sigma|$; failure of $\pkDecode$ or $\sigDecode$ returns $-1$.
-    \item \texttt{sig\_sign} returns $-2$ for a null pointer or a declared secret-key length other than $|sk|$.
-    \item \texttt{sig\_keygen} returns $-2$ for a null pointer.
+    \item \texttt{sig\_sign} returns $-2$ for a null pointer or a declared secret-key length other than $|sk|$, $-2$ (or $-1$) if $\skDecode$, the $tr = \HashPK(pk)$ consistency check, or the $\NormTwo{\StretchS(1,\s,\e')}^2\in[\lceil\Bk'^2\rceil,\lfloor\Bk^2\rfloor]$ check fails (wiping temporary buffers before returning), and $-10$ if the platform RBG or NGCC \texttt{drng\_algorithm} wrapper is uninitialized or fails.
+    \item \texttt{sig\_keygen} returns $-2$ for a null pointer and $-10$ if the platform RBG or NGCC \texttt{drng\_algorithm} wrapper is uninitialized or fails during instantiation or generation (wiping output/temporary buffers).
 \end{itemize}
 
 \subsection{Auxiliary Functions}
@@ -537,7 +540,7 @@ Because $\RoundB$ zeroes low-order bits modulo $\alpha_b$, every coefficient of 
 \end{algorithm}
 
 \paragraph{Secret key ($\skEncode$ / $\skDecode$).}
-The secret key stores $\seedA$, $\pkb$, $\masterSeed$, the cached public-key hash $tr$ (avoiding re-hashing $pk$ per signature), $\s \in R^{\lenS}$, and the adjusted error $\e' = \e + \delta_{\pkb} \in R^{\lenE}$. Because $\BaseSampler$ truncates one-sided supports at $L_{0.8} = 9$, $L_{0.85} = 9$, and $L_{0.9} = 10$ (Tables~\ref{tab:rcdt-sk-08}--\ref{tab:rcdt-sk-09}), every coefficient satisfies $|\s| \le \Bsenc := L_{\sigma_1}$ and $|\e'| \le \Beenc := L_{\sigma_2} + \lceil\alpha_b/2\rceil$. This gives $\Bsenc = 9, 9, 9$, $\Beenc = 11, 12, 11$, and bit-widths $d_s = \lceil\log_2(2\Bsenc+1)\rceil = 5$ and $d_e = \lceil\log_2(2\Beenc+1)\rceil = 5$ across SUF-$128/256/512$ (Table~\ref{tab:suf-parameters}). Algorithm~\ref{alg:skdecode} specifies $\skEncode$ and $\skDecode$. The two secret segments may differ in length, the embedded $\pkb$ copy is not range-checked, and a rejected secret key causes $\mathsf{Sign}$ to return $\bot$.
+The secret key stores $\seedA$, $\pkb$, $\masterSeed$, the public-key hash $tr = \HashPK(\pkEncode(\seedA,\pkb))$, $\s \in R^{\lenS}$, and the adjusted error $\e' = \e + \delta_{\pkb} \in R^{\lenE}$. Because $\BaseSampler$ truncates one-sided supports at $L_{0.8} = 9$, $L_{0.85} = 9$, and $L_{0.9} = 10$ (Tables~\ref{tab:rcdt-sk-08}--\ref{tab:rcdt-sk-09}), every coefficient satisfies $|\s| \le \Bsenc := L_{\sigma_1}$ and $|\e'| \le \Beenc := L_{\sigma_2} + \lceil\alpha_b/2\rceil$. This gives $\Bsenc = 9, 9, 9$, $\Beenc = 11, 12, 11$, and bit-widths $d_s = \lceil\log_2(2\Bsenc+1)\rceil = 5$ and $d_e = \lceil\log_2(2\Beenc+1)\rceil = 5$ across SUF-$128/256/512$ (Table~\ref{tab:suf-parameters}). Algorithm~\ref{alg:skdecode} specifies $\skEncode$ and $\skDecode$. The two secret segments may differ in length, $\skDecode$ enforces $\pkb_1 < \lceil q/\alpha_b\rceil$ together with the $\s$ and $\e'$ bounds in constant time, and a rejected secret key (or failed $tr$ or stretched-norm check in Algorithm~\ref{alg:sign-internal}) causes $\mathsf{Sign}$ to wipe temporary buffers and return $\bot$.
 
 \begin{algorithm}[htbp]
 \caption{Secret-key encoding $\skEncode$ and decoding $\skDecode$}
@@ -555,6 +558,7 @@ The secret key stores $\seedA$, $\pkb$, $\masterSeed$, the cached public-key has
 \State $(\seedA,\, p_0,\ldots,p_{\lenE-1},\, \masterSeed,\, tr,\, y_0,\ldots,y_{\lenS-1},\, w_0,\ldots,w_{\lenE-1}) \gets sk$,
 \Statex \hspace{1.4em} with $\seedA \in \mathbb{B}^{\lambdacat}$, $\masterSeed, tr \in \mathbb{B}^{2\lambdacat}$, $p_i \in \mathbb{B}^{n d_b}$, $y_i \in \mathbb{B}^{n d_s}$, $w_i \in \mathbb{B}^{n d_e}$
 \For{$i = 0$ to $\lenE-1$}\ \ $\pkb_1[i] \gets \BytesToPoly(p_i, d_b)$ \EndFor
+\State \textbf{if} any coefficient of $\pkb_1$ is $\ge \lceil q/\alpha_b\rceil$ \textbf{then return} $\bot$ \Comment{canonical $\pkb$ field}
 \State $\pkb \gets \alpha_b\cdot\pkb_1$ \Comment{lossless rescale}
 \For{$i = 0$ to $\lenS-1$}\ \ $\s[i] \gets \BytesToPoly(y_i, d_s) - \Bsenc$ \EndFor
 \For{$i = 0$ to $\lenE-1$}\ \ $\e'[i] \gets \BytesToPoly(w_i, d_e) - \Beenc$ \EndFor

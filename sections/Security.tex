@@ -159,7 +159,7 @@ Figure~\ref{fig:cid_standard} shows the identification scheme behind \algname{} 
 \begin{figure}[t]
     \centering
     \small
-    \begin{minipage}{0.9\textwidth}
+    \begin{minipage}{0.95\textwidth}
         \textbf{CID scheme} \\
         \rule{\textwidth}{0.8pt} \\
         \begin{tabular}{l c l}
@@ -175,7 +175,7 @@ Figure~\ref{fig:cid_standard} shows the identification scheme behind \algname{} 
             $(\z_1, \z_2) \leftarrow \z$ & & \\
             $\hint \leftarrow \MakeHint(\z_2, \comY)$ & & \\
             $\z_2' = (\alpha_h\comY_h+\comY_0-\comY+2\z_2)/2 \bmodpm q$ & & \\
-            \textbf{if} $\NormTwo{(\z_1,\z_2')} > \Bv$ or $\sigEncode$ fails: \textbf{Abort} & & \\
+            \textbf{if} $\NormTwo{(\z_1,\z_2')} > \Bv$ (over $\mathbb{Z}$) or $\sigEncode$ fails: \textbf{Abort} & & \\
             $\sigma \leftarrow (\z_1, \hint)$ & $\xrightarrow{\quad \sigma \quad}$ & Reject if Verify$(\sigma, c) = 0$ \\
         \end{tabular}
         \rule{\textwidth}{0.8pt}
@@ -196,7 +196,7 @@ Figure~\ref{fig:cid_standard} shows the identification scheme behind \algname{} 
                 \item[$4:$] $\comY = \mathbf{A}\z - qc\mathbf{j} \bmod 2q$,\ $\comY_0 \gets \LSB(\comY)$,\ $\comY_h \gets \lfloor \comY/\alpha_h \rceil \bmod \Hh$
                 \item[$5:$] $(\z_1, \z_2) \leftarrow \z$,\ $\hint \leftarrow \MakeHint(\z_2, \comY)$
                 \item[$6:$] $\z_2' = (\alpha_h\comY_h+\comY_0-\comY+2\z_2)/2 \bmodpm q$
-                \item[$7:$] \textbf{if} $\NormTwo{(\z_1,\z_2')} > \Bv$ or $\sigEncode$ fails:\ \textbf{return} $\bigl((\comY_h,\comY_0),\, c,\, \bot\bigr)$
+                \item[$7:$] \textbf{if} $\NormTwo{(\z_1,\z_2')} > \Bv$ (over $\mathbb{Z}$) or $\sigEncode$ fails:\ \textbf{return} $\bigl((\comY_h,\comY_0),\, c,\, \bot\bigr)$
                 \item[$8:$] \textbf{return} $\bigl((\comY_h,\comY_0),\, c,\, (\z_1,\hint)\bigr)$
 
 
