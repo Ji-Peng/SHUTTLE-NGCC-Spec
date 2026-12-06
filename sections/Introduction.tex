@@ -1,7 +1,7 @@
 \section{Introduction}
 \label{sec:intro}
 
-This document provides the complete specification, design rationale, security analysis, and performance evaluation for \algname{}, a lattice-based digital signature scheme submitted to the New Generation Commercial Cryptography (NGCC) algorithm call. Building on the Fiat--Shamir with aborts paradigm~\cite{Lyubashevsky09, Lyubashevsky12} and the iterative framework of G{\"a}rtner~\cite{gartner2025compact}, \algname{} combines the standard Module Learning with Errors (MLWE) and Module Short Integer Solution (MSIS) assumptions~\cite{LangloisS15} with integer-only arithmetic, compact signatures, and predictable signing latency.
+This document provides the complete specification, design rationale, security analysis, and performance evaluation for \algname{}, a lattice-based digital signature scheme submitted to the New Generation Commercial Cryptography (NGCC) algorithm call. Building on the Fiat--Shamir with aborts paradigm~\cite{Lyubashevsky09, Lyubashevsky12} and the iterative framework of G{\"a}rtner~\cite{gartner2025compact}, \algname{} grounds its security in the Module Learning with Errors (MLWE), Module Short Integer Solution (MSIS), and $\mathsf{BimodalSelfTargetMSIS}$ assumptions~\cite{LangloisS15,DucasKLLSSS18,HAETAE}, combining integer-only arithmetic, compact signatures, and predictable signing latency.
 
 \subsection{Main Features and Advantages}
 
