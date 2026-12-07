@@ -1,20 +1,20 @@
 \section{Known-Answer Test Hashes}
 \label{app:test_vectors}
 
-The deterministic KAT harness (\texttt{test\_kat.c} in \texttt{ref/test/}) replays the ten-iteration NGCC \texttt{KAT\_SIG.c} byte protocol under the production rANS signature format. In both NGCC and SHA-3 modes, the outer harness uses $\XOF_{\SMthree}$ (Section~\ref{subsubsec:xof}) to drive all three seeding contexts: \texttt{drng\_seed} is initialized with the $64$-byte ASCII string ``\texttt{seed}'' repeated $16$ times, and \texttt{drng\_msg} with ``\texttt{msg}'' repeated $21$ times followed by ``\texttt{m}'' ($64$ bytes). For $\mathit{Count} = 0, \ldots, 9$ ($|M| = 56 + 8\,\mathit{Count}$ bytes), the harness squeezes a $64$-byte $\mathit{seed}$ from \texttt{drng\_seed} and $M$ from \texttt{drng\_msg}, initializes \texttt{drng\_algorithm} via $\XOFInitSym(\mathit{seed})$ under $\XOF_{\SMthree}$, and squeezes $\xi$ ($\secretSeedBytes$ bytes) for $\mathsf{KeyGen}(\xi)\to(pk,sk)$ followed by $rnd$ ($\rndBytes$ bytes) for $\mathsf{Sign}(sk,M,rnd)\to\sigma$, checking acceptance of $\sigma$ and rejection of a single-bit tampered copy. A single $64$-bit FNV-1a accumulator (offset basis \texttt{0xcbf29ce484222325}, prime \texttt{0x100000001b3}) is initialized once before $\mathit{Count}=0$ and updated sequentially across all ten iterations over $pk_0\parallel sk_0\parallel\sigma_0\parallel\cdots\parallel pk_9\parallel sk_9\parallel\sigma_9$, printed in unsigned decimal. Within each XOF mode, the \texttt{ref}, AVX2, and AVX-512 implementations produce byte-identical transcripts matching Table~\ref{tab:kat-hashes}.
+The deterministic KAT harness (\texttt{test\_kat.c} in \texttt{ref/test/}) replays the ten-iteration NGCC \texttt{KAT\_SIG.c} byte protocol under the production rANS signature format. In both NGCC and SHA-3 modes, the outer harness uses $\XOF_{\SMthree}$ (Section~\ref{subsubsec:xof}) to drive all three seeding contexts: \texttt{drng\_seed} is initialized with the $64$-byte ASCII string ``\texttt{seed}'' repeated $16$ times, and \texttt{drng\_msg} with ``\texttt{msg}'' repeated $21$ times followed by ``\texttt{m}'' ($64$ bytes). For $\mathit{Count} = 0, \ldots, 9$ ($|M| = 56 + 8\,\mathit{Count}$ bytes), the harness squeezes a $64$-byte $\mathit{seed}$ from \texttt{drng\_seed} and $M$ from \texttt{drng\_msg}, initializes \texttt{drng\_algorithm} via $\XOFInitSym(\mathit{seed})$ under $\XOF_{\SMthree}$, and squeezes $\xi$ ($\secretSeedBytes$ bytes) for $\mathsf{KeyGen}(\xi)\to(pk,sk)$ followed by $rnd$ ($\rndBytes$ bytes) for $\mathsf{Sign}(sk,M,\varepsilon,rnd)\to\sigma$ under the empty context ($\mathit{ctx}=\varepsilon$), checking acceptance of $\sigma$ and rejection of a single-bit tampered copy. A single $64$-bit FNV-1a accumulator (offset basis \texttt{0xcbf29ce484222325}, prime \texttt{0x100000001b3}) is initialized once before $\mathit{Count}=0$ and updated sequentially across all ten iterations over $pk_0\parallel sk_0\parallel\sigma_0\parallel\cdots\parallel pk_9\parallel sk_9\parallel\sigma_9$, printed in unsigned decimal. Within each XOF mode, the \texttt{ref}, AVX2, and AVX-512 implementations produce byte-identical transcripts matching Table~\ref{tab:kat-hashes}.
 
 \begin{table}[htbp]
 \centering
-\caption{Normative $64$-bit FNV-1a KAT transcript hashes (production rANS path).}
+\caption{Normative $64$-bit FNV-1a KAT transcript hashes (rANS path, empty context).}
 \label{tab:kat-hashes}
 \small
 \begin{tabular}{@{}lrr@{}}
 \toprule
 Parameter set & NGCC mode ($\XOF_{\SMthree}$) & SHA-3 mode ($\mathsf{SHAKE}$) \\
 \midrule
-\algname-128 & \texttt{6359741222161841568} & \texttt{12829697383674517978} \\
-\algname-256 & \texttt{11722879271635550055} & \texttt{10294428919746730751} \\
-\algname-512 & \texttt{2048130439896383851} & \texttt{15266866881891991231} \\
+\algname-128 & \texttt{9297495366871494277} & \texttt{16905913742428011778} \\
+\algname-256 & \texttt{3947022357257745279} & \texttt{2032405741605869172} \\
+\algname-512 & \texttt{5362406529154431198} & \texttt{15415870389028824815} \\
 \bottomrule
 \end{tabular}
 \end{table}
