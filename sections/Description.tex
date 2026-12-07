@@ -333,85 +333,49 @@ After error absorption, KeyGen enforces the norm window $\Bk' \le \NormTwo{\Stre
 
 \subsubsection{Signing}
 
-Algorithm~\ref{alg:sign-internal} signs $M$ under $sk$ using hedged randomness $rnd\in\mathbb{B}^{\lambdacat}$ ($\rndBytes$ bytes) drawn fresh from the platform RBG by default. Before entering the signing loop, $\mathsf{Sign}$ decodes $sk$, expands $(\agen,\hAgen)\gets\ExpandA(\seedA)$, recomputes $\pkb^\star \gets (\agen + \iNTT(\hAgen\circ\NTT(\s)) + \e') \bmod q$ and returns $\bot$ in constant time if $\pkb^\star \neq \pkb$, and enforces the sampler-parameter sanity window $\|\StretchS(1,\s,\e')\|_2^2\in[\lceil\Bk'^2\rceil,\allowbreak\lfloor\Bk^2\rfloor]$ over $\mathbb{Z}$. The key-relation check $\pkb^\star = \pkb$ binds $(\seedA,\pkb,\s,\e')$ directly to the public key without re-hashing $pk$: a fault in the cached $tr$ alone alters $\mu = \HashMsg(tr\parallel M)$ and therefore also alters $\seedY$ and the derived mask $\y$, yielding neither a differential pair nor a signature valid under $pk$. Hashing $M$ with $tr$ binds $\mu$ to the public key for strong unforgeability and multi-target resistance. On each attempt, after $\y' = (y'_0,\y'_s,\y'_e) \gets \CompressY(\y)$, if any polynomial violates its exact integer squared-norm floor ($\NormTwo{y'_0}^2 < B_{y,0}^2$, $\NormTwo{y'_{s,i}}^2 < B_{y,s}^2$ for some $0\le i<\lenS$, or $\NormTwo{y'_{e,i}}^2 < B_{y,e}^2$ for some $0\le i<\lenE$; Table~\ref{tab:suf-parameters}, honest failure probability $p \le 2^{-129.93} < 2^{-128}$), $\mathsf{Sign}$ wipes all temporary buffers and returns $\bot$ without restarting. Testing each polynomial separately detects a faulted (zeroed or truncated) mask component in $y_0$ or $\y_s$ that an aggregate floor over $\y'$ would miss because the smaller divisor $\alpha_e$ makes $\NormTwo{\y'_e}^2$ dominate $\NormTwo{\y'}^2$ (Section~\ref{subsec:side-channel:power}). Before accepting a candidate response, the signer explicitly reconstructs the verifier-side vector $\z_2'$ from $\hint$, $\z_1$, and $\comY'_0$ and enforces the exact integer norm bound $\NormTwo{(\z_1,\z_2')}^2 \le \lfloor\Bv^2\rfloor$ over $\mathbb{Z}$ (without reducing $\z_1$ modulo $q$), guaranteeing that honest signatures satisfy verification. The challenge seed $\seedC$ is transmitted verbatim; seed aliases are ruled out by the verifier's recomputation check $\seedC' = \seedC$. An iteration restarts only on $\SampleY$ pool or cap exhaustion, response norm-bound failure, or $\sigEncode$ failure.
+Algorithm~\ref{alg:sign-internal} signs $M$ under $sk$ using hedged randomness $rnd\in\mathbb{B}^{\lambdacat}$ ($\rndBytes$ bytes) drawn fresh from the platform RBG by default. Before entering the signing loop, $\mathsf{Sign}$ decodes $sk$, expands $(\agen,\hAgen)\gets\ExpandA(\seedA)$, recomputes $\pkb^\star \gets (\agen + \iNTT(\hAgen\circ\NTT(\s)) + \e') \bmod q$ and returns $\bot$ in constant time if $\pkb^\star \neq \pkb$, and enforces the sampler-parameter sanity window $\|\StretchS(1,\s,\e')\|_2^2\in[\lceil\Bk'^2\rceil,\allowbreak\lfloor\Bk^2\rfloor]$ over $\mathbb{Z}$. The key-relation check $\pkb^\star = \pkb$ binds $(\seedA,\pkb,\s,\e')$ directly to the public key without re-hashing $pk$: a fault in the cached $tr$ alone alters $\mu = \HashMsg(tr\parallel M)$ and therefore also alters $\seedY$ and the derived mask $\y$, yielding neither a differential pair nor a signature valid under $pk$. Hashing $M$ with $tr$ binds $\mu$ to the public key for strong unforgeability and multi-target resistance. On each iteration, $\mathsf{Sign}$ first clears the $\seedY$ buffer to $0^{2\lambdacat}$, derives $\seedY \gets \ExpandSigningSeeds(\masterSeed\parallel rnd\parallel\mu\parallel\IntegerToBytes(\kappa,4),\secretSeedBytes)$, and aborts with $\bot$ if $\seedY = 0^{2\lambdacat}$ (honest probability $2^{-2\lambdacat}\le 2^{-256}$), stopping a zeroed $\seedY$ buffer or a skipped derivation call that would otherwise pass the mask gates under the publicly computable mask $\SampleY(0^{2\lambdacat})$ and expose $\s$. After $(\y,e)\gets\SampleY(\seedY)$ (with $e=0$) and $\y' = (y'_0,\y'_s,\y'_e) \gets \CompressY(\y)$, write $\mathrm{zeros}(a):=|\{0\le k<n : a_k=0\}|$ for $a\in R$. If any uncompressed mask polynomial $y_j$ of $\y=(y_0,\y_s,\y_e)$ has $\mathrm{zeros}(y_j) > Z_{\max}$ ($Z_{\max}\in\{21,25,29\}$) or any compressed mask polynomial violates its exact integer squared-norm floor ($\NormTwo{y'_0}^2 < B_{y,0}^2$, $\NormTwo{y'_{s,i}}^2 < B_{y,s}^2$ for some $0\le i<\lenS$, or $\NormTwo{y'_{e,i}}^2 < B_{y,e}^2$ for some $0\le i<\lenE$; Table~\ref{tab:suf-parameters}, combined honest abort probability $p \le 2^{-129.88} < 2^{-128}$), $\mathsf{Sign}$ wipes all temporary buffers and returns $\bot$ without restarting. Testing each polynomial's squared norm detects a zeroed mask polynomial in $y_0$ or $\y_s$ that an aggregate floor dominated by $\NormTwo{\y'_e}^2$ would miss, while the uncompressed zero-count cap $Z_{\max}$ catches partial truncation or slice-zeroing faults within a polynomial whose surviving coordinates still satisfy the compressed norm floor (Section~\ref{subsec:side-channel:power}). Before accepting a candidate response, the signer reconstructs the verifier-side vector $\z_2'$ from $\hint$, $\z_1$, and $\comY'_0$, repeats both the zero-count and squared-norm floor checks on the same $\y$ and $\y'$ buffers (catching post-gate faults that zero or corrupt $\y$ or $\y'$ in memory after the initial check), and enforces the exact integer norm bound $\NormTwo{(\z_1,\z_2')}^2 \le \lfloor\Bv^2\rfloor$ over $\mathbb{Z}$ (without reducing $\z_1$ modulo $q$), guaranteeing that honest signatures satisfy verification. The challenge seed $\seedC$ is transmitted verbatim; seed aliases are ruled out by the verifier's recomputation check $\seedC' = \seedC$. An iteration restarts only on $\SampleY$ pool or cap exhaustion, response norm-bound failure, or $\sigEncode$ failure.
 
 \begin{algorithm}[htbp]
 \caption{Sign($sk, M, rnd$)}
 \label{alg:sign-internal}
 \begin{algorithmic}[1]
-\State \textbf{Input:} Encoded secret key $sk$, message $M$, randomness $rnd\in\mathbb{B}^{\lambdacat}$ (drawn fresh from RBG by default)
-\State \textbf{Output:} Signature $\sigma$, or $\bot$ on malformed/faulted input
+\State \textbf{Input:} Secret key $sk$, message $M$, randomness $rnd\in\mathbb{B}^{\lambdacat}$ (fresh from RBG by default)
+\State \textbf{Output:} Signature $\sigma$, or $\bot$ on malformed or faulted input
 
-\State $(\seedA,\pkb,\masterSeed,tr,\s,\e') \gets \skDecode(sk)$
-\Comment{wipe and return $\bot$ if $\skDecode$ fails}
-\State $(\agen,\hAgen) \gets \ExpandA(\seedA)$
-\Comment{regenerate $\agen$ and NTT-domain $\hAgen$}
+\State $(\seedA,\pkb,\masterSeed,tr,\s,\e') \gets \skDecode(sk)$ \Comment{wipe and return $\bot$ if $\skDecode$ fails}
+\State $(\agen,\hAgen) \gets \ExpandA(\seedA)$ \Comment{regenerate $\agen$ and NTT-domain $\hAgen$}
 \State $\pkb^\star \gets \bigl(\agen + \iNTT(\hAgen\circ\NTT(\s)) + \e'\bigr) \bmod q$
-\If{$\pkb^\star \neq \pkb$}\ \ \text{wipe temporaries and }\Return $\bot$ \Comment{constant-time key-relation check}\EndIf
-\State $\sk \gets [1,\s,\e']^T$;\quad $\widetilde{\sk} \gets \StretchS(\sk)$
-\Comment{stretch complete secret vector}
-\If{$\NormTwo{\widetilde{\sk}}^2 < \lceil\Bk'^2\rceil\ \mathsf{or}\ \NormTwo{\widetilde{\sk}}^2 > \lfloor\Bk^2\rfloor$}\ \ \text{wipe temporaries and }\Return $\bot$ \Comment{sanity window over $\mathbb{Z}$}\EndIf
+\State \textbf{if} $\pkb^\star \neq \pkb$ \textbf{then} wipe temporaries and \Return $\bot$ \Comment{constant-time key-relation check}
+\State $\sk \gets [1,\s,\e']^T$;\quad $\widetilde{\sk} \gets \StretchS(\sk)$ \Comment{stretch complete secret vector}
+\State \textbf{if} $\NormTwo{\widetilde{\sk}}^2 \notin [\lceil\Bk'^2\rceil,\lfloor\Bk^2\rfloor]$ \textbf{then} wipe temporaries and \Return $\bot$ \Comment{sanity window over $\mathbb{Z}$}
 
-\State $\hat{\pkA} \gets [\,\NTT(2(\agen-\pkb)+q\mathbf{j}) \mid 2\hAgen \mid 2\hat{\mathbf{I}}_{\lenE}\,]$
-\Comment{derived public matrix in NTT form}
+\State $\hat{\pkA} \gets [\,\NTT(2(\agen-\pkb)+q\mathbf{j}) \mid 2\hAgen \mid 2\hat{\mathbf{I}}_{\lenE}\,]$ \Comment{derived public matrix in NTT form}
+\State $\mu \gets \HashMsg(tr \parallel M)$;\quad $\kappa \gets 0$ \Comment{message digest (domain tag \texttt{0x06})}
 
-\State $\mu \gets \HashMsg(tr \parallel M )$
-\Comment{message digest (domain tag \texttt{0x06})}
-
-\State $\kappa \gets 0$
 \While{\textbf{true}}
-    \State\label{line:sign-seedy} $\seedY \gets \ExpandSigningSeeds(\masterSeed \| rnd \| \mu \| \IntegerToBytes(\kappa,4), \secretSeedBytes)$
-    \Comment{$\seedY\in\mathbb{B}^{2\lambdacat}$}
-    \State $\kappa \gets \kappa + 1$
-
-    \State $(\y, e) \gets \SampleY(\seedY)$
-    \Comment{ephemeral masking vector}
-    \If{$e = 1$}\ \ \textbf{continue}\Comment{pool or cap exhausted (Lemma~\ref{lem:pool-sampler})}\EndIf
+    \State\label{line:sign-seedy} $\seedY \gets 0^{2\lambdacat}$;\quad $\seedY \gets \ExpandSigningSeeds(\masterSeed \| rnd \| \mu \| \IntegerToBytes(\kappa,4), \secretSeedBytes)$
+    \State \textbf{if} $\seedY = 0^{2\lambdacat}$ \textbf{then} wipe temporaries and \Return $\bot$ \Comment{all-zero $\seedY$ fault guard}
+    \State $\kappa \gets \kappa + 1$;\quad $(\y, e) \gets \SampleY(\seedY)$ \Comment{ephemeral masking vector}
+    \State \textbf{if} $e = 1$ \textbf{then continue} \Comment{pool or cap exhausted (Lemma~\ref{lem:pool-sampler})}
 
     \State $\y' = (y'_0,\y'_s,\y'_e) \gets \CompressY(\y)$
-    \If{$\NormTwo{y'_0}^2 < B_{y,0}^2$ \textbf{or} $\min_i\NormTwo{y'_{s,i}}^2 < B_{y,s}^2$ \textbf{or} $\min_i\NormTwo{y'_{e,i}}^2 < B_{y,e}^2$}
-        \State wipe temporaries and \Return $\bot$ \Comment{per-poly mask floor (no restart)}
-    \EndIf
-    \State $\overline{\comY} \gets \iNTT(\hat{\pkA} \cdot \NTT(\y')) \bmod q$
+    \State $m_{\mathrm{ok}} \gets \llbracket \max_j\mathrm{zeros}(y_j) \le Z_{\max} \wedge \NormTwo{y'_0}^2 \ge B_{y,0}^2 \wedge \min_i\NormTwo{y'_{s,i}}^2 \ge B_{y,s}^2 \wedge \min_i\NormTwo{y'_{e,i}}^2 \ge B_{y,e}^2 \rrbracket$
+    \State \textbf{if} $m_{\mathrm{ok}} = 0$ \textbf{then} wipe temporaries and \Return $\bot$ \Comment{mask zero/floor gate (no restart)}
 
-    \State $\comY \gets \LiftToModTwoQ(\overline{\comY},\, \LSB(\y'_0)\,\mathbf{j})$
-    \Comment{lift to $[0,2q)$ via Lemma~\ref{lem:commitment-parity}}
+    \State $\overline{\comY} \gets \iNTT(\hat{\pkA} \cdot \NTT(\y')) \bmod q$;\quad $\comY \gets \LiftToModTwoQ(\overline{\comY},\, \LSB(\y'_0)\,\mathbf{j})$ \Comment{lift to $[0,2q)$}
+    \State $\comY_0 \gets \LSB(\comY)$;\quad $\comY_h \gets \left\lfloor \comY / \alpha_h \right\rceil \bmod \Hh$
+    \State $\seedC \gets \HashCh( \EncodeCom(\comY_h, \comY_0) \| \mu )$;\quad $\ch \gets \SampleC(\seedC)$ \Comment{tag \texttt{0x04}; weight $\tau$}
 
-    \State $\comY_0 \gets \LSB(\comY)$
-    \State $\comY_h \gets \left\lfloor \comY / \alpha_h \right\rceil \bmod \Hh$
-    \State $\seedC \gets \HashCh( \EncodeCom(\comY_h, \comY_0) \| \mu )$
-    \Comment{challenge seed (domain tag \texttt{0x04})}
+    \State $\mathit{ctx}_\mathsf{R} \gets \XOFInit(\texttt{0x09}\parallel\seedY)$;\quad $(\mathit{ctx}_\mathsf{R}, \widetilde{\z}) \gets \IRS(\mathit{ctx}_\mathsf{R}, \y, \ch, \widetilde{\sk})$
+    \State $\z \gets \CompressY(\widetilde{\z})$;\quad $(\z_1,\z_2) \gets \z$;\quad $\hint \gets \MakeHint(\z_2,\comY)$ \Comment{split $(\lenS{+}1,\lenE)$ and hint}
 
-    \State $\ch \gets \SampleC(\seedC)$
-    \Comment{challenge with $\tau$ entries equal to $+1$}
-
-    \State $\mathit{ctx}_\mathsf{R} \gets \XOFInit(\texttt{0x09}\parallel\seedY)$
-    \State $(\mathit{ctx}_\mathsf{R}, \widetilde{\z}) \gets \IRS(\mathit{ctx}_\mathsf{R}, \y, \ch, \widetilde{\sk})$
-    \Comment{iterative rejection sampling (Algorithm~\ref{alg:RejectSample})}
-    \State $\z \gets \CompressY(\widetilde{\z})$
-
-    \State $(\z_1,\z_2) \gets \z$
-    \Comment{split into first $\lenS+1$ and remaining $\lenE$ entries}
-
-    \State $\hint \gets \MakeHint(\z_2,\comY)$
-    \Comment{verification hint}
-
-    \State $\z_0 \gets$ first polynomial of $\z_1$
-    \State $\comY'_0 \gets \LSB(\z_0-\ch)\,\mathbf{j}$
-    \Comment{reconstruct low bit as in verification}
-    \State $\widetilde{\comY} \gets \comY-2\z_2 \bmod 2q$
-    \State $\comY^{\mathrm{app}} \gets \alpha_h\bigl(\hint+\lfloor\widetilde{\comY}/\alpha_h\rceil \bmod \Hh\bigr)+\comY'_0$
-    \Comment{reassemble as in $\UseHint$}
-    \State $\z_2' \gets (\comY^{\mathrm{app}}-\widetilde{\comY})/2 \bmodpm q$
-    \If{$\NormTwo{(\z_1,\z_2')}^2 > \lfloor\Bv^2\rfloor$}
-        \Comment{exact integer norm over $\mathbb{Z}$, no $\bmod\,q$ on $\z_1$}
-        \State \textbf{continue}
-    \EndIf
+    \State $\z_0 \gets$ first polynomial of $\z_1$;\quad $\comY'_0 \gets \LSB(\z_0-\ch)\,\mathbf{j}$;\quad $\widetilde{\comY} \gets \comY-2\z_2 \bmod 2q$
+    \State $\comY^{\mathrm{app}} \gets \alpha_h\bigl(\hint+\lfloor\widetilde{\comY}/\alpha_h\rceil \bmod \Hh\bigr)+\comY'_0$;\quad $\z_2' \gets (\comY^{\mathrm{app}}-\widetilde{\comY})/2 \bmodpm q$
+    \State Re-evaluate $m_{\mathrm{ok}}$ on $(\y,\y')$;\ \ \textbf{if} $m_{\mathrm{ok}} = 0$ \textbf{then} wipe and \Return $\bot$ \Comment{pre-output re-check}
+    \State \textbf{if} $\NormTwo{(\z_1,\z_2')}^2 > \lfloor\Bv^2\rfloor$ \textbf{then continue} \Comment{exact integer norm over $\mathbb{Z}$, no $\bmod\,q$ on $\z_1$}
 
     \State $\sigma \gets \sigEncode(\seedC,\z_1,\hint)$
-    \If{$\sigma \neq \bot$}
-        \State \Return $\sigma$
-    \EndIf
+    \State \textbf{if} $\sigma \neq \bot$ \textbf{then} \Return $\sigma$
 \EndWhile
 \end{algorithmic}
 \end{algorithm}
@@ -470,7 +434,7 @@ Algorithm~\ref{alg:verify-internal} checks a signature $\sigma$ on $M$ under $pk
 The NGCC API passes each key and signature with a caller-declared length. Before reading any buffer, entry points reject null pointers and verify that declared lengths match $|sk|$, $|pk|$, and $|\sigma|$ (Table~\ref{tab:suf-parameters}), enforcing the length checks of $\skDecode$, $\pkDecode$, and $\sigDecode$ without out-of-bounds reads. Malformed keys or signatures are never accepted. Return codes follow the NGCC convention ($0$ success/valid, $-1$ invalid, $-2$ and below other errors):
 \begin{itemize}
     \item \texttt{sig\_verify} returns $-1$ for a null public-key or signature pointer, a null message pointer with nonzero message length, or a declared public-key length other than $|pk|$, and $-2$ for a declared signature length other than $|\sigma|$; failure of $\pkDecode$ or $\sigDecode$ returns $-1$.
-    \item \texttt{sig\_sign} (as well as \texttt{crypto\_sign\_signature} and \texttt{crypto\_sign}) returns $-2$ for a null pointer or a declared secret-key length other than $|sk|$, $-2$ if $\skDecode$, the $\pkb^\star = \pkb$ key-relation check, or the $\|\StretchS(1,\s,\e')\|_2^2\in[\lceil\Bk'^2\rceil,\lfloor\Bk^2\rfloor]$ sanity check fails, $-6$ if the per-polynomial mask floor gate ($B_{y,0}^2,B_{y,s}^2,B_{y,e}^2$) aborts, and $-10$ if the platform RBG or NGCC \texttt{drng\_algorithm} wrapper is uninitialized or fails (wiping all temporary buffers before returning on every error path).
+    \item \texttt{sig\_sign} (as well as \texttt{crypto\_sign\_signature} and \texttt{crypto\_sign}) returns $-2$ for a null pointer or a declared secret-key length other than $|sk|$, $-2$ if $\skDecode$, the $\pkb^\star = \pkb$ key-relation check, or the $\|\StretchS(1,\s,\e')\|_2^2\in[\lceil\Bk'^2\rceil,\lfloor\Bk^2\rfloor]$ sanity check fails, $-6$ if the all-zero $\seedY$ guard or the per-polynomial mask zero-count or squared-norm floor gate ($Z_{\max},B_{y,0}^2,B_{y,s}^2,B_{y,e}^2$, initially or on pre-output re-check) aborts, and $-10$ if the platform RBG or NGCC \texttt{drng\_algorithm} wrapper is uninitialized or fails (wiping all temporary buffers before returning on every error path).
     \item \texttt{sig\_keygen} returns $-2$ for a null pointer and $-10$ if the platform RBG or NGCC \texttt{drng\_algorithm} wrapper is uninitialized or fails during instantiation or generation (wiping output/temporary buffers).
 \end{itemize}
 
@@ -1174,6 +1138,7 @@ $(g,d,Q)$ & $(2,13,62)$ & $(2,13,62)$ & $(2,13,62)$ & $\ApproxLog$ segments $2^g
 $B_{y,0}^2$ & 4152 & 54072 & 23697 & Mask floor on $\NormTwo{y'_0}^2$ (\texttt{BY0\_POLY\_LOW\_SQ}, $\le 2^{-133}$) \\
 $B_{y,s}^2$ & 609755 & 2648780 & 22365784 & Mask floor on each $\NormTwo{y'_{s,i}}^2$ (\texttt{BYS\_POLY\_LOW\_SQ}, $\le 2^{-133}$) \\
 $B_{y,e}^2$ & 1560965 & 8111860 & 39761346 & Mask floor on each $\NormTwo{y'_{e,i}}^2$ (\texttt{BYE\_POLY\_LOW\_SQ}, $\le 2^{-133}$) \\
+$Z_{\max}$ & 21 & 25 & 29 & Zero cap on $y_j$ (\texttt{BY\{0,S,E\}\_POLY\_Z\_MAX}, $\le 2^{-136}$) \\
 $\Bv$ & 7564.99 & 10260.51 & 22939.62 & Verification norm bound \\
 $\lfloor\Bv^2\rfloor$ & 57229073 & 105278065 & 526226165 & Integer verification norm-square bound (\texttt{BV\_SQ}) \\
 $\beta_v$ & $2^{-27.2}$ & $2^{-27.6}$ & $2^{-28.8}$ & $B_v$ norm-test rejection rate ($\le 2^{-27}$) \\
