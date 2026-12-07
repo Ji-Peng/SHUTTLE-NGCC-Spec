@@ -6,7 +6,7 @@ This section reports measured x86-64 software performance of \algname{} in both 
 \subsection{Benchmarking Methodology and x86-64 Results}
 \label{subsec:performance-results}
 
-All measurements were collected on two x86-64 server processors using \texttt{gcc-13} (\texttt{-O3} for the AVX2, AVX-512, and ML-DSA builds; \texttt{-O2} for the portable reference build): an AMD EPYC~9755 (Zen~5, \texttt{gcc}~13.4.0) and an Intel Xeon Gold~6326 (Ice Lake, \texttt{gcc}~13.3.0). Each job runs under the \texttt{performance} CPU frequency governor on a single pinned physical core (\texttt{taskset}) with its sibling simultaneous multithreading (SMT) thread allocated to the same job and kept idle, and with turbo boost and SMT enabled. Cycle counts are measured via \texttt{rdtsc} (Time Stamp Counter reference cycles, comparable within each processor rather than across processors) over $1000$ samples per parameter set for KeyGen and Sign and $10{,}000$ samples for Verify. Timings are reported in thousands of cycles (kcycles), with KeyGen and Sign given as median/mean and Verify as median. An independent repeat job of the identical binaries reproduced most \algname{} signing times within $1\%$ (AVX-512 at $256$ on EPYC~9755 moved by $5\%$), while the ML-DSA baselines moved by up to $13\%$ (ML-DSA-87 AVX2 on EPYC~9755). All comparisons below use the first job.
+All measurements were collected on two x86-64 server processors using \texttt{gcc-13} (\texttt{-O3} for the AVX2, AVX-512, and ML-DSA builds; \texttt{-O2} for the portable reference build): an AMD EPYC~9755 (Zen~5, \texttt{gcc}~13.4.0) and an Intel Xeon Gold~6326 (Ice Lake, \texttt{gcc}~13.3.0). Each job runs under the \texttt{performance} CPU frequency governor on a single pinned physical core (\texttt{taskset}) with its sibling simultaneous multithreading (SMT) thread allocated to the same job and kept idle, and with turbo boost and SMT enabled. Cycle counts are measured via \texttt{rdtsc} (Time Stamp Counter reference cycles, comparable within each processor rather than across processors) over $1000$ samples per parameter set for KeyGen and Sign and $10{,}000$ samples for Verify. Timings are reported in thousands of cycles (kcycles), with KeyGen and Sign given as median/mean and Verify as median. An independent repeat job of the identical binaries reproduced all \algname{} signing medians and means within $0.9\%$ in raw cycles ($\le 1.2\%$ in rounded kcycles), while the ML-DSA signing baselines moved by up to $6.4\%$ ($110/126$ vs.\ $103/119$~kcycles for ML-DSA-87 AVX-512 on EPYC~9755, and $138/175$ vs.\ $134/166$~kcycles for ML-DSA-44 AVX2 on Xeon Gold~6326). All comparisons below use the first job.
 
 We benchmark \algname{} in NGCC ($\SMthree$) and SHA-3 ($\mathsf{SHAKE128}$ for $\SampleY$ at $\lambda=128$, and $\mathsf{SHAKE256}$ elsewhere) modes across the portable C (\texttt{ref}), AVX2 (\texttt{avx2}), and AVX-512 (\texttt{avx512}) backends on $64$-byte messages. Every backend passes byte-exact Known-Answer Test (KAT) verification against the reference hashes before timing, and the AVX2 build enforces \texttt{-mno-avx512f}, verified free of AVX-512 and EVEX instructions by an object-file disassembly scan. For direct SHA-3 comparison, ML-DSA is compiled with the same \texttt{gcc-13} toolchain and timed in the same job on the same pinned core using the Hybrid Parallel SHA-3 package~\cite{XHPL26} ($59$-byte messages, empty FIPS~204 context, verified byte-identical to the FIPS~204 reference across $100$ KAT records per level). For AVX2, that package provides two pure-AVX2 targets (both built with \texttt{-mno-avx512f} and verified free of AVX-512 instructions): \texttt{MLDSA\_AVX2-mno-avx512f} (assembly $4$-way Keccak) and the default \texttt{MLDSA\_AVX2} (intrinsics $4$-way Keccak). Because \texttt{MLDSA\_AVX2-mno-avx512f} is faster in every operation on both CPUs, Table~\ref{tab:perf-comparison} uses it as the conservative AVX2 baseline and pairs AVX-512 against \texttt{MLDSA\_AVX512}; the default \texttt{MLDSA\_AVX2} timings are also noted below.
 
@@ -26,28 +26,28 @@ We benchmark \algname{} in NGCC ($\SMthree$) and SHA-3 ($\mathsf{SHAKE128}$ for 
     hline{1,2,Z} = {1pt},
   }
     Set & Mode & Impl. & Z5 KG & Z5 Sign & Z5 Vrfy & IL KG & IL Sign & IL Vrfy \\
-    128 & NGCC & ref & 1781/2080 & 1599/1603 & 290 & 3502/4088 & 2861/2870 & 516 \\
-    128 & NGCC & avx2 & 600/697 & 183/186 & 88 & 804/933 & 255/262 & 123 \\
-    128 & NGCC & avx512 & 362/419 & 114/114 & 59 & 472/548 & 165/166 & 82 \\
-    128 & SHA-3 & ref & 931/1158 & 1348/1352 & 213 & 1503/1869 & 2316/2321 & 324 \\
-    128 & SHA-3 & avx2 & 297/369 & 85/85 & 39 & 439/545 & 133/133 & 66 \\
-    128 & SHA-3 & avx512 & 169/209 & 47/48 & 27 & 261/324 & 86/86 & 48 \\
-    256 & NGCC & ref & 2633/3129 & 2881/2881 & 453 & 5144/6105 & 5125/5132 & 804 \\
-    256 & NGCC & avx2 & 892/1053 & 301/304 & 136 & 1119/1324 & 393/397 & 179 \\
-    256 & NGCC & avx512 & 516/609 & 182/182 & 89 & 683/807 & 264/265 & 122 \\
-    256 & SHA-3 & ref & 1393/1612 & 2466/2471 & 334 & 2209/2554 & 4267/4271 & 505 \\
-    256 & SHA-3 & avx2 & 427/498 & 145/146 & 59 & 596/697 & 214/215 & 93 \\
-    256 & SHA-3 & avx512 & 239/281 & 84/84 & 40 & 375/439 & 144/145 & 71 \\
-    512 & NGCC & ref & 5142/6100 & 6849/6856 & 898 & 9807/11625 & 11918/11935 & 1566 \\
-    512 & NGCC & avx2 & 1669/1969 & 586/587 & 253 & 2113/2492 & 780/783 & 334 \\
-    512 & NGCC & avx512 & 985/1161 & 362/363 & 165 & 1282/1513 & 533/535 & 224 \\
-    512 & SHA-3 & ref & 2763/3221 & 6102/6123 & 695 & 4388/5113 & 10438/10473 & 1048 \\
-    512 & SHA-3 & avx2 & 814/952 & 299/300 & 112 & 1137/1329 & 450/457 & 178 \\
-    512 & SHA-3 & avx512 & 461/540 & 178/179 & 73 & 715/836 & 324/325 & 134 \\
+    128 & NGCC & ref & 1801/2130 & 1598/1599 & 289 & 3509/4147 & 2860/2869 & 515 \\
+    128 & NGCC & avx2 & 603/708 & 186/190 & 88 & 806/946 & 257/261 & 123 \\
+    128 & NGCC & avx512 & 354/415 & 115/115 & 59 & 468/550 & 164/165 & 81 \\
+    128 & SHA-3 & ref & 946/1169 & 1366/1371 & 213 & 1500/1849 & 2339/2351 & 322 \\
+    128 & SHA-3 & avx2 & 296/365 & 85/86 & 39 & 439/540 & 134/135 & 66 \\
+    128 & SHA-3 & avx512 & 172/211 & 48/48 & 27 & 263/322 & 85/85 & 47 \\
+    256 & NGCC & ref & 2603/3098 & 2879/2881 & 463 & 5206/6198 & 5172/5180 & 823 \\
+    256 & NGCC & avx2 & 899/1064 & 305/309 & 140 & 1137/1345 & 399/403 & 186 \\
+    256 & NGCC & avx512 & 525/620 & 183/183 & 91 & 684/812 & 263/264 & 124 \\
+    256 & SHA-3 & ref & 1393/1702 & 2541/2545 & 334 & 2212/2704 & 4303/4310 & 501 \\
+    256 & SHA-3 & avx2 & 431/531 & 146/146 & 59 & 597/736 & 213/214 & 94 \\
+    256 & SHA-3 & avx512 & 241/298 & 80/80 & 40 & 376/468 & 143/143 & 71 \\
+    512 & NGCC & ref & 5028/5909 & 6805/6811 & 909 & 9859/11578 & 11981/11985 & 1578 \\
+    512 & NGCC & avx2 & 1678/1961 & 592/593 & 256 & 2127/2488 & 790/793 & 339 \\
+    512 & NGCC & avx512 & 983/1148 & 363/364 & 166 & 1279/1496 & 530/531 & 226 \\
+    512 & SHA-3 & ref & 2718/3169 & 6136/6147 & 693 & 4411/5141 & 10499/10516 & 1055 \\
+    512 & SHA-3 & avx2 & 817/954 & 300/301 & 112 & 1136/1327 & 450/451 & 177 \\
+    512 & SHA-3 & avx512 & 464/544 & 179/179 & 73 & 715/835 & 326/327 & 133 \\
   \end{talltblr}
 \end{table}
 
-Table~\ref{tab:shuttle-perf} reports all $18$ \algname{} configurations across both XOF modes and processors. On AMD EPYC~9755, AVX2 accelerates mean signing over portable C by $8.6\times$, $9.5\times$, and $11.7\times$ in NGCC mode and by $15.9\times$, $16.9\times$, and $20.4\times$ in SHA-3 mode ($11.0\times$--$15.2\times$ and $17.5\times$--$22.9\times$ on Xeon Gold~6326). AVX-512 reaches $14.1\times$--$18.9\times$ in NGCC mode and $28.2\times$--$34.2\times$ in SHA-3 mode on EPYC~9755 ($17.3\times$--$22.3\times$ and $27.0\times$--$32.2\times$ on Xeon Gold~6326). Switching from NGCC ($\SMthree$) to SHA-3 in AVX2 speeds up KeyGen by $1.9\times$--$2.1\times$, Sign by $2.0\times$--$2.2\times$, and Verify by $2.3\times$ on EPYC~9755 ($1.7\times$--$1.9\times$, $1.7\times$--$2.0\times$, and $1.9\times$ on Xeon Gold~6326), with $2.0\times$--$2.4\times$ and $1.6\times$--$1.9\times$ gains in AVX-512. KeyGen mean exceeds median because of the two-sided norm-window rejection in Section~\ref{sec:description}, whereas non-aborting inner IRS transitions keep median and mean signing times within $3\%$ across all $18$ configurations.
+Table~\ref{tab:shuttle-perf} reports all $18$ \algname{} configurations across both XOF modes and processors. On AMD EPYC~9755, AVX2 accelerates mean signing over portable C by $8.4\times$, $9.3\times$, and $11.5\times$ in NGCC mode and by $15.9\times$, $17.4\times$, and $20.4\times$ in SHA-3 mode ($11.0\times$--$15.1\times$ and $17.4\times$--$23.3\times$ on Xeon Gold~6326). AVX-512 reaches $13.9\times$--$18.7\times$ in NGCC mode and $28.6\times$--$34.3\times$ in SHA-3 mode on EPYC~9755 ($17.4\times$--$22.6\times$ and $27.7\times$--$32.2\times$ on Xeon Gold~6326). Switching from NGCC ($\SMthree$) to SHA-3 in AVX2 speeds up KeyGen by $1.9\times$--$2.1\times$, Sign by $2.0\times$--$2.2\times$, and Verify by $2.3\times$--$2.4\times$ on EPYC~9755 ($1.8\times$--$1.9\times$, $1.8\times$--$1.9\times$, and $1.9\times$--$2.0\times$ on Xeon Gold~6326), with $2.0\times$--$2.4\times$ and $1.6\times$--$1.9\times$ gains in AVX-512. KeyGen mean exceeds median because of the two-sided norm-window rejection in Section~\ref{sec:description}, whereas non-aborting inner IRS transitions keep median and mean signing times within $3\%$ across all $18$ configurations.
 
 \begin{table}[t]
   \centering
@@ -65,24 +65,24 @@ Table~\ref{tab:shuttle-perf} reports all $18$ \algname{} configurations across b
     hline{1,2,Z} = {1pt},
   }
     ISA & Scheme & $|pk|$ & $|\sigma|$ & Sum & Z5 KG & Z5 Sg & Z5 Vf & IL KG & IL Sg & IL Vf \\
-    AVX2 & S-128 & 1184 & 1169 & 2353 & 297/369 & 85/85 & 39 & 439/545 & 133/133 & 66 \\
-    AVX2 & ML-44\textsuperscript{a} & 1312 & 2420 & 3732 & 42/43 & 93/117 & 42 & 61/61 & 135/168 & 60 \\
-    AVX2 & S-256 & 1856 & 2371 & 4227 & 427/498 & 145/146 & 59 & 596/697 & 214/215 & 93 \\
-    AVX2 & ML-65\textsuperscript{a} & 1952 & 3309 & 5261 & 74/75 & 148/175 & 68 & 106/108 & 221/261 & 96 \\
-    AVX2 & S-512 & 3712 & 4784 & 8496 & 814/952 & 299/300 & 112 & 1137/1329 & 450/457 & 178 \\
-    AVX2 & ML-87\textsuperscript{a} & 2592 & 4627 & 7219 & 115/115 & 188/219 & 108 & 166/166 & 275/313 & 153 \\
-    AVX-512 & S-128 & 1184 & 1169 & 2353 & 169/209 & 47/48 & 27 & 261/324 & 86/86 & 48 \\
-    AVX-512 & ML-44 & 1312 & 2420 & 3732 & 35/36 & 57/71 & 22 & 48/48 & 95/119 & 36 \\
-    AVX-512 & S-256 & 1856 & 2371 & 4227 & 239/281 & 84/84 & 40 & 375/439 & 144/145 & 71 \\
-    AVX-512 & ML-65 & 1952 & 3309 & 5261 & 53/55 & 88/103 & 32 & 83/84 & 154/182 & 53 \\
-    AVX-512 & S-512 & 3712 & 4784 & 8496 & 461/540 & 178/179 & 73 & 715/836 & 324/325 & 134 \\
-    AVX-512 & ML-87 & 2592 & 4627 & 7219 & 79/80 & 105/121 & 48 & 130/130 & 192/222 & 82 \\
+    AVX2 & S-128 & 1184 & 1169 & 2353 & 296/365 & 85/86 & 39 & 439/540 & 134/135 & 66 \\
+    AVX2 & ML-44\textsuperscript{a} & 1312 & 2420 & 3732 & 42/42 & 91/115 & 42 & 61/61 & 138/175 & 60 \\
+    AVX2 & S-256 & 1856 & 2371 & 4227 & 431/531 & 146/146 & 59 & 597/736 & 213/214 & 94 \\
+    AVX2 & ML-65\textsuperscript{a} & 1952 & 3309 & 5261 & 74/74 & 149/171 & 68 & 106/107 & 219/265 & 96 \\
+    AVX2 & S-512 & 3712 & 4784 & 8496 & 817/954 & 300/301 & 112 & 1136/1327 & 450/451 & 177 \\
+    AVX2 & ML-87\textsuperscript{a} & 2592 & 4627 & 7219 & 115/115 & 189/217 & 108 & 166/166 & 276/315 & 153 \\
+    AVX-512 & S-128 & 1184 & 1169 & 2353 & 172/211 & 48/48 & 27 & 263/322 & 85/85 & 47 \\
+    AVX-512 & ML-44 & 1312 & 2420 & 3732 & 33/33 & 55/67 & 22 & 48/48 & 94/118 & 36 \\
+    AVX-512 & S-256 & 1856 & 2371 & 4227 & 241/298 & 80/80 & 40 & 376/468 & 143/143 & 71 \\
+    AVX-512 & ML-65 & 1952 & 3309 & 5261 & 52/53 & 86/103 & 32 & 84/84 & 155/187 & 54 \\
+    AVX-512 & S-512 & 3712 & 4784 & 8496 & 464/544 & 179/179 & 73 & 715/835 & 326/327 & 133 \\
+    AVX-512 & ML-87 & 2592 & 4627 & 7219 & 79/79 & 110/126 & 49 & 130/130 & 191/218 & 82 \\
   \end{talltblr}
 \end{table}
 
-Table~\ref{tab:perf-comparison} compares \algname{} in SHA-3 mode against Hybrid Parallel SHA-3 ML-DSA~\cite{XHPL26} in the same job, reporting AVX2 first and AVX-512 second (note that \algname-128/256/512 target $128/256/512$-bit classical security, whereas ML-DSA-44/65/87 target NIST Categories~2, 3, and~5). In AVX2 at levels $128$ and $256$, \algname{} median signing is below or on par with ML-DSA on both machines: $85$ vs.\ $93$~kcycles at $128$ and on par at $256$ ($145$ vs.\ $148$~kcycles, and $145$ vs.\ $146$~kcycles in the repeat job) on EPYC~9755, and close to parity at $128$ ($133$ vs.\ $135$~kcycles; $133$ vs.\ $136$~kcycles in the repeat job) and $214$ vs.\ $221$~kcycles at $256$ on Xeon Gold~6326. Because ML-DSA restarts on rejected attempts while \algname{} does not abort internally, \algname{} mean AVX2 signing time is $17\%$--$27\%$ lower across all four $128$- and $256$-bit cells ($85$ vs.\ $117$ and $146$ vs.\ $175$~kcycles on EPYC~9755; $133$ vs.\ $168$ and $215$ vs.\ $261$~kcycles on Xeon Gold~6326). Against the upstream default \texttt{MLDSA\_AVX2} build, which signs in $104/130$, $170/198$, and $225/255$~kcycles on EPYC~9755 and $151/190$, $244/286$, and $316/360$~kcycles on Xeon Gold~6326 (with KeyGen $47/47$, $84/85$, $135/135$ and $64/65$, $115/115$, $180/180$, and Verify $47, 78, 127$ and $65, 105, 168$~kcycles), \algname{}'s AVX2 lead is wider. Combined $|pk|{+}|\sigma|$ is also $37.0\%$ and $19.7\%$ smaller than ML-DSA-44 and ML-DSA-65 ($51.7\%$ and $28.3\%$ smaller $|\sigma|$). At level $512$, \algname-512 AVX2 signing is $1.6\times$ slower than ML-DSA-87 in median and $1.4\times$--$1.5\times$ slower in mean ($299/300$ vs.\ $188/219$~kcycles on EPYC~9755; $450/457$ vs.\ $275/313$~kcycles on Xeon Gold~6326), because $512$-bit classical security doubles the Gaussian mask dimension ($d=6144$, doubling $\SampleY$ volume) and nearly quadruples $\IRS$ inner-product work ($\tau=115$) while ML-DSA-87 drops to $3.9$ average iterations. AVX2 verification in \algname{} is faster than ML-DSA at $128$ and $256$ on EPYC~9755 ($39$ vs.\ $42$ and $59$ vs.\ $68$~kcycles) and at $256$ on Xeon Gold~6326 ($93$ vs.\ $96$~kcycles), and slower in the remaining cells ($66$ vs.\ $60$, $112$ vs.\ $108$, and $178$ vs.\ $153$~kcycles).
+Table~\ref{tab:perf-comparison} compares \algname{} in SHA-3 mode against Hybrid Parallel SHA-3 ML-DSA~\cite{XHPL26} in the same job, reporting AVX2 first and AVX-512 second (note that \algname-128/256/512 target $128/256/512$-bit classical security, whereas ML-DSA-44/65/87 target NIST Categories~2, 3, and~5). In AVX2 at levels $128$ and $256$, \algname{} median signing is below or on par with ML-DSA on both machines: $85$ vs.\ $91$~kcycles at $128$ and on par at $256$ ($146$ vs.\ $149$~kcycles; $146$ vs.\ $148$~kcycles in the repeat job) on EPYC~9755, and $134$ vs.\ $138$~kcycles at $128$ ($134$ vs.\ $134$~kcycles in the repeat job) and $213$ vs.\ $219$~kcycles at $256$ on Xeon Gold~6326. Because ML-DSA restarts on rejected attempts while \algname{} does not abort internally, \algname{} mean AVX2 signing time is $15\%$--$25\%$ lower across all four $128$- and $256$-bit cells ($86$ vs.\ $115$ and $146$ vs.\ $171$~kcycles on EPYC~9755; $135$ vs.\ $175$ and $214$ vs.\ $265$~kcycles on Xeon Gold~6326). Against the upstream default \texttt{MLDSA\_AVX2} build, which signs in $106/134$, $172/203$, and $225/259$~kcycles on EPYC~9755 and $149/184$, $245/285$, and $316/364$~kcycles on Xeon Gold~6326 (with KeyGen $47/49$, $84/85$, $134/135$ and $65/65$, $115/116$, $180/180$, and Verify $48, 78, 127$ and $65, 105, 168$~kcycles), \algname{}'s AVX2 lead is wider. Combined $|pk|{+}|\sigma|$ is also $37.0\%$ and $19.7\%$ smaller than ML-DSA-44 and ML-DSA-65 ($51.7\%$ and $28.3\%$ smaller $|\sigma|$). At level $512$, \algname-512 AVX2 signing is $1.6\times$ slower than ML-DSA-87 in median and $1.4\times$ slower in mean ($300/301$ vs.\ $189/217$~kcycles on EPYC~9755; $450/451$ vs.\ $276/315$~kcycles on Xeon Gold~6326), because $512$-bit classical security doubles the Gaussian mask dimension ($d=6144$, doubling $\SampleY$ volume) and nearly quadruples $\IRS$ inner-product work ($\tau=115$) while ML-DSA-87 drops to $3.9$ average iterations. AVX2 verification in \algname{} is faster than ML-DSA at $128$ and $256$ on EPYC~9755 ($39$ vs.\ $42$ and $59$ vs.\ $68$~kcycles) and at $256$ on Xeon Gold~6326 ($94$ vs.\ $96$~kcycles), and slower in the remaining cells ($66$ vs.\ $60$, $112$ vs.\ $108$, and $177$ vs.\ $153$~kcycles).
 
-In AVX-512, \algname-128 and \algname-256 sign faster than ML-DSA-44 and ML-DSA-65 on both processors in both median ($5\%$--$18\%$ lower: $47$ vs.\ $57$ and $84$ vs.\ $88$~kcycles on EPYC~9755; $86$ vs.\ $95$ and $144$ vs.\ $154$~kcycles on Xeon Gold~6326, with EPYC~9755 at $256$ within $5\%$) and mean ($18\%$--$32\%$ lower: $48$ vs.\ $71$ and $84$ vs.\ $103$~kcycles on EPYC~9755; $86$ vs.\ $119$ and $145$ vs.\ $182$~kcycles on Xeon Gold~6326). At level $512$, \algname-512 AVX-512 signing is $1.7\times$ slower in median and $1.5\times$ slower in mean than ML-DSA-87 ($178/179$ vs.\ $105/121$~kcycles on EPYC~9755; $324/325$ vs.\ $192/222$~kcycles on Xeon Gold~6326) for the same $\SampleY$ and $\IRS$ scaling reasons. Across all sets, ML-DSA remains faster in KeyGen (in both ISAs) and in AVX-512 Verify.
+In AVX-512, \algname-128 and \algname-256 sign faster than ML-DSA-44 and ML-DSA-65 on both processors in both median ($7\%$--$13\%$ lower: $48$ vs.\ $55$ and $80$ vs.\ $86$~kcycles on EPYC~9755; $85$ vs.\ $94$ and $143$ vs.\ $155$~kcycles on Xeon Gold~6326) and mean ($22\%$--$28\%$ lower: $48$ vs.\ $67$ and $80$ vs.\ $103$~kcycles on EPYC~9755; $85$ vs.\ $118$ and $143$ vs.\ $187$~kcycles on Xeon Gold~6326). At level $512$, \algname-512 AVX-512 signing is $1.6\times$--$1.7\times$ slower in median and $1.4\times$--$1.5\times$ slower in mean than ML-DSA-87 ($179/179$ vs.\ $110/126$~kcycles on EPYC~9755; $326/327$ vs.\ $191/218$~kcycles on Xeon Gold~6326) for the same $\SampleY$ and $\IRS$ scaling reasons. Across all sets, ML-DSA remains faster in KeyGen (in both ISAs) and in AVX-512 Verify.
 
 \subsection{Implementation Analysis}
 \label{subsec:implementation-analysis}
